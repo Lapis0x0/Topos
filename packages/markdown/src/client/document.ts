@@ -1,4 +1,5 @@
 import type { Context } from '@topos/cordis'
+import { EditorView } from '@codemirror/view'
 import { dirname, joinVaultPath, normalizeVaultPath, type FsChange } from '@topos/core/client'
 import {
   configureEditorEnvironment,
@@ -75,6 +76,8 @@ export class MarkdownDocument {
   private dirty = false
   private disposed = false
   private cleanups: (() => void)[] = []
+  /** A line asked to be revealed before the editor existed. */
+  private pendingReveal?: number
 
   constructor(private options: MarkdownDocumentOptions) {
     this.path = options.path
@@ -110,6 +113,7 @@ export class MarkdownDocument {
     const editor = mountEditor(parent, editorState)
     this.editor = editor
     if (state) editor.view.scrollDOM.scrollTop = state.scrollTop
+    if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
     this.cleanups.push(ctx.on('fs/changed', (changes) => void this.followChanges(changes)))
   }
@@ -137,6 +141,18 @@ export class MarkdownDocument {
     this.saveTimer = undefined
     if (this.saving) await this.saving
     if (this.dirty) await this.save()
+  }
+
+  /** Put the cursor at the start of a 0-based line and scroll it to the middle (once the file is open). */
+  reveal(line: number): void {
+    const view = this.editor?.view
+    if (!view) {
+      this.pendingReveal = line
+      return
+    }
+    const target = view.state.doc.line(Math.min(Math.max(line + 1, 1), view.state.doc.lines))
+    view.dispatch({ selection: { anchor: target.from }, effects: EditorView.scrollIntoView(target.from, { y: 'center' }) })
+    view.focus()
   }
 
   /** Save pending edits, then tear the editor down. */

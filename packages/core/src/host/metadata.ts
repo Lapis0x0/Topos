@@ -13,6 +13,10 @@ import {
   type LinkRef,
   type MetadataApi,
   type ResolvedLink,
+  type SearchResult,
+  searchFile,
+  linesAround,
+  searchTerms,
   type TextEdit,
 } from '../shared/index.ts'
 
@@ -181,7 +185,7 @@ export class MetadataIndex extends Service implements MetadataApi {
     const result: Backlink[] = []
     for (const [source, links] of this.resolved()) {
       const matching = links.filter((l) => l.target !== null && isWithin(l.target, path)).map((l) => l.link)
-      if (matching.length) result.push({ source, links: matching })
+      if (matching.length) result.push({ source, links: matching, lines: linesAround(this.entries.get(source)?.meta.text ?? '', matching) })
     }
     return result.sort((a, b) => (a.source < b.source ? -1 : 1))
   }
@@ -191,6 +195,19 @@ export class MetadataIndex extends Service implements MetadataApi {
     const counts = new Map<string, number>()
     for (const entry of this.entries.values()) for (const tag of entry.meta.tags) counts.set(tag, (counts.get(tag) ?? 0) + 1)
     return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
+  }
+
+  async search(query: string, options: { limit?: number } = {}): Promise<SearchResult[]> {
+    await this.settled()
+    const terms = searchTerms(query)
+    if (terms.length === 0) return []
+    const results: SearchResult[] = []
+    for (const path of this.files) {
+      const result = searchFile(path, this.entries.get(path)?.meta.text ?? '', terms)
+      if (result) results.push(result)
+    }
+    results.sort((a, b) => Number(b.nameMatch) - Number(a.nameMatch) || b.count - a.count || (a.path < b.path ? -1 : 1))
+    return results.slice(0, options.limit ?? 200)
   }
 
   /** Re-read one file now (used before rewriting its links). */

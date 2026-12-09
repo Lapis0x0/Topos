@@ -71,7 +71,12 @@ describe('Markdown metadata', () => {
       'Target.md',
       'img/cat.png',
     ])
-    expect((await root.metadata.backlinks('Target.md')).map((b) => [b.source, b.links.length])).toEqual([['Welcome.md', 3]])
+    const [backlink] = await root.metadata.backlinks('Target.md')
+    expect(backlink!.source).toBe('Welcome.md')
+    expect(backlink!.links).toHaveLength(3)
+    expect(backlink!.lines.map((l) => [l.line, l.ranges.length])).toEqual([[6, 3]])
+    expect((await root.metadata.search('target part')).map((r) => r.path)).toEqual(['Welcome.md'])
+    expect((await root.metadata.search('target')).map((r) => r.path)).toEqual(['Target.md', 'Welcome.md'])
     expect((await root.metadata.backlinks('Welcome.md')).map((b) => b.source)).toEqual(['notes/Second.md'])
     expect(await root.links.resolve('second', 'Welcome.md')).toEqual({ path: 'notes/Second.md', subpath: '' })
   })

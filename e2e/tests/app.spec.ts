@@ -158,14 +158,46 @@ test('switches plugins and the language in the settings, saved with the vault', 
   await app.open('Welcome.md')
   await page.locator('.topos-sidebar-footer button').click()
   await page.locator('.topos-settings select').selectOption('zh')
-  await expect(page.locator('.topos-panel-title').first()).toHaveText('文件')
+  await expect(page.locator('.topos-sidebar-tab[data-panel="files"]')).toHaveText('文件')
   await page.locator('input[data-plugin="wikilinks"]').uncheck()
   await expect(page.locator('.topos-view:not([hidden]) .topos-wikilink')).toHaveCount(0)
   await expect.poll(() => app.read('.topos/config/plugins.json')).toContain('"wikilinks": false')
   await expect.poll(() => app.read('.topos/config/general.json')).toContain('"language": "zh"')
   await page.keyboard.press('Escape')
   await app.restart()
-  await expect(app.page.locator('.topos-panel-title').first()).toHaveText('文件')
+  await expect(app.page.locator('.topos-sidebar-tab[data-panel="files"]')).toHaveText('文件')
   await app.open('Welcome.md')
   await expect(editor(app.page)).toContainText('[[Target]]')
+})
+
+test('searches all files and opens a result at its line', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.keyboard.press('ControlOrMeta+Shift+f')
+  await page.locator('.topos-search-input').fill('last line')
+  const result = page.locator('.topos-search .topos-search-result[data-path="Welcome.md"]')
+  await expect(result.locator('mark')).toHaveText(['Last', 'line'])
+  await result.locator('.topos-search-line').click()
+  const view = page.locator('.topos-view[data-path="Welcome.md"]:not([hidden])')
+  await expect(view).toBeVisible()
+  // the cursor is on the matched line: typing lands there
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('Inserted ')
+  await expect.poll(() => app.read('Welcome.md')).toContain('Inserted Last line.')
+  // results follow edits made elsewhere
+  await app.write('New.md', 'another last line here')
+  await expect(page.locator('.topos-search .topos-search-result[data-path="New.md"]')).toBeVisible()
+})
+
+test('lists the backlinks of the file in front', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.locator('.topos-sidebar-tab[data-panel="backlinks"]').click()
+  const backlink = page.locator('.topos-backlinks .topos-search-result[data-path="Welcome.md"]')
+  await expect(backlink.locator('mark')).toHaveText('Target')
+  await app.write('notes/Third.md', 'Also see [[Target]].')
+  await expect(page.locator('.topos-backlinks .topos-search-result[data-path="notes/Third.md"]')).toBeVisible()
+  await backlink.locator('.topos-search-file').click()
+  await expect(page.locator('.topos-view[data-path="Welcome.md"]:not([hidden])')).toBeVisible()
+  await expect(page.locator('.topos-panel-empty')).toHaveText(/No other file links here|没有其他文件链接到这里/)
 })

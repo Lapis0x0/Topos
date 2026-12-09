@@ -116,6 +116,16 @@ export function coreCommands(ctx: Context) {
       }),
   })
   ctx.commands.register({
+    id: 'app.search',
+    title: () => t('core.command.search'),
+    hotkey: 'Mod+Shift+F',
+    run: () => {
+      ctx.sidebar.show('search')
+      // the panel is shown on the next render; focus it after that
+      requestAnimationFrame(() => ctx.emit('search/focus'))
+    },
+  })
+  ctx.commands.register({
     id: 'file.new',
     title: () => t('core.file.newNote'),
     hotkey: 'Mod+N',
@@ -140,4 +150,4 @@ export function coreCommands(ctx: Context) {
     run: () => ctx.workspace.close(ctx.workspace.activeTab()!.id),
   })
 }
-coreCommands.inject = ['commands', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps']
+coreCommands.inject = ['commands', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps', 'sidebar']

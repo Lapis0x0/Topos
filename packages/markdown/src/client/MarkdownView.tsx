@@ -3,7 +3,7 @@ import { isToposError, useT, type ViewProps } from '@topos/core/client'
 import { MarkdownDocument, type MarkdownViewState } from './document.ts'
 
 /** The page view of a Markdown file: the live-preview editor, saving as you type. */
-export function MarkdownView({ ctx, path, state, onStateChange, active }: ViewProps<MarkdownViewState>) {
+export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }: ViewProps<MarkdownViewState>) {
   const t = useT(ctx)
   const parent = useRef<HTMLDivElement>(null)
   const document = useRef<MarkdownDocument | null>(null)
@@ -38,6 +38,9 @@ export function MarkdownView({ ctx, path, state, onStateChange, active }: ViewPr
   }, [ctx])
 
   useEffect(() => document.current?.setPath(path), [path])
+  useEffect(() => {
+    if (reveal) document.current?.reveal(reveal.line)
+  }, [reveal])
   useEffect(() => {
     if (active) document.current?.shown()
   }, [active])

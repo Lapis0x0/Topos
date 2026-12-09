@@ -80,6 +80,7 @@ export const test = base.extend<{ app: ToposApp }>({
         await writeFile(join(vault, path), content)
       },
       open: async (path) => {
+        await page.locator('.topos-sidebar-tab[data-panel="files"]').click()
         await page.locator(`button.topos-tree-file[data-path="${path}"]`).click()
         await expect(page.locator(`.topos-view[data-path="${path}"]:not([hidden])`)).toBeVisible()
       },

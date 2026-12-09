@@ -63,6 +63,89 @@ export interface ResolvedLink {
 export interface Backlink {
   source: string
   links: LinkRef[]
+  /** The lines of `source` the links are on, with the links' ranges marked. */
+  lines: SearchLine[]
+}
+
+/** The lines `ranges` (offsets in `text`) fall on, with the ranges made relative to their line. */
+export function linesAround(text: string, ranges: readonly { from: number; to: number }[]): SearchLine[] {
+  const lines = new Map<number, SearchLine>()
+  for (const { from, to } of [...ranges].sort((a, b) => a.from - b.from)) {
+    const start = text.lastIndexOf('\n', from - 1) + 1
+    const end = text.indexOf('\n', from)
+    const stop = end < 0 ? text.length : end
+    let line = 0
+    for (let i = text.indexOf('\n'); i >= 0 && i < start; i = text.indexOf('\n', i + 1)) line++
+    const entry = lines.get(line) ?? { line, text: text.slice(start, stop).replace(/\r$/, ''), ranges: [] }
+    entry.ranges.push([from - start, Math.min(to, stop) - start])
+    lines.set(line, entry)
+  }
+  return [...lines.values()]
+}
+
+/** One line of a file that matches a search, with where the terms are in it. */
+export interface SearchLine {
+  /** 0-based line number. */
+  line: number
+  text: string
+  /** `[from, to)` of each term occurrence in `text`. */
+  ranges: [number, number][]
+}
+
+/** A file that matches a search. */
+export interface SearchResult {
+  path: string
+  /** Whether the file's path itself contains every term. */
+  nameMatch: boolean
+  /** The matching lines (at most a few per file). */
+  lines: SearchLine[]
+  /** How many term occurrences the file has in all. */
+  count: number
+}
+
+/**
+ * The terms of a search query: words separated by spaces, or a "quoted
+ * phrase", lower-cased. Empty when the query has none.
+ */
+export function searchTerms(query: string): string[] {
+  const terms: string[] = []
+  for (const match of query.matchAll(/"([^"]*)"|(\S+)/g)) {
+    const term = (match[1] ?? match[2] ?? '').trim().toLowerCase()
+    if (term) terms.push(term)
+  }
+  return terms
+}
+
+/**
+ * Search one file: it matches when every term is in its text or its path.
+ * Returns null otherwise.
+ */
+export function searchFile(path: string, text: string, terms: readonly string[], maxLines = 5): SearchResult | null {
+  if (terms.length === 0) return null
+  const lowerPath = path.toLowerCase()
+  const lowerText = text.toLowerCase()
+  if (!terms.every((term) => lowerText.includes(term) || lowerPath.includes(term))) return null
+  const nameMatch = terms.every((term) => lowerPath.includes(term))
+  const lines: SearchLine[] = []
+  let count = 0
+  let start = 0
+  for (let line = 0; start <= text.length; line++) {
+    const end = text.indexOf('\n', start)
+    const stop = end < 0 ? text.length : end
+    const lower = lowerText.slice(start, stop)
+    const ranges: [number, number][] = []
+    for (const term of terms) {
+      for (let at = lower.indexOf(term); at >= 0; at = lower.indexOf(term, at + term.length)) ranges.push([at, at + term.length])
+    }
+    if (ranges.length) {
+      count += ranges.length
+      if (lines.length < maxLines)
+        lines.push({ line, text: text.slice(start, stop).replace(/\r$/, ''), ranges: ranges.sort((a, b) => a[0] - b[0]) })
+    }
+    if (end < 0) break
+    start = end + 1
+  }
+  return { path, nameMatch, lines, count }
 }
 
 /** The metadata operations, the same on the host and the client. */
@@ -75,4 +158,6 @@ export interface MetadataApi {
   backlinks(path: string): Promise<Backlink[]>
   /** Every tag in the vault with the number of files that have it. */
   tags(): Promise<{ tag: string; count: number }[]>
+  /** Files whose text or path contains every term of `query`, best first. */
+  search(query: string, options?: { limit?: number }): Promise<SearchResult[]>
 }

@@ -22,6 +22,7 @@ export function metadataRemote(ctx: Context) {
     resolvedLinks: (path) => ctx.metadata.resolvedLinks(path),
     backlinks: (path) => ctx.metadata.backlinks(path),
     tags: () => ctx.metadata.tags(),
+    search: (query, options) => ctx.metadata.search(query, options),
   })
   ctx.on('metadata/changed', (paths) => ctx.rpc.publish('metadata/changed', paths))
 }

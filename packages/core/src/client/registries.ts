@@ -31,6 +31,18 @@ export interface ViewProps<S = unknown> {
   onStateChange(state: S): void
   /** Whether the view is the one in front. Hidden views stay mounted. */
   active: boolean
+  /** The place to show, when the tab was opened at one (a search result, a link to a heading). A new request has a new `seq`. */
+  reveal?: RevealRequest
+}
+
+/** A place in a file to scroll to and select. */
+export interface Location {
+  /** 0-based line. */
+  line: number
+}
+
+export interface RevealRequest extends Location {
+  seq: number
 }
 
 /** A registered view: its definition plus the context of the plugin that registered it, which the view renders in. */
@@ -110,6 +122,13 @@ export interface SidebarPanel {
 /** The sidebar's panel list (`ctx.sidebar`). */
 export class Sidebar extends Service {
   readonly panels = new Observable<readonly RegisteredPanel[]>([])
+  /** The panel shown; undefined shows the first. */
+  readonly active = new Observable<string | undefined>(undefined)
+
+  /** Show a panel (the search command shows the search panel, for example). */
+  show(id: string): void {
+    this.active.set(id)
+  }
 
   constructor(ctx: Context) {
     super(ctx, 'sidebar')

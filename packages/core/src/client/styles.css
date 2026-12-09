@@ -51,19 +51,42 @@ body {
 .topos-sidebar {
   width: var(--topos-sidebar-width);
   flex-shrink: 0;
-  overflow-y: auto;
+  overflow: hidden;
   background: var(--topos-muted);
   border-right: 1px solid var(--topos-border);
 }
 
-.topos-panel-title {
-  margin: 0;
-  padding: 12px 12px 6px;
-  font-size: 11px;
-  font-weight: 600;
+.topos-sidebar-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 8px 4px;
+}
+
+button.topos-sidebar-tab {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--topos-radius);
+  background: transparent;
+  color: var(--topos-muted-fg);
+  font: 600 11px var(--topos-font);
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--topos-muted-fg);
+  cursor: pointer;
+}
+
+button.topos-sidebar-tab:hover {
+  color: var(--topos-fg);
+}
+
+button.topos-sidebar-tab[aria-selected='true'] {
+  background: var(--topos-hover);
+  color: var(--topos-fg);
+}
+
+.topos-panel {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }
 
 .topos-tree,
@@ -494,4 +517,88 @@ input.topos-toggle {
   width: 18px;
   height: 18px;
   accent-color: var(--topos-accent);
+}
+
+/* Search and backlinks */
+.topos-search {
+  display: flex;
+  flex-direction: column;
+}
+
+input.topos-search-input {
+  margin: 4px 8px 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--topos-border);
+  border-radius: var(--topos-radius);
+  background: var(--topos-bg);
+  color: inherit;
+  font: inherit;
+  outline: none;
+}
+
+input.topos-search-input:focus {
+  border-color: var(--topos-accent);
+}
+
+.topos-search-count,
+.topos-panel-empty {
+  margin: 0;
+  padding: 2px 12px 6px;
+  color: var(--topos-muted-fg);
+  font-size: 12px;
+}
+
+.topos-search-results {
+  margin: 0;
+  padding: 0 4px 8px;
+  list-style: none;
+}
+
+.topos-search-result {
+  margin-bottom: 6px;
+}
+
+button.topos-search-file,
+button.topos-search-line {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+button.topos-search-file {
+  padding: 3px 8px;
+  font-weight: 600;
+}
+
+.topos-search-dir {
+  margin-inline-start: 6px;
+  color: var(--topos-muted-fg);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+button.topos-search-line {
+  padding: 2px 8px 2px 16px;
+  overflow: hidden;
+  color: var(--topos-muted-fg);
+  font-size: 12px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+button.topos-search-file:hover,
+button.topos-search-line:hover {
+  background: var(--topos-hover);
+}
+
+.topos-match-line mark {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--topos-accent) 28%, transparent);
+  color: var(--topos-fg);
 }

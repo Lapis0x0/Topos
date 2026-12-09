@@ -27,6 +27,7 @@ function ViewHost({ ctx, tab, active }: { ctx: Context; tab: TabState; active: b
   useObservable(ctx.views.definitions)
   const definition = ctx.views.resolve(tab.path, tab.mode)
   const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
+  const reveal = useObservable(ctx.workspace.reveals).get(tab.id)
   const View = definition?.component
   return (
     <div className="topos-view" data-tab={tab.id} data-path={tab.path} data-view={definition?.id} hidden={!active}>
@@ -41,6 +42,7 @@ function ViewHost({ ctx, tab, active }: { ctx: Context; tab: TabState; active: b
             state={ctx.workspace.viewState(tab.id)}
             onStateChange={onStateChange}
             active={active}
+            reveal={reveal}
           />
         </ViewBoundary>
       ) : (
@@ -101,6 +103,7 @@ function ConnectionBanner({ ctx }: { ctx: Context }) {
 export function App({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
   const panels = useObservable(ctx.sidebar.panels)
+  const shown = useObservable(ctx.sidebar.active) ?? panels[0]?.id
   const layout = useObservable(ctx.workspace.layout)
   return (
     <CordisContext.Provider value={ctx}>
@@ -116,9 +119,23 @@ export function App({ ctx }: { ctx: Context }) {
               ⚙
             </button>
           </div>
+          <div className="topos-sidebar-tabs" role="tablist">
+            {panels.map((panel) => (
+              <button
+                key={panel.id}
+                type="button"
+                role="tab"
+                className="topos-sidebar-tab"
+                data-panel={panel.id}
+                aria-selected={panel.id === shown}
+                onClick={() => ctx.sidebar.show(panel.id)}
+              >
+                {panel.title()}
+              </button>
+            ))}
+          </div>
           {panels.map((panel) => (
-            <section key={panel.id} className="topos-panel" data-panel={panel.id}>
-              <h2 className="topos-panel-title">{panel.title()}</h2>
+            <section key={panel.id} className="topos-panel" role="tabpanel" data-panel={panel.id} hidden={panel.id !== shown}>
               <panel.component ctx={panel.ctx} />
             </section>
           ))}

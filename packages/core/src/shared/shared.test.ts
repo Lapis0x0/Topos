@@ -3,6 +3,7 @@ import { ToposError } from './errors.ts'
 import { basename, dirname, extname, isHiddenPath, normalizeVaultPath, stem } from './paths.ts'
 import { resolveLinkpath, splitLinktext } from './links.ts'
 import { decodeMessage, encodeMessage } from './rpc.ts'
+import { linesAround, searchFile, searchTerms } from './metadata.ts'
 
 describe('vault paths', () => {
   it('normalizes separators, dots and empty segments', () => {
@@ -81,5 +82,43 @@ describe('RPC encoding', () => {
     )
     expect(message.args[1]).toBeInstanceOf(Uint8Array)
     expect([...(message.args[1] as Uint8Array)]).toEqual([...bytes])
+  })
+})
+
+describe('search', () => {
+  it('splits a query into terms and quoted phrases', () => {
+    expect(searchTerms('Alpha  "two words" beta')).toEqual(['alpha', 'two words', 'beta'])
+    expect(searchTerms('  ')).toEqual([])
+  })
+
+  it('matches a file only when every term is in its text or path', () => {
+    const text = 'first line\nThe Alpha and the beta\r\nalpha again'
+    const result = searchFile('notes/Greek.md', text, ['alpha', 'greek'])!
+    expect(result.nameMatch).toBe(false)
+    expect(result.count).toBe(2)
+    expect(result.lines).toEqual([
+      { line: 1, text: 'The Alpha and the beta', ranges: [[4, 9]] },
+      { line: 2, text: 'alpha again', ranges: [[0, 5]] },
+    ])
+    expect(searchFile('a.md', text, ['alpha', 'gamma'])).toBeNull()
+  })
+
+  it('finds the lines ranges fall on', () => {
+    const text = 'one\ntwo [[x]] and [[y]]\nthree'
+    expect(
+      linesAround(text, [
+        { from: 8, to: 11 },
+        { from: 18, to: 21 },
+      ]),
+    ).toEqual([
+      {
+        line: 1,
+        text: 'two [[x]] and [[y]]',
+        ranges: [
+          [4, 7],
+          [14, 17],
+        ],
+      },
+    ])
   })
 })

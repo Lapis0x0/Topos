@@ -170,6 +170,9 @@ importers:
       '@codemirror/state':
         specifier: 6.7.0
         version: 6.7.0
+      '@codemirror/view':
+        specifier: 6.43.4
+        version: 6.43.4
       '@lezer/common':
         specifier: 1.5.2
         version: 1.5.2

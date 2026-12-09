@@ -18,6 +18,8 @@ import { Workspace, type WorkspaceConfig } from './workspace.ts'
 import { App } from './ui/App.tsx'
 import { FileTree } from './ui/FileTree.tsx'
 import { PlaceholderView } from './ui/PlaceholderView.tsx'
+import { SearchPanel } from './ui/SearchPanel.tsx'
+import { BacklinksPanel } from './ui/BacklinksPanel.tsx'
 
 export * from '../shared/index.ts'
 export * from './i18n.ts'
@@ -40,9 +42,11 @@ export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
 export function coreContributions(ctx: Context) {
   ctx.i18n.define(coreMessages)
   ctx.sidebar.register({ id: 'files', title: () => ctx.i18n.t('core.files.title'), component: FileTree, order: 0 })
+  ctx.sidebar.register({ id: 'search', title: () => ctx.i18n.t('core.search.title'), component: SearchPanel, order: 10 })
+  ctx.sidebar.register({ id: 'backlinks', title: () => ctx.i18n.t('core.backlinks.title'), component: BacklinksPanel, order: 20 })
   ctx.views.register({ id: 'core.placeholder', extensions: '*', mode: 'page', component: PlaceholderView, priority: -1000 })
 }
-coreContributions.inject = ['i18n', 'sidebar', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps']
+coreContributions.inject = ['i18n', 'sidebar', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
 
 /** The settings dialog, its core sections, and the interface language following the `general` configuration. */
 export function coreSettings(ctx: Context) {

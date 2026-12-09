@@ -1,6 +1,6 @@
 import { Service, type Context } from '@topos/cordis'
 import { isToposError, isWithin, type FsChange } from '../shared/index.ts'
-import type { DisplayMode } from './registries.ts'
+import type { DisplayMode, Location, RevealRequest } from './registries.ts'
 import { Observable } from './store.ts'
 
 declare module '@topos/cordis' {
@@ -81,20 +81,31 @@ export class Workspace extends Service {
     return tabs.find((tab) => tab.id === active)
   }
 
-  /** Show `path`: activate its tab if it is open, else open a new tab after the active one. */
-  open(path: string, mode: DisplayMode = 'page'): void {
+  /**
+   * Show `path`: activate its tab if it is open, else open a new tab after
+   * the active one. With a `location`, the view scrolls to it.
+   */
+  open(path: string, mode: DisplayMode = 'page', location?: Location): void {
     const layout = this.layout.getSnapshot()
     const existing = layout.tabs.find((tab) => tab.path === path && tab.mode === mode)
+    let id: string
     if (existing) {
-      this.update({ ...layout, active: existing.id })
-      return
+      id = existing.id
+      this.update({ ...layout, active: id })
+    } else {
+      const tab: TabState = { id: this.newId(layout), path, mode }
+      id = tab.id
+      const index = layout.tabs.findIndex((t) => t.id === layout.active)
+      const tabs = [...layout.tabs]
+      tabs.splice(index + 1, 0, tab)
+      this.update({ ...layout, tabs, active: tab.id })
     }
-    const tab: TabState = { id: this.newId(layout), path, mode }
-    const index = layout.tabs.findIndex((t) => t.id === layout.active)
-    const tabs = [...layout.tabs]
-    tabs.splice(index + 1, 0, tab)
-    this.update({ ...layout, tabs, active: tab.id })
+    if (location) this.reveals.set(new Map(this.reveals.getSnapshot()).set(id, { ...location, seq: ++this.revealSeq }))
   }
+
+  /** The latest place each tab was asked to show (see `ViewProps.reveal`). */
+  readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
+  private revealSeq = 0
 
   activate(id: string): void {
     const layout = this.layout.getSnapshot()
@@ -107,6 +118,11 @@ export class Workspace extends Service {
     if (index < 0) return
     const tabs = layout.tabs.filter((tab) => tab.id !== id)
     this.viewStates.delete(id)
+    if (this.reveals.getSnapshot().has(id)) {
+      const reveals = new Map(this.reveals.getSnapshot())
+      reveals.delete(id)
+      this.reveals.set(reveals)
+    }
     const active = layout.active === id ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? null) : layout.active
     this.update({ ...layout, tabs, active })
   }

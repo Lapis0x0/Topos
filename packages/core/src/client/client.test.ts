@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { Context } from '@topos/cordis'
+import { Context, Service } from '@topos/cordis'
 import { I18n, translate } from './i18n.ts'
 import { Sidebar, ViewRegistry, type ViewDefinition } from './registries.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
 import { Commands, Dialogs, coreCommands, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
 import { VaultOps } from '../shared/index.ts'
+
+/** Stands in for the RPC client, which these registrations only need at render time. */
+class StubRemote extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'remote')
+  }
+}
 
 class TestVaultOps extends VaultOps {
   async rename() {
@@ -156,10 +163,11 @@ describe('core contributions', () => {
       ctx.use(Dialogs)
       ctx.use(Commands)
       ctx.use(TestVaultOps)
+      ctx.use(StubRemote)
     })
     await settle()
     const { before, loaded, after } = await loadAndUnload(root, coreContributions)
-    expect(loaded['service:sidebar']).toEqual(['files'])
+    expect(loaded['service:sidebar']).toEqual(['files', 'search', 'backlinks'])
     expect(loaded['service:views']).toEqual(['core.placeholder'])
     expect(after).toEqual(before)
     const commands = await loadAndUnload(root, coreCommands)
