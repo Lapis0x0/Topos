@@ -17,6 +17,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **B1 · 包清单**：包名改为 `@topos/markdown-editor`，`exports` 直接指向 `src/` 下的入口。CodeMirror、Lezer、Temml、Mermaid 改为普通依赖，版本钉死为上游 lockfile 中验证过的版本；仓库根的 `pnpm-workspace.yaml` 用 overrides 保证全仓库只有这一份 CodeMirror。
 - **B2 · 路径别名**：源码里的 `@/…` 别名全部改写为相对路径（29 处），使用方不需要配置别名。
 - **B3 · 测试运行**：`vitest.setup.ts` 把工作目录切到本包根目录，上游测试按这个约定读取 `fixtures/`、`docs/`、`src/` 和本 README。
+- **P1 · 宿主语法扩展点**：新增 `src/editor/syntaxExtension.ts`。`EditorStateOptions.syntax` 和 `MarkdownEditor.setSyntax()` 让宿主加入自己的 Markdown 语法：解析部分并入编辑器语法（`dialectParserNesting` 和 `markdownSupport` 多了一个 `extra` 参数），渲染部分是普通 CodeMirror 扩展，放在 Compartment 里，可以运行时增删。表格单元格等嵌套编辑器仍只用内置语法。三个入口都导出了 `MarkdownSyntax` 类型；`api/*.d.ts` 快照没有同步更新。测试在 `syntaxExtension.test.ts`。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---

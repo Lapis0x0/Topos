@@ -3,7 +3,7 @@ import { EditorView } from "@codemirror/view";
 import { Language, LanguageDescription, LanguageSupport, ParseContext } from "@codemirror/language";
 import { commonmarkLanguage, pasteURLAsLink } from "@codemirror/lang-markdown";
 import { Parser, type Input, type PartialParse, type TreeFragment } from "@lezer/common";
-import { parseCode } from "@lezer/markdown";
+import { parseCode, type MarkdownExtension } from "@lezer/markdown";
 import { logError } from "../lib/log";
 import { dialectParserNesting } from "./dialectParser";
 
@@ -31,9 +31,9 @@ import { dialectParserNesting } from "./dialectParser";
  * fold service is not installed. Every editor (body, part, tests' golden
  * state) builds its language here.
  */
-export function markdownSupport(codeLanguages?: readonly LanguageDescription[]): LanguageSupport {
+export function markdownSupport(codeLanguages?: readonly LanguageDescription[], extra: readonly MarkdownExtension[] = []): LanguageSupport {
   const codeParser = codeLanguages?.length ? codeParserOf(codeLanguages) : undefined;
-  const parser = dialectParserNesting(parseCode({ codeParser, htmlParser: lazyHtml }));
+  const parser = dialectParserNesting(parseCode({ codeParser, htmlParser: lazyHtml }), extra);
   // The same language data as lang-markdown's own languages, so its exported
   // helpers (`pasteURLAsLink`, which asks `markdownLanguage.isActiveAt`) see this
   // language as Markdown.

@@ -13,7 +13,7 @@ import {
 } from "./environment";
 import { defaultKeymap, history, historyField, historyKeymap, redo, undo } from "@codemirror/commands";
 import { search, searchKeymap, highlightSelectionMatches, searchPanelOpen } from "@codemirror/search";
-import { markdownSupport } from "./markdownSupport";
+import { reconfigureSyntax, syntaxExtensions, type MarkdownSyntax } from "./syntaxExtension";
 import { blockArrowKeymap } from "./blocks/arrows";
 import { codeFolding, foldKeymap, type LanguageDescription } from "@codemirror/language";
 import { editorTheme, markdownHighlighting, sourceHighlighting } from "./theme";
@@ -133,6 +133,12 @@ export interface EditorStateOptions {
   // own decorations, so one instance serves all three modes.
   extensions?: Extension | readonly Extension[];
   /**
+   * Markdown syntaxes the host adds: each one's parser joins the editor's
+   * grammar and its extensions render the new nodes. Change them later with
+   * `MarkdownEditor.setSyntax`. Default: none. (Topos local change.)
+   */
+  syntax?: readonly MarkdownSyntax[];
+  /**
    * How tall the editor is. `"fill"`: the parent's height — give the parent
    * one; the editor scrolls inside it. `"auto"`: the content's height — the
    * editor grows as lines are added and the page scrolls, as a form field
@@ -171,6 +177,8 @@ export interface MarkdownEditor {
   docPath(): string | null;
   /** Switch between live preview, source and reading mode; document, selection and history are kept. */
   setMode(mode: EditorMode): void;
+  /** Replace the host's Markdown syntaxes (`EditorStateOptions.syntax`); the document is reparsed, nothing else changes. (Topos local change.) */
+  setSyntax(syntax: readonly MarkdownSyntax[]): void;
   /** Whether the user may change the document (it travels with the state). */
   editable(): boolean;
   /** Allow or forbid changing the document (`EditorStateOptions.editable`); document, selection and history are kept. */
@@ -556,7 +564,8 @@ export function buildEditorState(options: EditorStateOptions, builtIn: BuiltInRe
     // Built in ./markdownSupport.ts: HTML inside Markdown loads on demand,
     // fenced code is highlighted with the host's `codeLanguages`. No keymap:
     // its Enter / Backspace belong to the structure entry below.
-    markdownSupport(options.codeLanguages),
+    // Plus the host's syntaxes (Topos local change; ./syntaxExtension.ts).
+    syntaxExtensions(options.codeLanguages, options.syntax ?? []),
     // Heading folding (change: heading-fold + heading-fold-inline-toggle; spec:
     // live-preview-editor / 标题折叠). A heading folds to the start of the next
     // same-or-higher heading — lang-markdown's `headerIndent` rule (design D2),
@@ -758,6 +767,7 @@ export function mountEditor(parent: HTMLElement, state: EditorState): MarkdownEd
     docPath: () => config().docPath,
     editable: () => config().editable,
     setMode: (mode: EditorMode) => apply({ mode }),
+    setSyntax: (syntax: readonly MarkdownSyntax[]) => view.dispatch(reconfigureSyntax(view.state, syntax)),
     setDocPath: (docPath: string | null) => apply({ docPath }),
     setEditable: (editable: boolean) => apply({ editable }),
     setEnvironment: (environment: EditorOwnEnvironment) => apply({ environment }),

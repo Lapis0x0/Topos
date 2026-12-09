@@ -75,6 +75,7 @@ export const dialectMarkdownParser: MarkdownParser = (dialectBase.parser as Mark
  * editor-lean-deps). The nesting is `@lezer/markdown`'s `parseCode`, which adds
  * no syntax: the grammar is still exactly `dialectExtensions`.
  */
-export function dialectParserNesting(nesting: MarkdownExtension): MarkdownParser {
-  return (dialectBase.parser as MarkdownParser).configure([...dialectExtensions, nesting]);
+export function dialectParserNesting(nesting: MarkdownExtension, extra: readonly MarkdownExtension[] = []): MarkdownParser {
+  // `extra`: the host's syntaxes (Topos local change; `syntaxExtension.ts`).
+  return (dialectBase.parser as MarkdownParser).configure([...dialectExtensions, ...extra, nesting]);
 }
