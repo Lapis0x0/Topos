@@ -10,7 +10,7 @@
     "prepare": "pnpm --filter @topos/cordis build",
     "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @topos/client build && pnpm --filter @topos/server build && pnpm --filter @topos/desktop build",
-    "start": "node apps/server/dist/main.js",
+    "start": "node apps/server/dist/main.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test --project=web",

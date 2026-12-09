@@ -154,3 +154,22 @@ describe('core contributions', () => {
     expect(after).toEqual(before)
   })
 })
+
+describe('registered views and panels', () => {
+  it('render in the registering plugin\'s context, with its injected services', async () => {
+    const root = new Context()
+    await root.use((ctx: Context) => {
+      ctx.use(ViewRegistry)
+      ctx.use(Sidebar)
+      ctx.use(I18n, { locale: 'en' })
+    })
+    const plugin = (ctx: Context) => {
+      ctx.views.register(view('md', ['md']))
+      ctx.sidebar.register({ id: 'p', title: () => 'P', component: Dummy })
+    }
+    plugin.inject = ['views', 'sidebar', 'i18n']
+    await root.use(plugin)
+    expect(() => root.views.resolve('a.md', 'page')!.ctx.i18n.t('x')).not.toThrow()
+    expect(() => root.sidebar.panels.getSnapshot()[0]!.ctx.i18n.t('x')).not.toThrow()
+  })
+})

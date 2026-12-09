@@ -1,0 +1,18 @@
+{
+  "name": "@topos/client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@topos/cordis": "workspace:*",
+    "@topos/core": "workspace:*",
+    "@topos/markdown": "workspace:*",
+    "@topos/markdown-obsidian": "workspace:*",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

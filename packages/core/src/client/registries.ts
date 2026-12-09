@@ -1,6 +1,6 @@
 import { Service, type Context } from '@topos/cordis'
 import type { ComponentType } from 'react'
-import { extname, inspectRegistrations } from '../shared/index.ts'
+import { callerContext, extname, inspectRegistrations } from '../shared/index.ts'
 import { Observable } from './store.ts'
 
 declare module '@topos/cordis' {
@@ -67,7 +67,7 @@ export class ViewRegistry extends Service {
 
   /** Register a view. Returns a disposer; unloading the caller also removes it. */
   register<S>(definition: ViewDefinition<S>): () => void {
-    const entry: RegisteredView = { ...(definition as ViewDefinition), ctx: this.ctx }
+    const entry: RegisteredView = { ...(definition as ViewDefinition), ctx: callerContext(this.ctx) }
     return this.ctx.effect(() => {
       this.definitions.set([...this.definitions.getSnapshot(), entry])
       return () => this.definitions.set(this.definitions.getSnapshot().filter((d) => d !== entry))
@@ -121,7 +121,7 @@ export class Sidebar extends Service {
 
   /** Add a panel. Returns a disposer; unloading the caller also removes it. */
   register(panel: SidebarPanel): () => void {
-    const entry: RegisteredPanel = { ...panel, ctx: this.ctx }
+    const entry: RegisteredPanel = { ...panel, ctx: callerContext(this.ctx) }
     return this.ctx.effect(() => {
       const sort = (list: RegisteredPanel[]) => list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
       this.panels.set(sort([...this.panels.getSnapshot(), entry]))
