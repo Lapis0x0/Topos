@@ -10,3 +10,4 @@ blob-report/
 .vite/
 # 计划文档只在本地维护
 docs/plans/
+vendor/cordis/lib/
