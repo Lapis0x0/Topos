@@ -1,0 +1,21 @@
+{
+  "name": "@topos/markdown-obsidian",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./client/styles.css": "./src/client/styles.css"
+  },
+  "dependencies": {
+    "@codemirror/autocomplete": "6.20.3",
+    "@codemirror/language": "6.12.4",
+    "@codemirror/state": "6.7.0",
+    "@codemirror/view": "6.43.4",
+    "@lezer/markdown": "1.6.4",
+    "@topos/cordis": "workspace:*",
+    "@topos/core": "workspace:*",
+    "@topos/markdown": "workspace:*",
+    "@topos/markdown-editor": "workspace:*"
+  }
+}

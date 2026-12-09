@@ -31,7 +31,7 @@ function ViewHost({ ctx, tab, active }: { ctx: Context; tab: TabState; active: b
     <div className="topos-view" data-tab={tab.id} data-path={tab.path} data-view={definition?.id} hidden={!active}>
       {View ? (
         <ViewBoundary key={definition.id} fallback={(error) => <p className="topos-view-error">{t('core.view.crashed', { message: error.message })}</p>}>
-          <View ctx={ctx} path={tab.path} state={ctx.workspace.viewState(tab.id)} onStateChange={onStateChange} active={active} />
+          <View ctx={definition.ctx} path={tab.path} state={ctx.workspace.viewState(tab.id)} onStateChange={onStateChange} active={active} />
         </ViewBoundary>
       ) : (
         <p className="topos-view-error">{t('core.view.none')}</p>
@@ -87,7 +87,7 @@ export function App({ ctx }: { ctx: Context }) {
           {panels.map((panel) => (
             <section key={panel.id} className="topos-panel" data-panel={panel.id}>
               <h2 className="topos-panel-title">{panel.title()}</h2>
-              <panel.component ctx={ctx} />
+              <panel.component ctx={panel.ctx} />
             </section>
           ))}
         </aside>

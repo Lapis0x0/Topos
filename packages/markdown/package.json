@@ -1,0 +1,17 @@
+{
+  "name": "@topos/markdown",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./client/styles.css": "./src/client/styles.css"
+  },
+  "dependencies": {
+    "@codemirror/state": "6.7.0",
+    "@topos/cordis": "workspace:*",
+    "@topos/core": "workspace:*",
+    "@topos/markdown-editor": "workspace:*",
+    "react": "^19.3.1"
+  }
+}

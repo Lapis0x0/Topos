@@ -1,0 +1,7 @@
+.topos-wikilink {
+  color: var(--ome-accent);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ome-accent) 40%, transparent);
+  text-underline-offset: 0.18em;
+  cursor: pointer;
+}

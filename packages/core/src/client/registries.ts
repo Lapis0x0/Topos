@@ -33,6 +33,11 @@ export interface ViewProps<S = unknown> {
   active: boolean
 }
 
+/** A registered view: its definition plus the context of the plugin that registered it, which the view renders in. */
+export interface RegisteredView extends ViewDefinition {
+  ctx: Context
+}
+
 export interface ViewDefinition<S = unknown> {
   /** Stable identity, e.g. `markdown.page`. */
   id: string
@@ -50,7 +55,7 @@ export interface ViewDefinition<S = unknown> {
  * views; even the fallback for unknown files is registered here.
  */
 export class ViewRegistry extends Service {
-  readonly definitions = new Observable<readonly ViewDefinition[]>([])
+  readonly definitions = new Observable<readonly RegisteredView[]>([])
 
   constructor(ctx: Context) {
     super(ctx, 'views')
@@ -62,7 +67,7 @@ export class ViewRegistry extends Service {
 
   /** Register a view. Returns a disposer; unloading the caller also removes it. */
   register<S>(definition: ViewDefinition<S>): () => void {
-    const entry = definition as ViewDefinition
+    const entry: RegisteredView = { ...(definition as ViewDefinition), ctx: this.ctx }
     return this.ctx.effect(() => {
       this.definitions.set([...this.definitions.getSnapshot(), entry])
       return () => this.definitions.set(this.definitions.getSnapshot().filter((d) => d !== entry))
@@ -74,10 +79,10 @@ export class ViewRegistry extends Service {
    * extension, else the highest-priority fallback (`'*'`); among equals, the
    * latest registered. Undefined when there is none.
    */
-  resolve(path: string, mode: DisplayMode): ViewDefinition | undefined {
+  resolve(path: string, mode: DisplayMode): RegisteredView | undefined {
     const ext = extname(path)
-    const pick = (match: (d: ViewDefinition) => boolean) => {
-      let best: ViewDefinition | undefined
+    const pick = (match: (d: RegisteredView) => boolean) => {
+      let best: RegisteredView | undefined
       for (const d of this.definitions.getSnapshot()) {
         if (d.mode !== mode || !match(d)) continue
         if (!best || (d.priority ?? 0) >= (best.priority ?? 0)) best = d
@@ -86,6 +91,11 @@ export class ViewRegistry extends Service {
     }
     return pick((d) => d.extensions !== '*' && d.extensions.includes(ext)) ?? pick((d) => d.extensions === '*')
   }
+}
+
+/** A registered panel, with the context of the plugin that registered it. */
+export interface RegisteredPanel extends SidebarPanel {
+  ctx: Context
 }
 
 export interface SidebarPanel {
@@ -99,7 +109,7 @@ export interface SidebarPanel {
 
 /** The sidebar's panel list (`ctx.sidebar`). */
 export class Sidebar extends Service {
-  readonly panels = new Observable<readonly SidebarPanel[]>([])
+  readonly panels = new Observable<readonly RegisteredPanel[]>([])
 
   constructor(ctx: Context) {
     super(ctx, 'sidebar')
@@ -111,10 +121,11 @@ export class Sidebar extends Service {
 
   /** Add a panel. Returns a disposer; unloading the caller also removes it. */
   register(panel: SidebarPanel): () => void {
+    const entry: RegisteredPanel = { ...panel, ctx: this.ctx }
     return this.ctx.effect(() => {
-      const sort = (list: SidebarPanel[]) => list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      this.panels.set(sort([...this.panels.getSnapshot(), panel]))
-      return () => this.panels.set(this.panels.getSnapshot().filter((p) => p !== panel))
+      const sort = (list: RegisteredPanel[]) => list.sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      this.panels.set(sort([...this.panels.getSnapshot(), entry]))
+      return () => this.panels.set(this.panels.getSnapshot().filter((p) => p !== entry))
     }, `sidebar.register(${panel.id})`) as () => void
   }
 }
