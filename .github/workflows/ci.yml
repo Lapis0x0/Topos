@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Lint, types and unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test
+
+  e2e:
+    name: End-to-end (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - project: web
+            browsers: chromium
+          - project: electron
+            browsers: ''
+          - project: webkit
+            browsers: webkit
+          - project: firefox
+            browsers: firefox
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Download Electron
+        if: matrix.project == 'electron'
+        run: node apps/desktop/node_modules/electron/install.js
+      - name: Install browsers
+        if: matrix.browsers != ''
+        run: pnpm exec playwright install --with-deps ${{ matrix.browsers }}
+      - run: pnpm build
+      - name: Run
+        run: |
+          if [ "${{ matrix.project }}" = "electron" ]; then
+            sudo apt-get update && sudo apt-get install -y xvfb libnss3 libgbm1 libasound2t64
+            xvfb-run --auto-servernum pnpm exec playwright test --project=electron
+          else
+            pnpm exec playwright test --project=${{ matrix.project }}
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report-${{ matrix.project }}
+          path: playwright-report/
+          retention-days: 7
