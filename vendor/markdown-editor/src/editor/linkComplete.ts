@@ -15,6 +15,7 @@ import { outlineOf } from "./outline";
 import { segmentQuery } from "./headingIndex";
 import { relativePath } from "./relativePath";
 import { fileLabel } from "./imagePaste";
+import { syntaxCompletionSources } from "./syntaxExtension";
 
 /**
  * Link-target autocompletion (spec: 链接目标自动补全). Two modes, entered only
@@ -291,11 +292,20 @@ const openOnBracketTrigger = EditorView.updateListener.of((update) => {
  * command `edit.insertLink`. The
  * `[[` / `【【` trigger opens the same menu via `openOnBracketTrigger`.
  */
+async function hostThenLinkSource(context: CompletionContext, deps: LinkCompleteDeps): Promise<CompletionResult | null> {
+  for (const source of context.state.facet(syntaxCompletionSources)) {
+    const result = await source(context);
+    if (result) return result;
+  }
+  return linkSource(context, deps);
+}
+
 export function linkAutocomplete(deps: LinkCompleteDeps): Extension {
   return [
     // Each row is `.ome-state`: CodeMirror writes aria-selected on the row the
     // arrows moved to, and the one definition draws it (spec: app-chrome).
-    autocompletion({ override: [(context) => linkSource(context, deps)], optionClass: () => "ome-state" }),
+    // The host syntaxes' sources are asked first (Topos local change; ./syntaxExtension.ts).
+    autocompletion({ override: [(context) => hostThenLinkSource(context, deps)], optionClass: () => "ome-state" }),
     openOnBracketTrigger,
     Prec.highest(
       keymap.of([

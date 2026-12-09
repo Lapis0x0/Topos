@@ -19,6 +19,7 @@
 export { createEditorState, mountEditor } from "./editor/index";
 export type { EditorStateOptions, MarkdownEditor } from "./editor/index";
 export type { MarkdownSyntax } from "./editor/syntaxExtension";
+export { editorConfigOf } from "./editor/host";
 export { configureEditorEnvironment } from "./editor/environment";
 export type { EditorEnvironment, EditorOwnEnvironment, ColorScheme, ColorSchemeSource, SpellService, SpellMiss, MathRenderer, DiagramRenderer } from "./editor/environment";
 export type { EditorHost, EditorMode } from "./editor/host";

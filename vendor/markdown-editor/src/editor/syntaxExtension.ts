@@ -1,6 +1,7 @@
 import { Compartment, Facet, type EditorState, type Extension, type TransactionSpec } from "@codemirror/state";
 import type { LanguageDescription } from "@codemirror/language";
 import type { MarkdownExtension } from "@lezer/markdown";
+import type { CompletionSource } from "@codemirror/autocomplete";
 import { markdownSupport } from "./markdownSupport";
 
 /**
@@ -20,7 +21,15 @@ export interface MarkdownSyntax {
   readonly parser?: MarkdownExtension;
   /** CodeMirror extensions that render or act on those nodes, installed in every mode. */
   readonly extensions?: Extension;
+  /**
+   * Completions the syntax offers. Asked before the editor's own link
+   * completion; the first source that answers wins.
+   */
+  readonly completion?: CompletionSource;
 }
+
+/** The host syntaxes' completion sources, read by the editor's one autocompletion (`linkComplete.ts`). */
+export const syntaxCompletionSources = Facet.define<CompletionSource>();
 
 type CodeLanguages = readonly LanguageDescription[] | undefined;
 
@@ -31,7 +40,11 @@ const codeLanguagesFacet = Facet.define<CodeLanguages, CodeLanguages>({ combine:
 
 function syntaxContent(codeLanguages: CodeLanguages, syntax: readonly MarkdownSyntax[]): Extension {
   const parsers = syntax.flatMap((s) => (s.parser ? [s.parser] : []));
-  return [markdownSupport(codeLanguages, parsers), syntax.map((s) => s.extensions ?? [])];
+  return [
+    markdownSupport(codeLanguages, parsers),
+    syntax.map((s) => s.extensions ?? []),
+    syntax.flatMap((s) => (s.completion ? [syntaxCompletionSources.of(s.completion)] : [])),
+  ];
 }
 
 /** The editor's Markdown language plus the host's syntaxes, reconfigurable with `reconfigureSyntax`. */
