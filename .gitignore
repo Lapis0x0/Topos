@@ -12,3 +12,7 @@ blob-report/
 docs/plans/
 vendor/cordis/lib/
 dev-vault/
+
+# 本地的 agent 配置与个人约定
+.claude/
+CLAUDE.local.md

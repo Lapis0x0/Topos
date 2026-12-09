@@ -99,6 +99,8 @@ export class MarkdownDocument {
       environment: {} satisfies EditorOwnEnvironment,
       host: {
         onChange: (_doc, isUserEdit) => {
+          // Only transactions carrying a `userEvent` count as edits; anything that changes
+          // the text on the user's behalf (completion, commands) must set one or it is never saved.
           if (!isUserEdit) return
           this.dirty = true
           this.scheduleSave()

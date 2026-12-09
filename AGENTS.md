@@ -2,9 +2,16 @@
 
 Topos is a notes and whiteboard app where every feature is a plugin. Notes are plain Markdown files, whiteboards are `.yoloboard` files, and the same code runs as an Electron desktop app and as a self-hosted web app.
 
-## Commands
+## Principles
 
-Verify what you touched: type-check and the tests of the packages you changed; run the end-to-end suite for anything a user can see.
+- Think from first principles. Do not assume the request already says what is wanted or how to get there; start from the original need and the problem. When the motivation, goal or boundary is unclear, stop and discuss it before changing code.
+- For an issue or PR, first reconstruct the real problem, its product value and how the system should behave; the reporter's symptom, request or proposed fix is not the boundary of the problem.
+- Take the long view, with the whole product as the boundary rather than one scenario. Among correct solutions, choose the one that fixes the root cause with the fewest concepts and the most natural ownership; every added piece of complexity must be paid for by real value. When a clearly simpler correct path exists, converge on it.
+- Be restrained: implement only the logic the real problem needs, and add no complexity for hypothetical risks.
+- Before adding anything, find and understand the existing components, services and abstractions. Extend or reuse them when they fit naturally; do not create overlapping components, helpers, sources of state or parallel implementations. Do not bend an existing mechanism's responsibility, widen coupling or carry a wrong abstraction forward to reuse it; when it does not fit, state where its boundary is and build what fits.
+- Make the smallest change that is right in the long run: no compatibility patches, fallbacks or degraded modes, no guessing at product intent, no over-design. Check that tests prove the right behavior and that no shared path changed by accident.
+
+## Commands
 
 - `pnpm dev` — the host (from source, restarted on change) plus Vite's dev server; open `http://localhost:5173/?token=dev`. The vault is `./dev-vault` unless `TOPOS_VAULT` says otherwise.
 - `pnpm build` — build the web client, the server and the desktop app.
@@ -30,6 +37,22 @@ Verify what you touched: type-check and the tests of the packages you changed; r
 - Every `eslint-disable` states its reason after `--`.
 - Errors that cross RPC are `ToposError` with a code; callers branch on the code, never the message.
 - Paths are vault paths (POSIX, relative, normalized by `normalizeVaultPath`); `.`-prefixed directories (`.topos/`, `.git/`) are hidden from listings and the watcher.
+
+## Verifying a change
+
+Check every change yourself before calling it done, at the level the change reaches:
+
+- **Logic** (pure functions, services, RPC): `pnpm typecheck` and the tests of the packages you touched (`npx vitest run <path>`).
+- **Anything a user can see or do**: `pnpm build`, then `pnpm test:e2e`. Add or update a scenario for the behavior.
+- **How it looks**: after `pnpm build`, `node scripts/inspect.mjs --vault <dir> open=<file> … ` opens the built app in Chromium, runs the actions, saves a screenshot (`test-results/inspect.png` by default) and prints the page's console. Read the screenshot. Point `--vault` at a scratch copy when the actions edit files.
+- **Startup, the token hand-off, restarts or anything else only the desktop app does**: `pnpm build`, then `pnpm test:e2e:electron`.
+- Before committing: `pnpm lint`, `pnpm typecheck`, `pnpm test`. A step of a plan is committed once it is verified; do not let unverified work pile up.
+
+## Known traps
+
+Only what cannot be seen where you would make the change and has already cost time more than once goes here; a trap that the code can state belongs in a comment at that spot instead. Remove an entry when the code no longer has the trap.
+
+- **End-to-end tests run the build output.** Playwright starts `apps/server/dist` and serves `apps/client/dist`; after changing source, run `pnpm build` first or the tests (and `scripts/inspect.mjs`) exercise the old code and fail or pass for the wrong reason.
 
 ## Vendored code
 
