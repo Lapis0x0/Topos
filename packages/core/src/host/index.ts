@@ -3,26 +3,35 @@ import { NodeFileSystem } from './node-fs.ts'
 import { RpcServer } from './rpc-server.ts'
 import { HostServer, type HostServerConfig } from './server.ts'
 import { HostLinkResolver } from './links.ts'
-import { fsRemote, linksRemote } from './remote-services.ts'
+import { fsRemote, linksRemote, metadataRemote, vaultRemote } from './remote-services.ts'
+import { MetadataIndex, type MetadataIndexConfig } from './metadata.ts'
+import { VaultOperations } from './vault-ops.ts'
 
 export * from '../shared/index.ts'
 export { NodeFileSystem, type NodeFileSystemConfig } from './node-fs.ts'
 export { RpcServer } from './rpc-server.ts'
 export { HostServer, type HostServerConfig } from './server.ts'
 export { HostLinkResolver } from './links.ts'
-export { fsRemote, linksRemote } from './remote-services.ts'
+export { fsRemote, linksRemote, metadataRemote, vaultRemote } from './remote-services.ts'
+export { MetadataIndex, type MetadataExtractor, type MetadataIndexConfig } from './metadata.ts'
+export { VaultOperations, type VaultOperationsApi } from './vault-ops.ts'
 
 export interface CoreHostConfig extends HostServerConfig {
   /** Absolute path of the vault directory. */
   vault: string
+  metadata?: MetadataIndexConfig
 }
 
 /** Every core host plugin, in one call: file system, link resolution, RPC and the HTTP server. */
 export function coreHost(ctx: Context, config: CoreHostConfig) {
   ctx.use(NodeFileSystem, { root: config.vault })
   ctx.use(RpcServer)
+  ctx.use(MetadataIndex, config.metadata ?? {})
   ctx.use(HostLinkResolver)
+  ctx.use(VaultOperations)
   ctx.use(fsRemote)
   ctx.use(linksRemote)
+  ctx.use(metadataRemote)
+  ctx.use(vaultRemote)
   ctx.use(HostServer, config)
 }

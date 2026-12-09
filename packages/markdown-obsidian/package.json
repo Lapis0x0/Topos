@@ -5,7 +5,8 @@
   "type": "module",
   "exports": {
     "./client": "./src/client/index.ts",
-    "./client/styles.css": "./src/client/styles.css"
+    "./client/styles.css": "./src/client/styles.css",
+    "./host": "./src/host/index.ts"
   },
   "dependencies": {
     "@codemirror/autocomplete": "6.20.3",
@@ -16,6 +17,7 @@
     "@topos/cordis": "workspace:*",
     "@topos/core": "workspace:*",
     "@topos/markdown": "workspace:*",
-    "@topos/markdown-editor": "workspace:*"
+    "@topos/markdown-editor": "workspace:*",
+    "@lezer/common": "1.5.2"
   }
 }

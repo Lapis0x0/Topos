@@ -11,4 +11,6 @@ export default defineConfig({
   sourcemap: true,
   dts: false,
   noExternal: [/^@topos\//],
+  // The Markdown editor's shared code reads Vite's import.meta.env; on the host it is a production build.
+  define: { 'import.meta.env.DEV': 'false', 'import.meta.env.VITE_PERF': 'undefined' },
 })

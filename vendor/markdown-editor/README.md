@@ -19,6 +19,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **B3 · 测试运行**：`vitest.setup.ts` 把工作目录切到本包根目录，上游测试按这个约定读取 `fixtures/`、`docs/`、`src/` 和本 README。
 - **P1 · 宿主语法扩展点**：新增 `src/editor/syntaxExtension.ts`。`EditorStateOptions.syntax` 和 `MarkdownEditor.setSyntax()` 让宿主加入自己的 Markdown 语法：解析部分并入编辑器语法（`dialectParserNesting` 和 `markdownSupport` 多了一个 `extra` 参数），渲染部分是普通 CodeMirror 扩展，放在 Compartment 里，可以运行时增删。表格单元格等嵌套编辑器仍只用内置语法。`MarkdownSyntax.completion` 提供补全，编辑器唯一的 autocompletion 会先问这些来源，再走自带的链接补全（`linkComplete.ts`）。三个入口都导出了 `MarkdownSyntax` 类型和 `editorConfigOf`（读取模式和文档路径）；`api/*.d.ts` 快照没有同步更新。测试在 `syntaxExtension.test.ts`。
 - **P2 · 宿主语法进入静态渲染与独立解析**：`MarkdownSyntax.render` 按节点名给出 HTML 写法；`renderHTML` 的 `syntax` 选项把宿主语法的解析器并入语法、用这些写法渲染其节点（`render/renderHtml.ts` 的 `block` 和 `inlineNode` 先查宿主写法）。`createMarkdownParser(syntax)` 给编辑器之外的代码（索引、渲染）一个同语法的解析器。三个入口新导出 `renderHTML`、`collectAssets`、`renderStylesheet`、`DOC_CLASS`、`createMarkdownParser` 及相关类型。测试在 `syntaxExtension.test.ts`。
+- **P3 · 导出 `parseProps`**：三个入口导出 frontmatter 解析函数 `parseProps` 和它的类型，供宿主建索引时读取属性。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---

@@ -19,7 +19,9 @@
     "@topos/core": "workspace:*",
     "chokidar": "^4.0.3",
     "cosmokit": "^1.8.1",
-    "ws": "^8.23.1"
+    "ws": "^8.23.1",
+    "@topos/markdown": "workspace:*",
+    "@topos/markdown-obsidian": "workspace:*"
   },
   "devDependencies": {
     "tsdown": "^0.23.9"

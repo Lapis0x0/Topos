@@ -19,6 +19,7 @@ export { createEditorState, mountEditor } from "./editor/base";
 export type { EditorStateOptions, MarkdownEditor } from "./editor/base";
 export type { MarkdownSyntax, SyntaxRenderer, RenderHelpers } from "./editor/syntaxExtension";
 export { createMarkdownParser } from "./editor/syntaxExtension";
+export { parseProps, type ParsedProps, type Prop } from "./editor/frontmatterProps";
 export { renderHTML, collectAssets, type RenderOptions, type RenderAssets } from "./editor/render/renderHtml";
 export { renderStylesheet, DOC_CLASS } from "./editor/render/renderStyle";
 export { editorConfigOf } from "./editor/host";

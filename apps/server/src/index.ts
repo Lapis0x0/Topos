@@ -2,6 +2,8 @@ import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import { Context } from '@topos/cordis'
 import { coreHost } from '@topos/core/host'
+import { markdownHost } from '@topos/markdown/host'
+import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
 
 export interface HostOptions {
   /** The vault directory. */
@@ -34,12 +36,17 @@ export interface RunningHost {
 export async function startHost(options: HostOptions): Promise<RunningHost> {
   const token = options.token ?? randomBytes(24).toString('base64url')
   const root = new Context()
-  const fiber = root.use(coreHost, {
-    vault: resolve(options.vault),
-    port: options.port ?? 3080,
-    host: options.host ?? '127.0.0.1',
-    token,
-    staticDir: options.staticDir,
+  // The host's plugins: core, then each format's host side.
+  const fiber = root.use((ctx: Context) => {
+    ctx.use(coreHost, {
+      vault: resolve(options.vault),
+      port: options.port ?? 3080,
+      host: options.host ?? '127.0.0.1',
+      token,
+      staticDir: options.staticDir,
+    })
+    ctx.use(markdownHost)
+    ctx.use(obsidianSyntaxHost)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

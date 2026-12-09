@@ -15,6 +15,26 @@ export function fsRemote(ctx: Context) {
 }
 fsRemote.inject = ['rpc', 'fs']
 
+/** Expose the metadata index to clients and forward its change events. */
+export function metadataRemote(ctx: Context) {
+  ctx.rpc.expose('metadata', {
+    get: (path) => ctx.metadata.get(path),
+    resolvedLinks: (path) => ctx.metadata.resolvedLinks(path),
+    backlinks: (path) => ctx.metadata.backlinks(path),
+    tags: () => ctx.metadata.tags(),
+  })
+  ctx.on('metadata/changed', (paths) => ctx.rpc.publish('metadata/changed', paths))
+}
+metadataRemote.inject = ['rpc', 'metadata']
+
+/** Expose the vault operations to clients. */
+export function vaultRemote(ctx: Context) {
+  ctx.rpc.expose('vault', {
+    rename: (from, to) => ctx.vaultOps.rename(from, to),
+  })
+}
+vaultRemote.inject = ['rpc', 'vaultOps']
+
 /** Expose the host's link resolution to clients. */
 export function linksRemote(ctx: Context) {
   ctx.rpc.expose('links', {

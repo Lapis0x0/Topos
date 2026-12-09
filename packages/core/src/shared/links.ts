@@ -126,3 +126,37 @@ export function linkDisplayName(path: string): string {
   const name = basename(path)
   return name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name
 }
+
+/** The shortest link text that resolves to `path` among `files`: the file name when no other file shares it, else the full path. `.md` is dropped. */
+export function linktextFor(path: string, files: readonly string[]): string {
+  const strip = (p: string) => (p.toLowerCase().endsWith('.md') ? p.slice(0, -3) : p)
+  const name = basename(path).toLowerCase()
+  const unique = files.filter((f) => basename(f).toLowerCase() === name).length <= 1
+  return strip(unique ? basename(path) : path)
+}
+
+/**
+ * The vault path a Markdown link or image target points to, resolved against
+ * the source's folder (`/`-rooted targets against the vault root); null for
+ * URLs and for targets outside the vault. A `#fragment` is dropped.
+ */
+export function resolveMarkdownTarget(target: string, sourcePath: string): string | null {
+  if (/^[a-z][a-z0-9+.-]*:/i.test(target) || target.startsWith('//') || target.startsWith('#')) return null
+  const path = target.split('#')[0]!
+  try {
+    return path.startsWith('/')
+      ? normalizeVaultPath(path.replace(/^\/+/, ''))
+      : normalizeVaultPath(resolveRelative(dirname(sourcePath), path))
+  } catch {
+    return null
+  }
+}
+
+/** A relative path from the folder `fromDir` to the vault path `to` (`../b/c.md`). */
+export function relativePath(fromDir: string, to: string): string {
+  const from = fromDir === '' ? [] : fromDir.split('/')
+  const target = to.split('/')
+  let i = 0
+  while (i < from.length && i < target.length - 1 && from[i] === target[i]) i++
+  return [...from.slice(i).map(() => '..'), ...target.slice(i)].join('/')
+}

@@ -2,9 +2,15 @@ import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { _electron as electron, test as base, expect, type ElectronApplication, type Page } from '@playwright/test'
-import { startHost, type RunningHost } from '../apps/server/src/index.ts'
+import type * as Server from '../apps/server/src/index.ts'
 
 const repo = resolve(import.meta.dirname, '..')
+
+/** The built server (`pnpm build`), the same artifact a deployment runs. */
+async function startHost(...args: Parameters<typeof Server.startHost>): Promise<Server.RunningHost> {
+  const server = (await import(join(repo, 'apps/server/dist/index.mjs'))) as typeof Server
+  return server.startHost(...args)
+}
 
 /** The files every test starts with. */
 export const VAULT: Record<string, string | Uint8Array> = {
@@ -39,7 +45,7 @@ export const test = base.extend<{ app: ToposApp }>({
     }
     const desktop = testInfo.project.name === 'electron'
     let page: Page
-    let host: RunningHost | undefined
+    let host: Server.RunningHost | undefined
     let electronApp: ElectronApplication | undefined
     const userData = join(vault, '..', `${testInfo.testId}-electron-user`)
     const browser = desktop ? undefined : await playwright[browserName].launch()

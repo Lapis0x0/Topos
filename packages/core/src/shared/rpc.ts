@@ -1,6 +1,7 @@
 import { decode as decodeMsgpack, encode as encodeMsgpack } from '@msgpack/msgpack'
 import type { FileSystemApi, FsChange } from './fs.ts'
 import type { LinkResolverApi } from './links.ts'
+import type { MetadataApi } from './metadata.ts'
 import type { ToposErrorCode } from './errors.ts'
 
 /**
@@ -12,11 +13,15 @@ import type { ToposErrorCode } from './errors.ts'
 export interface RemoteServices {
   fs: FileSystemApi
   links: LinkResolverApi
+  metadata: MetadataApi
+  vault: { rename(from: string, to: string): Promise<{ updated: string[] }> }
 }
 
 /** Events the host pushes to subscribed clients, by topic. Extended the same way. */
 export interface RemoteEvents {
   'fs/changed': FsChange[]
+  /** Paths whose metadata changed (or was removed). */
+  'metadata/changed': string[]
 }
 
 /** The client-side shape of a remote service: every method returns a promise. */
