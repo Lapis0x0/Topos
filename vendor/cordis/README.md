@@ -15,7 +15,7 @@ Topos 的插件运行时：上游 [cordiverse/cordis](https://github.com/cordive
 每一处与上游的差异都记在这里，同步上游后逐条重新应用或撤销。
 
 - **B1 · 包清单**：包名改为 `@topos/cordis`，`exports` 直接指向 `src/index.ts`，由使用方的构建工具编译 TypeScript。
-- **B2 · tsconfig**：继承仓库根的 `tsconfig.base.json`，沿用上游放宽的 `noImplicitAny: false` 和 `strictFunctionTypes: false`。删除了上游 `tests/tsconfig.json`，测试由仓库根的 Vitest 配置运行。
+- **B2 · tsconfig**：继承仓库根的 `tsconfig.base.json`，沿用上游放宽的 `noImplicitAny: false` 和 `strictFunctionTypes: false`。删除了上游 `tests/tsconfig.json`，测试由仓库根的 Vitest 配置运行（上游测试用到的 TC39 装饰器由一个 esbuild 转换插件处理）。`paths` 把测试里的 `cordis` 映射到 `src/index.ts`。`tsconfig.build.json` 生成 `lib/` 下的类型声明，安装依赖时由根目录的 `prepare` 脚本运行，使用方从这些声明拿类型、从 `src/` 拿源码。
 
 源码本身目前没有改动。
 

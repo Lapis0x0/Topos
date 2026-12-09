@@ -9,7 +9,9 @@ export function MarkdownView({ ctx, path, state, onStateChange, active }: ViewPr
   const document = useRef<MarkdownDocument | null>(null)
   const [error, setError] = useState<string | null>(null)
   const latest = useRef(onStateChange)
-  latest.current = onStateChange
+  useEffect(() => {
+    latest.current = onStateChange
+  }, [onStateChange])
 
   useEffect(() => {
     const doc = new MarkdownDocument({
@@ -21,7 +23,11 @@ export function MarkdownView({ ctx, path, state, onStateChange, active }: ViewPr
     })
     document.current = doc
     doc.open().catch((e: unknown) => {
-      setError(isToposError(e, 'NOT_FOUND') ? t('markdown.error.missing') : t('markdown.error.open', { message: e instanceof Error ? e.message : String(e) }))
+      setError(
+        isToposError(e, 'NOT_FOUND')
+          ? t('markdown.error.missing')
+          : t('markdown.error.open', { message: e instanceof Error ? e.message : String(e) }),
+      )
     })
     return () => {
       document.current = null

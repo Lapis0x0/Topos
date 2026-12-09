@@ -1,0 +1,109 @@
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { dirname, join, resolve } from 'node:path'
+import { _electron as electron, test as base, expect, type ElectronApplication, type Page } from '@playwright/test'
+import { startHost, type RunningHost } from '../apps/server/src/index.ts'
+
+const repo = resolve(import.meta.dirname, '..')
+
+/** The files every test starts with. */
+export const VAULT: Record<string, string | Uint8Array> = {
+  'Welcome.md': '# Welcome\n\nSee [[Target]] and [[notes/Second|the second note]].\n\nLast line.\n',
+  'Target.md': '# Target\n\nTarget body.\n',
+  'notes/Second.md': '# Second\n\nSecond body.\n',
+  'CRLF.md': '# Windows\r\n\r\nLine one\r\nLine two\r\n',
+  'data.xyz': 'not a format Topos knows\n',
+}
+
+/** One running Topos (web or desktop, depending on the project) over a fresh vault. */
+export interface ToposApp {
+  page: Page
+  vault: string
+  kind: 'web' | 'desktop'
+  read(path: string): Promise<string>
+  readBytes(path: string): Promise<Uint8Array>
+  write(path: string, content: string | Uint8Array): Promise<void>
+  /** Open a file from the file tree and wait for its view. */
+  open(path: string): Promise<void>
+  /** Close the app and start it again on the same vault (and, on the web, the same browser profile). */
+  restart(): Promise<void>
+}
+
+export const test = base.extend<{ app: ToposApp }>({
+  app: async ({ browser }, use, testInfo) => {
+    const vault = await mkdtemp(join(tmpdir(), 'topos-e2e-'))
+    for (const [path, content] of Object.entries(VAULT)) {
+      await mkdir(dirname(join(vault, path)), { recursive: true })
+      await writeFile(join(vault, path), content)
+    }
+    const desktop = testInfo.project.name === 'electron'
+    let page: Page
+    let host: RunningHost | undefined
+    let electronApp: ElectronApplication | undefined
+    const userData = join(vault, '..', `${testInfo.testId}-electron-user`)
+    const context = desktop ? undefined : await browser.newContext()
+
+    const launch = async () => {
+      if (desktop) {
+        electronApp = await electron.launch({
+          args: [join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', userData],
+          env: { ...process.env, TOPOS_HIDE_WINDOW: '1' },
+        })
+        page = await electronApp.firstWindow()
+      } else {
+        host ??= await startHost({ vault, port: 0, token: 'e2e-token', staticDir: join(repo, 'apps/client/dist') })
+        page = await context!.newPage()
+        await page.goto(host.signInUrl)
+      }
+      await page.waitForSelector('.topos-tree')
+    }
+    await launch()
+
+    const app: ToposApp = {
+      get page() {
+        return page
+      },
+      vault,
+      kind: desktop ? 'desktop' : 'web',
+      read: (path) => readFile(join(vault, path), 'utf8'),
+      readBytes: async (path) => new Uint8Array(await readFile(join(vault, path))),
+      write: async (path, content) => {
+        await mkdir(dirname(join(vault, path)), { recursive: true })
+        await writeFile(join(vault, path), content)
+      },
+      open: async (path) => {
+        await page.locator(`button.topos-tree-file[data-path="${path}"]`).click()
+        await expect(page.locator(`.topos-view[data-path="${path}"]:not([hidden])`)).toBeVisible()
+      },
+      restart: async () => {
+        if (desktop) {
+          await electronApp!.close()
+        } else {
+          await page.close()
+        }
+        await launch()
+      },
+    }
+    await use(app)
+
+    if (desktop) await electronApp?.close()
+    else await context?.close()
+    await host?.stop()
+    await rm(vault, { recursive: true, force: true })
+    await rm(userData, { recursive: true, force: true })
+  },
+})
+
+export { expect }
+
+/** The editor's content element of the visible view. */
+export function editor(page: Page) {
+  return page.locator('.topos-view:not([hidden]) .cm-content').first()
+}
+
+/** Put the caret at the end of the line containing `text`. */
+export async function caretAfter(page: Page, text: string): Promise<void> {
+  const line = editor(page).locator('.cm-line', { hasText: text }).first()
+  await line.click()
+  await page.keyboard.press('End')
+}

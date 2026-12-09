@@ -33,7 +33,7 @@ describe('view registry', () => {
     expect(root.views.resolve('a/b.md', 'card')).toBeUndefined()
   })
 
-  it('drops a plugin\'s views when the plugin unloads', async () => {
+  it("drops a plugin's views when the plugin unloads", async () => {
     const root = new Context()
     await root.use(ViewRegistry)
     const plugin = (ctx: Context) => {
@@ -156,7 +156,7 @@ describe('core contributions', () => {
 })
 
 describe('registered views and panels', () => {
-  it('render in the registering plugin\'s context, with its injected services', async () => {
+  it("render in the registering plugin's context, with its injected services", async () => {
     const root = new Context()
     await root.use((ctx: Context) => {
       ctx.use(ViewRegistry)

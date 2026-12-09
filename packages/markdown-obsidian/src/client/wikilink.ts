@@ -216,7 +216,7 @@ export function wikilinkCompletion(ctx: Context) {
           apply: (view, _completion, from, to) => {
             const closed = view.state.sliceDoc(to, to + 2) === ']]'
             const insert = closed ? text : `${text}]]`
-            view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + text.length + 2 } })
+            view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + text.length + 2 }, userEvent: 'input.complete' })
           },
         }
       })

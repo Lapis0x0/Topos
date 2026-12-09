@@ -11,7 +11,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @topos/client build && pnpm --filter @topos/server build && pnpm --filter @topos/desktop build",
     "start": "node apps/server/dist/main.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "pnpm -r --workspace-concurrency=4 exec tsc --noEmit -p tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
     "test": "vitest run",
     "test:e2e": "playwright test --project=web",
     "test:e2e:electron": "playwright test --project=electron",
@@ -20,6 +20,7 @@
     "lint:fix": "eslint . --fix && prettier --write ."
   },
   "devDependencies": {
+    "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
     "@eslint/js": "^10.0.0",
     "@playwright/test": "^1.65.2",
     "@types/node": "^22.19.0",
@@ -30,6 +31,7 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
     "prettier": "^3.10.2",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

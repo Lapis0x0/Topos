@@ -134,4 +134,3 @@ describe('host and client over a real WebSocket', () => {
     }
   })
 })
-

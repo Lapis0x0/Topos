@@ -129,7 +129,9 @@ export class Workspace extends Service {
       ...layout,
       tabs: layout.tabs.map((tab) => {
         const viewState = this.viewStates.get(tab.id)
-        return viewState === undefined ? { id: tab.id, path: tab.path, mode: tab.mode } : { id: tab.id, path: tab.path, mode: tab.mode, viewState }
+        return viewState === undefined
+          ? { id: tab.id, path: tab.path, mode: tab.mode }
+          : { id: tab.id, path: tab.path, mode: tab.mode, viewState }
       }),
     }
   }
@@ -196,9 +198,7 @@ export class Workspace extends Service {
         const from = change.oldPath
         layout = {
           ...layout,
-          tabs: layout.tabs.map((tab) =>
-            isWithin(tab.path, from) ? { ...tab, path: change.path + tab.path.slice(from.length) } : tab,
-          ),
+          tabs: layout.tabs.map((tab) => (isWithin(tab.path, from) ? { ...tab, path: change.path + tab.path.slice(from.length) } : tab)),
         }
       } else if (change.kind === 'delete') {
         const removed = layout.tabs.filter((tab) => isWithin(tab.path, change.path))

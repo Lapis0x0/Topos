@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EditorSelection, EditorState } from '@codemirror/state'
+import { EditorSelection, type EditorState } from '@codemirror/state'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { CompletionContext } from '@codemirror/autocomplete'
 import { Context } from '@topos/cordis'

@@ -1,0 +1,7 @@
+vendor/
+**/dist/
+**/lib/
+pnpm-lock.yaml
+docs/plans/
+test-results/
+playwright-report/

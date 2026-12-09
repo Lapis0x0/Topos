@@ -30,8 +30,17 @@ function ViewHost({ ctx, tab, active }: { ctx: Context; tab: TabState; active: b
   return (
     <div className="topos-view" data-tab={tab.id} data-path={tab.path} data-view={definition?.id} hidden={!active}>
       {View ? (
-        <ViewBoundary key={definition.id} fallback={(error) => <p className="topos-view-error">{t('core.view.crashed', { message: error.message })}</p>}>
-          <View ctx={definition.ctx} path={tab.path} state={ctx.workspace.viewState(tab.id)} onStateChange={onStateChange} active={active} />
+        <ViewBoundary
+          key={definition.id}
+          fallback={(error) => <p className="topos-view-error">{t('core.view.crashed', { message: error.message })}</p>}
+        >
+          <View
+            ctx={definition.ctx}
+            path={tab.path}
+            state={ctx.workspace.viewState(tab.id)}
+            onStateChange={onStateChange}
+            active={active}
+          />
         </ViewBoundary>
       ) : (
         <p className="topos-view-error">{t('core.view.none')}</p>
@@ -52,10 +61,22 @@ function TabBar({ ctx }: { ctx: Context }) {
         const selected = tab.id === layout.active
         return (
           <div key={tab.id} className="topos-tab" data-active={selected} data-path={tab.path}>
-            <button type="button" role="tab" aria-selected={selected} className="topos-tab-title" title={tab.path} onClick={() => ctx.workspace.activate(tab.id)}>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              className="topos-tab-title"
+              title={tab.path}
+              onClick={() => ctx.workspace.activate(tab.id)}
+            >
               {title}
             </button>
-            <button type="button" className="topos-tab-close" aria-label={t('core.tabs.close', { name: title })} onClick={() => ctx.workspace.close(tab.id)}>
+            <button
+              type="button"
+              className="topos-tab-close"
+              aria-label={t('core.tabs.close', { name: title })}
+              onClick={() => ctx.workspace.close(tab.id)}
+            >
               ×
             </button>
           </div>

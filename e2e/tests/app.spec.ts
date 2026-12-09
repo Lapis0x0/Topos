@@ -1,0 +1,110 @@
+import { caretAfter, editor, expect, test, VAULT } from '../fixtures.ts'
+
+// Tests tagged @smoke also run against the Electron app; the rest cover the
+// shared client and host once, in Chromium (and in WebKit and Firefox before a release).
+
+test('opens a note from the file tree, saves edits, and leaves the rest of the file alone @smoke', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await expect(editor(page)).toContainText('Last line.')
+  await caretAfter(page, 'Last line.')
+  await page.keyboard.type(' Edited.')
+  await expect.poll(() => app.read('Welcome.md')).toBe(String(VAULT['Welcome.md']).replace('Last line.', 'Last line. Edited.'))
+})
+
+test('keeps a CRLF file byte for byte, and its line endings after an edit', async ({ app }) => {
+  const { page } = app
+  await app.open('CRLF.md')
+  await caretAfter(page, 'Line two')
+  await page.keyboard.type('!')
+  await expect.poll(() => app.read('CRLF.md')).toBe('# Windows\r\n\r\nLine one\r\nLine two!\r\n')
+})
+
+test('shows a change made by another program in the open editor', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await expect(editor(page)).toContainText('Target body.')
+  await app.write('Target.md', '# Target\n\nChanged elsewhere.\n')
+  await expect(editor(page)).toContainText('Changed elsewhere.')
+  await expect(editor(page)).not.toContainText('Target body.')
+})
+
+test('follows a wikilink to its note @smoke', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await page.locator('.topos-view:not([hidden]) .topos-wikilink', { hasText: 'Target' }).click()
+  await expect(page.locator('.topos-view[data-path="Target.md"]:not([hidden])')).toBeVisible()
+  await expect(editor(page)).toContainText('Target body.')
+})
+
+test('creates the note when a wikilink points nowhere', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await caretAfter(page, 'Last line.')
+  await page.keyboard.type(' [[Fresh idea]] ')
+  await page.keyboard.press('Escape')
+  await caretAfter(page, 'Welcome')
+  await page.locator('.topos-view:not([hidden]) .topos-wikilink', { hasText: 'Fresh idea' }).click()
+  await expect(page.locator('.topos-view[data-path="Fresh idea.md"]:not([hidden])')).toBeVisible()
+  await expect.poll(() => app.read('Fresh idea.md')).toBe('')
+})
+
+test('completes a wikilink after [[', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await caretAfter(page, 'Last line.')
+  await page.keyboard.type(' [[Sec')
+  await expect(page.locator('.cm-tooltip-autocomplete')).toContainText('Second')
+  // CodeMirror ignores accept keys for a moment after the list opens
+  await page.waitForTimeout(150)
+  await page.keyboard.press('Enter')
+  await expect.poll(() => app.read('Welcome.md')).toContain('Last line. [[Second]]')
+})
+
+test('switches the wikilink plugin off and on without reloading @smoke', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  const links = page.locator('.topos-view:not([hidden]) .topos-wikilink')
+  await expect(links).toHaveCount(2)
+  await page.evaluate(() => ((window as unknown as { reloadMarker: number }).reloadMarker = 1))
+  await page.evaluate(() => window.topos!.disable('wikilinks'))
+  await expect(links).toHaveCount(0)
+  await expect(editor(page)).toContainText('[[Target]]')
+  await page.evaluate(() => window.topos!.enable('wikilinks'))
+  await expect(links).toHaveCount(2)
+  expect(await page.evaluate(() => (window as unknown as { reloadMarker?: number }).reloadMarker)).toBe(1)
+})
+
+test('reopens the same tabs at the same caret after a restart @smoke', async ({ app }) => {
+  await app.open('Target.md')
+  await app.open('Welcome.md')
+  await caretAfter(app.page, 'See ')
+  // let the workspace write its layout
+  await expect.poll(() => app.read(`.topos/workspace/${app.kind}.json`).catch(() => ''), { timeout: 5000 }).toContain('"anchor"')
+  await app.page.waitForTimeout(800)
+  await app.restart()
+  const { page } = app
+  await expect(page.locator('.topos-tab')).toHaveText([/Target/, /Welcome/])
+  await expect(page.locator('.topos-view[data-path="Welcome.md"]:not([hidden])')).toBeVisible()
+  await editor(page).focus()
+  await page.keyboard.type('X')
+  await expect.poll(() => app.read('Welcome.md')).toContain('the second note]].X')
+})
+
+test('shows a placeholder for a file type no plugin can open', async ({ app }) => {
+  const { page } = app
+  await app.open('data.xyz')
+  await expect(page.locator('.topos-view:not([hidden]) .topos-placeholder')).toContainText('data.xyz')
+  expect(await app.read('data.xyz')).toBe(VAULT['data.xyz'])
+})
+
+test('asks for the token when it is missing or wrong', async ({ app }) => {
+  test.skip(app.kind === 'desktop', 'the desktop app always passes its own token')
+  const { page } = app
+  await page.evaluate(() => localStorage.setItem('topos.token', 'wrong'))
+  await page.goto(new URL('/', page.url()).toString())
+  await expect(page.locator('.topos-signin input[name="token"]')).toBeVisible()
+  await page.locator('.topos-signin input[name="token"]').fill('e2e-token')
+  await page.locator('.topos-signin button').click()
+  await expect(page.locator('.topos-tree')).toBeVisible()
+})

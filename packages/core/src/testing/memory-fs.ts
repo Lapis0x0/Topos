@@ -1,5 +1,14 @@
 import type { Context } from '@topos/cordis'
-import { FileSystem, ToposError, dirname, isHiddenPath, isWithin, normalizeVaultPath, type FileEntry, type FsChange } from '../shared/index.ts'
+import {
+  FileSystem,
+  ToposError,
+  dirname,
+  isHiddenPath,
+  isWithin,
+  normalizeVaultPath,
+  type FileEntry,
+  type FsChange,
+} from '../shared/index.ts'
 
 /**
  * An in-memory `FileSystem` for tests of client-side plugins. It reports its

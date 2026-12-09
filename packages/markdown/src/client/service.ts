@@ -30,7 +30,8 @@ export class MarkdownService extends Service {
   /** Add a Markdown syntax. Returns a disposer; unloading the caller also removes it. */
   registerSyntax(syntax: MarkdownSyntax): () => void {
     return this.ctx.effect(() => {
-      if (this.syntaxes.getSnapshot().some((s) => s.id === syntax.id)) throw new Error(`Markdown syntax "${syntax.id}" is already registered`)
+      if (this.syntaxes.getSnapshot().some((s) => s.id === syntax.id))
+        throw new Error(`Markdown syntax "${syntax.id}" is already registered`)
       this.syntaxes.set([...this.syntaxes.getSnapshot(), syntax])
       return () => this.syntaxes.set(this.syntaxes.getSnapshot().filter((s) => s !== syntax))
     }, `markdown.registerSyntax(${syntax.id})`) as () => void

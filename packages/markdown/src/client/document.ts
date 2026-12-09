@@ -237,7 +237,10 @@ export class MarkdownDocument {
   private async saveAttachment(bytes: Uint8Array, hint: string | null): Promise<string | null> {
     const ctx = this.options.ctx
     const ext = hint?.includes('/') ? (hint.split('/')[1] ?? 'png').replace('jpeg', 'jpg') : (hint?.split('.').pop() ?? 'png')
-    const base = hint && !hint.includes('/') ? hint.replace(/\.[^.]*$/, '') : `Pasted image ${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}`
+    const base =
+      hint && !hint.includes('/')
+        ? hint.replace(/\.[^.]*$/, '')
+        : `Pasted image ${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}`
     const dir = dirname(this.path)
     for (let n = 0; n < 1000; n++) {
       const name = `${base}${n === 0 ? '' : ` ${n}`}.${ext}`

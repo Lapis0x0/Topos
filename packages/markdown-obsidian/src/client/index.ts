@@ -1,7 +1,15 @@
 import type { Context } from '@topos/cordis'
 import { wikilinkSyntax } from './wikilink.ts'
 
-export { wikilinkSyntax, wikilinkParser, wikilinkDecorations, wikilinkCompletion, findWikilinks, followWikilink, linktextFor } from './wikilink.ts'
+export {
+  wikilinkSyntax,
+  wikilinkParser,
+  wikilinkDecorations,
+  wikilinkCompletion,
+  findWikilinks,
+  followWikilink,
+  linktextFor,
+} from './wikilink.ts'
 
 /** `[[wikilinks]]`: parsing, live preview, following and completion. */
 export function wikilinks(ctx: Context) {
