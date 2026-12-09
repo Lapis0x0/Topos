@@ -30,7 +30,8 @@ export interface ToposApp {
 }
 
 export const test = base.extend<{ app: ToposApp }>({
-  app: async ({ browser }, use, testInfo) => {
+  // Not the `browser` fixture: the Electron project must not need a browser download.
+  app: async ({ playwright, browserName }, use, testInfo) => {
     const vault = await mkdtemp(join(tmpdir(), 'topos-e2e-'))
     for (const [path, content] of Object.entries(VAULT)) {
       await mkdir(dirname(join(vault, path)), { recursive: true })
@@ -41,7 +42,8 @@ export const test = base.extend<{ app: ToposApp }>({
     let host: RunningHost | undefined
     let electronApp: ElectronApplication | undefined
     const userData = join(vault, '..', `${testInfo.testId}-electron-user`)
-    const context = desktop ? undefined : await browser.newContext()
+    const browser = desktop ? undefined : await playwright[browserName].launch()
+    const context = await browser?.newContext()
 
     const launch = async () => {
       if (desktop) {
@@ -87,7 +89,7 @@ export const test = base.extend<{ app: ToposApp }>({
     await use(app)
 
     if (desktop) await electronApp?.close()
-    else await context?.close()
+    else await browser?.close()
     await host?.stop()
     await rm(vault, { recursive: true, force: true })
     await rm(userData, { recursive: true, force: true })
