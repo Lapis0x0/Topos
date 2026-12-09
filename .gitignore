@@ -1,0 +1,12 @@
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+.DS_Store
+coverage/
+test-results/
+playwright-report/
+blob-report/
+.vite/
+# 计划文档只在本地维护
+docs/plans/

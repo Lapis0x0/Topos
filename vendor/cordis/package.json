@@ -1,0 +1,15 @@
+{
+  "name": "@topos/cordis",
+  "version": "4.0.0-rc.15",
+  "description": "Vendored copy of the Cordis core (cordiverse/cordis packages/core, v4.0.0-rc.15).",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@standard-schema/spec": "^1.1.0",
+    "cosmokit": "^1.8.1"
+  }
+}
