@@ -108,3 +108,47 @@ test('asks for the token when it is missing or wrong', async ({ app }) => {
   await page.locator('.topos-signin button').click()
   await expect(page.locator('.topos-tree')).toBeVisible()
 })
+
+test('renames a note from the file tree and updates the links to it @smoke', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await page.locator('button.topos-tree-file[data-path="Target.md"]').click({ button: 'right' })
+  await page.locator('.topos-menu-item', { hasText: /Rename|重命名/ }).click()
+  const input = page.locator('.topos-dialog-input')
+  await expect(input).toHaveValue('Target.md')
+  await input.fill('Goal.md')
+  await input.press('Enter')
+  await expect(page.locator('button.topos-tree-file[data-path="Goal.md"]')).toBeVisible()
+  await expect.poll(() => app.read('Welcome.md')).toContain('See [[Goal]] and')
+  // the open editor shows the rewritten link
+  await expect(page.locator('.topos-view:not([hidden]) .topos-wikilink', { hasText: 'Goal' })).toBeVisible()
+})
+
+test('finds files with the quick switcher and runs commands from the palette', async ({ app }) => {
+  const { page } = app
+  await page.locator('.topos-tree').click()
+  await page.keyboard.press('ControlOrMeta+o')
+  await page.locator('.topos-picker-input').fill('seco')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.topos-view[data-path="notes/Second.md"]:not([hidden])')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+p')
+  await page.locator('.topos-picker-input').fill('new note')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.topos-view[data-path$=".md"]:not([hidden])')).toHaveAttribute('data-path', /^notes\/(Untitled|未命名)\.md$/)
+})
+
+test('deletes a file after confirmation', async ({ app }) => {
+  const { page } = app
+  await page.locator('button.topos-tree-file[data-path="data.xyz"]').click({ button: 'right' })
+  await page.locator('.topos-menu-item', { hasText: /Delete|删除/ }).click()
+  await page.locator('.topos-dialog button.topos-danger').click()
+  await expect(page.locator('button.topos-tree-file[data-path="data.xyz"]')).toHaveCount(0)
+  await expect
+    .poll(() =>
+      app.read('data.xyz').then(
+        () => 'exists',
+        () => 'gone',
+      ),
+    )
+    .toBe('gone')
+})

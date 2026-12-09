@@ -1,4 +1,4 @@
-import { Service, type Context } from '@topos/cordis'
+import type { Context } from '@topos/cordis'
 import {
   ToposError,
   dirname,
@@ -7,25 +7,12 @@ import {
   normalizeVaultPath,
   relativePath,
   splitLinktext,
+  VaultOps,
   type LinkRef,
   type TextEdit,
 } from '../shared/index.ts'
 
-declare module '@topos/cordis' {
-  interface Context {
-    vaultOps: VaultOperations
-  }
-}
-
-/** File operations that keep the vault consistent, the same on the host and the client. */
-export interface VaultOperationsApi {
-  /**
-   * Rename or move a file or folder and update every link to what moved (and
-   * every relative link inside what moved), as Obsidian does. Returns the
-   * paths of the files whose links were rewritten.
-   */
-  rename(from: string, to: string): Promise<{ updated: string[] }>
-}
+export type { VaultOperationsApi } from '../shared/index.ts'
 
 interface PendingLink {
   source: string
@@ -39,11 +26,11 @@ interface PendingLink {
  * metadata index. Link rewriting is delegated to the extractor of each
  * linking file's format, so formats keep their own bytes intact.
  */
-export class VaultOperations extends Service implements VaultOperationsApi {
+export class VaultOperations extends VaultOps {
   static inject = ['fs', 'metadata']
 
   constructor(ctx: Context) {
-    super(ctx, 'vaultOps')
+    super(ctx)
   }
 
   async rename(fromPath: string, toPath: string): Promise<{ updated: string[] }> {

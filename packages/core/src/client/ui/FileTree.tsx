@@ -3,6 +3,7 @@ import type { Context } from '@topos/cordis'
 import type { FileEntry } from '../../shared/index.ts'
 import { basename } from '../../shared/index.ts'
 import { useObservable, useT } from './hooks.ts'
+import { showFileMenu } from '../file-actions.ts'
 
 interface TreeNode {
   entry: FileEntry
@@ -59,6 +60,10 @@ export function FileTree({ ctx }: { ctx: Context }) {
               style={{ paddingInlineStart: `${depth * 14 + 8}px` }}
               data-path={entry.path}
               onClick={() => toggle(entry.path)}
+              onContextMenu={(event) => {
+                event.preventDefault()
+                showFileMenu(ctx, event.clientX, event.clientY, entry.path, 'directory')
+              }}
             >
               <span className="topos-tree-chevron" data-open={open} aria-hidden="true" />
               {name}
@@ -76,6 +81,10 @@ export function FileTree({ ctx }: { ctx: Context }) {
             data-path={entry.path}
             data-active={entry.path === activePath}
             onClick={() => ctx.workspace.open(entry.path)}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              showFileMenu(ctx, event.clientX, event.clientY, entry.path, 'file')
+            }}
           >
             {name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name}
           </button>

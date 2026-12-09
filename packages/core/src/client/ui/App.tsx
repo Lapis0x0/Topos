@@ -3,6 +3,7 @@ import type { Context } from '@topos/cordis'
 import { basename } from '../../shared/index.ts'
 import type { TabState } from '../workspace.ts'
 import { CordisContext, useObservable, useT } from './hooks.ts'
+import { DialogHost } from './DialogHost.tsx'
 
 /** Keeps one view's crash inside its own pane. */
 class ViewBoundary extends Component<{ fallback: (error: Error) => ReactNode; children: ReactNode }, { error: Error | null }> {
@@ -126,6 +127,7 @@ export function App({ ctx }: { ctx: Context }) {
           </div>
         </main>
         <ConnectionBanner ctx={ctx} />
+        <DialogHost ctx={ctx} />
       </div>
     </CordisContext.Provider>
   )

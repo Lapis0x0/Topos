@@ -2,6 +2,7 @@ import { decode as decodeMsgpack, encode as encodeMsgpack } from '@msgpack/msgpa
 import type { FileSystemApi, FsChange } from './fs.ts'
 import type { LinkResolverApi } from './links.ts'
 import type { MetadataApi } from './metadata.ts'
+import type { VaultOperationsApi } from './vault-ops.ts'
 import type { ToposErrorCode } from './errors.ts'
 
 /**
@@ -14,7 +15,7 @@ export interface RemoteServices {
   fs: FileSystemApi
   links: LinkResolverApi
   metadata: MetadataApi
-  vault: { rename(from: string, to: string): Promise<{ updated: string[] }> }
+  vault: VaultOperationsApi
 }
 
 /** Events the host pushes to subscribed clients, by topic. Extended the same way. */

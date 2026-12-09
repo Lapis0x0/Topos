@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { FileSystem, LinkResolver, type FileEntry, type LinkTarget } from '../shared/index.ts'
+import { FileSystem, LinkResolver, VaultOps, type FileEntry, type LinkTarget } from '../shared/index.ts'
 
 /**
  * The vault file system on the client (`ctx.fs`), backed by the host over
@@ -52,5 +52,14 @@ export class RemoteLinkResolver extends LinkResolver {
 
   resolve(link: string, sourcePath: string): Promise<LinkTarget | null> {
     return this.ctx.remote.service('links').resolve(link, sourcePath)
+  }
+}
+
+/** Vault operations on the client (`ctx.vaultOps`), run by the host. */
+export class RemoteVaultOps extends VaultOps {
+  static inject = ['remote']
+
+  rename(from: string, to: string): Promise<{ updated: string[] }> {
+    return this.ctx.remote.service('vault').rename(from, to)
   }
 }

@@ -4,7 +4,14 @@ import { I18n, translate } from './i18n.ts'
 import { Sidebar, ViewRegistry, type ViewDefinition } from './registries.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
-import { coreContributions } from './index.ts'
+import { Commands, Dialogs, coreCommands, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
+import { VaultOps } from '../shared/index.ts'
+
+class TestVaultOps extends VaultOps {
+  async rename() {
+    return { updated: [] }
+  }
+}
 import { MemoryFileSystem } from '../testing/memory-fs.ts'
 import { loadAndUnload } from '../testing/lifecycle.ts'
 
@@ -146,12 +153,18 @@ describe('core contributions', () => {
       ctx.use(Sidebar)
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
+      ctx.use(Dialogs)
+      ctx.use(Commands)
+      ctx.use(TestVaultOps)
     })
     await settle()
     const { before, loaded, after } = await loadAndUnload(root, coreContributions)
     expect(loaded['service:sidebar']).toEqual(['files'])
     expect(loaded['service:views']).toEqual(['core.placeholder'])
     expect(after).toEqual(before)
+    const commands = await loadAndUnload(root, coreCommands)
+    expect(commands.loaded['service:commands']).toContain('app.palette')
+    expect(commands.after).toEqual(commands.before)
   })
 })
 
@@ -171,5 +184,26 @@ describe('registered views and panels', () => {
     await root.use(plugin)
     expect(() => root.views.resolve('a.md', 'page')!.ctx.i18n.t('x')).not.toThrow()
     expect(() => root.sidebar.panels.getSnapshot()[0]!.ctx.i18n.t('x')).not.toThrow()
+  })
+})
+
+describe('hotkeys', () => {
+  const key = (k: string, mods: Partial<Record<'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey', boolean>> = {}) => ({
+    key: k,
+    metaKey: false,
+    ctrlKey: false,
+    shiftKey: false,
+    altKey: false,
+    ...mods,
+  })
+
+  it('maps Mod to ⌘ on macOS and to Ctrl elsewhere', () => {
+    expect(matchesHotkey(key('p', { metaKey: true }), 'Mod+P', true)).toBe(true)
+    expect(matchesHotkey(key('p', { ctrlKey: true }), 'Mod+P', true)).toBe(false)
+    expect(matchesHotkey(key('p', { ctrlKey: true }), 'Mod+P', false)).toBe(true)
+    expect(matchesHotkey(key('P', { metaKey: true, shiftKey: true }), 'Mod+Shift+P', true)).toBe(true)
+    expect(matchesHotkey(key('p', { metaKey: true, shiftKey: true }), 'Mod+P', true)).toBe(false)
+    expect(hotkeyLabel('Mod+Shift+P', true)).toBe('⌘⇧P')
+    expect(hotkeyLabel('Mod+P', false)).toBe('Ctrl+P')
   })
 })
