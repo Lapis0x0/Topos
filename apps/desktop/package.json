@@ -1,0 +1,15 @@
+{
+  "name": "@topos/desktop",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "dist/main.cjs",
+  "scripts": {
+    "build": "tsdown",
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^45.6.2",
+    "tsdown": "^0.23.9"
+  }
+}

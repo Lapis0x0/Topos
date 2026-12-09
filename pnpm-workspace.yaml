@@ -2,10 +2,11 @@ packages:
   - vendor/*
   - packages/*
   - apps/*
-  - e2e
 allowBuilds:
   electron: true
   esbuild: true
+minimumReleaseAgeExclude:
+  - electron@45.6.2
 # 编辑器对 CodeMirror 内部行为敏感，全仓库只允许一份、且是上游验证过的版本
 overrides:
   '@codemirror/autocomplete': 6.20.3
