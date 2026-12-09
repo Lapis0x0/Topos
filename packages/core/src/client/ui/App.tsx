@@ -106,6 +106,16 @@ export function App({ ctx }: { ctx: Context }) {
     <CordisContext.Provider value={ctx}>
       <div className="topos-app">
         <aside className="topos-sidebar">
+          <div className="topos-sidebar-footer">
+            <button
+              type="button"
+              className="topos-icon-button"
+              aria-label={t('core.command.settings')}
+              onClick={() => ctx.commands.execute('app.settings')}
+            >
+              ⚙
+            </button>
+          </div>
           {panels.map((panel) => (
             <section key={panel.id} className="topos-panel" data-panel={panel.id}>
               <h2 className="topos-panel-title">{panel.title()}</h2>

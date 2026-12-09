@@ -9,6 +9,10 @@ import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-s
 import { Commands } from './commands.ts'
 import { Dialogs } from './dialogs.ts'
 import { coreCommands } from './file-actions.ts'
+import { Config, Settings } from './config.ts'
+import { PluginManager, type OptionalPlugin } from './plugins.ts'
+import { GeneralSettings, PluginSettings, SettingsView } from './ui/SettingsView.tsx'
+import { detectLocale, type Locale } from './i18n.ts'
 import { Vault } from './vault.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
 import { App } from './ui/App.tsx'
@@ -26,6 +30,9 @@ export * from './workspace.ts'
 export * from './commands.ts'
 export * from './dialogs.ts'
 export * from './file-actions.ts'
+export * from './config.ts'
+export * from './plugins.ts'
+export { SettingRow } from './ui/SettingsView.tsx'
 export { coreMessages } from './messages.ts'
 export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
 
@@ -36,6 +43,25 @@ export function coreContributions(ctx: Context) {
   ctx.views.register({ id: 'core.placeholder', extensions: '*', mode: 'page', component: PlaceholderView, priority: -1000 })
 }
 coreContributions.inject = ['i18n', 'sidebar', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps']
+
+/** The settings dialog, its core sections, and the interface language following the `general` configuration. */
+export function coreSettings(ctx: Context) {
+  ctx.settings.register({ id: 'general', title: () => ctx.i18n.t('core.settings.general'), component: GeneralSettings, order: -100 })
+  ctx.settings.register({ id: 'plugins', title: () => ctx.i18n.t('core.settings.plugins'), component: PluginSettings, order: 100 })
+  ctx.commands.register({
+    id: 'app.settings',
+    title: () => ctx.i18n.t('core.command.settings'),
+    hotkey: 'Mod+,',
+    run: () => ctx.dialogs.custom(ctx.i18n.t('core.settings.title'), () => createElement(SettingsView, { ctx })),
+  })
+  const applyLanguage = () => {
+    const language = ctx.config.values('general').getSnapshot().language
+    ctx.i18n.locale.set(language === 'en' || language === 'zh' ? (language as Locale) : detectLocale())
+  }
+  applyLanguage()
+  ctx.effect(() => ctx.config.values('general').subscribe(applyLanguage), 'language follows the configuration')
+}
+coreSettings.inject = ['settings', 'config', 'commands', 'dialogs', 'i18n', 'plugins']
 
 export interface ClientShellConfig {
   container: HTMLElement
@@ -58,12 +84,14 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     }
   }, 'client shell')
 }
-clientShell.inject = ['remote', 'i18n', 'sidebar', 'views', 'vault', 'workspace', 'commands', 'dialogs']
+clientShell.inject = ['remote', 'i18n', 'sidebar', 'views', 'vault', 'workspace', 'commands', 'dialogs', 'settings', 'config', 'plugins']
 
 export interface CoreClientConfig {
   remote: RemoteClientConfig
   workspace: WorkspaceConfig
   i18n?: I18nConfig
+  /** The optional plugins of this build, switched on and off in the settings. */
+  plugins?: readonly OptionalPlugin[]
 }
 
 /** Every core client service: RPC, file system, link resolution, vault listing, i18n, registries and the workspace. */
@@ -79,6 +107,10 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(ViewRegistry)
   ctx.use(Sidebar)
   ctx.use(Workspace, config.workspace)
+  ctx.use(Config)
+  ctx.use(Settings)
+  ctx.use(PluginManager, { catalog: config.plugins ?? [] })
   ctx.use(coreContributions)
   ctx.use(coreCommands)
+  ctx.use(coreSettings)
 }

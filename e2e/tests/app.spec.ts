@@ -152,3 +152,20 @@ test('deletes a file after confirmation', async ({ app }) => {
     )
     .toBe('gone')
 })
+
+test('switches plugins and the language in the settings, saved with the vault', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await page.locator('.topos-sidebar-footer button').click()
+  await page.locator('.topos-settings select').selectOption('zh')
+  await expect(page.locator('.topos-panel-title').first()).toHaveText('文件')
+  await page.locator('input[data-plugin="wikilinks"]').uncheck()
+  await expect(page.locator('.topos-view:not([hidden]) .topos-wikilink')).toHaveCount(0)
+  await expect.poll(() => app.read('.topos/config/plugins.json')).toContain('"wikilinks": false')
+  await expect.poll(() => app.read('.topos/config/general.json')).toContain('"language": "zh"')
+  await page.keyboard.press('Escape')
+  await app.restart()
+  await expect(app.page.locator('.topos-panel-title').first()).toHaveText('文件')
+  await app.open('Welcome.md')
+  await expect(editor(app.page)).toContainText('[[Target]]')
+})

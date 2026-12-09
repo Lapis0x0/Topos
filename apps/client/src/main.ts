@@ -2,7 +2,7 @@ import '@topos/core/client/styles.css'
 import '@topos/markdown/client/styles.css'
 import '@topos/markdown-obsidian/client/styles.css'
 import { Context } from '@topos/cordis'
-import { clientShell, coreClient, coreMessages, detectLocale, translate } from '@topos/core/client'
+import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
 import { markdownClient } from '@topos/markdown/client'
 import { wikilinks } from '@topos/markdown-obsidian/client'
 
@@ -69,18 +69,31 @@ function signIn(container: HTMLElement): void {
   input.focus()
 }
 
-/** Every client plugin of this build, by name, so they can be switched off and on at runtime. */
-const optionalPlugins = { wikilinks } as const
-type OptionalPlugin = keyof typeof optionalPlugins
+/** The optional plugins of this build; the settings switch them on and off per vault. */
+function catalog(root: Context): OptionalPlugin[] {
+  return [
+    {
+      id: 'wikilinks',
+      title: () => root.i18n.t('app.plugin.wikilinks'),
+      description: () => root.i18n.t('app.plugin.wikilinksDescription'),
+      plugin: wikilinks,
+    },
+  ]
+}
+
+const messages = {
+  en: { 'app.plugin.wikilinks': 'Wikilinks', 'app.plugin.wikilinksDescription': 'Link notes with [[name]], as in Obsidian.' },
+  zh: { 'app.plugin.wikilinks': '双链', 'app.plugin.wikilinksDescription': '用 [[笔记名]] 链接笔记，与 Obsidian 一致。' },
+}
 
 declare global {
   interface Window {
-    /** Development and test handle: the plugin root and runtime switches for optional plugins. */
+    /** Development and test handle: the plugin root and the plugin switches. */
     topos?: {
       root: Context
-      enable(name: OptionalPlugin): Promise<void>
-      disable(name: OptionalPlugin): Promise<void>
-      enabled(name: OptionalPlugin): boolean
+      enable(id: string): Promise<void>
+      disable(id: string): Promise<void>
+      enabled(id: string): boolean
     }
   }
 }
@@ -96,26 +109,17 @@ function start(container: HTMLElement, token: string): void {
   root.use(coreClient, {
     remote: { url: location.origin, token },
     workspace: { clientKind: /Electron/i.test(navigator.userAgent) ? 'desktop' : 'web' },
+    plugins: catalog(root),
   })
+  root.inject(['i18n'], (ctx) => void ctx.i18n.define(messages))
   root.use(markdownClient)
-  const fibers = new Map<OptionalPlugin, { dispose(): unknown }>()
-  for (const name of Object.keys(optionalPlugins) as OptionalPlugin[]) fibers.set(name, root.use(optionalPlugins[name]))
   root.use(clientShell, { container })
 
   window.topos = {
     root,
-    async enable(name) {
-      if (fibers.has(name)) return
-      const fiber = root.use(optionalPlugins[name])
-      fibers.set(name, fiber)
-      await fiber
-    },
-    async disable(name) {
-      const fiber = fibers.get(name)
-      fibers.delete(name)
-      await fiber?.dispose()
-    },
-    enabled: (name) => fibers.has(name),
+    enable: (id) => root.plugins.setEnabled(id, true),
+    disable: (id) => root.plugins.setEnabled(id, false),
+    enabled: (id) => root.plugins.loaded.getSnapshot().has(id),
   }
 }
 

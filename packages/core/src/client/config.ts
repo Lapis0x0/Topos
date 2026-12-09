@@ -1,0 +1,119 @@
+import { Service, type Context } from '@topos/cordis'
+import type { ComponentType } from 'react'
+import { callerContext, inspectRegistrations, isToposError } from '../shared/index.ts'
+import { Observable } from './store.ts'
+
+declare module '@topos/cordis' {
+  interface Context {
+    config: Config
+    settings: Settings
+  }
+}
+
+type Values = Readonly<Record<string, unknown>>
+
+/**
+ * Vault-level configuration (`ctx.config`): one JSON file per namespace in
+ * `.topos/config/`, so settings travel with the vault and every client of
+ * the vault sees the same values. A change written by another client arrives
+ * through `fs/changed` and updates the namespace in place.
+ */
+export class Config extends Service {
+  static inject = ['fs']
+
+  private spaces = new Map<string, { values: Observable<Values>; loaded: Promise<void> }>()
+
+  constructor(ctx: Context) {
+    super(ctx, 'config')
+    ctx.on('fs/changed', (changes) => {
+      for (const change of changes) {
+        const match = /^\.topos\/config\/(.+)\.json$/.exec(change.path)
+        if (match && this.spaces.has(match[1]!)) void this.load(match[1]!)
+      }
+    })
+  }
+
+  /** The file a namespace lives in. */
+  static pathOf(namespace: string): string {
+    return `.topos/config/${namespace}.json`
+  }
+
+  /** The namespace's values, observable. Loads it on first use. */
+  values(namespace: string): Observable<Values> {
+    return this.space(namespace).values
+  }
+
+  /** Wait until the namespace has been read. */
+  ready(namespace: string): Promise<void> {
+    return this.space(namespace).loaded
+  }
+
+  /** The namespace's values over `defaults`. */
+  get<T extends object>(namespace: string, defaults: T): T {
+    return { ...defaults, ...(this.values(namespace).getSnapshot() as Partial<T>) }
+  }
+
+  /** Merge `patch` into the namespace and write it. */
+  async update(namespace: string, patch: Values): Promise<void> {
+    const space = this.space(namespace)
+    await space.loaded
+    const next = { ...space.values.getSnapshot(), ...patch }
+    space.values.set(next)
+    await this.ctx.fs.write(Config.pathOf(namespace), new TextEncoder().encode(JSON.stringify(next, null, 2) + '\n'))
+  }
+
+  private space(namespace: string) {
+    let space = this.spaces.get(namespace)
+    if (!space) {
+      space = { values: new Observable<Values>({}), loaded: Promise.resolve() }
+      this.spaces.set(namespace, space)
+      space.loaded = this.load(namespace)
+    }
+    return space
+  }
+
+  private async load(namespace: string): Promise<void> {
+    const space = this.spaces.get(namespace)!
+    try {
+      const parsed: unknown = JSON.parse(new TextDecoder().decode(await this.ctx.fs.read(Config.pathOf(namespace))))
+      if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) space.values.set(parsed as Values)
+    } catch (error) {
+      if (!isToposError(error, 'NOT_FOUND')) this.ctx.logger('config').warn('ignored unreadable %s: %s', Config.pathOf(namespace), error)
+    }
+  }
+}
+
+export interface SettingsSection {
+  id: string
+  title: () => string
+  component: ComponentType<{ ctx: Context }>
+  /** Lower comes first. Default 0. */
+  order?: number
+}
+
+export interface RegisteredSection extends SettingsSection {
+  ctx: Context
+}
+
+/** The sections of the settings dialog (`ctx.settings`), registered by any plugin. */
+export class Settings extends Service {
+  readonly sections = new Observable<readonly RegisteredSection[]>([])
+
+  constructor(ctx: Context) {
+    super(ctx, 'settings')
+  }
+
+  [inspectRegistrations]() {
+    return this.sections.getSnapshot().map((s) => s.id)
+  }
+
+  /** Add a section. Returns a disposer; unloading the caller also removes it. */
+  register(section: SettingsSection): () => void {
+    const entry: RegisteredSection = { ...section, ctx: callerContext(this.ctx) }
+    return this.ctx.effect(() => {
+      const sorted = [...this.sections.getSnapshot(), entry].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      this.sections.set(sorted)
+      return () => this.sections.set(this.sections.getSnapshot().filter((s) => s !== entry))
+    }, `settings.register(${section.id})`) as () => void
+  }
+}

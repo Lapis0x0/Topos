@@ -417,3 +417,81 @@ button.topos-picker-item[data-selected='true'] {
   color: var(--topos-muted-fg);
   font: 12px var(--topos-font);
 }
+
+/* Sidebar footer and settings */
+.topos-sidebar {
+  display: flex;
+  flex-direction: column;
+}
+
+.topos-sidebar-footer {
+  order: 99;
+  margin-top: auto;
+  padding: 8px;
+  border-top: 1px solid var(--topos-border);
+}
+
+button.topos-icon-button {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--topos-radius);
+  background: transparent;
+  color: var(--topos-muted-fg);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+button.topos-icon-button:hover {
+  background: var(--topos-hover);
+  color: var(--topos-fg);
+}
+
+.topos-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.topos-settings-title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--topos-muted-fg);
+}
+
+.topos-setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--topos-border);
+}
+
+.topos-setting-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topos-setting-description {
+  color: var(--topos-muted-fg);
+  font-size: 12px;
+}
+
+select.topos-select {
+  padding: 4px 8px;
+  border: 1px solid var(--topos-border);
+  border-radius: var(--topos-radius);
+  background: var(--topos-bg);
+  color: inherit;
+  font: inherit;
+}
+
+input.topos-toggle {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--topos-accent);
+}
