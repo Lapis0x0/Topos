@@ -17,7 +17,10 @@
 
 export { createEditorState, mountEditor } from "./editor/base";
 export type { EditorStateOptions, MarkdownEditor } from "./editor/base";
-export type { MarkdownSyntax } from "./editor/syntaxExtension";
+export type { MarkdownSyntax, SyntaxRenderer, RenderHelpers } from "./editor/syntaxExtension";
+export { createMarkdownParser } from "./editor/syntaxExtension";
+export { renderHTML, collectAssets, type RenderOptions, type RenderAssets } from "./editor/render/renderHtml";
+export { renderStylesheet, DOC_CLASS } from "./editor/render/renderStyle";
 export { editorConfigOf } from "./editor/host";
 export { configureEditorEnvironment } from "./editor/environment";
 export type { EditorEnvironment, EditorOwnEnvironment, ColorScheme, ColorSchemeSource, SpellService, SpellMiss, MathRenderer, DiagramRenderer } from "./editor/environment";

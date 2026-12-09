@@ -49,3 +49,24 @@ describe("host syntax extension point", () => {
     expect(removed.doc.toString()).toBe("a !! b");
   });
 });
+
+describe("host syntax in renderHTML and createMarkdownParser (Topos local change)", () => {
+  const rendered: MarkdownSyntax = {
+    id: "bang",
+    parser: bang,
+    render: { Bang: (node, h) => `<mark data-from="${node.from}">${h.escape(h.text(node))}</mark>` },
+  };
+
+  it("renders the syntax's nodes with its renderer, inside ordinary markup", async () => {
+    const { renderHTML } = await import("./render/renderHtml");
+    expect(renderHTML("*a* !! <b>", { syntax: [rendered] })).toBe('<p><em>a</em> <mark data-from="4">!!</mark> &lt;b&gt;</p>\n');
+    expect(renderHTML("*a* !! <b>")).toBe("<p><em>a</em> !! &lt;b&gt;</p>\n");
+  });
+
+  it("parses outside an editor with the syntax", async () => {
+    const { createMarkdownParser } = await import("./syntaxExtension");
+    const names: string[] = [];
+    createMarkdownParser([bangSyntax]).parse("x !! y").iterate({ enter: (n) => void names.push(n.name) });
+    expect(names).toContain("Bang");
+  });
+});

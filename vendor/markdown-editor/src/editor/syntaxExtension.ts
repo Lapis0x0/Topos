@@ -3,6 +3,9 @@ import type { LanguageDescription } from "@codemirror/language";
 import type { MarkdownExtension } from "@lezer/markdown";
 import type { CompletionSource } from "@codemirror/autocomplete";
 import { markdownSupport } from "./markdownSupport";
+import type { SyntaxNode } from "@lezer/common";
+import type { MarkdownParser } from "@lezer/markdown";
+import { dialectBase, dialectExtensions } from "./dialectParser";
 
 /**
  * A Markdown syntax the host adds to the editor (Topos local change, see the
@@ -26,6 +29,35 @@ export interface MarkdownSyntax {
    * completion; the first source that answers wins.
    */
   readonly completion?: CompletionSource;
+  /**
+   * How `renderHTML` writes the syntax's nodes, by node name. Each renderer
+   * returns HTML; it must escape document text (`helpers.escape`) and may
+   * render inline children with `helpers.inline`. A node without a renderer
+   * is written as its text.
+   */
+  readonly render?: Readonly<Record<string, SyntaxRenderer>>;
+}
+
+/** Writes one node of a host syntax as HTML (see `MarkdownSyntax.render`). */
+export type SyntaxRenderer = (node: SyntaxNode, helpers: RenderHelpers) => string;
+
+/** What a `SyntaxRenderer` can use from the renderer. */
+export interface RenderHelpers {
+  /** The document source of a node. */
+  text(node: { from: number; to: number }): string;
+  /** The inline content of `node` between `from` and `to`, rendered (children included). */
+  inline(node: SyntaxNode, from: number, to: number): string;
+  /** HTML-escape text. */
+  escape(text: string): string;
+}
+
+/**
+ * A bare Markdown parser with the editor's grammar plus the given syntaxes:
+ * for code that reads Markdown outside an editor (indexing, rendering).
+ * Pure; safe in Node.
+ */
+export function createMarkdownParser(syntax: readonly MarkdownSyntax[] = []): MarkdownParser {
+  return (dialectBase.parser as MarkdownParser).configure([...dialectExtensions, ...syntax.flatMap((s) => (s.parser ? [s.parser] : []))]);
 }
 
 /** The host syntaxes' completion sources, read by the editor's one autocompletion (`linkComplete.ts`). */

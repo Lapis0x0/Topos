@@ -10,6 +10,7 @@ import { parseProps } from "../frontmatterProps";
 import { isRemoteSrc } from "../imageResolve";
 import { standaloneMarkup, type SafeMarkup } from "../markup";
 import { hasDestination, referenceDefinitions, referenceLabelOf } from "../linkRefs";
+import { createMarkdownParser, type MarkdownSyntax, type RenderHelpers, type SyntaxRenderer } from "../syntaxExtension";
 
 /**
  * THE renderer: markdown → semantic HTML (spec: markdown-render; change:
@@ -57,6 +58,11 @@ export interface RenderOptions {
    * written.
    */
   image?: (src: string) => string | null;
+  /**
+   * The host's syntaxes (Topos local change): their parsers join the grammar
+   * and their `render` functions write their nodes.
+   */
+  syntax?: readonly MarkdownSyntax[];
 }
 
 /** Everything a caller may want to prepare before rendering (local images, diagrams). */
@@ -173,6 +179,13 @@ class Renderer {
   private readonly headings: Heading[] = [];
   /** Reference definitions by label — from the one link predicate (`linkRefs.ts`). */
   private readonly refs: ReadonlyMap<string, SyntaxNode>;
+  /** The host syntaxes' node renderers, by node name (Topos local change). */
+  private readonly hostRenderers = new Map<string, SyntaxRenderer>();
+  private readonly helpers: RenderHelpers = {
+    text: (node) => this.text(node),
+    inline: (node, from, to) => this.inline(node, from, to),
+    escape: esc,
+  };
 
   constructor(
     private readonly src: string,
@@ -180,6 +193,7 @@ class Renderer {
     private readonly opts: RenderOptions,
   ) {
     this.refs = referenceDefinitions(tree, (a, b) => src.slice(a, b));
+    for (const syntax of opts.syntax ?? []) for (const [name, render] of Object.entries(syntax.render ?? {})) this.hostRenderers.set(name, render);
   }
 
   private text(node: { from: number; to: number }): string {
@@ -206,6 +220,8 @@ class Renderer {
 
   private block(node: SyntaxNode, tight: boolean): string {
     const name = node.name;
+    const host = this.hostRenderers.get(name);
+    if (host) return host(node, this.helpers);
     if (MARKS.has(name) || name === "LinkReference") return "";
     const h = /^(?:ATX|Setext)Heading([1-6])$/.exec(name);
     if (h) return this.heading(node, Number(h[1]));
@@ -458,6 +474,8 @@ class Renderer {
   }
 
   private inlineNode(node: SyntaxNode): string {
+    const host = this.hostRenderers.get(node.name);
+    if (host) return host(node, this.helpers);
     switch (node.name) {
       case "Emphasis":
         return `<em>${this.between(node, "EmphasisMark")}</em>`;
@@ -602,7 +620,7 @@ function rowCells(row: SyntaxNode): (SyntaxNode | null)[] {
 
 /** Markdown → an HTML fragment (no `<html>` / `<head>`; see `./document.ts` for a whole page). */
 export function renderHTML(markdown: string, options: RenderOptions = {}): string {
-  const tree = dialectMarkdownParser.parse(markdown);
+  const tree = (options.syntax?.length ? createMarkdownParser(options.syntax) : dialectMarkdownParser).parse(markdown);
   return new Renderer(markdown, tree, options).render();
 }
 
