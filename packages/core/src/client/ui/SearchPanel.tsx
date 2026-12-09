@@ -6,9 +6,16 @@ import { MatchLine } from './MatchLine.tsx'
 
 declare module '@topos/cordis' {
   interface Events {
-    /** Put the keyboard focus in the search box. */
-    'search/focus'(): void
+    /** Put the keyboard focus in the search box, searching for `query` when given. */
+    'search/open'(query?: string): void
   }
+}
+
+/** Show the search panel and focus it, searching for `query` when given. Needs `sidebar`. */
+export function openSearch(ctx: Context, query?: string): void {
+  ctx.sidebar.show('search')
+  // the panel is shown on the next render; focus it after that
+  requestAnimationFrame(() => ctx.emit('search/open', query))
 }
 
 const title = (path: string) => basename(path).replace(/\.md$/i, '')
@@ -21,7 +28,15 @@ export function SearchPanel({ ctx }: { ctx: Context }) {
   const [version, setVersion] = useState(0)
   const input = useRef<HTMLInputElement>(null)
 
-  useEffect(() => ctx.on('search/focus', () => input.current?.select()), [ctx])
+  useEffect(
+    () =>
+      ctx.on('search/open', (next) => {
+        if (next !== undefined) setQuery(next)
+        input.current?.focus()
+        if (next === undefined) input.current?.select()
+      }),
+    [ctx],
+  )
   // results follow edits made anywhere in the vault
   useEffect(() => ctx.remote.subscribe('metadata/changed', () => setVersion((v) => v + 1)), [ctx])
   useEffect(() => {

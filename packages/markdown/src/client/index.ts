@@ -1,10 +1,13 @@
 import type { Context } from '@topos/cordis'
 import { MarkdownService } from './service.ts'
 import { MarkdownView } from './MarkdownView.tsx'
+import { linkPostProcessor } from './render.ts'
 
 export { MarkdownService, type MarkdownSyntax } from './service.ts'
 export { MarkdownDocument, type MarkdownViewState } from './document.ts'
 export { MarkdownView } from './MarkdownView.tsx'
+export { imageUrl, linkPostProcessor, mountRendered, renderMarkdown, type PostProcessor, type RenderInfo } from './render.ts'
+export { MarkdownPreview } from './MarkdownPreview.tsx'
 
 const messages = {
   en: {
@@ -21,6 +24,7 @@ const messages = {
 export function markdownView(ctx: Context) {
   ctx.i18n.define(messages)
   ctx.views.register({ id: 'markdown.page', extensions: ['md'], mode: 'page', component: MarkdownView })
+  ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
 markdownView.inject = ['i18n', 'views', 'markdown', 'fs', 'vault', 'workspace', 'remote']
 

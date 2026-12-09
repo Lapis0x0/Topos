@@ -1,24 +1,30 @@
 import { syntaxTree } from '@codemirror/language'
 import { RangeSetBuilder, type EditorState } from '@codemirror/state'
-import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate } from '@codemirror/view'
+import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate, type WidgetType } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 import type { Context } from '@topos/cordis'
-import { dirname, extname, linktextFor, normalizeVaultPath, splitLinktext } from '@topos/core/client'
+import { dirname, extname, linkDisplayName, linktextFor, normalizeVaultPath, splitLinktext } from '@topos/core/client'
 import { editorConfigOf } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
 import { wikilinkParser } from '../shared/wikilink-parser.ts'
+import { locateSubpath } from '../shared/subpath.ts'
+import { EmbedWidget } from './embed.ts'
 
 export { wikilinkParser }
 
-/** One wikilink found in the syntax tree. */
+/** One wikilink (or embed) found in the syntax tree. */
 export interface WikilinkNode {
   from: number
   to: number
+  /** `![[…]]` rather than `[[…]]`. */
+  embed: boolean
   target: string
   targetFrom: number
   targetTo: number
   /** Start of the alias text, or -1 without an alias. */
   aliasFrom: number
+  /** The alias text, or '' without one. */
+  alias: string
 }
 
 /** Every wikilink between `from` and `to`. */
@@ -28,17 +34,19 @@ export function findWikilinks(state: EditorState, from = 0, to = state.doc.lengt
     from,
     to,
     enter(node) {
-      if (node.name !== 'WikiLink') return
+      if (node.name !== 'WikiLink' && node.name !== 'WikiEmbed') return
       const target = node.node.getChild('WikiLinkTarget')
       const alias = node.node.getChild('WikiLinkAlias')
       if (!target) return false
       found.push({
         from: node.from,
         to: node.to,
+        embed: node.name === 'WikiEmbed',
         target: state.sliceDoc(target.from, target.to),
         targetFrom: target.from,
         targetTo: target.to,
         aliasFrom: alias ? alias.from : -1,
+        alias: alias ? state.sliceDoc(alias.from, alias.to) : '',
       })
       return false
     },
@@ -52,9 +60,14 @@ const hidden = Decoration.replace({})
 /**
  * The live-preview decorations: every wikilink is styled as a link; one that
  * the selection does not touch hides its brackets (and its target when it has
- * an alias), like Obsidian. Source mode shows the brackets everywhere.
+ * an alias), like Obsidian. An embed the selection does not touch is replaced
+ * by `embed`'s widget, when given. Source mode shows the source everywhere.
  */
-export function wikilinkDecorations(state: EditorState, ranges: readonly { from: number; to: number }[]): DecorationSet {
+export function wikilinkDecorations(
+  state: EditorState,
+  ranges: readonly { from: number; to: number }[],
+  embed?: (link: WikilinkNode) => WidgetType,
+): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
   const reveal = editorConfigOf(state).mode === 'source'
   const selection = state.selection.ranges
@@ -63,6 +76,10 @@ export function wikilinkDecorations(state: EditorState, ranges: readonly { from:
       const editing = reveal || selection.some((s) => s.from <= link.to && s.to >= link.from)
       if (editing) {
         builder.add(link.from, link.to, linkMark(link.target))
+        continue
+      }
+      if (link.embed) {
+        builder.add(link.from, link.to, embed ? Decoration.replace({ widget: embed(link) }) : linkMark(link.target))
         continue
       }
       const shownFrom = link.aliasFrom >= 0 ? link.aliasFrom : link.targetFrom
@@ -75,42 +92,48 @@ export function wikilinkDecorations(state: EditorState, ranges: readonly { from:
   return builder.finish()
 }
 
-const preview = ViewPlugin.fromClass(
-  class {
-    decorations: DecorationSet
+function preview(ctx: Context) {
+  const embed = (link: WikilinkNode) => new EmbedWidget(ctx, link.target, link.alias, sourcePathOf)
+  return ViewPlugin.fromClass(
+    class {
+      decorations: DecorationSet
 
-    constructor(view: EditorView) {
-      this.decorations = wikilinkDecorations(view.state, view.visibleRanges)
-    }
-
-    update(update: ViewUpdate) {
-      if (
-        update.docChanged ||
-        update.viewportChanged ||
-        update.selectionSet ||
-        syntaxTree(update.startState) !== syntaxTree(update.state) ||
-        editorConfigOf(update.startState).mode !== editorConfigOf(update.state).mode
-      ) {
-        this.decorations = wikilinkDecorations(update.state, update.view.visibleRanges)
+      constructor(view: EditorView) {
+        this.decorations = wikilinkDecorations(view.state, view.visibleRanges, embed)
       }
-    }
-  },
-  { decorations: (plugin) => plugin.decorations },
-)
+
+      update(update: ViewUpdate) {
+        if (
+          update.docChanged ||
+          update.viewportChanged ||
+          update.selectionSet ||
+          syntaxTree(update.startState) !== syntaxTree(update.state) ||
+          editorConfigOf(update.startState).mode !== editorConfigOf(update.state).mode
+        ) {
+          this.decorations = wikilinkDecorations(update.state, update.view.visibleRanges, embed)
+        }
+      }
+    },
+    { decorations: (plugin) => plugin.decorations },
+  )
+}
 
 /** The vault path of the editor's document (`docPath` is the vault path with a leading slash). */
-function sourcePathOf(state: EditorState): string {
+export function sourcePathOf(state: EditorState): string {
   return (editorConfigOf(state).docPath ?? '/').replace(/^\/+/, '')
 }
 
 /**
- * Follow a wikilink: open the file it resolves to; when nothing matches,
- * create the note at the vault root and open it, as Obsidian does.
+ * Follow a wikilink: open the file it resolves to, at the heading or block it
+ * names; when nothing matches, create the note at the vault root and open it,
+ * as Obsidian does.
  */
 export async function followWikilink(ctx: Context, target: string, sourcePath: string): Promise<void> {
   const resolved = await ctx.links.resolve(target, sourcePath)
   if (resolved) {
-    ctx.workspace.open(resolved.path)
+    const meta = resolved.subpath ? await ctx.remote.service('metadata').get(resolved.path) : null
+    const section = meta ? locateSubpath(meta, resolved.subpath) : null
+    ctx.workspace.open(resolved.path, 'page', section ? { line: section.line } : undefined)
     return
   }
   const { linkpath } = splitLinktext(target)
@@ -179,7 +202,21 @@ export function wikilinkSyntax(ctx: Context): MarkdownSyntax {
   return {
     id: 'obsidian.wikilink',
     parser: wikilinkParser,
-    extensions: [preview, clickHandler(ctx)],
+    extensions: [preview(ctx), clickHandler(ctx)],
     completion: wikilinkCompletion(ctx),
+    render: {
+      WikiLink: (node, h) => {
+        const target = node.getChild('WikiLinkTarget')
+        const alias = node.getChild('WikiLinkAlias')
+        const link = target ? h.text(target) : ''
+        const shown = alias ? h.text(alias) : linkDisplayName(link)
+        return `<a class="topos-wikilink" data-wikilink="${h.escape(link)}">${h.escape(shown)}</a>`
+      },
+      WikiEmbed: (node, h) => {
+        const target = node.getChild('WikiLinkTarget')
+        const alias = node.getChild('WikiLinkAlias')
+        return `<span class="topos-embed" data-embed="${h.escape(target ? h.text(target) : '')}" data-alias="${h.escape(alias ? h.text(alias) : '')}"></span>`
+      },
+    },
   }
 }

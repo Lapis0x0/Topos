@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { EditorSelection, type EditorState } from '@codemirror/state'
 import { ensureSyntaxTree } from '@codemirror/language'
 import { CompletionContext } from '@codemirror/autocomplete'
-import { Context } from '@topos/cordis'
+import { Context, Service } from '@topos/cordis'
 import { createEditorState } from '@topos/markdown-editor'
 import { I18n, LinkResolver, Vault, Workspace, type LinkTarget } from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
@@ -23,6 +23,16 @@ class MemoryLinks extends LinkResolver {
   }
 }
 
+/** The RPC client, as far as these tests reach it: the host has no metadata for any file. */
+class StubRemote extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'remote')
+  }
+  service() {
+    return { get: async () => null }
+  }
+}
+
 async function app(files: Record<string, string>) {
   const root = new Context()
   await root.use((ctx: Context) => {
@@ -32,6 +42,7 @@ async function app(files: Record<string, string>) {
     ctx.use(MemoryLinks)
     ctx.use(Workspace, { clientKind: 'test' })
     ctx.use(MarkdownService)
+    ctx.use(StubRemote)
   })
   await settle()
   return root
@@ -130,7 +141,7 @@ describe('wikilink plugin lifecycle', () => {
   it('registers its syntax and removes it when unloaded', async () => {
     const root = await app({})
     const { before, loaded, after } = await loadAndUnload(root, wikilinks)
-    expect(loaded['service:markdown']).toEqual(['obsidian.wikilink'])
+    expect(loaded['service:markdown']).toEqual(['obsidian.wikilink', 'post:obsidian.embeds'])
     expect(after).toEqual(before)
     expect(root.markdown.syntaxes.getSnapshot()).toEqual([])
   })

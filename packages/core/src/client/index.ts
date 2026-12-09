@@ -35,6 +35,8 @@ export * from './file-actions.ts'
 export * from './config.ts'
 export * from './plugins.ts'
 export { SettingRow } from './ui/SettingsView.tsx'
+export { openSearch } from './ui/SearchPanel.tsx'
+export { MatchLine } from './ui/MatchLine.tsx'
 export { coreMessages } from './messages.ts'
 export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
 

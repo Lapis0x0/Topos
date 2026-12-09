@@ -1,5 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { EditorView } from '@codemirror/view'
+import { imageUrl } from './render.ts'
 import { dirname, joinVaultPath, normalizeVaultPath, type FsChange } from '@topos/core/client'
 import {
   configureEditorEnvironment,
@@ -231,15 +232,7 @@ export class MarkdownDocument {
   }
 
   private resolveImage(src: string): string | null {
-    if (/^https?:\/\//i.test(src)) return src
-    if (/^[a-z][a-z0-9+.-]*:/i.test(src)) return null
-    try {
-      const decoded = decodeURI(src.split(/[?#]/)[0]!)
-      const path = decoded.startsWith('/') ? normalizeVaultPath(decoded.slice(1)) : joinVaultPath(dirname(this.path), decoded)
-      return this.options.ctx.remote.fileUrl(path)
-    } catch {
-      return null
-    }
+    return imageUrl(this.options.ctx, src, this.path)
   }
 
   private openLocal(absPath: string): void {

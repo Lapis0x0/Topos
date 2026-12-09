@@ -4,7 +4,7 @@ import '@topos/markdown-obsidian/client/styles.css'
 import { Context } from '@topos/cordis'
 import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
 import { markdownClient } from '@topos/markdown/client'
-import { wikilinks } from '@topos/markdown-obsidian/client'
+import { obsidianMarks, wikilinks } from '@topos/markdown-obsidian/client'
 
 const TOKEN_KEY = 'topos.token'
 
@@ -78,12 +78,28 @@ function catalog(root: Context): OptionalPlugin[] {
       description: () => root.i18n.t('app.plugin.wikilinksDescription'),
       plugin: wikilinks,
     },
+    {
+      id: 'obsidian-marks',
+      title: () => root.i18n.t('app.plugin.marks'),
+      description: () => root.i18n.t('app.plugin.marksDescription'),
+      plugin: obsidianMarks,
+    },
   ]
 }
 
 const messages = {
-  en: { 'app.plugin.wikilinks': 'Wikilinks', 'app.plugin.wikilinksDescription': 'Link notes with [[name]], as in Obsidian.' },
-  zh: { 'app.plugin.wikilinks': '双链', 'app.plugin.wikilinksDescription': '用 [[笔记名]] 链接笔记，与 Obsidian 一致。' },
+  en: {
+    'app.plugin.wikilinks': 'Wikilinks and embeds',
+    'app.plugin.wikilinksDescription': 'Link notes with [[name]] and embed them with ![[name]], as in Obsidian.',
+    'app.plugin.marks': 'Tags, highlights and block ids',
+    'app.plugin.marksDescription': '#tags, ==highlights== and ^block-ids, as in Obsidian.',
+  },
+  zh: {
+    'app.plugin.wikilinks': '双链与嵌入',
+    'app.plugin.wikilinksDescription': '用 [[笔记名]] 链接笔记，用 ![[笔记名]] 嵌入笔记，与 Obsidian 一致。',
+    'app.plugin.marks': '标签、高亮与块 ID',
+    'app.plugin.marksDescription': '#标签、==高亮== 和 ^块ID，与 Obsidian 一致。',
+  },
 }
 
 declare global {

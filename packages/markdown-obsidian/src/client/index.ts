@@ -1,5 +1,7 @@
 import type { Context } from '@topos/cordis'
-import { wikilinkSyntax } from './wikilink.ts'
+import { followWikilink, wikilinkSyntax } from './wikilink.ts'
+import { embedPostProcessor } from './embed.ts'
+import { blockIdSyntax, highlightSyntax, tagSyntax } from './marks.ts'
 
 export {
   wikilinkSyntax,
@@ -9,13 +11,37 @@ export {
   findWikilinks,
   followWikilink,
   linktextFor,
+  type WikilinkNode,
 } from './wikilink.ts'
+export { EmbedWidget, embedPostProcessor, fillEmbed } from './embed.ts'
+export { blockIdSyntax, highlightSyntax, markDecorations, markPlugin, tagSyntax, type MarkStyle } from './marks.ts'
+export { locateSubpath, type Section } from '../shared/subpath.ts'
 
-/** `[[wikilinks]]`: parsing, live preview, following and completion. */
-export function wikilinks(ctx: Context) {
-  ctx.markdown.registerSyntax(wikilinkSyntax(ctx))
+const messages = {
+  en: { 'obsidian.embed.missing': '"{name}" could not be found.' },
+  zh: { 'obsidian.embed.missing': '找不到「{name}」。' },
 }
-wikilinks.inject = ['markdown', 'links', 'workspace', 'vault', 'fs']
+
+/** `[[wikilinks]]` and `![[embeds]]`: parsing, live preview, rendering, following and completion. */
+export function wikilinks(ctx: Context) {
+  ctx.i18n.define(messages)
+  ctx.markdown.registerSyntax(wikilinkSyntax(ctx))
+  ctx.markdown.registerPostProcessor(
+    'obsidian.embeds',
+    embedPostProcessor(ctx, (target, sourcePath) => {
+      void followWikilink(ctx, target, sourcePath).catch((error: unknown) => ctx.logger('wikilink').warn(error))
+    }),
+  )
+}
+wikilinks.inject = ['markdown', 'links', 'workspace', 'vault', 'fs', 'remote', 'i18n']
+
+/** `==highlight==`, `#tags` and `^block-ids`. */
+export function obsidianMarks(ctx: Context) {
+  ctx.markdown.registerSyntax(highlightSyntax)
+  ctx.markdown.registerSyntax(tagSyntax(ctx))
+  ctx.markdown.registerSyntax(blockIdSyntax)
+}
+obsidianMarks.inject = ['markdown', 'sidebar']
 
 /**
  * Obsidian's Markdown syntax, each kind a plugin of its own that only uses
@@ -23,4 +49,5 @@ wikilinks.inject = ['markdown', 'links', 'workspace', 'vault', 'fs']
  */
 export function obsidianSyntax(ctx: Context) {
   ctx.use(wikilinks)
+  ctx.use(obsidianMarks)
 }

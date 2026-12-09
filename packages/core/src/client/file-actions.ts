@@ -1,6 +1,7 @@
 import type { Context } from '@topos/cordis'
 import { basename, dirname, extname, isToposError, joinVaultPath, stem } from '../shared/index.ts'
 import { hotkeyLabel } from './commands.ts'
+import { openSearch } from './ui/SearchPanel.tsx'
 
 /** A path in `dir` named `base` (plus ` 1`, ` 2`, … when taken) with `ext`. */
 async function freePath(ctx: Context, dir: string, base: string, ext: string): Promise<string> {
@@ -119,11 +120,7 @@ export function coreCommands(ctx: Context) {
     id: 'app.search',
     title: () => t('core.command.search'),
     hotkey: 'Mod+Shift+F',
-    run: () => {
-      ctx.sidebar.show('search')
-      // the panel is shown on the next render; focus it after that
-      requestAnimationFrame(() => ctx.emit('search/focus'))
-    },
+    run: () => openSearch(ctx),
   })
   ctx.commands.register({
     id: 'file.new',

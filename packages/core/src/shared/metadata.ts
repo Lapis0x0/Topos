@@ -39,7 +39,9 @@ export interface HeadingRef {
 export interface BlockRef {
   /** The id without the `^`. */
   id: string
+  /** Where the block starts and where it ends (at the end of its `^id`). */
   from: number
+  to: number
 }
 
 export function emptyMetadata(text = ''): FileMetadata {

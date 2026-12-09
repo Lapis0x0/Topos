@@ -201,3 +201,49 @@ test('lists the backlinks of the file in front', async ({ app }) => {
   await expect(page.locator('.topos-view[data-path="Welcome.md"]:not([hidden])')).toBeVisible()
   await expect(page.locator('.topos-panel-empty')).toHaveText(/No other file links here|没有其他文件链接到这里/)
 })
+
+/** A 1×1 PNG. */
+const PNG = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) =>
+  c.charCodeAt(0),
+)
+
+test('shows embedded notes, sections and images in place @smoke', async ({ app }) => {
+  const { page } = app
+  await app.write('dot.png', PNG)
+  await app.write('Embeds.md', 'Intro\n\n![[Target]]\n\n![[Welcome#Welcome]]\n\n![[dot.png|40]]\n\n![[Nowhere]]\n')
+  await app.open('Embeds.md')
+  const view = page.locator('.topos-view:not([hidden])')
+  await expect(view.locator('.topos-embed-note').first()).toContainText('Target body.')
+  await expect(view.locator('.topos-embed-note').nth(1)).toContainText('Last line.')
+  // the embedded note's own wikilinks are rendered as links
+  await expect(view.locator('.topos-embed-note .topos-wikilink', { hasText: 'Target' })).toBeVisible()
+  await expect.poll(() => view.locator('.topos-embed-image img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
+  await expect(view.locator('.topos-embed-missing')).toContainText('Nowhere')
+  await view.locator('.topos-embed-title').first().click()
+  await expect(page.locator('.topos-view[data-path="Target.md"]:not([hidden])')).toBeVisible()
+})
+
+test('follows a link to a heading to that line', async ({ app }) => {
+  const { page } = app
+  const filler = Array.from({ length: 80 }, (_, i) => `Line ${i}`).join('\n\n')
+  await app.write('Long.md', `# Long\n\n${filler}\n\n## Deep\n\nbottom\n`)
+  await app.write('Links.md', 'Go to [[Long#Deep]].\n')
+  await app.open('Links.md')
+  await page.locator('.topos-view:not([hidden]) .topos-wikilink').click()
+  await expect(page.locator('.topos-view[data-path="Long.md"]:not([hidden])')).toBeVisible()
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('X')
+  await expect.poll(() => app.read('Long.md')).toContain('X## Deep')
+})
+
+test('styles tags and highlights, and searches a tag on click', async ({ app }) => {
+  const { page } = app
+  await app.write('Tags.md', 'Has #project and ==marked== text\n')
+  await app.write('Other.md', 'Also #project\n')
+  await app.open('Tags.md')
+  const view = page.locator('.topos-view:not([hidden])')
+  await expect(view.locator('.topos-highlight')).toHaveText('marked')
+  await view.locator('.topos-tag', { hasText: 'project' }).click()
+  await expect(page.locator('.topos-search-input')).toHaveValue('#project')
+  await expect(page.locator('.topos-search .topos-search-result')).toHaveCount(2)
+})

@@ -3,7 +3,7 @@ import { Context } from '@topos/cordis'
 import { HostLinkResolver, MetadataIndex, VaultOperations, emptyMetadata } from '@topos/core/host'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { markdownHost } from '@topos/markdown/host'
-import { wikilinksHost } from './index.ts'
+import { obsidianSyntaxHost, wikilinksHost } from './index.ts'
 
 async function waitFor(predicate: () => boolean): Promise<void> {
   for (let i = 0; i < 200 && !predicate(); i++) await new Promise((r) => setTimeout(r, 5))
@@ -17,7 +17,7 @@ async function host(files: Record<string, string>, options: { cache?: boolean } 
     ctx.use(HostLinkResolver)
     ctx.use(VaultOperations)
     ctx.use(markdownHost)
-    ctx.use(wikilinksHost)
+    ctx.use(obsidianSyntaxHost)
   })
   await fiber
   await waitFor(() => root.get('vaultOps', false) !== undefined && root.get('markdownHost', false) !== undefined)
@@ -89,6 +89,24 @@ describe('Markdown metadata', () => {
     fs.externalRemove('Welcome.md')
     await new Promise((r) => setTimeout(r, 10))
     expect((await root.metadata.backlinks('Target.md')).map((b) => b.source)).toEqual(['New.md'])
+  })
+})
+
+describe('Obsidian syntax in the index', () => {
+  it('indexes embeds, inline tags next to frontmatter tags, and block ids', async () => {
+    const { root } = await host({
+      'Note.md': '---\ntags: [a]\n---\nText #b and #a, ![[Pic.png]].\n\n- item ^blk\n',
+      'Pic.png': 'png',
+    })
+    const meta = (await root.metadata.get('Note.md'))!
+    expect(meta.tags).toEqual(['a', 'b'])
+    expect(meta.links.map((l) => [l.kind, l.link])).toEqual([['embed', 'Pic.png']])
+    expect(meta.blocks).toEqual([{ id: 'blk', from: meta.text.indexOf('item'), to: meta.text.indexOf('^blk') + 4 }])
+    expect((await root.metadata.backlinks('Pic.png')).map((b) => b.source)).toEqual(['Note.md'])
+    expect(await root.metadata.tags()).toEqual([
+      { tag: 'a', count: 1 },
+      { tag: 'b', count: 1 },
+    ])
   })
 })
 
