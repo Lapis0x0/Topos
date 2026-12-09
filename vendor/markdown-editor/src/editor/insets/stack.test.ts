@@ -150,7 +150,7 @@ describe("calloutOf — 与渲染头部共用", () => {
   });
 
   it("is null for a plain quote and for `[!X]` behind an inner container", () => {
-    const plain = goldenState("> [!FOOBAR]‸");
+    const plain = goldenState("> [!note]--‸");
     let q: import("@lezer/common").SyntaxNode | null = null;
     treeUpTo(plain, plain.doc.length).iterate({ enter: (n) => { if (n.name === "Blockquote") q = n.node; } });
     expect(calloutOf(plain, q!)).toBeNull();

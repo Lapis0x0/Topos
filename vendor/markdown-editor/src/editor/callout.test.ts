@@ -22,14 +22,19 @@ describe("parseCalloutType", () => {
     expect(parseCalloutType("\t[!NOTE]\t")).toBe("note");
   });
 
-  it("rejects a marker with trailing content (GitHub: not an alert)", () => {
-    expect(parseCalloutType("[!NOTE] extra title")).toBeNull();
-    expect(parseCalloutType("[!TIP] here is a tip")).toBeNull();
+  // Topos P4: Obsidian callouts.
+  it("reads text after the marker as the title", () => {
+    expect(parseCallout("[!NOTE] extra title")).toEqual({ type: "note", keyword: "note", suffix: null, title: "extra title" });
+    expect(parseCallout("[!tip]- 标题 ")).toEqual({ type: "tip", keyword: "tip", suffix: "-", title: "标题" });
   });
 
-  it("rejects unknown types", () => {
-    expect(parseCalloutType("[!FOOBAR]")).toBeNull();
-    expect(parseCalloutType("[!INFO]")).toBeNull();
+  it("draws Obsidian's keywords in the five types, and an unknown keyword as a note", () => {
+    expect(parseCalloutType("[!INFO]")).toBe("note");
+    expect(parseCalloutType("[!success]")).toBe("tip");
+    expect(parseCalloutType("[!question]")).toBe("important");
+    expect(parseCalloutType("[!attention]")).toBe("warning");
+    expect(parseCalloutType("[!bug]")).toBe("caution");
+    expect(parseCallout("[!FOOBAR]")).toEqual({ type: "note", keyword: "foobar", suffix: null, title: null });
     expect(parseCalloutType("[!]")).toBeNull();
   });
 
@@ -42,6 +47,11 @@ describe("parseCalloutType", () => {
 });
 
 describe("calloutTitle", () => {
+  it("is the written title, else the keyword capitalised", () => {
+    expect(calloutTitle(parseCallout("[!info] My title")!)).toBe("My title");
+    expect(calloutTitle(parseCallout("[!info]")!)).toBe("Info");
+  });
+
   it("capitalizes the canonical keyword for each type", () => {
     expect(calloutTitle("note")).toBe("Note");
     expect(calloutTitle("tip")).toBe("Tip");
@@ -59,14 +69,14 @@ describe("calloutTitle", () => {
 
 describe("parseCallout — the suffix (registry row callout-fold; recognised, never folded)", () => {
   it("reads a `-` or `+` glued to `]` as part of the marker", () => {
-    expect(parseCallout("[!note]-")).toEqual({ type: "note", suffix: "-" });
-    expect(parseCallout("[!NOTE]+")).toEqual({ type: "note", suffix: "+" });
-    expect(parseCallout("  [!tip]-  ")).toEqual({ type: "tip", suffix: "-" });
-    expect(parseCallout("[!warning]")).toEqual({ type: "warning", suffix: null });
+    expect(parseCallout("[!note]-")).toMatchObject({ type: "note", suffix: "-" });
+    expect(parseCallout("[!NOTE]+")).toMatchObject({ type: "note", suffix: "+" });
+    expect(parseCallout("  [!tip]-  ")).toMatchObject({ type: "tip", suffix: "-" });
+    expect(parseCallout("[!warning]")).toMatchObject({ type: "warning", suffix: null });
   });
 
   it("requires the suffix glued to `]` and alone", () => {
-    for (const t of ["[!note] -", "[!note]--", "[!note]- 标题", "[!note]+-", "[!note]-x"]) {
+    for (const t of ["[!note]--", "[!note]+-", "[!note]-x"]) {
       expect(parseCallout(t), t).toBeNull();
       expect(parseCalloutType(t), t).toBeNull();
     }

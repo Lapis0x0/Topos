@@ -46,6 +46,7 @@ import { decorateInsets } from "./insets/decorate";
 import { coveredBySelection, withSelectedState } from "./selectionPaint";
 import { imageLabelOf } from "./imageAlt";
 import { calloutOf } from "./insets/stack";
+import { calloutTitle } from "./callout";
 import { landingHiders, landingInside, type LandingShown } from "./caret";
 
 // The config facet now lives in `previewConfig.ts` so `widgets.ts` can read it
@@ -383,7 +384,7 @@ export class LivePreviewPluginValue {
           // The marker ends after its fold suffix (`[!note]-`), so the suffix is
           // replaced and revealed together with `[!TYPE]` (change: callout-suffix).
           if (!touches(firstLine.from, firstLine.to)) {
-            conceal(callout.from, callout.markerTo, Decoration.replace({ widget: new CalloutHeaderWidget(type) }));
+            conceal(callout.from, callout.markerTo, Decoration.replace({ widget: new CalloutHeaderWidget(type, calloutTitle(callout)) }));
           }
           return;
         }

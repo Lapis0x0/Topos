@@ -247,3 +247,12 @@ test('styles tags and highlights, and searches a tag on click', async ({ app }) 
   await expect(page.locator('.topos-search-input')).toHaveValue('#project')
   await expect(page.locator('.topos-search .topos-search-result')).toHaveCount(2)
 })
+
+test('draws Obsidian callouts with their titles', async ({ app }) => {
+  const { page } = app
+  await app.write('Callouts.md', 'Top\n\n> [!info] Read this\n> body\n\n> [!bug]\n> broken\n')
+  await app.open('Callouts.md')
+  const view = page.locator('.topos-view:not([hidden])')
+  await expect(view.locator('.om-callout-h .om-callout-title')).toHaveText(['Read this', 'Bug'])
+  await expect(view.locator('.om-callout-h-caution')).toHaveCount(1)
+})

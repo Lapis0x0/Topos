@@ -29,7 +29,7 @@ import { setMarkup, type SafeMarkup } from "./markup";
 import { diagramFloorWidth, diagramViewBox, measureMermaidStep, shownDiagramWidth } from "./mermaid";
 import { livePreviewConfig } from "./previewConfig";
 import { environmentOf } from "./environment";
-import { CalloutType, calloutTitle } from "./callout";
+import type { CalloutType } from "./callout";
 import { contentMarkSvg, editorIconButton, type EditorGlyph } from "./controls";
 
 /** Replaces the `- ` bullet of an unordered list item. */
@@ -691,11 +691,14 @@ const CALLOUT_GLYPH: Record<CalloutType, EditorGlyph> = {
  * callout-rendering).
  */
 export class CalloutHeaderWidget extends WidgetType {
-  constructor(readonly type: CalloutType) {
+  constructor(
+    readonly type: CalloutType,
+    readonly title: string,
+  ) {
     super();
   }
   eq(other: CalloutHeaderWidget) {
-    return other.type === this.type;
+    return other.type === this.type && other.title === this.title;
   }
   toDOM() {
     const span = document.createElement("span");
@@ -703,7 +706,7 @@ export class CalloutHeaderWidget extends WidgetType {
     setMarkup(span, contentMarkSvg(CALLOUT_GLYPH[this.type], "control"));
     const label = document.createElement("span");
     label.className = "om-callout-title";
-    label.textContent = calloutTitle(this.type);
+    label.textContent = this.title;
     span.appendChild(label);
     return span;
   }

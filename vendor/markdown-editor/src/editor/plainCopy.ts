@@ -176,7 +176,7 @@ function collectReplacements(
           // header; copied as the title. Read through the one callout reading
           // (`calloutOf`), so a callout nested in a list copies alike.
           const callout = calloutOf(state, node.node);
-          if (callout) push(callout.from, callout.markerTo, calloutTitle(callout.type));
+          if (callout) push(callout.from, callout.markerTo, calloutTitle(callout));
           return;
         }
 

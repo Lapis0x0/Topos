@@ -2,7 +2,7 @@ import type { EditorState, Line } from "@codemirror/state";
 import { treeUpTo } from "../syntax";
 import type { SyntaxNode } from "@lezer/common";
 import { linePrefix, type ContainerMark } from "../structure/prefix";
-import { parseCallout, type CalloutSuffix, type CalloutType } from "../callout";
+import { parseCallout, type Callout, type CalloutType } from "../callout";
 import { BULLET_CHARS, itemCheckbox, listBox, type Len } from "./metrics";
 import type { Layer } from "./compose";
 
@@ -48,15 +48,15 @@ export interface StackCache {
 export const newStackCache = (): StackCache => ({ callout: new Map(), listBox: new Map() });
 
 /**
- * A callout's type, its written suffix, where its `[!TYPE]` text starts (`from`) and
- * where the marker — suffix included — ends (`markerTo`), or null for a plain
- * quote. The one reading of a callout: rendering, insets and plain copy all
+ * A callout's reading (type, keyword, suffix, title), where its `[!TYPE]` text
+ * starts (`from`) and where the marker — suffix and title included — ends
+ * (`markerTo`), or null for a plain quote. The one reading of a callout: rendering, insets and plain copy all
  * ask here. The suffix is part of the marker; nothing folds on it.
  */
 export function calloutOf(
   state: EditorState,
   quote: SyntaxNode,
-): { type: CalloutType; suffix: CalloutSuffix; from: number; markerTo: number } | null {
+): (Callout & { from: number; markerTo: number }) | null {
   const first = state.doc.lineAt(quote.from);
   const mark = linePrefix(state, first.from).marks.find((m) => m.kind === "quote" && m.node.from === quote.from);
   if (!mark || !mark.present) return null;
@@ -65,7 +65,9 @@ export function calloutOf(
   if (!parsed) return null;
   const from = mark.to + text.indexOf("[!");
   const close = text.indexOf("]", from - mark.to);
-  return { ...parsed, from, markerTo: mark.to + close + 1 + (parsed.suffix ? 1 : 0) };
+  // Topos P4: a title is part of the header, so the marker runs to the end of the line's text.
+  const markerTo = parsed.title ? mark.to + text.trimEnd().length : mark.to + close + 1 + (parsed.suffix ? 1 : 0);
+  return { ...parsed, from, markerTo };
 }
 
 function calloutType(state: EditorState, quote: SyntaxNode, cache: StackCache): CalloutType | null {

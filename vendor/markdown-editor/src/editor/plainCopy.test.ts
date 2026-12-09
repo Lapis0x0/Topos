@@ -82,8 +82,8 @@ describe("renderedTextForRange", () => {
     it("keeps the brackets of a pair that is not a link", () => {
       expect(rendered("see [foo] here")).toBe("see [foo] here");
       expect(rendered("[a][r]")).toBe("[a][r]");
-      expect(rendered("> [!FOOBAR]\n> 未知类型")).toBe("[!FOOBAR]\n未知类型");
-      expect(rendered("> [!note]- Folded")).toBe("[!note]- Folded");
+      expect(rendered("> [!note]--\n> 未知类型")).toBe("[!note]--\n未知类型");
+      expect(rendered("> [!note]-x Folded")).toBe("[!note]-x Folded");
     });
 
     it("drops the brackets of a defined reference", () => {

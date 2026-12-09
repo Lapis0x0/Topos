@@ -308,7 +308,7 @@ class Renderer {
         for (let c = first.nextSibling; c; c = c.nextSibling) body += this.block(c, false);
         return (
           `<div class="om-callout om-callout-${callout.type}">\n` +
-          `<p class="om-callout-title">${esc(calloutTitle(callout.type))}</p>\n${body}</div>\n`
+          `<p class="om-callout-title">${esc(calloutTitle(callout))}</p>\n${body}</div>\n`
         );
       }
     }

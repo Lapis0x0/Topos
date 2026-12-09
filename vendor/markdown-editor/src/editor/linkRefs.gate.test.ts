@@ -97,8 +97,8 @@ describe("link predicate gate · L1 (lexical)", () => {
 
 /** The sample set: the document, the bracket pair's source, and whether it is a link. */
 const SAMPLES: { doc: string; pair: string; link: boolean }[] = [
-  { doc: "> [!FOOBAR]\n> 未知类型", pair: "[!FOOBAR]", link: false },
-  { doc: "> [!note]- Folded", pair: "[!note]", link: false },
+  { doc: "> [!note]--\n> 未知类型", pair: "[!note]", link: false },
+  { doc: "> [!note]-x Folded", pair: "[!note]", link: false },
   { doc: "see [foo] here", pair: "[foo]", link: false },
   { doc: "see [foo] here\n\n[foo]: https://example.com", pair: "[foo]", link: true },
   { doc: "see [a](https://u.example) here", pair: "[a](https://u.example)", link: true },
