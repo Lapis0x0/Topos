@@ -89,3 +89,81 @@ export const blockIdParser: MarkdownConfig = {
     },
   ],
 }
+
+const BRACKET_OPEN = 91 // [
+const PERCENT = 37 // %
+
+/**
+ * Footnotes: the reference `[^label]` (node `FootnoteRef`) and the
+ * definition `[^label]: text` (block node `FootnoteDefinition`), each holding
+ * `FootnoteMark`s and a `FootnoteLabel`. A definition is read before
+ * CommonMark's link reference definitions, which would otherwise claim
+ * `[^1]: https://…`.
+ */
+export const footnoteParser: MarkdownConfig = {
+  defineNodes: [{ name: 'FootnoteDefinition', block: true }, 'FootnoteRef', 'FootnoteMark', 'FootnoteLabel'],
+  parseBlock: [
+    {
+      name: 'FootnoteDefinition',
+      before: 'LinkReference',
+      leaf(_cx, leaf) {
+        const match = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(leaf.content)
+        if (!match) return null
+        const labelEnd = 2 + match[1]!.length
+        const markEnd = match[0].length
+        return {
+          nextLine: () => false,
+          finish(cx, leaf) {
+            const start = leaf.start
+            cx.addLeafElement(
+              leaf,
+              cx.elt('FootnoteDefinition', start, start + leaf.content.length, [
+                cx.elt('FootnoteMark', start, start + 2),
+                cx.elt('FootnoteLabel', start + 2, start + labelEnd),
+                cx.elt('FootnoteMark', start + labelEnd, start + labelEnd + 2),
+                ...cx.parser.parseInline(leaf.content.slice(markEnd), start + markEnd),
+              ]),
+            )
+            return true
+          },
+        }
+      },
+    },
+  ],
+  parseInline: [
+    {
+      name: 'FootnoteRef',
+      before: 'Link',
+      parse(cx, next, pos) {
+        if (next !== BRACKET_OPEN || cx.char(pos + 1) !== CARET) return -1
+        const match = /^\[\^([^\]\s]+)\]/.exec(cx.slice(pos, cx.end))
+        if (!match) return -1
+        const end = pos + match[0].length
+        return cx.addElement(
+          cx.elt('FootnoteRef', pos, end, [
+            cx.elt('FootnoteMark', pos, pos + 2),
+            cx.elt('FootnoteLabel', pos + 2, end - 1),
+            cx.elt('FootnoteMark', end - 1, end),
+          ]),
+        )
+      },
+    },
+  ],
+}
+
+const CommentDelim = { resolve: 'Comment', mark: 'CommentMark' }
+
+/** `%%comment%%` inside a paragraph: kept in the file, hidden from rendered output. */
+export const commentParser: MarkdownConfig = {
+  defineNodes: ['Comment', 'CommentMark'],
+  parseInline: [
+    {
+      name: 'Comment',
+      after: 'Emphasis',
+      parse(cx, next, pos) {
+        if (next !== PERCENT || cx.char(pos + 1) !== PERCENT) return -1
+        return cx.addDelimiter(CommentDelim, pos, pos + 2, true, true)
+      },
+    },
+  ],
+}

@@ -118,3 +118,25 @@
 .om-doc a.topos-wikilink {
   color: var(--ome-accent, #5b5bd6);
 }
+
+.topos-footnote-ref,
+.topos-rendered sup.topos-footnote-ref {
+  vertical-align: super;
+  font-size: 0.75em;
+  color: var(--ome-accent, #5b5bd6);
+}
+
+.topos-footnote-def {
+  color: var(--topos-muted-fg, #666);
+  font-size: 0.92em;
+}
+
+.topos-rendered .topos-footnote {
+  margin: 0 0 0.4em;
+  color: var(--topos-muted-fg, #666);
+  font-size: 0.92em;
+}
+
+.topos-comment {
+  opacity: 0.45;
+}

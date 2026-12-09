@@ -3,10 +3,19 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import { Context } from '@topos/cordis'
 import { emptyMetadata } from '@topos/core/client'
 import { createEditorState, createMarkdownParser, renderHTML, type MarkdownSyntax } from '@topos/markdown-editor'
-import { blockIdSyntax, highlightSyntax, locateSubpath, markDecorations, tagSyntax, wikilinkSyntax } from './index.ts'
+import {
+  blockIdSyntax,
+  commentSyntax,
+  footnoteSyntax,
+  highlightSyntax,
+  locateSubpath,
+  markDecorations,
+  tagSyntax,
+  wikilinkSyntax,
+} from './index.ts'
 
 const root = new Context()
-const syntaxes: MarkdownSyntax[] = [wikilinkSyntax(root), highlightSyntax, tagSyntax(root), blockIdSyntax]
+const syntaxes: MarkdownSyntax[] = [wikilinkSyntax(root), highlightSyntax, tagSyntax(root), blockIdSyntax, footnoteSyntax, commentSyntax]
 
 /** The [name, text] of every node named in `names`. */
 function nodes(text: string, names: string[]): [string, string][] {
@@ -40,6 +49,23 @@ describe('Obsidian inline syntax', () => {
       ['WikiLink', '[[note#^abc]]'],
       ['WikiEmbed', '![[img.png|300]]'],
     ])
+  })
+
+  it('parses footnotes, even a definition that looks like a link reference, and comments', () => {
+    const text = 'Text[^1] and[^note].\n\n[^1]: https://example.com\n\n[^note]: A *long* note.\n\nHidden %%secret%% here'
+    expect(nodes(text, ['FootnoteRef', 'FootnoteDefinition', 'Comment', 'LinkReference'])).toEqual([
+      ['FootnoteRef', '[^1]'],
+      ['FootnoteRef', '[^note]'],
+      ['FootnoteDefinition', '[^1]: https://example.com'],
+      ['FootnoteDefinition', '[^note]: A *long* note.'],
+      ['Comment', '%%secret%%'],
+    ])
+    const html = renderHTML(text, { syntax: syntaxes })
+    expect(html).toContain('<sup class="topos-footnote-ref"><a href="#fn-1" id="fnref-1">1</a></sup>')
+    expect(html).toContain(
+      '<div class="topos-footnote" id="fn-note"><span class="topos-footnote-label">note.</span> A <em>long</em> note.</div>',
+    )
+    expect(html).not.toContain('secret')
   })
 
   it('renders every syntax statically', () => {

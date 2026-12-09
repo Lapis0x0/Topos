@@ -5,7 +5,7 @@ import type { Context } from '@topos/cordis'
 import { openSearch } from '@topos/core/client'
 import { editorConfigOf } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
-import { blockIdParser, highlightParser, tagName, tagParser } from '../shared/syntax.ts'
+import { blockIdParser, commentParser, footnoteParser, highlightParser, tagName, tagParser } from '../shared/syntax.ts'
 
 export interface MarkStyle {
   /** The node to style. */
@@ -134,4 +134,35 @@ export const blockIdSyntax: MarkdownSyntax = {
   parser: blockIdParser,
   extensions: markPlugin([{ node: 'BlockId', className: 'topos-block-id' }]),
   render: { BlockId: () => '' },
+}
+
+/** `[^1]` references (shown as superscripts) and `[^1]: text` definitions. */
+export const footnoteSyntax: MarkdownSyntax = {
+  id: 'obsidian.footnote',
+  parser: footnoteParser,
+  extensions: markPlugin([
+    { node: 'FootnoteRef', className: 'topos-footnote-ref', conceal: 'FootnoteMark' },
+    { node: 'FootnoteDefinition', className: 'topos-footnote-def' },
+  ]),
+  render: {
+    FootnoteRef: (node, h) => {
+      const label = h.escape(h.text(node.getChild('FootnoteLabel') ?? node))
+      return `<sup class="topos-footnote-ref"><a href="#fn-${label}" id="fnref-${label}">${label}</a></sup>`
+    },
+    FootnoteDefinition: (node, h) => {
+      const labelNode = node.getChild('FootnoteLabel')
+      const label = h.escape(labelNode ? h.text(labelNode) : '')
+      const marks = node.getChildren('FootnoteMark')
+      const start = marks[1]?.to ?? node.from
+      return `<div class="topos-footnote" id="fn-${label}"><span class="topos-footnote-label">${label}.</span> ${h.inline(node, start, node.to).trim()}</div>\n`
+    },
+  },
+}
+
+/** `%%comments%%`: dimmed in the editor, left out of rendered HTML. */
+export const commentSyntax: MarkdownSyntax = {
+  id: 'obsidian.comment',
+  parser: commentParser,
+  extensions: markPlugin([{ node: 'Comment', className: 'topos-comment' }]),
+  render: { Comment: () => '' },
 }

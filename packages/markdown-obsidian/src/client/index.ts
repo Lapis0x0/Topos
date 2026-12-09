@@ -1,7 +1,7 @@
 import type { Context } from '@topos/cordis'
 import { followWikilink, wikilinkSyntax } from './wikilink.ts'
 import { embedPostProcessor } from './embed.ts'
-import { blockIdSyntax, highlightSyntax, tagSyntax } from './marks.ts'
+import { blockIdSyntax, commentSyntax, footnoteSyntax, highlightSyntax, tagSyntax } from './marks.ts'
 
 export {
   wikilinkSyntax,
@@ -14,7 +14,16 @@ export {
   type WikilinkNode,
 } from './wikilink.ts'
 export { EmbedWidget, embedPostProcessor, fillEmbed } from './embed.ts'
-export { blockIdSyntax, highlightSyntax, markDecorations, markPlugin, tagSyntax, type MarkStyle } from './marks.ts'
+export {
+  blockIdSyntax,
+  commentSyntax,
+  footnoteSyntax,
+  highlightSyntax,
+  markDecorations,
+  markPlugin,
+  tagSyntax,
+  type MarkStyle,
+} from './marks.ts'
 export { locateSubpath, type Section } from '../shared/subpath.ts'
 
 const messages = {
@@ -35,11 +44,13 @@ export function wikilinks(ctx: Context) {
 }
 wikilinks.inject = ['markdown', 'links', 'workspace', 'vault', 'fs', 'remote', 'i18n']
 
-/** `==highlight==`, `#tags` and `^block-ids`. */
+/** `==highlight==`, `#tags`, `^block-ids`, footnotes and `%%comments%%`. */
 export function obsidianMarks(ctx: Context) {
   ctx.markdown.registerSyntax(highlightSyntax)
   ctx.markdown.registerSyntax(tagSyntax(ctx))
   ctx.markdown.registerSyntax(blockIdSyntax)
+  ctx.markdown.registerSyntax(footnoteSyntax)
+  ctx.markdown.registerSyntax(commentSyntax)
 }
 obsidianMarks.inject = ['markdown', 'sidebar']
 
