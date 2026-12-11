@@ -37,6 +37,7 @@ Topos is a notes and whiteboard app where every feature is a plugin. Notes are p
 - Every `eslint-disable` states its reason after `--`.
 - Errors that cross RPC are `ToposError` with a code; callers branch on the code, never the message.
 - Paths are vault paths (POSIX, relative, normalized by `normalizeVaultPath`); `.`-prefixed directories (`.topos/`, `.git/`) are hidden from listings and the watcher.
+- Commit messages use a Conventional Commits prefix with the subject and body in Chinese, in written technical register: state what changed and why in precise terms, and do not carry conversational or visual wording from the discussion into the message. Structure follows the content.
 
 ## Verifying a change
 
