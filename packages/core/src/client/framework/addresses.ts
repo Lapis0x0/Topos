@@ -26,6 +26,12 @@ export interface Descriptor {
   preview?: string
   /** A colored dot in place of the icon, for things like tags. */
   dot?: DotColor
+  /**
+   * A checkbox in place of the icon, for things that are done or not (a
+   * task). Toggling it runs the action `toggle` on the address; the
+   * descriptor then reports the new state.
+   */
+  check?: { checked: boolean; toggle: string }
   /** Whether a reference in running text shows the icon. Notes, the default kind of thing, do not. Default true. */
   iconInReferences?: boolean
 }

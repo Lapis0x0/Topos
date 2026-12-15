@@ -74,8 +74,16 @@ export interface PageViewProps<S = unknown> extends ViewPropsBase {
   reveal?: RevealRequest
 }
 
-/** Props of a card view, the body of a card the framework frames. */
-export type CardViewProps = ViewPropsBase
+/**
+ * Props of a card view: the body of a card, framed by the framework or, for a
+ * host that draws its own frames (a whiteboard), bare. A card view may be
+ * interactive; when `editable`, it lets the person change the content in
+ * place, the same content its page view edits.
+ */
+export interface CardViewProps extends ViewPropsBase {
+  /** The host lets the person edit the content in the card. Default false: show it. */
+  editable: boolean
+}
 
 /**
  * What a page is asked to show once, when it opens or later: a place in it,

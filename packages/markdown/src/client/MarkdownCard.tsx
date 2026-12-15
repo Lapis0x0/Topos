@@ -1,13 +1,56 @@
 import { useEffect, useRef, useState } from 'react'
-import { locateSubpath, stripBlockId, useEmbedChain, useObservable, useT, type CardViewProps, type FileMetadata } from '@topos/core/client'
+import {
+  isToposError,
+  locateSubpath,
+  stripBlockId,
+  useEmbedChain,
+  useObservable,
+  useT,
+  type CardViewProps,
+  type FileMetadata,
+} from '@topos/core/client'
+import { MarkdownDocument } from './document.ts'
 import { mountRendered } from './render.ts'
 
 /**
- * A note at card size: its text rendered read-only, or only the section a
- * heading or block address names. Embeds (`![[note]]`) and whiteboard cards
- * use it; the framework draws the frame and folds a tall card.
+ * A note at card size: its text rendered, or only the section a heading or
+ * block address names. Embeds (`![[note]]`) and whiteboard cards use it; the
+ * framework draws the frame and folds a tall card, unless the host draws its
+ * own. When the host lets the person edit a whole note in the card, the card
+ * is the editor, on the same shared file as every other editor of the note.
  */
-export function MarkdownCard({ ctx, target, path }: CardViewProps) {
+export function MarkdownCard(props: CardViewProps) {
+  const { target, editable } = props
+  const whole = target.scheme === 'path' && target.fragment === undefined
+  return editable && whole ? <MarkdownCardEditor {...props} /> : <RenderedCard {...props} />
+}
+
+function MarkdownCardEditor({ ctx, path }: CardViewProps) {
+  const t = useT(ctx)
+  const parent = useRef<HTMLDivElement>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    const doc = new MarkdownDocument({ ctx, path, parent: parent.current!, state: undefined, onStateChange: () => {} })
+    doc.open().catch((e: unknown) => {
+      setError(
+        isToposError(e, 'NOT_FOUND')
+          ? t('markdown.error.missing')
+          : t('markdown.error.open', { message: e instanceof Error ? e.message : String(e) }),
+      )
+    })
+    return () => void doc.dispose()
+    // the editor lives as long as the card; a rename is followed by the shared file model
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- created once per card
+  }, [ctx])
+  return (
+    <div className="topos-markdown-card" data-editable="true">
+      {error && <p className="topos-card-summary">{error}</p>}
+      <div ref={parent} hidden={error !== null} />
+    </div>
+  )
+}
+
+function RenderedCard({ ctx, target, path }: CardViewProps) {
   const t = useT(ctx)
   const chain = useEmbedChain()
   const root = useRef<HTMLDivElement>(null)

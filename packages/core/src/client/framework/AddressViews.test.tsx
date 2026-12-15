@@ -10,6 +10,7 @@ import { Vault } from '../vault.ts'
 import { MemoryFileSystem } from '../../testing/memory-fs.ts'
 import { Addresses } from './addresses.ts'
 import { Decorations } from './decorations.ts'
+import { Actions } from './actions.ts'
 import { fileAddresses } from './files.ts'
 import { AddressRef, AddressRow } from './AddressViews.tsx'
 
@@ -29,6 +30,7 @@ async function setup() {
   await root.use(Vault)
   await root.use(Addresses)
   await root.use(Decorations)
+  await root.use(Actions)
   await root.use(fileAddresses)
   root.addresses.registerFileType({ id: 'md', extensions: ['md'], icon: 'note', hideExtension: true, iconInReferences: false })
   return root
@@ -72,6 +74,61 @@ describe('AddressRow', () => {
     const badge = el.querySelector('.topos-badge') as HTMLElement
     expect(badge.textContent).toBe('同步冲突')
     expect(badge.dataset.tone).toBe('danger')
+  })
+
+  it('draws marks as dots and letters, and runs a mark’s action on the address when it is clicked', async () => {
+    const ctx = await setup()
+    const ran: string[][] = []
+    ctx.actions.register({
+      id: 'git.diff',
+      title: () => 'diff',
+      group: 'open',
+      patterns: [{ file: '*' }],
+      run: ({ targets }) => void ran.push([...targets]),
+    })
+    ctx.decorations.register({
+      id: 'git',
+      decorate: (_, emit) => (
+        emit([
+          { kind: 'letter', letter: 'M', label: '已修改', color: 'orange', action: 'git.diff' },
+          { kind: 'dot', label: '未读', color: 'blue' },
+        ]),
+        () => {}
+      ),
+    })
+    let rowClicks = 0
+    const el = render(ctx, <AddressRow address="学习/认知科学/间隔重复.md" onClick={() => rowClicks++} />)
+    const letter = el.querySelector('.topos-mark-letter') as HTMLElement
+    expect(letter.textContent).toBe('M')
+    expect(letter.dataset.color).toBe('orange')
+    expect(el.querySelector('.topos-mark-dot')?.getAttribute('aria-label')).toBe('未读')
+    act(() => (letter.closest('button') as HTMLElement).click())
+    await Promise.resolve()
+    expect(ran).toEqual([['学习/认知科学/间隔重复.md']])
+    expect(rowClicks).toBe(0)
+  })
+
+  it('draws a checkbox for a descriptor that has one, and toggling runs its action', async () => {
+    const ctx = await setup()
+    const toggled: string[] = []
+    ctx.actions.register({
+      id: 'task.toggle',
+      title: () => 'toggle',
+      group: 'edit',
+      patterns: [{ topos: 'task' }],
+      run: ({ targets }) => void toggled.push(...targets),
+    })
+    ctx.addresses.register({
+      id: 'task',
+      scheme: { type: 'task' },
+      describe: (_, emit) => (emit({ icon: 'check', title: '复习', check: { checked: true, toggle: 'task.toggle' } }), () => {}),
+    })
+    const el = render(ctx, <AddressRow address="topos:task/1" />)
+    const box = el.querySelector('.topos-row-checkbox') as HTMLInputElement
+    expect(box.checked).toBe(true)
+    act(() => box.click())
+    await Promise.resolve()
+    expect(toggled).toEqual(['topos:task/1'])
   })
 })
 

@@ -1,7 +1,7 @@
 import type { HTMLAttributes } from 'react'
 import { cx } from './Button.tsx'
 import { Icon, type IconSource } from './Icon.tsx'
-import type { RowDecoration } from './Row.tsx'
+import { Decoration, type RowDecoration } from './Row.tsx'
 
 export interface RefProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'title'> {
   title: string
@@ -23,9 +23,7 @@ export function Ref({ title, icon, unresolved, decorations, className, ...rest }
       {icon && <Icon icon={icon} size={13} />}
       <span className="topos-ref-title">{title}</span>
       {decorations?.map((decoration) => (
-        <span key={decoration.id} className="topos-badge" data-tone={decoration.tone}>
-          {decoration.label}
-        </span>
+        <Decoration key={decoration.id} decoration={decoration} />
       ))}
     </span>
   )

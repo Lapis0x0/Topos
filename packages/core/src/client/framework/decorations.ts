@@ -1,5 +1,5 @@
 import { Service, type Context } from '@topos/cordis'
-import type { RowDecoration } from '@topos/ui'
+import type { DotColor } from '@topos/ui'
 import { inspectRegistrations, isToposError, parseAddress, type ParsedAddress } from '../../shared/index.ts'
 import { Observable } from '../store.ts'
 import { LiveCache, type LiveSource } from './live.ts'
@@ -10,11 +10,18 @@ declare module '@topos/cordis' {
   }
 }
 
-/** One small mark on someone else's address: `同步冲突`, `未读`. */
-export interface Mark {
-  label: string
-  tone?: 'neutral' | 'danger'
-}
+/**
+ * One small mark on someone else's address, in one of three forms: a short
+ * label (`同步冲突`), a colored dot (unread), or one letter (Git's `M`).
+ * `label` names it in every form, for the tooltip and screen readers.
+ * `action` makes it clickable: the action with that id runs on the address.
+ */
+export type Mark = { label: string; action?: string } & (
+  { kind?: 'text'; tone?: 'neutral' | 'danger' } | { kind: 'dot'; color: DotColor } | { kind: 'letter'; letter: string; color?: DotColor }
+)
+
+/** A mark with an id unique among an address's marks. */
+export type PlacedMark = Mark & { id: string }
 
 /**
  * Adds marks to addresses it knows something about. This is the only way a
@@ -27,17 +34,17 @@ export interface DecorationProvider {
   decorate(address: ParsedAddress, emit: (marks: readonly Mark[]) => void): () => void
 }
 
-const NONE: readonly RowDecoration[] = []
-const NO_ADDRESS: LiveSource<readonly RowDecoration[]> = { getSnapshot: () => NONE, subscribe: () => () => {} }
+const NONE: readonly PlacedMark[] = []
+const NO_ADDRESS: LiveSource<readonly PlacedMark[]> = { getSnapshot: () => NONE, subscribe: () => () => {} }
 
 /** The decoration registry (`ctx.decorations`) and the merged marks of each watched address. */
 export class Decorations extends Service {
   readonly providers = new Observable<readonly { value: DecorationProvider }[]>([])
-  private cache: LiveCache<readonly RowDecoration[]>
+  private cache: LiveCache<readonly PlacedMark[]>
 
   constructor(ctx: Context) {
     super(ctx, 'decorations')
-    this.cache = new LiveCache<readonly RowDecoration[]>(
+    this.cache = new LiveCache<readonly PlacedMark[]>(
       () => NONE,
       (address, set) => this.produce(address, set),
     )
@@ -58,11 +65,11 @@ export class Decorations extends Service {
   }
 
   /** The marks on an address, from every provider in registration order. */
-  watch(address: string | undefined): LiveSource<readonly RowDecoration[]> {
+  watch(address: string | undefined): LiveSource<readonly PlacedMark[]> {
     return address === undefined ? NO_ADDRESS : this.cache.source(address)
   }
 
-  private produce(address: string, set: (marks: readonly RowDecoration[]) => void): () => void {
+  private produce(address: string, set: (marks: readonly PlacedMark[]) => void): () => void {
     let parsed: ParsedAddress
     try {
       parsed = parseAddress(address)
@@ -71,7 +78,7 @@ export class Decorations extends Service {
       return () => {}
     }
     const providers = this.providers.getSnapshot().map((entry) => entry.value)
-    const byProvider = new Map<string, readonly RowDecoration[]>()
+    const byProvider = new Map<string, readonly PlacedMark[]>()
     const publish = () => {
       const merged = providers.flatMap((provider) => byProvider.get(provider.id) ?? NONE)
       set(merged.length ? merged : NONE)
@@ -80,7 +87,7 @@ export class Decorations extends Service {
       provider.decorate(parsed, (marks) => {
         byProvider.set(
           provider.id,
-          marks.map((mark, index) => ({ id: `${provider.id}:${index}`, label: mark.label, tone: mark.tone })),
+          marks.map((mark, index) => ({ ...mark, id: `${provider.id}:${index}` })),
         )
         publish()
       }),

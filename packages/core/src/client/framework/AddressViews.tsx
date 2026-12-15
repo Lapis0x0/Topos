@@ -1,6 +1,6 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Context } from '@topos/cordis'
-import { Ref, Row, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
+import { Ref, Row, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
 import { addressName, isToposError, parseAddress } from '../../shared/index.ts'
 import { useFramework, useT } from '../ui/hooks.ts'
 import type { Descriptor, DescriptorState } from './addresses.ts'
@@ -16,10 +16,19 @@ export function useDescriptor(ctx: Context, address: string | undefined, details
   return useLive(source)
 }
 
-/** The marks other plugins put on an address. */
-export function useMarks(ctx: Context, address: string | undefined) {
+/** The marks other plugins put on an address, ready to draw: a mark with an action runs it on the address when clicked. */
+export function useMarks(ctx: Context, address: string | undefined): readonly RowDecoration[] {
   const source = useMemo(() => ctx.decorations.watch(address), [ctx, address])
-  return useLive(source)
+  const marks = useLive(source)
+  return useMemo(
+    () =>
+      marks.map(({ action, ...mark }) =>
+        action === undefined || address === undefined
+          ? mark
+          : { ...mark, onClick: () => void ctx.actions.run(action, { targets: [address] }) },
+      ),
+    [ctx, marks, address],
+  )
 }
 
 /** The title to show for an address in any state. */
@@ -33,8 +42,18 @@ export function titleOf(state: DescriptorState, address: string): string {
   }
 }
 
-const leadingOf = (descriptor: Descriptor): RowLeading =>
-  descriptor.dot ? { kind: 'dot', color: descriptor.dot } : { kind: 'icon', icon: descriptor.icon }
+function leadingOf(ctx: Context, address: string, descriptor: Descriptor): RowLeading {
+  const { check } = descriptor
+  if (check) {
+    return {
+      kind: 'checkbox',
+      checked: check.checked,
+      label: descriptor.title,
+      onToggle: () => void ctx.actions.run(check.toggle, { targets: [address] }),
+    }
+  }
+  return descriptor.dot ? { kind: 'dot', color: descriptor.dot } : { kind: 'icon', icon: descriptor.icon }
+}
 
 export interface AddressRowProps extends Omit<
   RowProps,
@@ -84,7 +103,7 @@ export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
       if (trailing === 'meta' && descriptor.meta) end = { kind: 'text', text: descriptor.meta }
       if (trailing === 'location' && location.status === 'ready') end = { kind: 'text', text: location.descriptor.title }
       if (typeof trailing === 'object') end = trailing
-      return <Row {...common} title={descriptor.title} leading={leadingOf(descriptor)} trailing={end} decorations={marks} />
+      return <Row {...common} title={descriptor.title} leading={leadingOf(ctx, address, descriptor)} trailing={end} decorations={marks} />
     }
   }
 }

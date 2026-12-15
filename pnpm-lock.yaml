@@ -203,6 +203,10 @@ importers:
       react:
         specifier: ^19.3.1
         version: 19.3.1
+    devDependencies:
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/markdown-obsidian:
     dependencies:

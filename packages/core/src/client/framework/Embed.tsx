@@ -32,6 +32,10 @@ export interface EmbedProps {
   scale: EmbedScale
   /** Text to show instead of the title at reference size, such as a link's alias. */
   label?: string
+  /** For cards: the framework's frame (title bar, folding), or none, for a host that draws its own. Default `'frame'`. */
+  chrome?: 'frame' | 'none'
+  /** For cards: let the person edit the content in place (see `CardViewProps.editable`). Default false. */
+  editable?: boolean
 }
 
 /**
@@ -41,7 +45,7 @@ export interface EmbedProps {
  * one of the cards (or the page) this one is inside, it is shown as a
  * reference instead, with a note saying so.
  */
-export function Embed({ address, scale, label }: EmbedProps) {
+export function Embed({ address, scale, label, chrome, editable }: EmbedProps) {
   const ctx = useFramework()
   const chain = useEmbedChain()
   let target: ParsedAddress
@@ -56,7 +60,7 @@ export function Embed({ address, scale, label }: EmbedProps) {
   if (scale === 'row') return <AddressRow address={normalized} />
   if (chain.includes(normalized)) return <EmbedCycle ctx={ctx} address={normalized} />
   if (chain.length >= MAX_EMBED_DEPTH) return <AddressRef address={normalized} label={label} />
-  return <AddressCard address={normalized} className="topos-embed-card" />
+  return <AddressCard address={normalized} className="topos-embed-card" chrome={chrome} editable={editable} />
 }
 
 function EmbedCycle({ ctx, address }: { ctx: Context; address: string }) {
@@ -76,6 +80,10 @@ export interface AddressCardProps {
   /** Buttons at the right of the card's header. */
   actions?: ReactNode
   className?: string
+  /** The framework's frame, or none (see `EmbedProps.chrome`). Default `'frame'`. */
+  chrome?: 'frame' | 'none'
+  /** Let the person edit the content in place. Default false. */
+  editable?: boolean
 }
 
 /**
@@ -83,7 +91,7 @@ export interface AddressCardProps {
  * framework's frame around the best card view, or around the descriptor's
  * preview when no card view claims the address. Floats use it directly.
  */
-export function AddressCard({ address, actions, className }: AddressCardProps) {
+export function AddressCard({ address, actions, className, chrome = 'frame', editable = false }: AddressCardProps) {
   const ctx = useFramework()
   const chain = useEmbedChain()
   const target = parseAddress(address)
@@ -104,7 +112,7 @@ export function AddressCard({ address, actions, className }: AddressCardProps) {
       >
         <EmbedChainContext.Provider value={[...chain, address]}>
           <CordisContext.Provider value={view.ctx}>
-            <View ctx={view.ctx} address={address} target={target} path={path} />
+            <View ctx={view.ctx} address={address} target={target} path={path} editable={editable} />
           </CordisContext.Provider>
         </EmbedChainContext.Provider>
       </ViewBoundary>
@@ -113,6 +121,13 @@ export function AddressCard({ address, actions, className }: AddressCardProps) {
     body = <p className="topos-card-summary">{state.descriptor.preview || state.descriptor.meta}</p>
   } else if (state.status === 'missing') {
     body = <p className="topos-card-summary">{t('core.address.missing')}</p>
+  }
+  if (chrome === 'none') {
+    return (
+      <div className={className} data-address={address} data-view={view?.id} data-chrome="none">
+        {body}
+      </div>
+    )
   }
   return (
     <div className={className} data-address={address} data-view={view?.id}>

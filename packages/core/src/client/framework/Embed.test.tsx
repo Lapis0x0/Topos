@@ -140,6 +140,29 @@ describe('Embed', () => {
   })
 })
 
+describe('card chrome and editing', () => {
+  it('draws a card without the framework’s frame for a host that draws its own, and tells the view whether it may edit', async () => {
+    const ctx = await setup()
+    const seen: boolean[] = []
+    ctx.views.register({
+      id: 'probe',
+      title: () => 'probe',
+      patterns: [{ file: ['m4a'] }],
+      scale: 'card',
+      component: ({ editable }: CardViewProps) => {
+        seen.push(editable)
+        return <div className="probe" />
+      },
+    })
+    const framed = render(ctx, <Embed address="附件/访谈录音.m4a" scale="card" />)
+    expect(framed.querySelector('.topos-card')).not.toBeNull()
+    const bare = render(ctx, <Embed address="附件/访谈录音.m4a" scale="card" chrome="none" editable />)
+    expect(bare.querySelector('.topos-card')).toBeNull()
+    expect(bare.querySelector('[data-chrome="none"] .probe')).not.toBeNull()
+    expect([...new Set(seen)]).toEqual([false, true])
+  })
+})
+
 describe('contexts', () => {
   it('gives a view its own plugin’s context through useCtx, while framework components read the shell’s', async () => {
     const ctx = await setup()

@@ -15,11 +15,63 @@ export type RowLeading =
 
 export type RowTrailing = { kind: 'text'; text: string } | { kind: 'badge'; text: string } | { kind: 'count'; value: number }
 
-/** A mark another plugin adds to someone else's row: sync state, Git state, unread. */
-export interface RowDecoration {
+/**
+ * A mark another plugin adds to someone else's row or reference, in one of
+ * three forms: a short label (`冲突`), a colored dot (unread), or one letter
+ * (Git's M, A, U). `label` always names it, as the tooltip and for screen
+ * readers. Marks never hold components.
+ */
+export type RowDecoration = {
   id: string
   label: string
-  tone?: 'neutral' | 'danger'
+  /** Run when the mark is clicked; the click does not reach the row. */
+  onClick?(): void
+} & (
+  { kind?: 'text'; tone?: 'neutral' | 'danger' } | { kind: 'dot'; color: DotColor } | { kind: 'letter'; letter: string; color?: DotColor }
+)
+
+/** One mark, as rows, references and the status bar draw it. */
+export function Decoration({ decoration }: { decoration: RowDecoration }) {
+  let mark
+  switch (decoration.kind) {
+    case 'dot':
+      mark = <span className="topos-dot topos-mark-dot" data-color={decoration.color} role="img" aria-label={decoration.label} />
+      break
+    case 'letter':
+      mark = (
+        <span className="topos-mark-letter" data-color={decoration.color} aria-label={decoration.label}>
+          {decoration.letter}
+        </span>
+      )
+      break
+    default:
+      mark = (
+        <span className="topos-badge" data-tone={decoration.tone}>
+          {decoration.label}
+        </span>
+      )
+  }
+  const { onClick } = decoration
+  if (!onClick) {
+    return (
+      <span className="topos-mark" title={decoration.label}>
+        {mark}
+      </span>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="topos-mark"
+      title={decoration.label}
+      onClick={(event) => {
+        event.stopPropagation()
+        onClick()
+      }}
+    >
+      {mark}
+    </button>
+  )
 }
 
 export type DotColor = 'gray' | 'red' | 'orange' | 'yellow' | 'green' | 'blue' | 'purple'
@@ -97,9 +149,7 @@ export function Row({
           {error ? <RowLeadingPart leading={{ kind: 'icon', icon: 'warning' }} /> : leading && <RowLeadingPart leading={leading} />}
           {editing ? <RowEditor title={title} editing={editing} /> : <span className="topos-row-title">{title}</span>}
           {decorations?.map((decoration) => (
-            <span key={decoration.id} className="topos-badge" data-tone={decoration.tone}>
-              {decoration.label}
-            </span>
+            <Decoration key={decoration.id} decoration={decoration} />
           ))}
           {error ? (
             <span className="topos-row-trailing" data-tone="danger">

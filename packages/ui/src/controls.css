@@ -559,6 +559,64 @@
     color: var(--topos-danger-text);
   }
 
+  /* marks other plugins put on rows and references: a badge, a dot or a letter */
+  .topos-mark {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+  }
+
+  button.topos-mark {
+    cursor: pointer;
+  }
+
+  .topos-mark-dot {
+    width: 6px;
+    height: 6px;
+  }
+
+  .topos-mark-letter {
+    min-width: 12px;
+    color: var(--topos-text-soft);
+    font-family: var(--topos-font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    text-align: center;
+  }
+
+  .topos-mark-letter[data-color='gray'] {
+    color: var(--topos-dot-gray);
+  }
+
+  .topos-mark-letter[data-color='red'] {
+    color: var(--topos-dot-red);
+  }
+
+  .topos-mark-letter[data-color='orange'] {
+    color: var(--topos-dot-orange);
+  }
+
+  .topos-mark-letter[data-color='yellow'] {
+    color: var(--topos-dot-yellow);
+  }
+
+  .topos-mark-letter[data-color='green'] {
+    color: var(--topos-dot-green);
+  }
+
+  .topos-mark-letter[data-color='blue'] {
+    color: var(--topos-dot-blue);
+  }
+
+  .topos-mark-letter[data-color='purple'] {
+    color: var(--topos-dot-purple);
+  }
+
   .topos-dot {
     display: block;
     width: 8px;
