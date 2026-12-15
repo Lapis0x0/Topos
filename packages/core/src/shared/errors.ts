@@ -5,6 +5,7 @@
  */
 export type ToposErrorCode =
   | 'INVALID_PATH'
+  | 'INVALID_ADDRESS'
   | 'NOT_FOUND'
   | 'ALREADY_EXISTS'
   | 'IS_DIRECTORY'

@@ -14,6 +14,9 @@ import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import { GeneralSettings, PluginSettings, SettingsView } from './ui/SettingsView.tsx'
 import { detectLocale, type Locale } from './i18n.ts'
 import { Vault } from './vault.ts'
+import { Addresses } from './framework/addresses.ts'
+import { Decorations } from './framework/decorations.ts'
+import { fileAddresses } from './framework/files.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
 import { App } from './ui/App.tsx'
 import { FileTree } from './ui/FileTree.tsx'
@@ -34,6 +37,19 @@ export * from './dialogs.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
 export * from './plugins.ts'
+export * from './framework/live.ts'
+export * from './framework/addresses.ts'
+export * from './framework/decorations.ts'
+export { fileAddresses } from './framework/files.ts'
+export {
+  AddressRef,
+  AddressRow,
+  titleOf,
+  useDescriptor,
+  useMarks,
+  type AddressRefProps,
+  type AddressRowProps,
+} from './framework/AddressViews.tsx'
 export { SettingRow } from './ui/SettingsView.tsx'
 export { openSearch } from './ui/SearchPanel.tsx'
 export { MatchLine } from './ui/MatchLine.tsx'
@@ -110,6 +126,9 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Dialogs)
   ctx.use(Vault)
   ctx.use(I18n, config.i18n ?? {})
+  ctx.use(Addresses)
+  ctx.use(Decorations)
+  ctx.use(fileAddresses)
   ctx.use(ViewRegistry)
   ctx.use(Sidebar)
   ctx.use(Workspace, config.workspace)

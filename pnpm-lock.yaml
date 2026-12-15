@@ -161,6 +161,9 @@ importers:
       '@topos/cordis':
         specifier: workspace:*
         version: link:../../vendor/cordis
+      '@topos/ui':
+        specifier: workspace:*
+        version: link:../ui
       chokidar:
         specifier: ^4.0.3
         version: 4.0.3

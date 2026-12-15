@@ -1,0 +1,103 @@
+import { useMemo, useSyncExternalStore } from 'react'
+import type { Context } from '@topos/cordis'
+import { Ref, Row, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
+import { addressName, isToposError, parseAddress } from '../../shared/index.ts'
+import { useT } from '../ui/hooks.ts'
+import type { Descriptor, DescriptorState } from './addresses.ts'
+import type { LiveSource } from './live.ts'
+
+function useLive<T>(source: LiveSource<T>): T {
+  return useSyncExternalStore(source.subscribe, source.getSnapshot, source.getSnapshot)
+}
+
+/** The live description of an address (or of nothing, for `undefined`). */
+export function useDescriptor(ctx: Context, address: string | undefined, details = false): DescriptorState {
+  const source = useMemo(() => ctx.addresses.watch(address, { details }), [ctx, address, details])
+  return useLive(source)
+}
+
+/** The marks other plugins put on an address. */
+export function useMarks(ctx: Context, address: string | undefined) {
+  const source = useMemo(() => ctx.decorations.watch(address), [ctx, address])
+  return useLive(source)
+}
+
+/** The title to show for an address in any state. */
+export function titleOf(state: DescriptorState, address: string): string {
+  if (state.status === 'ready') return state.descriptor.title
+  try {
+    return addressName(parseAddress(address))
+  } catch (error) {
+    if (isToposError(error, 'INVALID_ADDRESS')) return address
+    throw error
+  }
+}
+
+const leadingOf = (descriptor: Descriptor): RowLeading =>
+  descriptor.dot ? { kind: 'dot', color: descriptor.dot } : { kind: 'icon', icon: descriptor.icon }
+
+export interface AddressRowProps extends Omit<
+  RowProps,
+  'title' | 'leading' | 'trailing' | 'decorations' | 'loading' | 'unresolved' | 'error'
+> {
+  ctx: Context
+  address: string
+  /** What the end of the row shows: where the thing sits, its meta line, or nothing. Default nothing. */
+  trailing?: 'location' | 'meta'
+}
+
+/**
+ * An address at row size. The look comes entirely from the address's
+ * descriptor and the marks on it, so the same note reads the same in the file
+ * tree, in search results, in backlinks and in an agent's reply.
+ */
+export function AddressRow({ ctx, address, trailing, ...rest }: AddressRowProps) {
+  const t = useT(ctx)
+  const state = useDescriptor(ctx, address, trailing === 'meta')
+  const marks = useMarks(ctx, address)
+  const location = useDescriptor(ctx, trailing === 'location' && state.status === 'ready' ? state.descriptor.location : undefined)
+  const title = titleOf(state, address)
+  const common = { ...rest, 'data-address': address } as RowProps & { 'data-address': string }
+
+  switch (state.status) {
+    case 'loading':
+      return <Row {...common} title={title} loading />
+    case 'invalid':
+      return <Row {...common} title={title} error={t('core.address.invalid')} />
+    case 'missing':
+      return (
+        <Row
+          {...common}
+          title={title}
+          leading={{ kind: 'icon', icon: 'file' }}
+          unresolved
+          trailing={{ kind: 'text', text: t('core.address.missing') }}
+        />
+      )
+    case 'unclaimed':
+      return <Row {...common} title={title} leading={{ kind: 'icon', icon: 'file' }} decorations={marks} />
+    case 'ready': {
+      const { descriptor } = state
+      let end: RowTrailing | undefined
+      if (trailing === 'meta' && descriptor.meta) end = { kind: 'text', text: descriptor.meta }
+      if (trailing === 'location' && location.status === 'ready') end = { kind: 'text', text: location.descriptor.title }
+      return <Row {...common} title={descriptor.title} leading={leadingOf(descriptor)} trailing={end} decorations={marks} />
+    }
+  }
+}
+
+export interface AddressRefProps {
+  ctx: Context
+  address: string
+  /** Text to show instead of the address's title, such as a link's alias. */
+  label?: string
+}
+
+/** An address at reference size, inside running text. */
+export function AddressRef({ ctx, address, label }: AddressRefProps) {
+  const state = useDescriptor(ctx, address)
+  const marks = useMarks(ctx, address)
+  const title = label ?? titleOf(state, address)
+  const icon = state.status === 'ready' && state.descriptor.iconInReferences !== false ? state.descriptor.icon : undefined
+  return <Ref title={title} icon={icon} unresolved={state.status === 'missing'} decorations={marks} data-address={address} />
+}

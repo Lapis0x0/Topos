@@ -594,6 +594,38 @@
     background: var(--topos-dot-purple);
   }
 
+  /* References in running text */
+  .topos-ref {
+    display: inline;
+    color: var(--topos-ink);
+  }
+
+  .topos-ref > .topos-icon {
+    display: inline-block;
+    margin-inline-end: 3px;
+    color: var(--topos-icon);
+    vertical-align: -1px;
+  }
+
+  .topos-ref-title {
+    text-decoration: underline;
+    text-decoration-color: var(--topos-line-strong);
+    text-underline-offset: 4px;
+  }
+
+  .topos-ref[data-unresolved] {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-ref[data-unresolved] .topos-ref-title {
+    text-decoration-style: dashed;
+  }
+
+  .topos-ref > .topos-badge {
+    margin-inline-start: 4px;
+    vertical-align: 1px;
+  }
+
   /* Sections */
   .topos-section-heading {
     display: flex;

@@ -3,6 +3,9 @@ import type { Messages } from './i18n.ts'
 /** Core's user-visible text. */
 export const coreMessages: Messages = {
   en: {
+    'core.address.vault': 'Vault',
+    'core.address.missing': 'Not created',
+    'core.address.invalid': 'Not an address',
     'core.files.title': 'Files',
     'core.files.empty': 'This vault is empty.',
     'core.tabs.close': 'Close {name}',
@@ -51,6 +54,9 @@ export const coreMessages: Messages = {
     'core.settings.noPlugins': 'This build has no optional plugins.',
   },
   zh: {
+    'core.address.vault': '库',
+    'core.address.missing': '未创建',
+    'core.address.invalid': '无效的地址',
     'core.files.title': '文件',
     'core.files.empty': '这个库还是空的。',
     'core.tabs.close': '关闭 {name}',

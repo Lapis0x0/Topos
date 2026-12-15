@@ -1,6 +1,7 @@
 export { Context, Service } from '@topos/cordis'
 export * from './errors.ts'
 export * from './paths.ts'
+export * from './address.ts'
 export * from './fs.ts'
 export * from './links.ts'
 export * from './metadata.ts'
