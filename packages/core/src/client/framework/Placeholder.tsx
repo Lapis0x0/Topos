@@ -1,5 +1,5 @@
 import { Icon } from '@topos/ui'
-import { useCtx, useObservable, useT } from '../ui/hooks.ts'
+import { useFramework, useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from './AddressViews.tsx'
 
 const UNITS = ['B', 'KB', 'MB', 'GB']
@@ -21,7 +21,7 @@ export function formatSize(bytes: number): string {
  * view arriving later (a plugin switched on) replaces the placeholder in place.
  */
 export function PlaceholderPage({ address }: { address: string }) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const t = useT(ctx)
   const state = useDescriptor(ctx, address)
   const entries = useObservable(ctx.vault.entries)

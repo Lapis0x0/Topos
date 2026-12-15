@@ -1,7 +1,7 @@
 import type { Context } from '@topos/cordis'
 import { IconButton } from '@topos/ui'
 import { Workbench } from '../layout/Workbench.tsx'
-import { CordisContext, useObservable, useT } from './hooks.ts'
+import { CordisContext, FrameworkContext, useObservable, useT } from './hooks.ts'
 import { DialogHost } from './DialogHost.tsx'
 
 function ConnectionBanner({ ctx }: { ctx: Context }) {
@@ -27,12 +27,15 @@ export function App({ ctx }: { ctx: Context }) {
     />
   )
   return (
-    <CordisContext.Provider value={ctx}>
-      <div className="topos-app">
-        <Workbench ctx={ctx} footer={settings} />
-        <ConnectionBanner ctx={ctx} />
-        <DialogHost ctx={ctx} />
-      </div>
-    </CordisContext.Provider>
+    <FrameworkContext.Provider value={ctx}>
+      {/* core's own components outside any view belong to the shell */}
+      <CordisContext.Provider value={ctx}>
+        <div className="topos-app">
+          <Workbench ctx={ctx} footer={settings} />
+          <ConnectionBanner ctx={ctx} />
+          <DialogHost ctx={ctx} />
+        </div>
+      </CordisContext.Provider>
+    </FrameworkContext.Provider>
   )
 }

@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Card, Ref } from '@topos/ui'
 import { isToposError, parseAddress, formatAddress, type ParsedAddress } from '../../shared/index.ts'
-import { CordisContext, useCtx, useObservable, useT } from '../ui/hooks.ts'
+import { CordisContext, FrameworkContext, useFramework, useObservable, useT } from '../ui/hooks.ts'
 import { AddressRef, AddressRow, titleOf, useDescriptor } from './AddressViews.tsx'
 import { openAddress } from './open.ts'
 import { ViewBoundary } from './ViewBoundary.tsx'
@@ -42,7 +42,7 @@ export interface EmbedProps {
  * reference instead, with a note saying so.
  */
 export function Embed({ address, scale, label }: EmbedProps) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const chain = useEmbedChain()
   let target: ParsedAddress
   try {
@@ -84,7 +84,7 @@ export interface AddressCardProps {
  * preview when no card view claims the address. Floats use it directly.
  */
 export function AddressCard({ address, actions, className }: AddressCardProps) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const chain = useEmbedChain()
   const target = parseAddress(address)
   const t = useT(ctx)
@@ -103,7 +103,9 @@ export function AddressCard({ address, actions, className }: AddressCardProps) {
         fallback={(error) => <p className="topos-view-error">{t('core.view.crashed', { message: error.message })}</p>}
       >
         <EmbedChainContext.Provider value={[...chain, address]}>
-          <View ctx={view.ctx} address={address} target={target} path={path} />
+          <CordisContext.Provider value={view.ctx}>
+            <View ctx={view.ctx} address={address} target={target} path={path} />
+          </CordisContext.Provider>
         </EmbedChainContext.Provider>
       </ViewBoundary>
     )
@@ -131,10 +133,10 @@ export function AddressCard({ address, actions, className }: AddressCardProps) {
 /** An embed with its chain and the shell context, for rendering in a root of its own (see `Views.embed`). */
 export function DetachedEmbed({ shell, chain, ...props }: EmbedProps & { shell: Context; chain: readonly string[] }) {
   return (
-    <CordisContext.Provider value={shell}>
+    <FrameworkContext.Provider value={shell}>
       <EmbedChainContext.Provider value={chain}>
         <Embed {...props} />
       </EmbedChainContext.Provider>
-    </CordisContext.Provider>
+    </FrameworkContext.Provider>
   )
 }

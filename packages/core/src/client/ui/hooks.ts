@@ -2,12 +2,32 @@ import { createContext, useContext, useSyncExternalStore } from 'react'
 import type { Context } from '@topos/cordis'
 import type { Observable } from '../store.ts'
 
-/** The Cordis context of the client shell, for components that are not handed one. */
+/**
+ * The client shell's context, which has every core service. Framework
+ * components (rows, references, embeds, the placeholder) read core services
+ * from it, so a plugin using them needs no `inject` of its own for them.
+ * Nothing a plugin registers belongs here: it would outlive the plugin.
+ */
+export const FrameworkContext = createContext<Context | null>(null)
+
+/** The shell's context, for framework components (see `FrameworkContext`). */
+export function useFramework(): Context {
+  const ctx = useContext(FrameworkContext)
+  if (!ctx) throw new Error('useFramework() used outside the Topos client shell')
+  return ctx
+}
+
+/**
+ * The context of the plugin whose view a component is in. Every page and
+ * card view is wrapped in its own plugin's context, so what a component
+ * registers with it (`ctx.on`, `ctx.effect`) goes when that plugin unloads.
+ */
 export const CordisContext = createContext<Context | null>(null)
 
+/** The context of the plugin whose view this component is in (see `CordisContext`). */
 export function useCtx(): Context {
   const ctx = useContext(CordisContext)
-  if (!ctx) throw new Error('useCtx() used outside the Topos client shell')
+  if (!ctx) throw new Error('useCtx() used outside a view')
   return ctx
 }
 

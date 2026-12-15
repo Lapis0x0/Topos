@@ -1,13 +1,13 @@
 import { Button } from '@topos/ui'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import { hotkeyLabel } from '../hotkeys.ts'
-import { useCtx, useObservable, useT } from '../ui/hooks.ts'
+import { useFramework, useObservable, useT } from '../ui/hooks.ts'
 
 const RECENT = 6
 
 /** What an empty stage shows: how to start, and the notes changed last. */
 export function Welcome() {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const t = useT(ctx)
   const entries = useObservable(ctx.vault.entries)
   useObservable(ctx.actions.list)

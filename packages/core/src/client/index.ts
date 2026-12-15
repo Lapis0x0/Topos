@@ -62,7 +62,7 @@ export { SettingRow, settingsAddress } from './views/SettingsView.tsx'
 export { openSearch } from './views/SearchView.tsx'
 export { Snippet } from './views/Snippet.tsx'
 export { coreMessages } from './messages.ts'
-export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
+export { CordisContext, FrameworkContext, useCtx, useFramework, useObservable, useT } from './ui/hooks.ts'
 
 /** A describer for addresses whose descriptor is fixed text, re-described when the language changes. */
 function fixedDescriptor(ctx: Context, make: () => Descriptor): AddressProvider['describe'] {
@@ -177,7 +177,7 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
   ctx.effect(() => {
     const root = createRoot(config.container)
     root.render(createElement(App, { ctx }))
-    const detach = ctx.views.attachShell(ctx)
+    const detach = ctx.views.attachShell(config.container, ctx)
     // Action hotkeys work everywhere, so they are read before the focused element sees the key.
     const view = config.container.ownerDocument.defaultView ?? window
     // Two passes: a few application keys before the focused view sees them, the rest after, if the view left them alone.

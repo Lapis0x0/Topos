@@ -106,7 +106,8 @@ export type RegisteredView = (PageViewDefinition | CardViewDefinition) & { ctx: 
  */
 export class Views extends Service {
   readonly definitions = new Observable<readonly RegisteredView[]>([])
-  private shell?: Context
+  /** Each client shell's context, by the element it renders into. */
+  private shells = new Map<Element, Context>()
 
   constructor(ctx: Context) {
     super(ctx, 'views')
@@ -129,14 +130,14 @@ export class Views extends Service {
   }
 
   /**
-   * Set the context framework components render in when they are mounted
-   * outside the shell's React tree. The client shell calls this with its own
-   * context, which has every core service; the returned function undoes it.
+   * Record a client shell: the element it renders into and its context, which
+   * has every core service. Embeds mounted outside React find their shell by
+   * the element they are in. The returned function forgets it.
    */
-  attachShell(shell: Context): () => void {
-    this.shell = shell
+  attachShell(container: Element, shell: Context): () => void {
+    this.shells.set(container, shell)
     return () => {
-      if (this.shell === shell) this.shell = undefined
+      if (this.shells.get(container) === shell) this.shells.delete(container)
     }
   }
 
@@ -146,8 +147,10 @@ export class Views extends Service {
    * (see `useEmbedChain`). Returns a cleanup that removes it.
    */
   embed(el: HTMLElement, props: EmbedProps & { chain: readonly string[] }): () => void {
-    const shell = this.shell
-    if (!shell) throw new Error('views.embed() needs the client shell')
+    // an element taken out of the page before its embed was ready shows nothing
+    if (!el.isConnected) return () => {}
+    const shell = [...this.shells].find(([container]) => container.contains(el))?.[1]
+    if (!shell) throw new Error('views.embed() needs an element inside a client shell')
     const root = createRoot(el)
     root.render(createElement(DetachedEmbed, { ...props, shell }))
     // The caller may be cleaning up inside a React commit (a card view's effect), where unmounting another root is not allowed.

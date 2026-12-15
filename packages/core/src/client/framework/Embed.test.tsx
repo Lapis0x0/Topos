@@ -4,7 +4,8 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@topos/cordis'
 import { I18n } from '../i18n.ts'
-import { CordisContext } from '../ui/hooks.ts'
+import { useCtx } from '../ui/hooks.ts'
+import { FrameworkContext } from '../ui/hooks.ts'
 import { coreMessages } from '../messages.ts'
 import { Vault } from '../vault.ts'
 import { MemoryFileSystem } from '../../testing/memory-fs.ts'
@@ -47,7 +48,7 @@ function render(ctx: Context, element: ReactElement): HTMLElement {
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
-  act(() => root.render(<CordisContext.Provider value={ctx}>{element}</CordisContext.Provider>))
+  act(() => root.render(<FrameworkContext.Provider value={ctx}>{element}</FrameworkContext.Provider>))
   cleanups.push(() => {
     act(() => root.unmount())
     host.remove()
@@ -136,6 +137,49 @@ describe('Embed', () => {
     )
     expect(el.querySelector('.topos-ref-title')?.textContent).toBe('回忆')
     expect((el.querySelector('.topos-row') as HTMLElement).dataset.address).toBe('主动回忆.md')
+  })
+})
+
+describe('contexts', () => {
+  it('gives a view its own plugin’s context through useCtx, while framework components read the shell’s', async () => {
+    const ctx = await setup()
+    let seen: { fromHook: unknown; fromProps: unknown } | undefined
+    function Probe(props: CardViewProps) {
+      seen = { fromHook: useCtx(), fromProps: props.ctx }
+      return <Embed address="主动回忆.md" scale="reference" />
+    }
+    const plugin = (pluginCtx: Context) => {
+      pluginCtx.views.register({ id: 'probe', title: () => 'probe', patterns: [{ file: ['m4a'] }], scale: 'card', component: Probe })
+    }
+    plugin.inject = ['views']
+    await ctx.use(plugin)
+    const el = render(ctx, <Embed address="附件/访谈录音.m4a" scale="card" />)
+    expect(seen!.fromHook).toBe(seen!.fromProps)
+    expect(seen!.fromHook).not.toBe(ctx)
+    // the reference inside the plugin's view still found the core services
+    expect(el.querySelector('.topos-ref-title')?.textContent).toBe('主动回忆')
+  })
+
+  it('mounts an embed for DOM code inside the shell that holds the element, and nothing for a detached one', async () => {
+    const ctx = await setup()
+    const container = document.createElement('div')
+    document.body.append(container)
+    const detach = ctx.views.attachShell(container, ctx)
+    const inside = document.createElement('div')
+    container.append(inside)
+    let cleanup!: () => void
+    act(() => {
+      cleanup = ctx.views.embed(inside, { address: '主动回忆.md', scale: 'reference', chain: [] })
+    })
+    expect(inside.querySelector('.topos-ref-title')?.textContent).toBe('主动回忆')
+    cleanup()
+    expect(ctx.views.embed(document.createElement('div'), { address: 'a.md', scale: 'reference', chain: [] })).toBeTypeOf('function')
+    const outside = document.createElement('div')
+    document.body.append(outside)
+    expect(() => ctx.views.embed(outside, { address: 'a.md', scale: 'reference', chain: [] })).toThrow(/client shell/)
+    detach()
+    container.remove()
+    outside.remove()
   })
 })
 

@@ -3,12 +3,12 @@ import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Menu, type MenuEntry } from '@topos/ui'
 import { hotkeyLabel } from '../hotkeys.ts'
 import { Observable } from '../store.ts'
-import { useCtx, useObservable, useT } from '../ui/hooks.ts'
+import { useFramework, useObservable, useT } from '../ui/hooks.ts'
 import type { Action, ActionRun } from './actions.ts'
 
 /** The context menu of `ctx.actions.menu`, drawn by the framework from the actions that apply to its targets. */
 export function ActionMenuHost() {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const t = useT(ctx)
   const state = useObservable(ctx.actions.menu)
   useObservable(ctx.actions.list)
@@ -142,7 +142,7 @@ export function DropLabel({ action, run }: { action: Action; run: ActionRun }) {
  * is read when a key is pressed or a menu opens, so it may change freely.
  */
 export function usePublishedTargets(element: RefObject<Element | null>, targets: () => readonly string[], level: 1 | 2 = 1) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const latest = useRef(targets)
   useEffect(() => {
     latest.current = targets

@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
 import { formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
-import { useObservable, useT } from '../ui/hooks.ts'
+import { CordisContext, useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
 import { PlaceholderPage } from '../framework/Placeholder.tsx'
@@ -137,16 +137,18 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
         key={`${view.id}:${tab.visit}`}
         fallback={(error) => <PageStatus status="error" title={t('core.view.crashed', { message: error.message })} />}
       >
-        <view.component
-          ctx={view.ctx}
-          address={shown}
-          target={shownTarget}
-          path={shownTarget.scheme === 'path' ? shownTarget.path : ''}
-          state={ctx.workspace.viewState(tab.id)}
-          onStateChange={onStateChange}
-          active={active}
-          reveal={reveal}
-        />
+        <CordisContext.Provider value={view.ctx}>
+          <view.component
+            ctx={view.ctx}
+            address={shown}
+            target={shownTarget}
+            path={shownTarget.scheme === 'path' ? shownTarget.path : ''}
+            state={ctx.workspace.viewState(tab.id)}
+            onStateChange={onStateChange}
+            active={active}
+            reveal={reveal}
+          />
+        </CordisContext.Provider>
       </ViewBoundary>
     )
   } else {

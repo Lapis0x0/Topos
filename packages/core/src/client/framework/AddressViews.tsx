@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { Context } from '@topos/cordis'
 import { Ref, Row, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
 import { addressName, isToposError, parseAddress } from '../../shared/index.ts'
-import { useCtx, useT } from '../ui/hooks.ts'
+import { useFramework, useT } from '../ui/hooks.ts'
 import type { Descriptor, DescriptorState } from './addresses.ts'
 import type { LiveSource } from './live.ts'
 
@@ -53,7 +53,7 @@ export interface AddressRowProps extends Omit<
  * plugin using it needs no services of its own for it.
  */
 export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const t = useT(ctx)
   const state = useDescriptor(ctx, address, trailing === 'meta')
   const marks = useMarks(ctx, address)
@@ -97,7 +97,7 @@ export interface AddressRefProps {
 
 /** An address at reference size, inside running text. */
 export function AddressRef({ address, label }: AddressRefProps) {
-  const ctx = useCtx()
+  const ctx = useFramework()
   const state = useDescriptor(ctx, address)
   const marks = useMarks(ctx, address)
   const title = label ?? titleOf(state, address)

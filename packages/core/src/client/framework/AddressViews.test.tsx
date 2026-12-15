@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@topos/cordis'
 import { I18n } from '../i18n.ts'
-import { CordisContext } from '../ui/hooks.ts'
+import { FrameworkContext } from '../ui/hooks.ts'
 import { coreMessages } from '../messages.ts'
 import { Vault } from '../vault.ts'
 import { MemoryFileSystem } from '../../testing/memory-fs.ts'
@@ -38,7 +38,7 @@ function render(ctx: Context, element: React.ReactElement): HTMLElement {
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
-  act(() => root.render(<CordisContext.Provider value={ctx}>{element}</CordisContext.Provider>))
+  act(() => root.render(<FrameworkContext.Provider value={ctx}>{element}</FrameworkContext.Provider>))
   cleanups.push(() => {
     act(() => root.unmount())
     host.remove()
