@@ -45,7 +45,7 @@ Check every change yourself before calling it done, at the level the change reac
 
 - **Logic** (pure functions, services, RPC): `pnpm typecheck` and the tests of the packages you touched (`npx vitest run <path>`).
 - **Anything a user can see or do**: `pnpm build`, then `pnpm test:e2e`. Add or update a scenario for the behavior.
-- **How it looks**: after `pnpm build`, `node scripts/inspect.mjs --vault <dir> open=<file> … ` opens the built app in Chromium, runs the actions, saves a screenshot (`test-results/inspect.png` by default) and prints the page's console. Read the screenshot. Point `--vault` at a scratch copy when the actions edit files. `--scheme dark` renders the dark scheme; check both schemes when a change touches how things look.
+- **How it looks**: after `pnpm build`, `node scripts/inspect.mjs --vault <dir> open=<file> … ` opens the built app in Chromium, runs the actions, saves a screenshot (`test-results/inspect.png` by default) and prints the page's console. Read the screenshot. Point `--vault` at a scratch copy when the actions edit files. `--scheme dark` renders the dark scheme; check both schemes when a change touches how things look. `--page gallery` screenshots the control gallery (`apps/client/gallery.html`), which shows every control from `@topos/ui` in each of its states; a new control or state goes there too.
 - **Startup, the token hand-off, restarts or anything else only the desktop app does**: `pnpm build`, then `pnpm test:e2e:electron`.
 - Before committing: `pnpm lint`, `pnpm typecheck`, `pnpm test`. A step of a plan is committed once it is verified; do not let unverified work pile up.
 
@@ -61,6 +61,6 @@ Only what cannot be seen where you would make the change and has already cost ti
 
 ## Tests
 
-- New behavior comes with tests at the lowest layer that can prove it: unit tests for pure logic, the in-memory `MemoryFileSystem` for client plugins, a real host and WebSocket for anything crossing RPC, and an end-to-end scenario for what a user does.
+- New behavior comes with tests at the lowest layer that can prove it: unit tests for pure logic, a `// @vitest-environment happy-dom` test for the keyboard and roles of a shared control, the in-memory `MemoryFileSystem` for client plugins, a real host and WebSocket for anything crossing RPC, and an end-to-end scenario for what a user does.
 - Every plugin gets a lifecycle test: load it, unload it, and compare `registrationSnapshot` before and after.
 - End-to-end scenarios run in Chromium; tag a scenario `@smoke` when it also covers something only the desktop app does (startup, token hand-off, restart).

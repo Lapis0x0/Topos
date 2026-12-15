@@ -54,6 +54,19 @@
     --topos-tint-blue: #e4ecfb;
     --topos-tint-purple: #eee7fb;
 
+    /* Dots on rows and tags: the saturated counterpart of each tint */
+    --topos-dot-gray: #8f8a82;
+    --topos-dot-red: #d23f3f;
+    --topos-dot-orange: #c27a2c;
+    --topos-dot-yellow: #c9a227;
+    --topos-dot-green: #3f8f5a;
+    --topos-dot-blue: #4a78c2;
+    --topos-dot-purple: #7a5ac7;
+
+    /* Switch: the track when off, and the thumb when off (when on, the thumb is --topos-on-ink on an ink track) */
+    --topos-switch-off: #d6d3cc;
+    --topos-switch-thumb: #ffffff;
+
     /* Tooltips stay dark in both schemes */
     --topos-tooltip-bg: #1f1e1c;
     --topos-tooltip-text: #f2f2f4;
@@ -150,6 +163,17 @@
       --topos-tint-green: #1f3326;
       --topos-tint-blue: #1e2a3d;
       --topos-tint-purple: #2c2440;
+
+      --topos-dot-gray: #918c84;
+      --topos-dot-red: #f07171;
+      --topos-dot-orange: #e0a05a;
+      --topos-dot-yellow: #d9be5c;
+      --topos-dot-green: #6cc08a;
+      --topos-dot-blue: #7aa3e6;
+      --topos-dot-purple: #a98ef0;
+
+      --topos-switch-off: #48453f;
+      --topos-switch-thumb: #ebe9e5;
 
       --topos-tooltip-bg: #3a3834;
       --topos-tooltip-text: #ebe9e5;

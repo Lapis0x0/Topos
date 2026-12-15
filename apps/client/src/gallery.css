@@ -1,0 +1,151 @@
+/* Layout of the control gallery page only (src/gallery.tsx). */
+@layer views {
+  .topos-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 40px 48px;
+    max-width: 1312px;
+    margin: 0 auto;
+    padding: 56px 64px 80px;
+  }
+
+  .topos-gallery-header {
+    grid-column: 1 / -1;
+  }
+
+  .topos-gallery-header h1 {
+    margin: 0 0 8px;
+    font-size: 40px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  .topos-gallery-header p {
+    margin: 0;
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-lg);
+  }
+
+  .topos-gallery-group {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .topos-gallery-group[data-wide] {
+    grid-column: 1 / -1;
+  }
+
+  .topos-gallery-title {
+    margin: 0;
+    font-size: var(--topos-text-lg);
+    font-weight: 600;
+  }
+
+  .topos-gallery-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .topos-gallery-labeled {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .topos-gallery-caption {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-gallery-well {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg-side);
+  }
+
+  .topos-gallery-states {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .topos-gallery-state {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .topos-gallery-state-name {
+    font-weight: 600;
+  }
+
+  .topos-gallery-skeletons {
+    gap: 10px;
+    padding: 16px 10px;
+  }
+
+  .topos-gallery-menu-anchor {
+    height: 330px;
+  }
+
+  .topos-gallery-scrim {
+    padding: 28px 24px;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-fill);
+  }
+
+  /* Overlays drawn in place so the screenshot shows them without opening them. */
+  .topos-gallery-static {
+    position: static;
+    display: inline-block;
+    transform: none;
+    animation: none;
+  }
+
+  div.topos-dialog.topos-gallery-static {
+    display: block;
+    width: auto;
+  }
+
+  /* Interaction states held still for the screenshot. */
+  .topos-row.topos-gallery-hover,
+  .topos-icon-button.topos-gallery-hover {
+    background: var(--topos-hover);
+    color: var(--topos-text-soft);
+  }
+
+  .topos-row.topos-gallery-pressed {
+    background: var(--topos-pressed);
+  }
+
+  .topos-row.topos-gallery-focus {
+    box-shadow: var(--topos-focus-ring);
+    color: var(--topos-text);
+  }
+
+  .topos-gallery-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+    gap: 10px;
+  }
+
+  .topos-gallery-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 72px;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg-side);
+    color: var(--topos-text-soft);
+    font-size: 11px;
+  }
+}

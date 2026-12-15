@@ -4,7 +4,10 @@
  * client in Chromium, run some actions, save a screenshot and print what the
  * page logged. Run `pnpm build` first.
  *
- *   node scripts/inspect.mjs [--vault <dir>] [--out <png>] [--size 1200x760] [--scheme light|dark] [action ...]
+ *   node scripts/inspect.mjs [--vault <dir>] [--out <png>] [--size 1200x760] [--scheme light|dark] [--page app|gallery] [action ...]
+ *
+ * `--page gallery` opens the control gallery (apps/client/gallery.html) instead
+ * of the app and screenshots the whole page.
  *
  * Actions run in order:
  *   open=<vault path>   open a file from the file tree and wait for its view
@@ -31,6 +34,7 @@ const { values, positionals } = parseArgs({
     out: { type: 'string', default: join(repo, 'test-results/inspect.png') },
     size: { type: 'string', default: '1200x760' },
     scheme: { type: 'string', default: 'light' },
+    page: { type: 'string', default: 'app' },
   },
 })
 
@@ -46,13 +50,18 @@ page.on('pageerror', (error) => logs.push(`[pageerror] ${error.stack ?? error.me
 
 const shot = async (path) => {
   await mkdir(dirname(resolve(path)), { recursive: true })
-  await page.screenshot({ path })
+  await page.screenshot({ path, fullPage: values.page === 'gallery' })
   console.log(`screenshot: ${resolve(path)}`)
 }
 
 try {
-  await page.goto(host.signInUrl)
-  await page.locator('.topos-tree, .topos-tree-empty').first().waitFor()
+  if (values.page === 'gallery') {
+    await page.goto(new URL('/gallery.html', host.signInUrl).href)
+    await page.locator('.topos-gallery').waitFor()
+  } else {
+    await page.goto(host.signInUrl)
+    await page.locator('.topos-tree, .topos-tree-empty').first().waitFor()
+  }
   for (const action of positionals) {
     const split = action.indexOf('=')
     const kind = split < 0 ? action : action.slice(0, split)
