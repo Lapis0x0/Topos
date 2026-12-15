@@ -1,45 +1,8 @@
 import type { Context } from '@topos/cordis'
-import { basename } from '../../shared/index.ts'
-import { PageHost } from '../framework/PageHost.tsx'
+import { IconButton } from '@topos/ui'
+import { Workbench } from '../layout/Workbench.tsx'
 import { CordisContext, useObservable, useT } from './hooks.ts'
 import { DialogHost } from './DialogHost.tsx'
-
-function TabBar({ ctx }: { ctx: Context }) {
-  const t = useT(ctx)
-  const layout = useObservable(ctx.workspace.layout)
-  if (layout.tabs.length === 0) return null
-  return (
-    <div className="topos-tabbar" role="tablist">
-      {layout.tabs.map((tab) => {
-        const name = basename(tab.path)
-        const title = name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name
-        const selected = tab.id === layout.active
-        return (
-          <div key={tab.id} className="topos-tab" data-active={selected} data-path={tab.path}>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={selected}
-              className="topos-tab-title"
-              title={tab.path}
-              onClick={() => ctx.workspace.activate(tab.id)}
-            >
-              {title}
-            </button>
-            <button
-              type="button"
-              className="topos-tab-close"
-              aria-label={t('core.tabs.close', { name: title })}
-              onClick={() => ctx.workspace.close(tab.id)}
-            >
-              ×
-            </button>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
 
 function ConnectionBanner({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
@@ -54,57 +17,19 @@ function ConnectionBanner({ ctx }: { ctx: Context }) {
 
 export function App({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
-  const panels = useObservable(ctx.sidebar.panels)
-  const shown = useObservable(ctx.sidebar.active) ?? panels[0]?.id
-  const layout = useObservable(ctx.workspace.layout)
+  const settings = (
+    <IconButton
+      className="topos-settings-button"
+      icon="settings"
+      size="sm"
+      label={t('core.command.settings')}
+      onClick={() => ctx.commands.execute('app.settings')}
+    />
+  )
   return (
     <CordisContext.Provider value={ctx}>
       <div className="topos-app">
-        <aside className="topos-sidebar">
-          <div className="topos-sidebar-footer">
-            <button
-              type="button"
-              className="topos-icon-button"
-              aria-label={t('core.command.settings')}
-              onClick={() => ctx.commands.execute('app.settings')}
-            >
-              ⚙
-            </button>
-          </div>
-          <div className="topos-sidebar-tabs" role="tablist">
-            {panels.map((panel) => (
-              <button
-                key={panel.id}
-                type="button"
-                role="tab"
-                className="topos-sidebar-tab"
-                data-panel={panel.id}
-                aria-selected={panel.id === shown}
-                onClick={() => ctx.sidebar.show(panel.id)}
-              >
-                {panel.title()}
-              </button>
-            ))}
-          </div>
-          {panels.map((panel) => (
-            <section key={panel.id} className="topos-panel" role="tabpanel" data-panel={panel.id} hidden={panel.id !== shown}>
-              <panel.component ctx={panel.ctx} />
-            </section>
-          ))}
-        </aside>
-        <main className="topos-main">
-          <TabBar ctx={ctx} />
-          <div className="topos-views">
-            {layout.tabs.map((tab) => (
-              <PageHost key={tab.id} ctx={ctx} tab={tab} active={tab.id === layout.active} />
-            ))}
-            {layout.tabs.length === 0 && (
-              <div className="topos-empty">
-                <p>{t('core.empty.title')}</p>
-              </div>
-            )}
-          </div>
-        </main>
+        <Workbench ctx={ctx} footer={settings} />
         <ConnectionBanner ctx={ctx} />
         <DialogHost ctx={ctx} />
       </div>

@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react'
-import type { Context } from '@topos/cordis'
 import { basename, type Backlink } from '../../shared/index.ts'
-import { useObservable, useT } from './hooks.ts'
+import type { PageViewProps } from '../framework/views.ts'
+import { useT } from './hooks.ts'
 import { MatchLine } from './MatchLine.tsx'
 
-/** The files linking to the file in front, with the lines the links are on. */
-export function BacklinksPanel({ ctx }: { ctx: Context }) {
+/** `topos:backlinks?of=<note>`: the files linking to the note, with the lines the links are on. The framework fills `of` while it follows. */
+export function BacklinksPanel({ ctx, target }: PageViewProps) {
   const t = useT(ctx)
-  const layout = useObservable(ctx.workspace.layout)
-  const path = layout.tabs.find((tab) => tab.id === layout.active)?.path
+  const path = target.scheme === 'topos' ? target.params.of : undefined
   const [backlinks, setBacklinks] = useState<{ path: string; list: Backlink[] } | null>(null)
   const [version, setVersion] = useState(0)
 
@@ -35,7 +34,12 @@ export function BacklinksPanel({ ctx }: { ctx: Context }) {
     <ul className="topos-search-results topos-backlinks">
       {list.map((backlink) => (
         <li key={backlink.source} className="topos-search-result" data-path={backlink.source}>
-          <button type="button" className="topos-search-file" title={backlink.source} onClick={() => ctx.workspace.open(backlink.source)}>
+          <button
+            type="button"
+            className="topos-search-file"
+            title={backlink.source}
+            onClick={(event) => ctx.workspace.open(backlink.source, { newTab: event.metaKey || event.ctrlKey })}
+          >
             <span>{basename(backlink.source).replace(/\.md$/i, '')}</span>
           </button>
           {backlink.lines.map((line) => (
@@ -43,7 +47,9 @@ export function BacklinksPanel({ ctx }: { ctx: Context }) {
               key={line.line}
               type="button"
               className="topos-search-line"
-              onClick={() => ctx.workspace.open(backlink.source, { line: line.line })}
+              onClick={(event) =>
+                ctx.workspace.open(backlink.source, { reveal: { line: line.line }, newTab: event.metaKey || event.ctrlKey })
+              }
             >
               <MatchLine line={line} />
             </button>

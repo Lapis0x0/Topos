@@ -12,7 +12,7 @@ import { Addresses } from './addresses.ts'
 import { Decorations } from './decorations.ts'
 import { Embed, EmbedChain, MAX_EMBED_DEPTH, useEmbedChain } from './Embed.tsx'
 import { fileAddresses } from './files.ts'
-import { formatSize, PlaceholderPage } from './PageHost.tsx'
+import { formatSize, PlaceholderPage } from './Placeholder.tsx'
 import { Views, type CardViewProps } from './views.ts'
 
 declare global {

@@ -132,7 +132,7 @@ export async function followWikilink(ctx: Context, target: string, sourcePath: s
   if (resolved) {
     const meta = resolved.subpath ? await ctx.remote.service('metadata').get(resolved.path) : null
     const section = meta ? locateSubpath(meta, resolved.subpath) : null
-    ctx.workspace.open(resolved.path, section ? { line: section.line } : undefined)
+    ctx.workspace.open(resolved.path, section ? { reveal: { line: section.line } } : {})
     return
   }
   const { linkpath } = splitLinktext(target)

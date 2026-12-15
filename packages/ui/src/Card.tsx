@@ -9,6 +9,8 @@ export interface CardProps {
   /** Labels of the fold toggle, already translated. */
   expandLabel: string
   collapseLabel: string
+  /** Buttons at the right of the header, such as pin and close on a float. */
+  actions?: ReactNode
   children?: ReactNode
 }
 
@@ -18,7 +20,7 @@ export interface CardProps {
  * differs. A body taller than `--topos-card-max-height` is folded, with a
  * toggle to read the rest.
  */
-export function Card({ icon, title, onOpen, expandLabel, collapseLabel, children }: CardProps) {
+export function Card({ icon, title, onOpen, expandLabel, collapseLabel, actions, children }: CardProps) {
   const body = useRef<HTMLDivElement>(null)
   const content = useRef<HTMLDivElement>(null)
   const [tall, setTall] = useState(false)
@@ -46,6 +48,7 @@ export function Card({ icon, title, onOpen, expandLabel, collapseLabel, children
         ) : (
           <span className="topos-card-title">{title}</span>
         )}
+        {actions && <span className="topos-card-actions">{actions}</span>}
       </div>
       <div
         ref={body}

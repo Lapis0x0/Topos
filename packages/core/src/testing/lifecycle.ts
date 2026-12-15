@@ -21,19 +21,7 @@ export function registrationSnapshot(ctx: Context): Record<string, unknown> {
   return snapshot
 }
 
-const SERVICES = [
-  'rpc',
-  'remote',
-  'i18n',
-  'addresses',
-  'decorations',
-  'views',
-  'sidebar',
-  'markdown',
-  'markdownHost',
-  'metadata',
-  'commands',
-]
+const SERVICES = ['rpc', 'remote', 'i18n', 'addresses', 'decorations', 'views', 'markdown', 'markdownHost', 'metadata', 'commands']
 
 /**
  * Load `plugin` on `ctx`, wait for it, unload it, and return the

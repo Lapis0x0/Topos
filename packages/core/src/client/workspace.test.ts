@@ -1,0 +1,169 @@
+import { describe, expect, it } from 'vitest'
+import { Context } from '@topos/cordis'
+import { MemoryFileSystem } from '../testing/memory-fs.ts'
+import { allTabs, locateTab, rootOf, stacksOf } from './layout/tree.ts'
+import { Workspace } from './workspace.ts'
+
+async function settle(): Promise<void> {
+  for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
+}
+
+async function setup(files: Record<string, string> = {}) {
+  const root = new Context()
+  await root.use(MemoryFileSystem, files)
+  await root.use(Workspace, { clientKind: 'test', saveDelay: 0 })
+  await settle()
+  return { root, ws: root.workspace, fs: root.fs as MemoryFileSystem }
+}
+
+const stage = (ws: Workspace) => stacksOf(ws.layout.getSnapshot().stage).map((stack) => stack.tabs.map((tab) => tab.address))
+const area = (ws: Workspace, id: string) => locateTab(ws.layout.getSnapshot(), id)?.area
+
+describe('workspace', () => {
+  it('starts with the file tree and search on the left, backlinks on the right, and an empty stage', async () => {
+    const { ws } = await setup()
+    const layout = ws.layout.getSnapshot()
+    expect(stacksOf(layout.docks.left.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['/', 'topos:search']])
+    expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:backlinks']])
+    expect(layout.docks.bottom.collapsed).toBe(true)
+    expect(stage(ws)).toEqual([[]])
+  })
+
+  it('shows an address in the current tab, and in a new tab when asked', async () => {
+    const { ws } = await setup()
+    const first = ws.open('a.md')
+    expect(ws.open('b.md')).toBe(first)
+    expect(stage(ws)).toEqual([['b.md']])
+    const second = ws.open('c.md', { newTab: true })
+    expect(stage(ws)).toEqual([['b.md', 'c.md']])
+    expect(ws.current()?.id).toBe(second)
+  })
+
+  it('goes back and forward with the view state of each address', async () => {
+    const { ws } = await setup()
+    const id = ws.open('a.md')
+    ws.setViewState(id, { line: 4 })
+    ws.open('b.md')
+    expect(ws.viewState(id)).toBeUndefined()
+    ws.setViewState(id, { line: 9 })
+    ws.back(id)
+    expect(ws.current()?.address).toBe('a.md')
+    expect(ws.viewState(id)).toEqual({ line: 4 })
+    ws.forward(id)
+    expect(ws.current()?.address).toBe('b.md')
+    expect(ws.viewState(id)).toEqual({ line: 9 })
+  })
+
+  it('reopens closed tabs where they were, latest first', async () => {
+    const { ws } = await setup()
+    ws.open('a.md')
+    const b = ws.open('b.md', { newTab: true })
+    ws.open('c.md', { newTab: true })
+    ws.close(b)
+    expect(stage(ws)).toEqual([['a.md', 'c.md']])
+    expect(ws.reopenClosed()).toBe(true)
+    expect(stage(ws)).toEqual([['a.md', 'b.md', 'c.md']])
+    expect(ws.current()?.address).toBe('b.md')
+    expect(ws.reopenClosed()).toBe(false)
+  })
+
+  it('shows a docked tab by opening its dock, and opens unknown addresses in the stage', async () => {
+    const { ws } = await setup()
+    const search = ws.show('topos:search')
+    expect(area(ws, search)).toBe('left')
+    ws.toggleDock('right')
+    expect(ws.layout.getSnapshot().docks.right.collapsed).toBe(true)
+    ws.show('topos:backlinks')
+    expect(ws.layout.getSnapshot().docks.right.collapsed).toBe(false)
+    const note = ws.show('a.md')
+    expect(area(ws, note)).toBe('stage')
+  })
+
+  it('keeps the current tab when a dock tab is focused', async () => {
+    const { ws } = await setup()
+    const note = ws.open('a.md')
+    const search = ws.show('topos:search')
+    ws.activate(search)
+    expect(ws.current()?.id).toBe(note)
+  })
+
+  it('pins a following tab to the current note and lets it follow again', async () => {
+    const { ws } = await setup()
+    ws.open('学习/间隔重复.md')
+    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab }) => tab.address === 'topos:backlinks')!.tab.id
+    ws.pin(backlinks)
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks?of=学习/间隔重复.md')
+    ws.unpin(backlinks)
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks')
+  })
+
+  it('splits and docks tabs by moving them', async () => {
+    const { ws } = await setup()
+    ws.open('a.md')
+    const b = ws.open('b.md', { newTab: true })
+    const stack = stacksOf(ws.layout.getSnapshot().stage)[0]!.id
+    ws.move(b, { kind: 'split', stack, side: 'right' })
+    expect(stage(ws)).toEqual([['a.md'], ['b.md']])
+    ws.move(b, { kind: 'edge', edge: 'bottom' })
+    expect(stage(ws)).toEqual([['a.md']])
+    expect(area(ws, b)).toBe('bottom')
+    expect(ws.layout.getSnapshot().docks.bottom.collapsed).toBe(false)
+  })
+
+  it('saves the layout and view states, and restores them in a new session', async () => {
+    const { ws, fs } = await setup()
+    ws.open('a.md')
+    const b = ws.open('b.md', { newTab: true })
+    ws.setViewState(b, { anchor: 7, scrollTop: 120 })
+    ws.setDock('left', { size: 320 })
+    await ws.flush()
+    await settle()
+    const saved = fs.text('.topos/workspace/test.json')!
+    expect(saved).toContain('"scrollTop": 120')
+
+    const next = new Context()
+    await next.use(MemoryFileSystem, { '.topos/workspace/test.json': saved })
+    await next.use(Workspace, { clientKind: 'test' })
+    await settle()
+    expect(stage(next.workspace)).toEqual([['a.md', 'b.md']])
+    expect(next.workspace.current()?.address).toBe('b.md')
+    expect(next.workspace.viewState(b)).toEqual({ anchor: 7, scrollTop: 120 })
+    expect(next.workspace.layout.getSnapshot().docks.left.size).toBe(320)
+  })
+
+  it('starts from the default layout when the saved one is from an older version or malformed', async () => {
+    for (const saved of ['{"version":1,"tabs":[],"active":null}', '{"version":2,"stage":{"kind":"stack"}}', 'not json']) {
+      const { ws } = await setup({ '.topos/workspace/test.json': saved })
+      expect(stage(ws)).toEqual([[]])
+      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(3)
+    }
+  })
+
+  it('follows renames into tabs, their history and their subjects, and closes tabs of deleted files', async () => {
+    const { ws, fs } = await setup({ 'dir/a.md': 'a', 'b.md': 'b' })
+    const tab = ws.open('b.md')
+    ws.open('dir/a.md')
+    ws.open('b.md', { newTab: true })
+    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab: t }) => t.address === 'topos:backlinks')!.tab.id
+    ws.activate(tab)
+    ws.pin(backlinks)
+    await fs.rename('dir', 'moved')
+    const moved = locateTab(ws.layout.getSnapshot(), tab)!.tab
+    expect(moved.address).toBe('moved/a.md')
+    expect(moved.back.map((e) => e.address)).toEqual(['b.md'])
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks?of=moved/a.md')
+    fs.externalRemove('b.md')
+    expect(stage(ws)).toEqual([['moved/a.md']])
+  })
+
+  it('floats a preview, and pins it into the right dock', async () => {
+    const { ws } = await setup()
+    const float = ws.float('a.md', { x: 10, y: 20 })
+    ws.keepFloat(float)
+    expect(ws.floats.getSnapshot()).toEqual([{ id: float, address: 'a.md', x: 10, y: 20, kept: true }])
+    const tab = ws.pinFloat(float)!
+    expect(ws.floats.getSnapshot()).toEqual([])
+    expect(area(ws, tab)).toBe('right')
+    expect(stacksOf(rootOf(ws.layout.getSnapshot(), 'right'))[0]!.active).toBe(tab)
+  })
+})

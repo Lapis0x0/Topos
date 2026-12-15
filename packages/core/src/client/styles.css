@@ -1,50 +1,455 @@
-/* Workspace styles, replaced piece by piece by the new UI framework. */
+/* The workbench (layout tree, view shell) and core's views. */
 @layer views {
   .topos-app {
-    display: flex;
     height: 100%;
     overflow: hidden;
   }
 
-  .topos-sidebar {
-    width: 260px;
-    flex-shrink: 0;
-    overflow: hidden;
-    background: var(--topos-bg-side);
-    border-right: 1px solid var(--topos-line);
-  }
-
-  .topos-sidebar-tabs {
+  /* The workbench: left and right docks full height, the stage with the bottom dock under it */
+  .topos-workbench {
+    position: relative;
     display: flex;
-    gap: 2px;
-    padding: 8px 8px 4px;
+    height: 100%;
+    overflow: hidden;
+    background: var(--topos-bg);
   }
 
-  button.topos-sidebar-tab {
-    padding: 4px 8px;
-    border: 0;
+  .topos-workbench-center {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topos-stage {
+    display: flex;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .topos-dock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 0;
+    background: var(--topos-bg-side);
+  }
+
+  .topos-dock[data-edge='left'] {
+    border-inline-end: 1px solid var(--topos-line);
+  }
+
+  .topos-dock[data-edge='right'] {
+    border-inline-start: 1px solid var(--topos-line);
+  }
+
+  .topos-dock[data-edge='bottom'] {
+    border-top: 1px solid var(--topos-line);
+  }
+
+  .topos-dock > .topos-stack,
+  .topos-dock > .topos-split {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .topos-dock-footer {
+    display: flex;
+    padding: var(--topos-space-1) var(--topos-space-2);
+    border-top: 1px solid var(--topos-line-soft);
+  }
+
+  /* A collapsed dock: a rail of its tabs' icons */
+  .topos-dock-rail {
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    width: 40px;
+    padding: var(--topos-space-2) 0;
+    background: var(--topos-bg-side);
+  }
+
+  .topos-dock-rail[data-edge='left'] {
+    border-inline-end: 1px solid var(--topos-line);
+  }
+
+  .topos-dock-rail[data-edge='right'] {
+    border-inline-start: 1px solid var(--topos-line);
+  }
+
+  .topos-dock-rail[data-edge='bottom'] {
+    flex-direction: row;
+    width: auto;
+    height: 32px;
+    padding: 0 var(--topos-space-2);
+    border-top: 1px solid var(--topos-line);
+  }
+
+  .topos-dock-rail-spacer,
+  .topos-tabbar-spacer {
+    flex: 1;
+  }
+
+  /* Splits and their borders */
+  .topos-split {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .topos-split[data-direction='column'] {
+    flex-direction: column;
+  }
+
+  .topos-split-child {
+    position: relative;
+    display: flex;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child {
+    border-inline-start: 1px solid var(--topos-line);
+  }
+
+  .topos-split[data-direction='column'] > .topos-split-child + .topos-split-child {
+    border-top: 1px solid var(--topos-line);
+  }
+
+  .topos-resizer {
+    position: absolute;
+    z-index: 2;
+    touch-action: none;
+  }
+
+  .topos-resizer:hover {
+    background: var(--topos-line-strong);
+    transition: background var(--topos-duration-fast) var(--topos-ease) 200ms;
+  }
+
+  .topos-resizer[data-direction='row'] {
+    inset: 0 auto 0 -3px;
+    width: 5px;
+    cursor: col-resize;
+  }
+
+  .topos-resizer[data-direction='column'] {
+    inset: -3px 0 auto;
+    height: 5px;
+    cursor: row-resize;
+  }
+
+  .topos-resizer[data-edge='left'] {
+    inset: 0 -3px 0 auto;
+    width: 5px;
+    cursor: col-resize;
+  }
+
+  .topos-resizer[data-edge='right'] {
+    inset: 0 auto 0 -3px;
+    width: 5px;
+    cursor: col-resize;
+  }
+
+  .topos-resizer[data-edge='bottom'] {
+    inset: -3px 0 auto;
+    height: 5px;
+    cursor: row-resize;
+  }
+
+  /* A stack: its tab bar and the pages of its tabs */
+  .topos-stack {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+  }
+
+  .topos-tabbar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    height: var(--topos-header-height);
+    padding: 0 var(--topos-space-2);
+    overflow-x: auto;
+    border-bottom: 1px solid var(--topos-line-soft);
+    scrollbar-width: none;
+  }
+
+  .topos-tabbar[data-area='stage'] {
+    padding-inline-start: var(--topos-space-1);
+    background: var(--topos-bg-side);
+    border-bottom-color: var(--topos-line);
+  }
+
+  .topos-tab {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    max-width: 220px;
+    height: 28px;
     border-radius: var(--topos-radius-sm);
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-tab:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-tab[data-active] {
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-flat);
+    color: var(--topos-text);
+    font-weight: 500;
+  }
+
+  button.topos-tab-title {
+    overflow: hidden;
+    padding: 0 4px 0 10px;
+    border: 0;
     background: transparent;
-    color: var(--topos-text-faint);
-    font: 600 11px var(--topos-font-sans);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
+    color: inherit;
+    font: inherit;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     cursor: pointer;
   }
 
-  button.topos-sidebar-tab:hover {
-    color: var(--topos-text);
+  button.topos-tab-close {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    margin-inline-end: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--topos-radius-xs);
+    background: transparent;
+    color: var(--topos-icon);
+    opacity: 0;
+    cursor: pointer;
   }
 
-  button.topos-sidebar-tab[aria-selected='true'] {
+  button.topos-tab-close:hover {
     background: var(--topos-hover);
     color: var(--topos-text);
   }
 
-  .topos-panel {
+  .topos-tab:hover button.topos-tab-close,
+  .topos-tab[data-active] button.topos-tab-close,
+  button.topos-tab-close:focus-visible {
+    opacity: 1;
+  }
+
+  button.topos-dock-tab-button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: transparent;
+    color: var(--topos-icon);
+    cursor: pointer;
+  }
+
+  button.topos-dock-tab-button:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  button.topos-dock-tab-button[aria-selected='true'] {
+    background: var(--topos-selected);
+    color: var(--topos-ink);
+  }
+
+  .topos-stack-body {
+    position: relative;
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+  }
+
+  .topos-stage-empty {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    color: var(--topos-text-faint);
+  }
+
+  /* Where a dragged tab would land */
+  .topos-drop-indicator {
+    position: absolute;
+    z-index: 3;
+    border-radius: var(--topos-radius-md);
+    background: color-mix(in srgb, var(--topos-ink) 8%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+    pointer-events: none;
+  }
+
+  .topos-drop-indicator[data-zone='center'] {
+    inset: 4px;
+  }
+
+  .topos-drop-indicator[data-zone='left'] {
+    inset: 4px 50% 4px 4px;
+  }
+
+  .topos-drop-indicator[data-zone='right'] {
+    inset: 4px 4px 4px 50%;
+  }
+
+  .topos-drop-indicator[data-zone='top'] {
+    inset: 4px 4px 50%;
+  }
+
+  .topos-drop-indicator[data-zone='bottom'] {
+    inset: 50% 4px 4px;
+  }
+
+  .topos-edge-target {
+    position: absolute;
+    z-index: 4;
+  }
+
+  .topos-edge-target[data-edge='left'] {
+    inset: 0 auto 0 0;
+    width: 24px;
+  }
+
+  .topos-edge-target[data-edge='right'] {
+    inset: 0 0 0 auto;
+    width: 24px;
+  }
+
+  .topos-edge-target[data-edge='bottom'] {
+    inset: auto 24px 0;
+    height: 24px;
+  }
+
+  .topos-edge-target[data-over] {
+    background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
+    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+  }
+
+  /* The view shell: header, toolbar, body, footer */
+  .topos-pane {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--topos-bg);
+  }
+
+  .topos-dock .topos-pane {
+    background: var(--topos-bg-side);
+  }
+
+  .topos-pane[hidden] {
+    display: none;
+  }
+
+  .topos-pane-header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    height: var(--topos-header-height);
+    padding: 0 var(--topos-space-2) 0 var(--topos-space-3);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-pane[data-area='stage'] .topos-pane-header {
+    padding-inline-start: var(--topos-space-1);
+  }
+
+  .topos-pane-breadcrumb {
+    display: flex;
+    flex: 1;
+    gap: 6px;
+    min-width: 0;
+    margin-inline-start: var(--topos-space-1);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .topos-pane-crumb {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .topos-pane-crumb[data-own] {
+    color: var(--topos-text);
+    font-weight: 500;
+  }
+
+  .topos-pane-crumb-separator {
+    opacity: 0.6;
+  }
+
+  .topos-pane-toolbar {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--topos-space-1);
+    height: 32px;
+    padding: 0 var(--topos-space-2);
+  }
+
+  .topos-pane-toolbar:empty,
+  .topos-pane-footer:empty {
+    display: none;
+  }
+
+  .topos-pane-body {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .topos-pane-footer {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--topos-space-3);
+    height: 28px;
+    padding: 0 var(--topos-space-3);
+    border-top: 1px solid var(--topos-line-soft);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-page-status {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-height: 100%;
+    padding: var(--topos-space-4);
+  }
+
+  .topos-page-status[data-status='loading'] {
+    justify-content: flex-start;
+  }
+
+  /* Floats: previews above the layout */
+  .topos-float {
+    position: fixed;
+    z-index: 20;
+    width: 380px;
+    max-height: 60vh;
+    border-radius: var(--topos-radius-lg);
+    box-shadow: var(--topos-shadow-float);
+    animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
   }
 
   .topos-tree,
@@ -102,77 +507,6 @@
     color: var(--topos-text-faint);
   }
 
-  .topos-main {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .topos-tabbar {
-    display: flex;
-    flex-shrink: 0;
-    overflow-x: auto;
-    border-bottom: 1px solid var(--topos-line);
-    background: var(--topos-bg-side);
-  }
-
-  .topos-tab {
-    display: flex;
-    align-items: center;
-    max-width: 220px;
-    border-right: 1px solid var(--topos-line);
-  }
-
-  .topos-tab[data-active='true'] {
-    background: var(--topos-bg);
-  }
-
-  button.topos-tab-title,
-  button.topos-tab-close {
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    cursor: pointer;
-  }
-
-  button.topos-tab-title {
-    padding: 7px 4px 7px 12px;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  button.topos-tab-close {
-    padding: 4px 8px;
-    color: var(--topos-text-faint);
-    opacity: 0;
-  }
-
-  .topos-tab:hover button.topos-tab-close,
-  .topos-tab[data-active='true'] button.topos-tab-close {
-    opacity: 1;
-  }
-
-  .topos-views {
-    position: relative;
-    flex: 1;
-    min-height: 0;
-  }
-
-  .topos-view {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-  }
-
-  .topos-view[hidden] {
-    display: none;
-  }
-
-  .topos-empty,
   .topos-placeholder,
   .topos-view-error {
     padding: 3rem;
@@ -458,34 +792,7 @@
     font: 12px var(--topos-font-sans);
   }
 
-  /* Sidebar footer and settings */
-  .topos-sidebar {
-    display: flex;
-    flex-direction: column;
-  }
-
-  .topos-sidebar-footer {
-    order: 99;
-    margin-top: auto;
-    padding: 8px;
-    border-top: 1px solid var(--topos-line);
-  }
-
-  button.topos-icon-button {
-    padding: 4px 8px;
-    border: 0;
-    border-radius: var(--topos-radius-sm);
-    background: transparent;
-    color: var(--topos-text-faint);
-    font-size: 16px;
-    cursor: pointer;
-  }
-
-  button.topos-icon-button:hover {
-    background: var(--topos-hover);
-    color: var(--topos-text);
-  }
-
+  /* Settings */
   .topos-settings {
     display: flex;
     flex-direction: column;

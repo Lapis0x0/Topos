@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addressName, folderAddress, normalizeAddress, parentAddress, parseAddress, toposAddress } from './address.ts'
+import {
+  addressName,
+  addressWithin,
+  folderAddress,
+  normalizeAddress,
+  parentAddress,
+  parseAddress,
+  renameInAddress,
+  toposAddress,
+} from './address.ts'
 import { isToposError } from './errors.ts'
 
 describe('addresses', () => {
@@ -75,5 +84,22 @@ describe('addresses', () => {
     expect(addressName(parseAddress('学习/间隔重复.md#为什么有效'))).toBe('为什么有效')
     expect(addressName(parseAddress('a.md#^x1'))).toBe('^x1')
     expect(addressName(parseAddress('topos:search'))).toBe('search')
+  })
+
+  it('follows a rename into files, folders, headings and subjects', () => {
+    expect(renameInAddress('学习/间隔重复.md#为什么', '学习', '笔记/学习')).toBe('笔记/学习/间隔重复.md#为什么')
+    expect(renameInAddress('学习/', '学习', '复习')).toBe('复习/')
+    expect(renameInAddress('学习/间隔重复.md', '学习/间隔重复.md', '学习/SRS.md')).toBe('学习/SRS.md')
+    expect(renameInAddress('学习者.md', '学习', '复习')).toBe('学习者.md')
+    expect(renameInAddress('/', '学习', '复习')).toBe('/')
+    expect(renameInAddress('topos:backlinks?of=学习/a.md', '学习', '复习')).toBe('topos:backlinks?of=复习/a.md')
+    expect(renameInAddress('topos:search?q=学习', '学习', '复习')).toBe('topos:search?q=学习')
+  })
+
+  it('knows what lies inside a vault path', () => {
+    expect(addressWithin('学习/a.md#h', '学习')).toBe(true)
+    expect(addressWithin('学习/', '学习')).toBe(true)
+    expect(addressWithin('/', '学习')).toBe(false)
+    expect(addressWithin('topos:backlinks?of=学习/a.md', '学习')).toBe(false)
   })
 })

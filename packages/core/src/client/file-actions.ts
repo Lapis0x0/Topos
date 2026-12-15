@@ -1,5 +1,6 @@
 import type { Context } from '@topos/cordis'
-import { basename, dirname, extname, isToposError, joinVaultPath, stem } from '../shared/index.ts'
+import { basename, dirname, extname, isToposError, joinVaultPath, parseAddress, stem } from '../shared/index.ts'
+import { EDGES } from './layout/tree.ts'
 import { hotkeyLabel } from './commands.ts'
 import { openSearch } from './ui/SearchPanel.tsx'
 
@@ -15,7 +16,7 @@ async function freePath(ctx: Context, dir: string, base: string, ext: string): P
 export async function newNote(ctx: Context, dir: string): Promise<string> {
   const path = await freePath(ctx, dir, ctx.i18n.t('core.file.untitled'), '.md')
   await ctx.fs.write(path, new Uint8Array())
-  ctx.workspace.open(path)
+  ctx.workspace.open(path, { newTab: true })
   return path
 }
 
@@ -81,7 +82,13 @@ export function showFileMenu(ctx: Context, x: number, y: number, path: string, k
 /** The commands core offers: palette, quick switcher, and file and tab commands. */
 export function coreCommands(ctx: Context) {
   const t = (key: string) => ctx.i18n.t(key)
-  const activePath = () => ctx.workspace.activeTab()?.path
+  /** The vault path of the current tab, when it shows a file. */
+  const activePath = () => {
+    const address = ctx.workspace.current()?.address
+    if (address === undefined) return undefined
+    const target = parseAddress(address)
+    return target.scheme === 'path' && !target.folder ? target.path : undefined
+  }
 
   ctx.commands.register({
     id: 'app.palette',
@@ -143,8 +150,35 @@ export function coreCommands(ctx: Context) {
   ctx.commands.register({
     id: 'tab.close',
     title: () => t('core.command.closeTab'),
-    available: () => ctx.workspace.activeTab() !== undefined,
-    run: () => ctx.workspace.close(ctx.workspace.activeTab()!.id),
+    available: () => ctx.workspace.current() !== undefined,
+    run: () => ctx.workspace.close(ctx.workspace.current()!.id),
   })
+  ctx.commands.register({
+    id: 'tab.reopen',
+    title: () => t('core.command.reopenTab'),
+    hotkey: 'Mod+Shift+T',
+    run: () => void ctx.workspace.reopenClosed(),
+  })
+  ctx.commands.register({
+    id: 'tab.back',
+    title: () => t('core.pane.back'),
+    hotkey: 'Mod+[',
+    available: () => (ctx.workspace.current()?.back.length ?? 0) > 0,
+    run: () => ctx.workspace.back(ctx.workspace.current()!.id),
+  })
+  ctx.commands.register({
+    id: 'tab.forward',
+    title: () => t('core.pane.forward'),
+    hotkey: 'Mod+]',
+    available: () => (ctx.workspace.current()?.forward.length ?? 0) > 0,
+    run: () => ctx.workspace.forward(ctx.workspace.current()!.id),
+  })
+  for (const edge of EDGES) {
+    ctx.commands.register({
+      id: `layout.toggle.${edge}`,
+      title: () => t(`core.layout.toggle.${edge}`),
+      run: () => ctx.workspace.toggleDock(edge),
+    })
+  }
 }
-coreCommands.inject = ['commands', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps', 'sidebar']
+coreCommands.inject = ['commands', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps']

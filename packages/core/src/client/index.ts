@@ -3,7 +3,6 @@ import { createRoot } from 'react-dom/client'
 import type { Context } from '@topos/cordis'
 import { I18n, type I18nConfig } from './i18n.ts'
 import { coreMessages } from './messages.ts'
-import { Sidebar } from './registries.ts'
 import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
 import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-services.ts'
 import { Commands } from './commands.ts'
@@ -14,7 +13,7 @@ import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import { GeneralSettings, PluginSettings, SettingsView } from './ui/SettingsView.tsx'
 import { detectLocale, type Locale } from './i18n.ts'
 import { Vault } from './vault.ts'
-import { Addresses } from './framework/addresses.ts'
+import { Addresses, type AddressProvider, type Descriptor } from './framework/addresses.ts'
 import { Decorations } from './framework/decorations.ts'
 import { fileAddresses } from './framework/files.ts'
 import { Views } from './framework/views.ts'
@@ -26,12 +25,13 @@ import { BacklinksPanel } from './ui/BacklinksPanel.tsx'
 
 export * from '../shared/index.ts'
 export * from './i18n.ts'
-export * from './registries.ts'
 export * from './rpc-client.ts'
 export * from './remote-services.ts'
 export * from './store.ts'
 export * from './vault.ts'
 export * from './workspace.ts'
+export * from './layout/tree.ts'
+export { PageFooter, PageStatus, PageToolbar, type PageStatusProps } from './layout/PageShell.tsx'
 export * from './commands.ts'
 export * from './dialogs.ts'
 export * from './file-actions.ts'
@@ -44,7 +44,7 @@ export { fileAddresses } from './framework/files.ts'
 export * from './framework/views.ts'
 export { Embed, EmbedChain, useEmbedChain, MAX_EMBED_DEPTH, type EmbedProps } from './framework/Embed.tsx'
 export { openAddress } from './framework/open.ts'
-export { formatSize, PlaceholderPage } from './framework/PageHost.tsx'
+export { formatSize, PlaceholderPage } from './framework/Placeholder.tsx'
 export {
   AddressRef,
   AddressRow,
@@ -60,14 +60,56 @@ export { MatchLine } from './ui/MatchLine.tsx'
 export { coreMessages } from './messages.ts'
 export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
 
-/** Core's messages, the file tree panel and the fallback view for unknown files. */
+/** A describer for addresses whose descriptor is fixed text, re-described when the language changes. */
+function fixedDescriptor(ctx: Context, make: () => Descriptor): AddressProvider['describe'] {
+  return (_, emit) => {
+    emit(make())
+    return ctx.i18n.version.subscribe(() => emit(make()))
+  }
+}
+
+/**
+ * Core's messages and its views: the file tree is the page view of folders,
+ * search is `topos:search`, and the backlinks of a note are
+ * `topos:backlinks?of=<note>`, following the current note without `of`.
+ */
 export function coreContributions(ctx: Context) {
   ctx.i18n.define(coreMessages)
-  ctx.sidebar.register({ id: 'files', title: () => ctx.i18n.t('core.files.title'), component: FileTree, order: 0 })
-  ctx.sidebar.register({ id: 'search', title: () => ctx.i18n.t('core.search.title'), component: SearchPanel, order: 10 })
-  ctx.sidebar.register({ id: 'backlinks', title: () => ctx.i18n.t('core.backlinks.title'), component: BacklinksPanel, order: 20 })
+  const t = (key: string) => ctx.i18n.t(key)
+  ctx.addresses.register({
+    id: 'core.search',
+    scheme: { type: 'search' },
+    describe: fixedDescriptor(ctx, () => ({ icon: 'search', title: t('core.search.title') })),
+  })
+  ctx.addresses.register({
+    id: 'core.backlinks',
+    scheme: { type: 'backlinks' },
+    subject: true,
+    describe: fixedDescriptor(ctx, () => ({ icon: 'link', title: t('core.backlinks.title') })),
+  })
+  ctx.views.register({
+    id: 'core.files',
+    title: () => t('core.files.title'),
+    patterns: [{ folder: true }],
+    scale: 'page',
+    component: FileTree,
+  })
+  ctx.views.register({
+    id: 'core.search',
+    title: () => t('core.search.title'),
+    patterns: [{ topos: 'search' }],
+    scale: 'page',
+    component: SearchPanel,
+  })
+  ctx.views.register({
+    id: 'core.backlinks',
+    title: () => t('core.backlinks.title'),
+    patterns: [{ topos: 'backlinks' }],
+    scale: 'page',
+    component: BacklinksPanel,
+  })
 }
-coreContributions.inject = ['i18n', 'sidebar', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
+coreContributions.inject = ['i18n', 'addresses', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
 
 /** The settings dialog, its core sections, and the interface language following the `general` configuration. */
 export function coreSettings(ctx: Context) {
@@ -116,7 +158,6 @@ clientShell.inject = [
   'i18n',
   'addresses',
   'decorations',
-  'sidebar',
   'views',
   'vault',
   'workspace',
@@ -149,7 +190,6 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Decorations)
   ctx.use(fileAddresses)
   ctx.use(Views)
-  ctx.use(Sidebar)
   ctx.use(Workspace, config.workspace)
   ctx.use(Config)
   ctx.use(Settings)

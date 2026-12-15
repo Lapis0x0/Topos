@@ -51,6 +51,12 @@ export interface AddressProvider {
   /** `path` for vault paths, files and folders alike; otherwise the `topos:` type it owns. */
   scheme: 'path' | { type: string }
   /**
+   * Whether these addresses are about another address, named by the `of`
+   * parameter (the backlinks of a note, its outline). One without `of`
+   * follows the current note; pinning it writes the note into `of`.
+   */
+  subject?: boolean
+  /**
    * Start describing `address`: call `emit` now or later with the descriptor,
    * and again whenever it changes; `null` means nothing is there. Return a
    * function that stops.
@@ -127,6 +133,13 @@ export class Addresses extends Service {
       this.fileTypes.set([...this.fileTypes.getSnapshot(), entry])
       return () => this.fileTypes.set(this.fileTypes.getSnapshot().filter((other) => other !== entry))
     }, `addresses.registerFileType(${type.id})`) as () => void
+  }
+
+  /** Whether `address` is of a kind that is about another address (see `AddressProvider.subject`). */
+  takesSubject(address: ParsedAddress): boolean {
+    if (address.scheme !== 'topos') return false
+    const key = `topos:${address.type}`
+    return this.providers.getSnapshot().some((entry) => schemeKey(entry.value.scheme) === key && entry.value.subject === true)
   }
 
   /** The file type for a path, by its extension. */

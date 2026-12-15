@@ -37,9 +37,12 @@ export function fileAddresses(ctx: Context) {
       }
 
       const unsubscribe = ctx.vault.entries.subscribe(update)
+      // the root folder's title is translated
+      const offLocale = parsed.path === '' ? ctx.i18n.version.subscribe(update) : undefined
       update()
       return () => {
         unsubscribe()
+        offLocale?.()
         stopDetails?.()
       }
     },
@@ -51,7 +54,7 @@ function describePath(ctx: Context, address: PathAddress, entries: readonly File
   const location = parentAddress(address)
   const shownLocation = location === '/' ? undefined : location
   if (address.folder) {
-    if (address.path === '') return { icon: 'folder', title: ctx.i18n.t('core.address.vault') }
+    if (address.path === '') return { icon: 'folder', title: ctx.i18n.t('core.files.title') }
     const entry = entries.find((candidate) => candidate.path === address.path)
     if (entry?.kind !== 'directory') return null
     return { icon: 'folder', title: basename(address.path), location: shownLocation }

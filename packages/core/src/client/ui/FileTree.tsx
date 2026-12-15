@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
-import type { Context } from '@topos/cordis'
 import type { FileEntry } from '../../shared/index.ts'
 import { basename } from '../../shared/index.ts'
+import type { PageViewProps } from '../framework/views.ts'
 import { useObservable, useT } from './hooks.ts'
 import { showFileMenu } from '../file-actions.ts'
 
@@ -32,11 +32,11 @@ function buildTree(entries: readonly FileEntry[]): TreeNode[] {
 }
 
 /** The vault's files and folders; clicking a file opens it in the workspace. */
-export function FileTree({ ctx }: { ctx: Context }) {
+export function FileTree({ ctx }: PageViewProps) {
   const t = useT(ctx)
   const entries = useObservable(ctx.vault.entries)
-  const layout = useObservable(ctx.workspace.layout)
-  const activePath = layout.tabs.find((tab) => tab.id === layout.active)?.path
+  useObservable(ctx.workspace.layout)
+  const activePath = ctx.workspace.current()?.address
   const tree = useMemo(() => buildTree(entries), [entries])
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set())
 
@@ -80,7 +80,7 @@ export function FileTree({ ctx }: { ctx: Context }) {
             style={{ paddingInlineStart: `${depth * 14 + 22}px` }}
             data-path={entry.path}
             data-active={entry.path === activePath}
-            onClick={() => ctx.workspace.open(entry.path)}
+            onClick={(event) => ctx.workspace.open(entry.path, { newTab: event.metaKey || event.ctrlKey })}
             onContextMenu={(event) => {
               event.preventDefault()
               showFileMenu(ctx, event.clientX, event.clientY, entry.path, 'file')

@@ -1,32 +1,24 @@
 import { Service, type Context } from '@topos/cordis'
-import { isToposError, isWithin, type FsChange } from '../shared/index.ts'
+import {
+  addressWithin,
+  formatAddress,
+  isToposError,
+  normalizeAddress,
+  parseAddress,
+  renameInAddress,
+  SUBJECT_PARAM,
+  type FsChange,
+} from '../shared/index.ts'
 import type { Location, RevealRequest } from './framework/views.ts'
+import * as tree from './layout/tree.ts'
+import { parseLayout } from './layout/persist.ts'
 import { Observable } from './store.ts'
+import type { Area, Drop, Dock, Edge, LayoutState, TabState } from './layout/tree.ts'
 
 declare module '@topos/cordis' {
   interface Context {
     workspace: Workspace
   }
-}
-
-export interface TabState {
-  /** Stable identity of the tab, unique within the layout. */
-  id: string
-  /** The address shown; for now always a vault path. */
-  path: string
-  /** What the tab's view saved through `onStateChange`. */
-  viewState?: unknown
-}
-
-/**
- * The serialized workspace. Version 1 holds a single tab group; split panes
- * will add groups in a later version, and `restore` will read this one as a
- * layout with one group.
- */
-export interface WorkspaceLayout {
-  version: 1
-  tabs: TabState[]
-  active: string | null
 }
 
 export interface WorkspaceConfig {
@@ -40,29 +32,84 @@ export interface WorkspaceConfig {
   saveDelay?: number
 }
 
-const EMPTY: WorkspaceLayout = { version: 1, tabs: [], active: null }
+export interface OpenOptions {
+  /** Open a new tab after the current one instead of showing the address in the current tab. */
+  newTab?: boolean
+  /** Scroll to this place once open. */
+  reveal?: Location
+}
+
+/** A stack floating above the layout, outside the tree: a preview, at card size. */
+export interface FloatState {
+  id: string
+  address: string
+  /** Where its top left corner is, in window pixels. */
+  x: number
+  y: number
+  /** Whether it stays after the pointer leaves: set once the person clicks, scrolls or drags in it. */
+  kept: boolean
+}
+
+interface ClosedTab {
+  address: string
+  stack: string
+  area: Area
+  index: number
+}
+
+/** The addresses of the default layout's docked views. */
+export const DEFAULT_DOCKED = { files: '/', search: 'topos:search', backlinks: 'topos:backlinks' } as const
 
 /**
- * Open files and their view states (`ctx.workspace`).
+ * The first layout of a vault: the file tree and search docked left, the
+ * backlinks of the current note docked right, an empty stage, and the
+ * bottom dock collapsed.
+ */
+export function defaultLayout(ids: () => string): LayoutState {
+  const dock = (root: tree.LayoutNode, size: number, collapsed = false): Dock => ({ root, size, collapsed })
+  return {
+    version: 2,
+    stage: tree.stack(ids()),
+    docks: {
+      left: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.files), tree.tab(ids(), DEFAULT_DOCKED.search)]), 260),
+      right: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.backlinks)]), 300),
+      bottom: dock(tree.stack(ids()), 220, true),
+    },
+    current: null,
+    focused: null,
+  }
+}
+
+const MAX_CLOSED = 20
+
+/**
+ * The window's layout (`ctx.workspace`): the stage and the three docks as
+ * trees of stacks of tabs, the floats above them, and what each tab's view
+ * saved. Every change goes through a pure function of `layout/tree.ts`.
  *
- * The tab list is observable (`layout`); view states are not, because views
- * report them on every scroll and cursor move and nothing renders from them.
- * Both are written to the vault after a short delay and read back on start,
- * so a restart reopens the same tabs at the same positions.
+ * The layout is observable; view states are not, because views report them
+ * on every scroll and cursor move and nothing renders from them. Both are
+ * written to the vault after a short delay and read back on start.
  */
 export class Workspace extends Service {
   static inject = ['fs']
 
-  readonly layout = new Observable<WorkspaceLayout>(EMPTY)
+  readonly layout: Observable<LayoutState>
+  readonly floats = new Observable<readonly FloatState[]>([])
+  /** The latest place each tab was asked to show (see `PageViewProps.reveal`). */
+  readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
   private viewStates = new Map<string, unknown>()
+  private closed: ClosedTab[] = []
   private saveTimer?: ReturnType<typeof setTimeout>
   private nextId = 1
+  private revealSeq = 0
 
   constructor(
     ctx: Context,
     private config: WorkspaceConfig,
   ) {
     super(ctx, 'workspace')
+    this.layout = new Observable(defaultLayout(this.ids))
     ctx.on('fs/changed', (changes) => this.followChanges(changes))
   }
 
@@ -75,86 +122,177 @@ export class Workspace extends Service {
     yield () => this.flush()
   }
 
-  /** The active tab, if any. */
-  activeTab(): TabState | undefined {
-    const { tabs, active } = this.layout.getSnapshot()
-    return tabs.find((tab) => tab.id === active)
+  /** The current tab: the stage tab focused most recently. */
+  current(): TabState | undefined {
+    const { current } = this.layout.getSnapshot()
+    return current ? tree.locateTab(this.layout.getSnapshot(), current)?.tab : undefined
   }
 
   /**
-   * Show `path`: activate its tab if it is open, else open a new tab after
-   * the active one. With a `location`, the view scrolls to it.
+   * Show an address. By default the current tab navigates to it, keeping
+   * where it was in its history; with `newTab`, or when the stage is empty,
+   * it opens in a new tab after the current one. Returns the tab's id.
    */
-  open(path: string, location?: Location): void {
-    const layout = this.layout.getSnapshot()
-    const existing = layout.tabs.find((tab) => tab.path === path)
+  open(address: string, options: OpenOptions = {}): string {
+    const target = normalizeAddress(address)
+    let layout = this.layout.getSnapshot()
+    const current = this.current()
     let id: string
-    if (existing) {
-      id = existing.id
-      this.update({ ...layout, active: id })
+    if (current && !options.newTab) {
+      id = current.id
+      if (current.address !== target) {
+        const saved = this.viewStates.get(id)
+        this.viewStates.delete(id)
+        layout = tree.updateTab(layout, id, (tab) => tree.navigateTab(tab, target, saved))
+      }
+      layout = tree.activateTab(layout, id)
     } else {
-      const tab: TabState = { id: this.newId(layout), path }
-      id = tab.id
-      const index = layout.tabs.findIndex((t) => t.id === layout.active)
-      const tabs = [...layout.tabs]
-      tabs.splice(index + 1, 0, tab)
-      this.update({ ...layout, tabs, active: tab.id })
+      const fresh = tree.tab(this.ids(), target)
+      id = fresh.id
+      const place = current ? tree.locateTab(layout, current.id)! : undefined
+      const stack = place?.stack ?? this.stageStack(layout)
+      const index = place ? place.stack.tabs.findIndex((tab) => tab.id === current!.id) + 1 : undefined
+      layout = tree.insertTab(layout, stack.id, fresh, index)
     }
-    if (location) this.reveals.set(new Map(this.reveals.getSnapshot()).set(id, { ...location, seq: ++this.revealSeq }))
+    this.update(layout)
+    if (options.reveal) this.requestReveal(id, options.reveal)
+    return id
   }
 
-  /** The latest place each tab was asked to show (see `PageViewProps.reveal`). */
-  readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
-  private revealSeq = 0
-
-  activate(id: string): void {
+  /** Show the tab holding exactly `address` wherever it is, opening its dock; else open it in a new tab. */
+  show(address: string): string {
+    const target = normalizeAddress(address)
     const layout = this.layout.getSnapshot()
-    if (layout.tabs.some((tab) => tab.id === id)) this.update({ ...layout, active: id })
+    const found = tree.allTabs(layout).find((entry) => entry.tab.address === target)
+    if (!found) return this.open(target, { newTab: true })
+    let next = tree.activateTab(layout, found.tab.id)
+    if (found.area !== 'stage') next = tree.updateDock(next, found.area, { collapsed: false })
+    this.update(next)
+    return found.tab.id
   }
 
-  close(id: string): void {
+  /** Show a tab in its stack and make it the focused one. */
+  activate(tabId: string): void {
+    this.update(tree.activateTab(this.layout.getSnapshot(), tabId))
+  }
+
+  close(tabId: string): void {
     const layout = this.layout.getSnapshot()
-    const index = layout.tabs.findIndex((tab) => tab.id === id)
-    if (index < 0) return
-    const tabs = layout.tabs.filter((tab) => tab.id !== id)
-    this.viewStates.delete(id)
-    if (this.reveals.getSnapshot().has(id)) {
-      const reveals = new Map(this.reveals.getSnapshot())
-      reveals.delete(id)
-      this.reveals.set(reveals)
-    }
-    const active = layout.active === id ? (tabs[Math.min(index, tabs.length - 1)]?.id ?? null) : layout.active
-    this.update({ ...layout, tabs, active })
+    const found = tree.locateTab(layout, tabId)
+    if (!found) return
+    const index = found.stack.tabs.findIndex((tab) => tab.id === tabId)
+    this.closed = [...this.closed.slice(-(MAX_CLOSED - 1)), { address: found.tab.address, stack: found.stack.id, area: found.area, index }]
+    this.forget(tabId)
+    this.update(tree.removeTab(layout, tabId, this.ids))
   }
 
-  /** The view state last saved for a tab. */
-  viewState(id: string): unknown {
-    return this.viewStates.get(id)
+  /** Reopen the tab closed most recently, where it was if its stack is still there. Returns whether there was one. */
+  reopenClosed(): boolean {
+    const last = this.closed.pop()
+    if (!last) return false
+    let layout = this.layout.getSnapshot()
+    const fresh = tree.tab(this.ids(), last.address)
+    const stack = tree.locateStack(layout, last.stack)?.stack ?? tree.stacksOf(tree.rootOf(layout, last.area))[0]!
+    layout = tree.insertTab(layout, stack.id, fresh, Math.min(last.index, stack.tabs.length))
+    if (last.area !== 'stage') layout = tree.updateDock(layout, last.area, { collapsed: false })
+    this.update(layout)
+    return true
+  }
+
+  back(tabId: string): void {
+    this.step(tabId, -1)
+  }
+
+  forward(tabId: string): void {
+    this.step(tabId, 1)
+  }
+
+  /** Move a tab to where it was dropped: into a stack, beside one, or onto an edge. */
+  move(tabId: string, drop: Drop): void {
+    this.update(tree.moveTab(this.layout.getSnapshot(), tabId, drop, this.ids))
+  }
+
+  resize(splitId: string, sizes: number[]): void {
+    this.update(tree.resizeSplit(this.layout.getSnapshot(), splitId, sizes))
+  }
+
+  setDock(edge: Edge, patch: Partial<Omit<Dock, 'root'>>): void {
+    this.update(tree.updateDock(this.layout.getSnapshot(), edge, patch))
+  }
+
+  toggleDock(edge: Edge): void {
+    this.setDock(edge, { collapsed: !this.layout.getSnapshot().docks[edge].collapsed })
+  }
+
+  /** Pin a following tab to the current tab's address, by writing it into `of`. */
+  pin(tabId: string): void {
+    const subject = this.current()?.address
+    if (subject === undefined) return
+    this.setSubject(tabId, subject)
+  }
+
+  /** Let a pinned tab follow the current tab again, by removing its `of`. */
+  unpin(tabId: string): void {
+    this.setSubject(tabId, undefined)
+  }
+
+  /** Show an address in a float at a point. Returns the float's id. */
+  float(address: string, at: { x: number; y: number }): string {
+    const id = this.ids()
+    this.floats.set([...this.floats.getSnapshot(), { id, address: normalizeAddress(address), x: at.x, y: at.y, kept: false }])
+    return id
+  }
+
+  /** Keep a float open after the pointer leaves it. */
+  keepFloat(id: string): void {
+    this.floats.set(this.floats.getSnapshot().map((float) => (float.id === id && !float.kept ? { ...float, kept: true } : float)))
+  }
+
+  closeFloat(id: string): void {
+    this.floats.set(this.floats.getSnapshot().filter((float) => float.id !== id))
+  }
+
+  /** Move a float into the layout, as a tab docked right. Returns the tab's id. */
+  pinFloat(id: string): string | undefined {
+    const float = this.floats.getSnapshot().find((candidate) => candidate.id === id)
+    if (!float) return undefined
+    this.closeFloat(id)
+    let layout = this.layout.getSnapshot()
+    const fresh = tree.tab(this.ids(), float.address)
+    const into = tree.stacksOf(layout.docks.right.root)[0]!
+    layout = tree.updateDock(tree.insertTab(layout, into.id, fresh), 'right', { collapsed: false })
+    this.update(layout)
+    return fresh.id
+  }
+
+  /** The view state last saved for a tab's current address. */
+  viewState(tabId: string): unknown {
+    return this.viewStates.get(tabId)
   }
 
   /** Save a tab's view state; persisted with the layout. */
-  setViewState(id: string, state: unknown): void {
-    this.viewStates.set(id, state)
+  setViewState(tabId: string, state: unknown): void {
+    this.viewStates.set(tabId, state)
     this.scheduleSave()
   }
 
-  /** The layout with every view state folded in: what `restore` takes back. */
-  serialize(): WorkspaceLayout {
+  /** The layout with every view state: what `restore` takes back. */
+  serialize(): LayoutState & { states: Record<string, unknown> } {
     const layout = this.layout.getSnapshot()
-    return {
-      ...layout,
-      tabs: layout.tabs.map((tab) => {
-        const viewState = this.viewStates.get(tab.id)
-        return viewState === undefined ? { id: tab.id, path: tab.path } : { id: tab.id, path: tab.path, viewState }
-      }),
-    }
+    const live = new Set(tree.allTabs(layout).map(({ tab }) => tab.id))
+    return { ...layout, states: Object.fromEntries([...this.viewStates].filter(([id]) => live.has(id))) }
   }
 
-  /** Replace the workspace with a serialized layout. Malformed entries are dropped. */
+  /** Replace the layout with a serialized one. A malformed one gives the default layout. */
   restore(value: unknown): void {
-    const layout = parseLayout(value)
-    this.viewStates = new Map(layout.tabs.filter((tab) => tab.viewState !== undefined).map((tab) => [tab.id, tab.viewState]))
-    this.layout.set({ ...layout, tabs: layout.tabs.map(({ viewState: _, ...tab }) => tab) })
+    const parsed = parseLayout(value)
+    if (!parsed) {
+      this.layout.set(defaultLayout(this.ids))
+      this.viewStates = new Map()
+      return
+    }
+    this.viewStates = new Map(Object.entries(parsed.states))
+    this.layout.set(parsed.layout)
   }
 
   /** Write the layout now instead of after the delay. */
@@ -163,6 +301,53 @@ export class Workspace extends Service {
     clearTimeout(this.saveTimer)
     this.saveTimer = undefined
     await this.save()
+  }
+
+  /** A stack in the stage to open new tabs in: the focused one if it is in the stage, else the first. */
+  private stageStack(layout: LayoutState): tree.StackNode {
+    const stacks = tree.stacksOf(layout.stage)
+    return stacks.find((stack) => stack.id === layout.focused) ?? stacks[0]!
+  }
+
+  private step(tabId: string, direction: -1 | 1): void {
+    const layout = this.layout.getSnapshot()
+    const found = tree.locateTab(layout, tabId)
+    const moved = found && tree.stepHistory(found.tab, direction, this.viewStates.get(tabId))
+    if (!moved) return
+    if (moved.state === undefined) this.viewStates.delete(tabId)
+    else this.viewStates.set(tabId, moved.state)
+    this.update(
+      tree.activateTab(
+        tree.updateTab(layout, tabId, () => moved.tab),
+        tabId,
+      ),
+    )
+  }
+
+  private setSubject(tabId: string, subject: string | undefined): void {
+    const layout = this.layout.getSnapshot()
+    const found = tree.locateTab(layout, tabId)
+    if (!found) return
+    const parsed = parseAddress(found.tab.address)
+    if (parsed.scheme !== 'topos') return
+    const params = { ...parsed.params }
+    if (subject === undefined) delete params[SUBJECT_PARAM]
+    else params[SUBJECT_PARAM] = subject
+    const address = formatAddress({ ...parsed, params })
+    this.update(tree.updateTab(layout, tabId, (tab) => ({ ...tab, address })))
+  }
+
+  private requestReveal(tabId: string, location: Location): void {
+    this.reveals.set(new Map(this.reveals.getSnapshot()).set(tabId, { ...location, seq: ++this.revealSeq }))
+  }
+
+  private forget(tabId: string): void {
+    this.viewStates.delete(tabId)
+    if (this.reveals.getSnapshot().has(tabId)) {
+      const reveals = new Map(this.reveals.getSnapshot())
+      reveals.delete(tabId)
+      this.reveals.set(reveals)
+    }
   }
 
   private async load(): Promise<void> {
@@ -183,7 +368,8 @@ export class Workspace extends Service {
     }
   }
 
-  private update(layout: WorkspaceLayout): void {
+  private update(layout: LayoutState): void {
+    if (layout === this.layout.getSnapshot()) return
     this.layout.set(layout)
     this.scheduleSave()
   }
@@ -196,49 +382,60 @@ export class Workspace extends Service {
     }, this.config.saveDelay ?? 500)
   }
 
-  private newId(layout: WorkspaceLayout): string {
-    const taken = new Set(layout.tabs.map((tab) => tab.id))
+  /** A new id, unique in the current layout and floats. */
+  private ids = (): string => {
+    const layout = this.layout?.getSnapshot()
+    const taken = new Set<string>()
+    if (layout) {
+      for (const area of tree.AREAS) {
+        const walk = (node: tree.LayoutNode): void => {
+          taken.add(node.id)
+          if (node.kind === 'split') node.children.forEach(walk)
+          else node.tabs.forEach((tab) => taken.add(tab.id))
+        }
+        walk(tree.rootOf(layout, area))
+      }
+    }
+    for (const float of this.floats?.getSnapshot() ?? []) taken.add(float.id)
     let id: string
-    do id = `tab-${this.nextId++}`
+    do id = `n${this.nextId++}`
     while (taken.has(id))
     return id
   }
 
-  /** Keep tabs on their files: follow renames, close tabs whose file was deleted. */
+  /** Keep tabs on their files: follow renames, close tabs of deleted files and folders. */
   private followChanges(changes: FsChange[]): void {
     let layout = this.layout.getSnapshot()
     for (const change of changes) {
       if (change.kind === 'rename' && change.oldPath !== undefined) {
         const from = change.oldPath
-        layout = {
-          ...layout,
-          tabs: layout.tabs.map((tab) => (isWithin(tab.path, from) ? { ...tab, path: change.path + tab.path.slice(from.length) } : tab)),
+        const to = change.path
+        const rename = (address: string) => renameInAddress(address, from, to)
+        for (const { tab } of tree.allTabs(layout)) {
+          const moved = {
+            ...tab,
+            address: rename(tab.address),
+            back: tab.back.map((e) => ({ ...e, address: rename(e.address) })),
+            forward: tab.forward.map((e) => ({ ...e, address: rename(e.address) })),
+          }
+          if (
+            moved.address !== tab.address ||
+            moved.back.some((e, i) => e.address !== tab.back[i]!.address) ||
+            moved.forward.some((e, i) => e.address !== tab.forward[i]!.address)
+          ) {
+            layout = tree.updateTab(layout, tab.id, () => moved)
+          }
         }
+        this.floats.set(this.floats.getSnapshot().map((float) => ({ ...float, address: rename(float.address) })))
       } else if (change.kind === 'delete') {
-        const removed = layout.tabs.filter((tab) => isWithin(tab.path, change.path))
-        for (const tab of removed) {
-          this.layout.set(layout)
-          this.close(tab.id)
-          layout = this.layout.getSnapshot()
+        for (const { tab } of tree.allTabs(layout)) {
+          if (!addressWithin(tab.address, change.path)) continue
+          this.forget(tab.id)
+          layout = tree.removeTab(layout, tab.id, this.ids)
         }
+        this.floats.set(this.floats.getSnapshot().filter((float) => !addressWithin(float.address, change.path)))
       }
     }
-    if (layout !== this.layout.getSnapshot()) this.update(layout)
+    this.update(layout)
   }
-}
-
-function parseLayout(value: unknown): WorkspaceLayout {
-  if (typeof value !== 'object' || value === null || (value as { version?: unknown }).version !== 1) return EMPTY
-  const raw = value as { tabs?: unknown; active?: unknown }
-  const tabs: TabState[] = []
-  const seen = new Set<string>()
-  for (const item of Array.isArray(raw.tabs) ? raw.tabs : []) {
-    if (typeof item !== 'object' || item === null) continue
-    const { id, path, viewState } = item as Record<string, unknown>
-    if (typeof id !== 'string' || typeof path !== 'string' || seen.has(id)) continue
-    seen.add(id)
-    tabs.push(viewState === undefined ? { id, path } : { id, path, viewState })
-  }
-  const active = typeof raw.active === 'string' && seen.has(raw.active) ? raw.active : (tabs[0]?.id ?? null)
-  return { version: 1, tabs, active }
 }

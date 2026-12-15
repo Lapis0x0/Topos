@@ -116,9 +116,9 @@ describe('following and completing wikilinks', () => {
   it('opens the resolved file, or creates the note when nothing matches', async () => {
     const root = await app({ 'notes/Target.md': '# T' })
     await followWikilink(root, 'Target#Heading', 'note.md')
-    expect(root.workspace.activeTab()?.path).toBe('notes/Target.md')
+    expect(root.workspace.current()?.address).toBe('notes/Target.md')
     await followWikilink(root, 'Brand new', 'note.md')
-    expect(root.workspace.activeTab()?.path).toBe('Brand new.md')
+    expect(root.workspace.current()?.address).toBe('Brand new.md')
     expect((root.fs as MemoryFileSystem).text('Brand new.md')).toBe('')
   })
 

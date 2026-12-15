@@ -52,7 +52,7 @@ describe('address descriptors', () => {
     })
     expect(ready(watch(root.addresses.watch('学习/认知科学/封面.png')).read())).toMatchObject({ icon: 'file', title: '封面.png' })
     expect(ready(watch(root.addresses.watch('学习/')).read())).toEqual({ icon: 'folder', title: '学习', location: undefined })
-    expect(ready(watch(root.addresses.watch('/')).read())).toEqual({ icon: 'folder', title: '库' })
+    expect(ready(watch(root.addresses.watch('/')).read())).toEqual({ icon: 'folder', title: '文件' })
     expect(ready(watch(root.addresses.watch('学习/认知科学/间隔重复.md#为什么有效')).read())).toEqual({
       icon: 'outline',
       title: '为什么有效',

@@ -1,5 +1,5 @@
 import { ToposError } from './errors.ts'
-import { basename, dirname, normalizeVaultPath } from './paths.ts'
+import { basename, dirname, isWithin, normalizeVaultPath } from './paths.ts'
 
 /**
  * Where something lives, as one string. Everything the interface shows has an
@@ -166,4 +166,36 @@ function encode(text: string, inParams: boolean): string {
 /** Undo `encode`, and any other `%XX` a person typed; a lone `%` stays as it is. */
 function decode(text: string): string {
   return text.replace(/%([0-9a-fA-F]{2})/g, (_, hex: string) => String.fromCharCode(parseInt(hex, 16)))
+}
+
+/**
+ * The address after the vault path `from` was renamed to `to`: a file,
+ * folder, heading or block inside `from` moves with it, and so does the
+ * subject of a `topos:` address. Anything else comes back unchanged.
+ */
+export function renameInAddress(address: Address, from: string, to: string): Address {
+  let parsed: ParsedAddress
+  try {
+    parsed = parseAddress(address)
+  } catch {
+    return address
+  }
+  if (parsed.scheme === 'path') {
+    if (parsed.path === '' || !isWithin(parsed.path, from)) return address
+    return formatAddress({ ...parsed, path: to + parsed.path.slice(from.length) })
+  }
+  const subject = parsed.params[SUBJECT_PARAM]
+  if (subject === undefined) return address
+  const moved = renameInAddress(subject, from, to)
+  return moved === subject ? address : formatAddress({ ...parsed, params: { ...parsed.params, [SUBJECT_PARAM]: moved } })
+}
+
+/** Whether `address` is a file, folder, heading or block at or inside the vault path `path`. */
+export function addressWithin(address: Address, path: string): boolean {
+  try {
+    const parsed = parseAddress(address)
+    return parsed.scheme === 'path' && parsed.path !== '' && isWithin(parsed.path, path)
+  } catch {
+    return false
+  }
 }

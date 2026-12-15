@@ -56,7 +56,7 @@ export function Embed({ address, scale, label }: EmbedProps) {
   if (scale === 'row') return <AddressRow address={normalized} />
   if (chain.includes(normalized)) return <EmbedCycle ctx={ctx} address={normalized} />
   if (chain.length >= MAX_EMBED_DEPTH) return <AddressRef address={normalized} label={label} />
-  return <EmbedCard ctx={ctx} address={normalized} target={target} chain={chain} />
+  return <AddressCard address={normalized} className="topos-embed-card" />
 }
 
 function EmbedCycle({ ctx, address }: { ctx: Context; address: string }) {
@@ -70,7 +70,23 @@ function EmbedCycle({ ctx, address }: { ctx: Context; address: string }) {
   )
 }
 
-function EmbedCard({ ctx, address, target, chain }: { ctx: Context; address: string; target: ParsedAddress; chain: readonly string[] }) {
+export interface AddressCardProps {
+  /** A normalized address. */
+  address: string
+  /** Buttons at the right of the card's header. */
+  actions?: ReactNode
+  className?: string
+}
+
+/**
+ * An address at card size, without the cycle check `Embed` makes: the
+ * framework's frame around the best card view, or around the descriptor's
+ * preview when no card view claims the address. Floats use it directly.
+ */
+export function AddressCard({ address, actions, className }: AddressCardProps) {
+  const ctx = useCtx()
+  const chain = useEmbedChain()
+  const target = parseAddress(address)
   const t = useT(ctx)
   useObservable(ctx.views.definitions)
   const view = ctx.views.resolve(target, 'card')
@@ -97,13 +113,14 @@ function EmbedCard({ ctx, address, target, chain }: { ctx: Context; address: str
     body = <p className="topos-card-summary">{t('core.address.missing')}</p>
   }
   return (
-    <div className="topos-embed-card" data-address={address} data-view={view?.id}>
+    <div className={className} data-address={address} data-view={view?.id}>
       <Card
         icon={icon}
         title={titleOf(state, address)}
         onOpen={open}
         expandLabel={t('core.card.expand')}
         collapseLabel={t('core.card.collapse')}
+        actions={actions}
       >
         {body}
       </Card>

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { Context, Service } from '@topos/cordis'
 import { I18n, translate } from './i18n.ts'
-import { Sidebar } from './registries.ts'
 import { Views, type ViewDefinition } from './framework/views.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
+import { Addresses } from './framework/addresses.ts'
 import { Commands, Dialogs, coreCommands, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
 import { VaultOps } from '../shared/index.ts'
 
@@ -48,64 +48,6 @@ describe('i18n', () => {
   })
 })
 
-describe('workspace', () => {
-  async function setup(files: Record<string, string> = {}) {
-    const root = new Context()
-    await root.use(MemoryFileSystem, files)
-    await root.use(Workspace, { clientKind: 'test', saveDelay: 0 })
-    await settle()
-    return { root, fs: root.fs as MemoryFileSystem }
-  }
-
-  it('opens, activates and closes tabs', async () => {
-    const { root } = await setup()
-    root.workspace.open('a.md')
-    root.workspace.open('b.md')
-    root.workspace.open('a.md')
-    let layout = root.workspace.layout.getSnapshot()
-    expect(layout.tabs.map((t) => t.path)).toEqual(['a.md', 'b.md'])
-    expect(root.workspace.activeTab()?.path).toBe('a.md')
-    root.workspace.close(layout.active!)
-    layout = root.workspace.layout.getSnapshot()
-    expect(layout.tabs.map((t) => t.path)).toEqual(['b.md'])
-    expect(root.workspace.activeTab()?.path).toBe('b.md')
-  })
-
-  it('saves tabs and view states, and restores them in a new session', async () => {
-    const { root, fs } = await setup()
-    root.workspace.open('a.md')
-    root.workspace.open('b.md')
-    root.workspace.setViewState(root.workspace.activeTab()!.id, { anchor: 7, scrollTop: 120 })
-    await root.workspace.flush()
-    await settle()
-    expect(fs.text('.topos/workspace/test.json')).toContain('"scrollTop": 120')
-
-    const next = new Context()
-    await next.use(MemoryFileSystem, { '.topos/workspace/test.json': fs.text('.topos/workspace/test.json')! })
-    await next.use(Workspace, { clientKind: 'test' })
-    await settle()
-    const tab = next.workspace.activeTab()!
-    expect(tab.path).toBe('b.md')
-    expect(next.workspace.viewState(tab.id)).toEqual({ anchor: 7, scrollTop: 120 })
-    expect(next.workspace.layout.getSnapshot().tabs.map((t) => t.path)).toEqual(['a.md', 'b.md'])
-  })
-
-  it('ignores a malformed layout', async () => {
-    const { root } = await setup({ '.topos/workspace/test.json': '{"version":1,"tabs":[{"id":3}],"active":"x"}' })
-    expect(root.workspace.layout.getSnapshot()).toEqual({ version: 1, tabs: [], active: null })
-  })
-
-  it('follows renames and closes tabs of deleted files', async () => {
-    const { root, fs } = await setup({ 'dir/a.md': 'a', 'b.md': 'b' })
-    root.workspace.open('dir/a.md')
-    root.workspace.open('b.md')
-    await fs.rename('dir', 'moved')
-    expect(root.workspace.layout.getSnapshot().tabs.map((t) => t.path)).toEqual(['moved/a.md', 'b.md'])
-    fs.externalRemove('b.md')
-    expect(root.workspace.layout.getSnapshot().tabs.map((t) => t.path)).toEqual(['moved/a.md'])
-  })
-})
-
 describe('vault listing', () => {
   it('follows changes and ignores hidden files', async () => {
     const root = new Context()
@@ -126,7 +68,7 @@ describe('core contributions', () => {
       ctx.use(MemoryFileSystem)
       ctx.use(I18n, { locale: 'en' })
       ctx.use(Views)
-      ctx.use(Sidebar)
+      ctx.use(Addresses)
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
       ctx.use(Dialogs)
@@ -136,7 +78,8 @@ describe('core contributions', () => {
     })
     await settle()
     const { before, loaded, after } = await loadAndUnload(root, coreContributions)
-    expect(loaded['service:sidebar']).toEqual(['files', 'search', 'backlinks'])
+    expect(loaded['service:views']).toEqual(['core.files', 'core.search', 'core.backlinks'])
+    expect(loaded['service:addresses']).toEqual({ providers: ['core.search', 'core.backlinks'], fileTypes: [] })
     expect(after).toEqual(before)
     const commands = await loadAndUnload(root, coreCommands)
     expect(commands.loaded['service:commands']).toContain('app.palette')
@@ -144,22 +87,19 @@ describe('core contributions', () => {
   })
 })
 
-describe('registered views and panels', () => {
+describe('registered views', () => {
   it("render in the registering plugin's context, with its injected services", async () => {
     const root = new Context()
     await root.use((ctx: Context) => {
       ctx.use(Views)
-      ctx.use(Sidebar)
       ctx.use(I18n, { locale: 'en' })
     })
     const plugin = (ctx: Context) => {
       ctx.views.register(view('md'))
-      ctx.sidebar.register({ id: 'p', title: () => 'P', component: Dummy })
     }
-    plugin.inject = ['views', 'sidebar', 'i18n']
+    plugin.inject = ['views', 'i18n']
     await root.use(plugin)
     expect(() => root.views.resolve('a.md', 'page')!.ctx.i18n.t('x')).not.toThrow()
-    expect(() => root.sidebar.panels.getSnapshot()[0]!.ctx.i18n.t('x')).not.toThrow()
   })
 })
 

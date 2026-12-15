@@ -30,7 +30,7 @@ export interface ToposApp {
   readBytes(path: string): Promise<Uint8Array>
   write(path: string, content: string | Uint8Array): Promise<void>
   /** Open a file from the file tree and wait for its view. */
-  open(path: string): Promise<void>
+  open(path: string, options?: { newTab?: boolean }): Promise<void>
   /** Close the app and start it again on the same vault (and, on the web, the same browser profile). */
   restart(): Promise<void>
 }
@@ -79,10 +79,10 @@ export const test = base.extend<{ app: ToposApp }>({
         await mkdir(dirname(join(vault, path)), { recursive: true })
         await writeFile(join(vault, path), content)
       },
-      open: async (path) => {
-        await page.locator('.topos-sidebar-tab[data-panel="files"]').click()
-        await page.locator(`button.topos-tree-file[data-path="${path}"]`).click()
-        await expect(page.locator(`.topos-view[data-path="${path}"]:not([hidden])`)).toBeVisible()
+      open: async (path, options) => {
+        await page.locator('.topos-dock-tab[data-address="/"] button').click()
+        await page.locator(`button.topos-tree-file[data-path="${path}"]`).click({ modifiers: options?.newTab ? ['ControlOrMeta'] : [] })
+        await expect(stagePane(page, path)).toBeVisible()
       },
       restart: async () => {
         if (desktop) {
@@ -105,9 +105,14 @@ export const test = base.extend<{ app: ToposApp }>({
 
 export { expect }
 
-/** The editor's content element of the visible view. */
+/** The page of `address` shown in the stage, or the stage page in front when no address is given. */
+export function stagePane(page: Page, address?: string) {
+  return page.locator(`.topos-pane[data-area="stage"]${address === undefined ? '' : `[data-address="${address}"]`}:not([hidden])`)
+}
+
+/** The editor's content element of the stage page in front. */
 export function editor(page: Page) {
-  return page.locator('.topos-view:not([hidden]) .cm-content').first()
+  return stagePane(page).locator('.cm-content').first()
 }
 
 /** Put the caret at the end of the line containing `text`. */

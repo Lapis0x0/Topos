@@ -51,7 +51,7 @@ export function obsidianMarks(ctx: Context) {
   ctx.markdown.registerSyntax(footnoteSyntax)
   ctx.markdown.registerSyntax(commentSyntax)
 }
-obsidianMarks.inject = ['markdown', 'sidebar']
+obsidianMarks.inject = ['markdown', 'workspace']
 
 /**
  * Obsidian's Markdown syntax, each kind a plugin of its own that only uses

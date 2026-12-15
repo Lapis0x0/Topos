@@ -9,8 +9,11 @@ export async function openAddress(ctx: Context, address: string): Promise<void> 
   const target = parseAddress(address)
   if (target.scheme !== 'path' || target.folder) return
   const subpath = target.block !== undefined ? `^${target.block}` : (target.heading ?? '')
-  if (!subpath) return ctx.workspace.open(target.path)
+  if (!subpath) {
+    ctx.workspace.open(target.path)
+    return
+  }
   const meta = await ctx.remote.service('metadata').get(target.path)
   const section = meta ? locateSubpath(meta, subpath) : null
-  ctx.workspace.open(target.path, section ? { line: section.line } : undefined)
+  ctx.workspace.open(target.path, section ? { reveal: { line: section.line } } : {})
 }

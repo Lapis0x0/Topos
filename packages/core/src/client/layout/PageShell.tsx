@@ -1,0 +1,242 @@
+import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import type { Context } from '@topos/cordis'
+import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
+import { formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
+import { useObservable, useT } from '../ui/hooks.ts'
+import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
+import { EmbedChain } from '../framework/Embed.tsx'
+import { PlaceholderPage } from '../framework/Placeholder.tsx'
+import { ViewBoundary } from '../framework/ViewBoundary.tsx'
+import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
+import { locateTab, type Area, type TabState } from './tree.ts'
+
+interface Slots {
+  toolbar: HTMLElement | null
+  footer: HTMLElement | null
+}
+
+const SlotsContext = createContext<Slots>({ toolbar: null, footer: null })
+
+/**
+ * A page view's toolbar: one row under the view's header, built from shared
+ * controls. Render it anywhere in the view; the shell puts it in place.
+ */
+export function PageToolbar({ children }: { children: ReactNode }) {
+  const { toolbar } = useContext(SlotsContext)
+  return toolbar ? createPortal(children, toolbar) : null
+}
+
+/** A page view's footer: a read-only line of counts and status at the bottom. */
+export function PageFooter({ children }: { children: ReactNode }) {
+  const { footer } = useContext(SlotsContext)
+  return footer ? createPortal(children, footer) : null
+}
+
+export interface PageStatusProps {
+  status: 'empty' | 'loading' | 'error'
+  /** Not needed while loading. */
+  title?: string
+  description?: string
+  icon?: IconSource
+  /** At most one way out, such as retrying. */
+  action?: { label: string; run: () => void }
+}
+
+/**
+ * What a page view shows instead of its content while it has none: empty,
+ * loading or failed. The view says which and with what words; the framework
+ * draws it, so every view's empty and error states look alike.
+ */
+export function PageStatus({ status, title = '', description, icon, action }: PageStatusProps) {
+  if (status === 'loading') {
+    return (
+      <div className="topos-page-status" data-status="loading" aria-busy="true">
+        {[0, 1, 2].map((i) => (
+          <Row key={i} title="" loading />
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="topos-page-status" data-status={status}>
+      <EmptyState
+        icon={icon ?? (status === 'error' ? 'warning' : undefined)}
+        title={title}
+        description={description}
+        action={action}
+        tone={status === 'error' ? 'danger' : 'neutral'}
+      />
+    </div>
+  )
+}
+
+/** The address a tab's view shows: its own, or for a following tab, its own about the current file. */
+export function useShownAddress(ctx: Context, tab: TabState) {
+  useObservable(ctx.addresses.providers)
+  const layout = useObservable(ctx.workspace.layout)
+  let target: ParsedAddress | undefined
+  try {
+    target = parseAddress(tab.address)
+  } catch (error) {
+    if (!isToposError(error, 'INVALID_ADDRESS')) throw error
+  }
+  const takesSubject = target !== undefined && ctx.addresses.takesSubject(target)
+  const following = takesSubject && target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params)
+  if (!following || target?.scheme !== 'topos') return { target, takesSubject, following: false, shown: tab.address } as const
+  const current = layout.current ? locateTab(layout, layout.current)?.tab.address : undefined
+  let subject: string | undefined
+  if (current !== undefined) {
+    const parsed = parseAddress(current)
+    if (parsed.scheme === 'path' && !parsed.folder) subject = current
+  }
+  const shown = subject === undefined ? undefined : formatAddress({ ...target, params: { ...target.params, [SUBJECT_PARAM]: subject } })
+  return { target, takesSubject, following: true, shown, current } as const
+}
+
+export interface PageShellProps {
+  ctx: Context
+  tab: TabState
+  area: Area
+  /** Whether the tab is the one shown in its stack. Hidden tabs stay mounted. */
+  active: boolean
+}
+
+/**
+ * The frame around every page: a header the framework draws (back and
+ * forward, follow or pin, the address as a breadcrumb), the view's toolbar,
+ * its body, and its footer. A view does not know which leaf of the layout it
+ * is in; it only sees how wide it is.
+ */
+export function PageShell({ ctx, tab, area, active }: PageShellProps) {
+  const t = useT(ctx)
+  useObservable(ctx.views.definitions)
+  const settings = useObservable(ctx.config.values(VIEWS_CONFIG)) as { openWith?: Record<string, string> }
+  const reveal = useObservable(ctx.workspace.reveals).get(tab.id)
+  const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
+  const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
+  const [footer, setFooter] = useState<HTMLElement | null>(null)
+  const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
+  const shownTarget = shown === undefined ? undefined : parseAddress(shown)
+  const view = shownTarget && ctx.views.resolve(shownTarget, 'page', settings.openWith?.[openWithKey(shownTarget)])
+
+  let body: ReactNode
+  if (shown === undefined) {
+    body = (
+      <PageStatus
+        status="empty"
+        icon="follow"
+        title={t(current === undefined ? 'core.follow.none' : 'core.follow.notFile')}
+        description={t('core.follow.hint')}
+      />
+    )
+  } else if (view?.scale === 'page' && shownTarget) {
+    body = (
+      <ViewBoundary
+        key={`${view.id}:${tab.visit}`}
+        fallback={(error) => <PageStatus status="error" title={t('core.view.crashed', { message: error.message })} />}
+      >
+        <view.component
+          ctx={view.ctx}
+          address={shown}
+          target={shownTarget}
+          path={shownTarget.scheme === 'path' ? shownTarget.path : ''}
+          state={ctx.workspace.viewState(tab.id)}
+          onStateChange={onStateChange}
+          active={active}
+          reveal={reveal}
+        />
+      </ViewBoundary>
+    )
+  } else {
+    body = <PlaceholderPage key={tab.visit} address={shown} />
+  }
+
+  const focus = () => ctx.workspace.activate(tab.id)
+  return (
+    <section
+      className="topos-pane"
+      data-tab={tab.id}
+      data-address={tab.address}
+      data-shown={shown}
+      data-view={view?.id}
+      data-area={area}
+      hidden={!active}
+      onPointerDownCapture={focus}
+      onFocusCapture={focus}
+    >
+      <header className="topos-pane-header">
+        {area === 'stage' && (
+          <>
+            <IconButton
+              icon="back"
+              size="sm"
+              label={t('core.pane.back')}
+              disabled={tab.back.length === 0}
+              onClick={() => ctx.workspace.back(tab.id)}
+            />
+            <IconButton
+              icon="forward"
+              size="sm"
+              label={t('core.pane.forward')}
+              disabled={tab.forward.length === 0}
+              onClick={() => ctx.workspace.forward(tab.id)}
+            />
+          </>
+        )}
+        {takesSubject && (
+          <IconButton
+            icon={following ? 'follow' : 'pin'}
+            size="sm"
+            label={following ? t('core.pane.following') : t('core.pane.pinned')}
+            pressed={!following}
+            onClick={() => (following ? ctx.workspace.pin(tab.id) : ctx.workspace.unpin(tab.id))}
+          />
+        )}
+        <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
+      </header>
+      <div ref={setToolbar} className="topos-pane-toolbar" />
+      <div className="topos-pane-body">
+        <SlotsContext.Provider value={{ toolbar, footer }}>
+          <EmbedChain chain={shown === undefined ? [] : [shown]}>{body}</EmbedChain>
+        </SlotsContext.Provider>
+      </div>
+      <div ref={setFooter} className="topos-pane-footer" />
+    </section>
+  )
+}
+
+/** Where the address is, then what it is: `认知科学 / 间隔重复`, `当前笔记 › 反向链接`, `间隔重复 › 反向链接`. */
+function Breadcrumb({ ctx, address, target, following }: { ctx: Context; address: string; target?: ParsedAddress; following: boolean }) {
+  const t = useT(ctx)
+  const own = useDescriptor(ctx, address)
+  const subject = target?.scheme === 'topos' ? target.params[SUBJECT_PARAM] : undefined
+  const location = own.status === 'ready' ? own.descriptor.location : undefined
+  const before = useDescriptor(ctx, subject ?? location)
+  let lead: string | undefined
+  let separator = '/'
+  if (following) {
+    lead = t('core.pane.currentNote')
+    separator = '›'
+  } else if (subject !== undefined) {
+    lead = titleOf(before, subject)
+    separator = '›'
+  } else if (location !== undefined && before.status === 'ready') {
+    lead = before.descriptor.title
+  }
+  return (
+    <div className="topos-pane-breadcrumb">
+      {lead !== undefined && (
+        <>
+          <span className="topos-pane-crumb">{lead}</span>
+          <span className="topos-pane-crumb-separator" aria-hidden="true">
+            {separator}
+          </span>
+        </>
+      )}
+      <span className="topos-pane-crumb" data-own>
+        {titleOf(own, address)}
+      </span>
+    </div>
+  )
+}

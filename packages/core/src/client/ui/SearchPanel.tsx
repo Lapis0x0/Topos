@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { basename, dirname, type SearchResult } from '../../shared/index.ts'
+import type { PageViewProps } from '../framework/views.ts'
 import { useT } from './hooks.ts'
 import { MatchLine } from './MatchLine.tsx'
 
@@ -11,9 +12,9 @@ declare module '@topos/cordis' {
   }
 }
 
-/** Show the search panel and focus it, searching for `query` when given. Needs `sidebar`. */
+/** Show the search view and focus it, searching for `query` when given. Needs `workspace`. */
 export function openSearch(ctx: Context, query?: string): void {
-  ctx.sidebar.show('search')
+  ctx.workspace.show('topos:search')
   // the panel is shown on the next render; focus it after that
   requestAnimationFrame(() => ctx.emit('search/open', query))
 }
@@ -21,7 +22,7 @@ export function openSearch(ctx: Context, query?: string): void {
 const title = (path: string) => basename(path).replace(/\.md$/i, '')
 
 /** Full-text search over the vault, answered by the host's metadata index. */
-export function SearchPanel({ ctx }: { ctx: Context }) {
+export function SearchPanel({ ctx }: PageViewProps) {
   const t = useT(ctx)
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<SearchResult[] | null>(null)
@@ -71,7 +72,12 @@ export function SearchPanel({ ctx }: { ctx: Context }) {
       <ul className="topos-search-results">
         {shown?.map((result) => (
           <li key={result.path} className="topos-search-result" data-path={result.path}>
-            <button type="button" className="topos-search-file" title={result.path} onClick={() => ctx.workspace.open(result.path)}>
+            <button
+              type="button"
+              className="topos-search-file"
+              title={result.path}
+              onClick={(event) => ctx.workspace.open(result.path, { newTab: event.metaKey || event.ctrlKey })}
+            >
               <span>{title(result.path)}</span>
               {dirname(result.path) && <span className="topos-search-dir">{dirname(result.path)}</span>}
             </button>
@@ -80,7 +86,9 @@ export function SearchPanel({ ctx }: { ctx: Context }) {
                 key={line.line}
                 type="button"
                 className="topos-search-line"
-                onClick={() => ctx.workspace.open(result.path, { line: line.line })}
+                onClick={(event) =>
+                  ctx.workspace.open(result.path, { reveal: { line: line.line }, newTab: event.metaKey || event.ctrlKey })
+                }
               >
                 <MatchLine line={line} />
               </button>
