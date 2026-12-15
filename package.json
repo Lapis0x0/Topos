@@ -16,8 +16,8 @@
     "test:e2e": "playwright test --project=web",
     "test:e2e:electron": "playwright test --project=electron",
     "test:e2e:cross": "playwright test --project=webkit --project=firefox",
-    "lint": "eslint . && prettier --check .",
-    "lint:fix": "eslint . --fix && prettier --write ."
+    "lint": "eslint . && stylelint \"**/*.css\" && prettier --check .",
+    "lint:fix": "eslint . --fix && stylelint \"**/*.css\" --fix && prettier --write ."
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.8.1",
@@ -33,6 +33,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
+    "stylelint": "^18.2.0",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.75.0",

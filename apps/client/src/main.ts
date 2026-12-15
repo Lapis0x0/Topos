@@ -1,3 +1,4 @@
+import '@topos/ui/styles.css'
 import '@topos/core/client/styles.css'
 import '@topos/markdown/client/styles.css'
 import '@topos/markdown-obsidian/client/styles.css'

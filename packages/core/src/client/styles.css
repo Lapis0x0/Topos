@@ -1,604 +1,562 @@
-/* Theme tokens. Every color, font and spacing Topos paints with is one of these. */
-:root {
-  color-scheme: light dark;
-  --topos-bg: #ffffff;
-  --topos-fg: #1f2328;
-  --topos-muted: #f6f7f9;
-  --topos-muted-fg: #6b7280;
-  --topos-border: #e5e7eb;
-  --topos-accent: #5b5bd6;
-  --topos-hover: rgba(0, 0, 0, 0.05);
-  --topos-selected: rgba(91, 91, 214, 0.12);
-  --topos-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
-  --topos-font-size: 14px;
-  --topos-radius: 6px;
-  --topos-sidebar-width: 260px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --topos-bg: #1e1e1e;
-    --topos-fg: #dcddde;
-    --topos-muted: #252525;
-    --topos-muted-fg: #9aa0a6;
-    --topos-border: #333333;
-    --topos-accent: #8b8bf5;
-    --topos-hover: rgba(255, 255, 255, 0.06);
-    --topos-selected: rgba(139, 139, 245, 0.18);
+/* Workspace styles, replaced piece by piece by the new UI framework. */
+@layer views {
+  .topos-app {
+    display: flex;
+    height: 100%;
+    overflow: hidden;
   }
-}
-
-html,
-body,
-#app {
-  height: 100%;
-  margin: 0;
-}
-
-body {
-  background: var(--topos-bg);
-  color: var(--topos-fg);
-  font-family: var(--topos-font);
-  font-size: var(--topos-font-size);
-}
-
-.topos-app {
-  display: flex;
-  height: 100%;
-  overflow: hidden;
-}
-
-.topos-sidebar {
-  width: var(--topos-sidebar-width);
-  flex-shrink: 0;
-  overflow: hidden;
-  background: var(--topos-muted);
-  border-right: 1px solid var(--topos-border);
-}
-
-.topos-sidebar-tabs {
-  display: flex;
-  gap: 2px;
-  padding: 8px 8px 4px;
-}
-
-button.topos-sidebar-tab {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--topos-radius);
-  background: transparent;
-  color: var(--topos-muted-fg);
-  font: 600 11px var(--topos-font);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-button.topos-sidebar-tab:hover {
-  color: var(--topos-fg);
-}
-
-button.topos-sidebar-tab[aria-selected='true'] {
-  background: var(--topos-hover);
-  color: var(--topos-fg);
-}
-
-.topos-panel {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-}
-
-.topos-tree,
-.topos-tree ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-button.topos-tree-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  margin: 0;
-  padding-block: 3px;
-  padding-inline-end: 8px;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-}
-
-button.topos-tree-row:hover {
-  background: var(--topos-hover);
-}
-
-button.topos-tree-file[data-active='true'] {
-  background: var(--topos-selected);
-}
-
-.topos-tree-chevron {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  flex-shrink: 0;
-  border-right: 1.5px solid var(--topos-muted-fg);
-  border-bottom: 1.5px solid var(--topos-muted-fg);
-  transform: scale(0.55) rotate(-45deg);
-  transition: transform 120ms ease;
-}
-
-.topos-tree-chevron[data-open='true'] {
-  transform: scale(0.55) rotate(45deg);
-}
-
-.topos-tree-empty {
-  padding: 0 12px;
-  color: var(--topos-muted-fg);
-}
-
-.topos-main {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  min-width: 0;
-}
-
-.topos-tabbar {
-  display: flex;
-  flex-shrink: 0;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--topos-border);
-  background: var(--topos-muted);
-}
-
-.topos-tab {
-  display: flex;
-  align-items: center;
-  max-width: 220px;
-  border-right: 1px solid var(--topos-border);
-}
-
-.topos-tab[data-active='true'] {
-  background: var(--topos-bg);
-}
-
-button.topos-tab-title,
-button.topos-tab-close {
-  margin: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-button.topos-tab-title {
-  padding: 7px 4px 7px 12px;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-button.topos-tab-close {
-  padding: 4px 8px;
-  color: var(--topos-muted-fg);
-  opacity: 0;
-}
-
-.topos-tab:hover button.topos-tab-close,
-.topos-tab[data-active='true'] button.topos-tab-close {
-  opacity: 1;
-}
-
-.topos-views {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-}
-
-.topos-view {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-
-.topos-view[hidden] {
-  display: none;
-}
-
-.topos-empty,
-.topos-placeholder,
-.topos-view-error {
-  padding: 3rem;
-  color: var(--topos-muted-fg);
-  text-align: center;
-}
-
-.topos-placeholder-name {
-  font-weight: 600;
-  color: var(--topos-fg);
-}
-
-.topos-connection {
-  position: fixed;
-  bottom: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 14px;
-  border-radius: var(--topos-radius);
-  background: var(--topos-fg);
-  color: var(--topos-bg);
-  font-size: 13px;
-}
-
-.topos-signin {
-  display: grid;
-  place-items: center;
-  height: 100%;
-}
-
-.topos-signin form {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  width: 280px;
-}
-
-.topos-signin input {
-  padding: 8px 10px;
-  border: 1px solid var(--topos-border);
-  border-radius: var(--topos-radius);
-  background: var(--topos-bg);
-  color: inherit;
-  font: inherit;
-}
-
-.topos-signin button {
-  padding: 8px 10px;
-  border: 0;
-  border-radius: var(--topos-radius);
-  background: var(--topos-accent);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-}
-
-/* Dialogs, menus and the picker */
-.topos-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 100;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 14vh;
-  background: rgba(0, 0, 0, 0.25);
-}
-
-.topos-overlay-clear {
-  display: block;
-  padding: 0;
-  background: transparent;
-}
-
-.topos-dialog,
-.topos-picker,
-.topos-menu {
-  background: var(--topos-bg);
-  color: var(--topos-fg);
-  border: 1px solid var(--topos-border);
-  border-radius: 10px;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
-}
-
-.topos-dialog {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: min(420px, calc(100vw - 32px));
-  padding: 18px;
-}
-
-.topos-dialog-wide {
-  width: min(720px, calc(100vw - 32px));
-  max-height: 72vh;
-  overflow-y: auto;
-}
-
-.topos-dialog-title {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.topos-dialog-message {
-  margin: 0;
-  color: var(--topos-muted-fg);
-}
-
-.topos-dialog-input,
-.topos-picker-input {
-  padding: 8px 10px;
-  border: 1px solid var(--topos-border);
-  border-radius: var(--topos-radius);
-  background: var(--topos-bg);
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
-
-.topos-dialog-input:focus {
-  border-color: var(--topos-accent);
-}
-
-.topos-dialog-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-}
-
-.topos-dialog-buttons button {
-  padding: 6px 14px;
-  border: 1px solid var(--topos-border);
-  border-radius: var(--topos-radius);
-  background: var(--topos-bg);
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.topos-dialog-buttons button.topos-primary {
-  border-color: var(--topos-accent);
-  background: var(--topos-accent);
-  color: #fff;
-}
-
-.topos-dialog-buttons button.topos-danger {
-  border-color: #d93c3c;
-  background: #d93c3c;
-  color: #fff;
-}
-
-.topos-menu {
-  position: fixed;
-  display: flex;
-  flex-direction: column;
-  min-width: 180px;
-  padding: 4px;
-}
-
-button.topos-menu-item {
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-button.topos-menu-item:hover,
-button.topos-menu-item:focus-visible {
-  background: var(--topos-hover);
-  outline: none;
-}
-
-.topos-danger-text {
-  color: #d93c3c;
-}
-
-.topos-picker {
-  display: flex;
-  flex-direction: column;
-  width: min(560px, calc(100vw - 32px));
-  max-height: 60vh;
-  padding: 8px;
-}
-
-.topos-picker-list {
-  margin: 6px 0 0;
-  padding: 0;
-  overflow-y: auto;
-  list-style: none;
-}
-
-button.topos-picker-item {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-button.topos-picker-item[data-selected='true'] {
-  background: var(--topos-selected);
-}
-
-.topos-picker-detail {
-  color: var(--topos-muted-fg);
-  font-size: 12px;
-}
-
-.topos-picker-hint {
-  margin-inline-start: auto;
-  color: var(--topos-muted-fg);
-  font: 12px var(--topos-font);
-}
-
-/* Sidebar footer and settings */
-.topos-sidebar {
-  display: flex;
-  flex-direction: column;
-}
-
-.topos-sidebar-footer {
-  order: 99;
-  margin-top: auto;
-  padding: 8px;
-  border-top: 1px solid var(--topos-border);
-}
-
-button.topos-icon-button {
-  padding: 4px 8px;
-  border: 0;
-  border-radius: var(--topos-radius);
-  background: transparent;
-  color: var(--topos-muted-fg);
-  font-size: 16px;
-  cursor: pointer;
-}
-
-button.topos-icon-button:hover {
-  background: var(--topos-hover);
-  color: var(--topos-fg);
-}
-
-.topos-settings {
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-}
-
-.topos-settings-title {
-  margin: 0 0 6px;
-  font-size: 12px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--topos-muted-fg);
-}
-
-.topos-setting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 8px 0;
-  border-bottom: 1px solid var(--topos-border);
-}
-
-.topos-setting-text {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.topos-setting-description {
-  color: var(--topos-muted-fg);
-  font-size: 12px;
-}
-
-select.topos-select {
-  padding: 4px 8px;
-  border: 1px solid var(--topos-border);
-  border-radius: var(--topos-radius);
-  background: var(--topos-bg);
-  color: inherit;
-  font: inherit;
-}
-
-input.topos-toggle {
-  width: 18px;
-  height: 18px;
-  accent-color: var(--topos-accent);
-}
-
-/* Search and backlinks */
-.topos-search {
-  display: flex;
-  flex-direction: column;
-}
-
-input.topos-search-input {
-  margin: 4px 8px 6px;
-  padding: 6px 8px;
-  border: 1px solid var(--topos-border);
-  border-radius: var(--topos-radius);
-  background: var(--topos-bg);
-  color: inherit;
-  font: inherit;
-  outline: none;
-}
-
-input.topos-search-input:focus {
-  border-color: var(--topos-accent);
-}
-
-.topos-search-count,
-.topos-panel-empty {
-  margin: 0;
-  padding: 2px 12px 6px;
-  color: var(--topos-muted-fg);
-  font-size: 12px;
-}
-
-.topos-search-results {
-  margin: 0;
-  padding: 0 4px 8px;
-  list-style: none;
-}
-
-.topos-search-result {
-  margin-bottom: 6px;
-}
-
-button.topos-search-file,
-button.topos-search-line {
-  display: block;
-  width: 100%;
-  border: 0;
-  border-radius: 5px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-button.topos-search-file {
-  padding: 3px 8px;
-  font-weight: 600;
-}
-
-.topos-search-dir {
-  margin-inline-start: 6px;
-  color: var(--topos-muted-fg);
-  font-weight: 400;
-  font-size: 12px;
-}
-
-button.topos-search-line {
-  padding: 2px 8px 2px 16px;
-  overflow: hidden;
-  color: var(--topos-muted-fg);
-  font-size: 12px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-button.topos-search-file:hover,
-button.topos-search-line:hover {
-  background: var(--topos-hover);
-}
-
-.topos-match-line mark {
-  border-radius: 2px;
-  background: color-mix(in srgb, var(--topos-accent) 28%, transparent);
-  color: var(--topos-fg);
+
+  .topos-sidebar {
+    width: 260px;
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--topos-bg-side);
+    border-right: 1px solid var(--topos-line);
+  }
+
+  .topos-sidebar-tabs {
+    display: flex;
+    gap: 2px;
+    padding: 8px 8px 4px;
+  }
+
+  button.topos-sidebar-tab {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: transparent;
+    color: var(--topos-text-faint);
+    font: 600 11px var(--topos-font-sans);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    cursor: pointer;
+  }
+
+  button.topos-sidebar-tab:hover {
+    color: var(--topos-text);
+  }
+
+  button.topos-sidebar-tab[aria-selected='true'] {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  .topos-panel {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .topos-tree,
+  .topos-tree ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  button.topos-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    margin: 0;
+    padding-block: 3px;
+    padding-inline-end: 8px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+
+  button.topos-tree-row:hover {
+    background: var(--topos-hover);
+  }
+
+  button.topos-tree-file[data-active='true'] {
+    background: var(--topos-selected);
+  }
+
+  .topos-tree-chevron {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    flex-shrink: 0;
+    border-right: 1.5px solid var(--topos-text-faint);
+    border-bottom: 1.5px solid var(--topos-text-faint);
+    transform: scale(0.55) rotate(-45deg);
+    transition: transform 120ms ease;
+  }
+
+  .topos-tree-chevron[data-open='true'] {
+    transform: scale(0.55) rotate(45deg);
+  }
+
+  .topos-tree-empty {
+    padding: 0 12px;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-main {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .topos-tabbar {
+    display: flex;
+    flex-shrink: 0;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--topos-line);
+    background: var(--topos-bg-side);
+  }
+
+  .topos-tab {
+    display: flex;
+    align-items: center;
+    max-width: 220px;
+    border-right: 1px solid var(--topos-line);
+  }
+
+  .topos-tab[data-active='true'] {
+    background: var(--topos-bg);
+  }
+
+  button.topos-tab-title,
+  button.topos-tab-close {
+    margin: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button.topos-tab-title {
+    padding: 7px 4px 7px 12px;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  button.topos-tab-close {
+    padding: 4px 8px;
+    color: var(--topos-text-faint);
+    opacity: 0;
+  }
+
+  .topos-tab:hover button.topos-tab-close,
+  .topos-tab[data-active='true'] button.topos-tab-close {
+    opacity: 1;
+  }
+
+  .topos-views {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+  }
+
+  .topos-view {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+  }
+
+  .topos-view[hidden] {
+    display: none;
+  }
+
+  .topos-empty,
+  .topos-placeholder,
+  .topos-view-error {
+    padding: 3rem;
+    color: var(--topos-text-faint);
+    text-align: center;
+  }
+
+  .topos-placeholder-name {
+    font-weight: 600;
+    color: var(--topos-text);
+  }
+
+  .topos-connection {
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 14px;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-text);
+    color: var(--topos-bg);
+    font-size: 13px;
+  }
+
+  .topos-signin {
+    display: grid;
+    place-items: center;
+    height: 100%;
+  }
+
+  .topos-signin form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    width: 280px;
+  }
+
+  .topos-signin input {
+    padding: 8px 10px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    color: inherit;
+    font: inherit;
+  }
+
+  .topos-signin button {
+    padding: 8px 10px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-ink);
+    color: var(--topos-on-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  /* Dialogs, menus and the picker */
+  .topos-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding-top: 14vh;
+    background: var(--topos-scrim);
+  }
+
+  .topos-overlay-clear {
+    display: block;
+    padding: 0;
+    background: transparent;
+  }
+
+  .topos-dialog,
+  .topos-picker,
+  .topos-menu {
+    background: var(--topos-bg);
+    color: var(--topos-text);
+    border-radius: var(--topos-radius-xl);
+    box-shadow: var(--topos-shadow-dialog);
+  }
+
+  .topos-dialog {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(420px, calc(100vw - 32px));
+    padding: 18px;
+  }
+
+  .topos-dialog-wide {
+    width: min(720px, calc(100vw - 32px));
+    max-height: 72vh;
+    overflow-y: auto;
+  }
+
+  .topos-dialog-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .topos-dialog-message {
+    margin: 0;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-dialog-input,
+  .topos-picker-input {
+    padding: 8px 10px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+
+  .topos-dialog-input:focus {
+    border-color: var(--topos-ink);
+  }
+
+  .topos-dialog-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+
+  .topos-dialog-buttons button {
+    padding: 6px 14px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .topos-dialog-buttons button.topos-primary {
+    border-color: var(--topos-ink);
+    background: var(--topos-ink);
+    color: var(--topos-on-ink);
+  }
+
+  .topos-dialog-buttons button.topos-danger {
+    border-color: var(--topos-danger);
+    background: var(--topos-danger);
+    color: var(--topos-on-ink);
+  }
+
+  .topos-menu {
+    position: fixed;
+    display: flex;
+    flex-direction: column;
+    min-width: 180px;
+    padding: 4px;
+  }
+
+  button.topos-menu-item {
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  button.topos-menu-item:hover,
+  button.topos-menu-item:focus-visible {
+    background: var(--topos-hover);
+    outline: none;
+  }
+
+  .topos-danger-text {
+    color: var(--topos-danger-text);
+  }
+
+  .topos-picker {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - 32px));
+    max-height: 60vh;
+    padding: 8px;
+  }
+
+  .topos-picker-list {
+    margin: 6px 0 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+
+  button.topos-picker-item {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    width: 100%;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  button.topos-picker-item[data-selected='true'] {
+    background: var(--topos-selected);
+  }
+
+  .topos-picker-detail {
+    color: var(--topos-text-faint);
+    font-size: 12px;
+  }
+
+  .topos-picker-hint {
+    margin-inline-start: auto;
+    color: var(--topos-text-faint);
+    font: 12px var(--topos-font-sans);
+  }
+
+  /* Sidebar footer and settings */
+  .topos-sidebar {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topos-sidebar-footer {
+    order: 99;
+    margin-top: auto;
+    padding: 8px;
+    border-top: 1px solid var(--topos-line);
+  }
+
+  button.topos-icon-button {
+    padding: 4px 8px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: transparent;
+    color: var(--topos-text-faint);
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  button.topos-icon-button:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  .topos-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .topos-settings-title {
+    margin: 0 0 6px;
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-setting {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--topos-line);
+  }
+
+  .topos-setting-text {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .topos-setting-description {
+    color: var(--topos-text-faint);
+    font-size: 12px;
+  }
+
+  select.topos-select {
+    padding: 4px 8px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    color: inherit;
+    font: inherit;
+  }
+
+  input.topos-toggle {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--topos-ink);
+  }
+
+  /* Search and backlinks */
+  .topos-search {
+    display: flex;
+    flex-direction: column;
+  }
+
+  input.topos-search-input {
+    margin: 4px 8px 6px;
+    padding: 6px 8px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    color: inherit;
+    font: inherit;
+    outline: none;
+  }
+
+  input.topos-search-input:focus {
+    border-color: var(--topos-ink);
+  }
+
+  .topos-search-count,
+  .topos-panel-empty {
+    margin: 0;
+    padding: 2px 12px 6px;
+    color: var(--topos-text-faint);
+    font-size: 12px;
+  }
+
+  .topos-search-results {
+    margin: 0;
+    padding: 0 4px 8px;
+    list-style: none;
+  }
+
+  .topos-search-result {
+    margin-bottom: 6px;
+  }
+
+  button.topos-search-file,
+  button.topos-search-line {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  button.topos-search-file {
+    padding: 3px 8px;
+    font-weight: 600;
+  }
+
+  .topos-search-dir {
+    margin-inline-start: 6px;
+    color: var(--topos-text-faint);
+    font-weight: 400;
+    font-size: 12px;
+  }
+
+  button.topos-search-line {
+    padding: 2px 8px 2px 16px;
+    overflow: hidden;
+    color: var(--topos-text-faint);
+    font-size: 12px;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  button.topos-search-file:hover,
+  button.topos-search-line:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-match-line mark {
+    border-radius: 2px;
+    background: var(--topos-highlight);
+    color: var(--topos-text);
+  }
 }

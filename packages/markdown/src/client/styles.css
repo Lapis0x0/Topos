@@ -1,3 +1,10 @@
+/*
+ * Unlayered on purpose: these rules restyle DOM that the Markdown editor and
+ * its static renderer paint from their own injected, unlayered CSS (the
+ * editor declares its --ome-* defaults on .ome-root). A rule inside any
+ * @layer loses to unlayered CSS whatever its specificity, so moving these
+ * into `views` would silently drop them.
+ */
 .topos-markdown {
   position: relative;
   height: 100%;
@@ -9,12 +16,12 @@
 
 .topos-markdown-editor .ome-root {
   --ome-bg: var(--topos-bg);
-  --ome-fg: var(--topos-fg);
-  --ome-accent: var(--topos-accent);
-  --ome-font: var(--topos-font);
+  --ome-fg: var(--topos-text);
+  --ome-accent: var(--topos-ink);
+  --ome-font: var(--topos-font-sans);
 }
 
 .topos-markdown-error {
   margin: 2rem;
-  color: var(--topos-muted-fg);
+  color: var(--topos-text-faint);
 }

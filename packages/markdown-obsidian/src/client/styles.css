@@ -1,3 +1,8 @@
+/*
+ * Unlayered on purpose, like @topos/markdown's stylesheet: these rules style
+ * editor decorations and rendered documents next to the editor's own
+ * unlayered CSS, which any layered rule would lose to.
+ */
 .topos-wikilink {
   color: var(--ome-accent);
   text-decoration: underline;
@@ -9,15 +14,15 @@
 .topos-highlight,
 .topos-rendered mark {
   border-radius: 2px;
-  background: color-mix(in srgb, #f5d000 38%, transparent);
+  background: var(--topos-highlight);
   color: inherit;
 }
 
 .topos-tag {
   padding: 0 0.35em;
   border-radius: 1em;
-  background: color-mix(in srgb, var(--ome-accent, #5b5bd6) 12%, transparent);
-  color: var(--ome-accent, #5b5bd6);
+  background: color-mix(in srgb, var(--ome-accent) 12%, transparent);
+  color: var(--ome-accent);
   text-decoration: none;
   cursor: pointer;
 }
@@ -34,7 +39,7 @@
 
 .topos-embed-note {
   padding: 2px 0 2px 14px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent, #5b5bd6) 45%, transparent);
+  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent) 45%, transparent);
 }
 
 .topos-embed-image img {
@@ -43,14 +48,14 @@
 
 .topos-embed-title {
   display: block;
-  color: var(--ome-accent, #5b5bd6);
+  color: var(--ome-accent);
   font-size: 0.85em;
   font-weight: 600;
   cursor: pointer;
 }
 
 .topos-embed-missing {
-  color: var(--topos-muted-fg, #888);
+  color: var(--topos-text-faint);
   font-style: italic;
 }
 
@@ -62,15 +67,15 @@
 .topos-highlight,
 .topos-rendered mark {
   border-radius: 2px;
-  background: color-mix(in srgb, #f5d000 38%, transparent);
+  background: var(--topos-highlight);
   color: inherit;
 }
 
 .topos-tag {
   padding: 0 0.35em;
   border-radius: 1em;
-  background: color-mix(in srgb, var(--ome-accent, #5b5bd6) 12%, transparent);
-  color: var(--ome-accent, #5b5bd6);
+  background: color-mix(in srgb, var(--ome-accent) 12%, transparent);
+  color: var(--ome-accent);
   text-decoration: none;
   cursor: pointer;
 }
@@ -87,7 +92,7 @@
 
 .topos-embed-note {
   padding: 2px 0 2px 14px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent, #5b5bd6) 45%, transparent);
+  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent) 45%, transparent);
 }
 
 .topos-embed-image img {
@@ -96,14 +101,14 @@
 
 .topos-embed-title {
   display: block;
-  color: var(--ome-accent, #5b5bd6);
+  color: var(--ome-accent);
   font-size: 0.85em;
   font-weight: 600;
   cursor: pointer;
 }
 
 .topos-embed-missing {
-  color: var(--topos-muted-fg, #888);
+  color: var(--topos-text-faint);
   font-style: italic;
 }
 
@@ -116,24 +121,24 @@
 }
 
 .om-doc a.topos-wikilink {
-  color: var(--ome-accent, #5b5bd6);
+  color: var(--ome-accent);
 }
 
 .topos-footnote-ref,
 .topos-rendered sup.topos-footnote-ref {
   vertical-align: super;
   font-size: 0.75em;
-  color: var(--ome-accent, #5b5bd6);
+  color: var(--ome-accent);
 }
 
 .topos-footnote-def {
-  color: var(--topos-muted-fg, #666);
+  color: var(--topos-text-faint);
   font-size: 0.92em;
 }
 
 .topos-rendered .topos-footnote {
   margin: 0 0 0.4em;
-  color: var(--topos-muted-fg, #666);
+  color: var(--topos-text-faint);
   font-size: 0.92em;
 }
 

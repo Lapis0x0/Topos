@@ -1,0 +1,43 @@
+@layer reset {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #app {
+    height: 100%;
+    margin: 0;
+  }
+
+  body {
+    background: var(--topos-bg);
+    color: var(--topos-text);
+    font-family: var(--topos-font-sans);
+    font-size: var(--topos-text-md);
+    line-height: var(--topos-leading-ui);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    color: inherit;
+    font: inherit;
+  }
+
+  code,
+  kbd,
+  pre {
+    font-family: var(--topos-font-mono);
+  }
+
+  /* The focus ring shows for keyboard focus only; pointer focus stays quiet. */
+  :focus-visible {
+    outline: none;
+    box-shadow: var(--topos-focus-ring);
+  }
+}

@@ -27,13 +27,13 @@ Topos is a notes and whiteboard app where every feature is a plugin. Notes are p
 - **Registrations are effects.** Every `register…`/`define…`/`expose…`/`subscribe…` method returns a disposer and runs inside `this.ctx.effect(...)`, so unloading a plugin removes everything it added. Registries implement `[inspectRegistrations]` so tests can prove it (`@topos/core/testing`).
 - **Views render in their plugin's context.** `ctx.views` is keyed by extension and display mode (`page`, `card`); any plugin may add a view for any file type. A registry that keeps a context for later stores `callerContext(this.ctx)`, never `this.ctx` itself.
 - **Files are the source of truth.** All file access goes through `ctx.fs` (`FileSystem` in `@topos/core/shared`): the host's `NodeFileSystem` and the client's `RemoteFileSystem` implement the same definition, and both sides learn about changes from the `fs/changed` event. Markdown is read and written with `openMarkdownFile` / `saveMarkdownFile` so an unedited file is written back byte for byte.
-- **Packages.** `packages/core` (runtime services, workspace, file tree), `packages/markdown` (the `.md` view and the `ctx.markdown` syntax extension point), `packages/markdown-obsidian` (Obsidian syntax, using only the public extension point), `apps/client`, `apps/server`, `apps/desktop`. A package is a release unit and may contain several plugins.
+- **Packages.** `packages/core` (runtime services, workspace, file tree), `packages/markdown` (the `.md` view and the `ctx.markdown` syntax extension point), `packages/markdown-obsidian` (Obsidian syntax, using only the public extension point), `packages/ui` (design tokens, cascade layers and shared controls; a library every client plugin may import, not a plugin), `apps/client`, `apps/server`, `apps/desktop`. A package is a release unit and may contain several plugins.
 
 ## Rules
 
 - Only the host imports `node:*` or Node-only dependencies. Client code must run in a plain browser.
 - Every user-visible string goes through `ctx.i18n` (`define` + `t`, locale resolved at call time). Ship English and Chinese.
-- CSS classes use the `topos-` prefix; colors and fonts come from the `--topos-*` tokens in `packages/core/src/client/styles.css`.
+- CSS classes use the `topos-` prefix and state goes in `data-` attributes; colors, fonts, sizes, radii, shadows and durations come from the `--topos-*` tokens in `packages/ui/src/tokens.css`. Stylelint (part of `pnpm lint`) rejects literal colors, unprefixed classes and `!important`. Each stylesheet puts its rules in one of the cascade layers declared in `packages/ui/src/styles.css`, except rules for DOM the Markdown editor paints, which stay unlayered (the note at the top of those files says why).
 - Every `eslint-disable` states its reason after `--`.
 - Errors that cross RPC are `ToposError` with a code; callers branch on the code, never the message.
 - Paths are vault paths (POSIX, relative, normalized by `normalizeVaultPath`); `.`-prefixed directories (`.topos/`, `.git/`) are hidden from listings and the watcher.
@@ -45,7 +45,7 @@ Check every change yourself before calling it done, at the level the change reac
 
 - **Logic** (pure functions, services, RPC): `pnpm typecheck` and the tests of the packages you touched (`npx vitest run <path>`).
 - **Anything a user can see or do**: `pnpm build`, then `pnpm test:e2e`. Add or update a scenario for the behavior.
-- **How it looks**: after `pnpm build`, `node scripts/inspect.mjs --vault <dir> open=<file> … ` opens the built app in Chromium, runs the actions, saves a screenshot (`test-results/inspect.png` by default) and prints the page's console. Read the screenshot. Point `--vault` at a scratch copy when the actions edit files.
+- **How it looks**: after `pnpm build`, `node scripts/inspect.mjs --vault <dir> open=<file> … ` opens the built app in Chromium, runs the actions, saves a screenshot (`test-results/inspect.png` by default) and prints the page's console. Read the screenshot. Point `--vault` at a scratch copy when the actions edit files. `--scheme dark` renders the dark scheme; check both schemes when a change touches how things look.
 - **Startup, the token hand-off, restarts or anything else only the desktop app does**: `pnpm build`, then `pnpm test:e2e:electron`.
 - Before committing: `pnpm lint`, `pnpm typecheck`, `pnpm test`. A step of a plan is committed once it is verified; do not let unverified work pile up.
 

@@ -1,0 +1,23 @@
+/*
+ * The cascade order every Topos stylesheet sits in, weakest first. Load this
+ * file before any other stylesheet so the order is fixed before a layer is
+ * first used.
+ *
+ * - reset:    element defaults
+ * - tokens:   the --topos-* variables
+ * - controls: shared controls from this package
+ * - views:    the workspace and every plugin's views
+ * - theme:    a user-chosen theme
+ *
+ * User CSS snippets are not put in any layer: unlayered rules beat every
+ * layer, so a snippet wins without !important. Stylesheets that restyle DOM
+ * the Markdown editor paints from its own injected (unlayered) CSS stay
+ * unlayered too, or the editor's rules would beat them; see the note at the
+ * top of each such file.
+ */
+@layer reset, tokens, controls, views, theme;
+
+@import '@fontsource-variable/inter/index.css';
+@import '@fontsource-variable/jetbrains-mono/index.css';
+@import './tokens.css';
+@import './reset.css';

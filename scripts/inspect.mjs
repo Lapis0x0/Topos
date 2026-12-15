@@ -4,7 +4,7 @@
  * client in Chromium, run some actions, save a screenshot and print what the
  * page logged. Run `pnpm build` first.
  *
- *   node scripts/inspect.mjs [--vault <dir>] [--out <png>] [--size 1200x760] [action ...]
+ *   node scripts/inspect.mjs [--vault <dir>] [--out <png>] [--size 1200x760] [--scheme light|dark] [action ...]
  *
  * Actions run in order:
  *   open=<vault path>   open a file from the file tree and wait for its view
@@ -30,6 +30,7 @@ const { values, positionals } = parseArgs({
     vault: { type: 'string', default: join(repo, 'dev-vault') },
     out: { type: 'string', default: join(repo, 'test-results/inspect.png') },
     size: { type: 'string', default: '1200x760' },
+    scheme: { type: 'string', default: 'light' },
   },
 })
 
@@ -37,7 +38,8 @@ const { startHost } = await import(join(repo, 'apps/server/dist/index.mjs'))
 const host = await startHost({ vault: resolve(values.vault), port: 0, token: 'inspect', staticDir: join(repo, 'apps/client/dist') })
 const [width, height] = values.size.split('x').map(Number)
 const browser = await chromium.launch()
-const page = await browser.newPage({ viewport: { width, height } })
+if (values.scheme !== 'light' && values.scheme !== 'dark') throw new Error(`--scheme must be light or dark, not "${values.scheme}"`)
+const page = await browser.newPage({ viewport: { width, height }, colorScheme: values.scheme })
 const logs = []
 page.on('console', (message) => logs.push(`[${message.type()}] ${message.text()}`))
 page.on('pageerror', (error) => logs.push(`[pageerror] ${error.stack ?? error.message}`))
