@@ -63,7 +63,7 @@ export const test = base.extend<{ app: ToposApp }>({
         page = await context!.newPage()
         await page.goto(host.signInUrl)
       }
-      await page.waitForSelector('.topos-tree')
+      await page.waitForSelector('.topos-files')
     }
     await launch()
 
@@ -81,7 +81,8 @@ export const test = base.extend<{ app: ToposApp }>({
       },
       open: async (path, options) => {
         await page.locator('.topos-dock-tab[data-address="/"] button').click()
-        await page.locator(`button.topos-tree-file[data-path="${path}"]`).click({ modifiers: options?.newTab ? ['ControlOrMeta'] : [] })
+        // a middle click opens in a new tab
+        await page.locator(`.topos-files .topos-row[data-path="${path}"]`).click({ button: options?.newTab ? 'middle' : 'left' })
         await expect(stagePane(page, path)).toBeVisible()
       },
       restart: async () => {

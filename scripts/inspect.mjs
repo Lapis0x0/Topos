@@ -69,7 +69,7 @@ try {
     switch (kind) {
       case 'open':
         await page.locator('.topos-dock-tab[data-address="/"] button').click()
-        await page.locator(`button.topos-tree-file[data-path="${arg}"]`).click()
+        await page.locator(`.topos-files .topos-row[data-path="${arg}"]`).click()
         await page.locator(`.topos-pane[data-area="stage"][data-address="${arg}"]:not([hidden])`).waitFor()
         break
       case 'click':

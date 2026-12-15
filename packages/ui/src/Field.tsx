@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from './Button.tsx'
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
@@ -39,7 +39,7 @@ export function TextField({ label, showLabel = true, value, onChange, descriptio
   )
 }
 
-export interface SwitchProps {
+export interface SwitchProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'onChange' | 'children' | 'role'> {
   /** The accessible name; the visible label is the caller's. */
   label: string
   checked: boolean
@@ -47,12 +47,13 @@ export interface SwitchProps {
   disabled?: boolean
 }
 
-export function Switch({ label, checked, onChange, disabled }: SwitchProps) {
+export function Switch({ label, checked, onChange, disabled, className, ...rest }: SwitchProps) {
   return (
     <button
+      {...rest}
       type="button"
       role="switch"
-      className="topos-switch"
+      className={cx('topos-switch', className)}
       aria-label={label}
       aria-checked={checked}
       disabled={disabled}

@@ -3,7 +3,7 @@ import { basename, dirname, extname, isToposError, isWithin, joinVaultPath, pars
 import type { Action } from './framework/actions.ts'
 import { EDGES, locateTab } from './layout/tree.ts'
 import { hotkeyLabel } from './hotkeys.ts'
-import { openSearch } from './ui/SearchPanel.tsx'
+import { openSearch } from './views/SearchView.tsx'
 
 /** A path in `dir` named `base` (plus ` 1`, ` 2`, … when taken) with `ext`. */
 async function freePath(ctx: Context, dir: string, base: string, ext: string): Promise<string> {

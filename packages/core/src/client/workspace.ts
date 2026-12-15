@@ -58,11 +58,12 @@ interface ClosedTab {
 }
 
 /** The addresses of the default layout's docked views. */
-export const DEFAULT_DOCKED = { files: '/', search: 'topos:search', backlinks: 'topos:backlinks' } as const
+export const DEFAULT_DOCKED = { files: '/', search: 'topos:search', outline: 'topos:outline', backlinks: 'topos:backlinks' } as const
 
 /**
  * The first layout of a vault: the file tree and search docked left, the
- * backlinks of the current note docked right, an empty stage, and the
+ * outline and backlinks of the current note docked right, one above the
+ * other, an empty stage, and the
  * bottom dock collapsed.
  */
 export function defaultLayout(ids: () => string): LayoutState {
@@ -72,7 +73,19 @@ export function defaultLayout(ids: () => string): LayoutState {
     stage: tree.stack(ids()),
     docks: {
       left: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.files), tree.tab(ids(), DEFAULT_DOCKED.search)]), 260),
-      right: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.backlinks)]), 300),
+      right: dock(
+        {
+          kind: 'split',
+          id: ids(),
+          direction: 'column',
+          children: [
+            tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.outline)]),
+            tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.backlinks)]),
+          ],
+          sizes: [1, 1],
+        },
+        300,
+      ),
       bottom: dock(tree.stack(ids()), 220, true),
     },
     current: null,

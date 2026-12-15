@@ -41,8 +41,8 @@ export interface AddressRowProps extends Omit<
   'title' | 'leading' | 'trailing' | 'decorations' | 'loading' | 'unresolved' | 'error'
 > {
   address: string
-  /** What the end of the row shows: where the thing sits, its meta line, or nothing. Default nothing. */
-  trailing?: 'location' | 'meta'
+  /** What the end of the row shows: where the thing sits, its meta line, a part of the caller's, or nothing. Default nothing. */
+  trailing?: 'location' | 'meta' | RowTrailing
 }
 
 /**
@@ -83,6 +83,7 @@ export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
       let end: RowTrailing | undefined
       if (trailing === 'meta' && descriptor.meta) end = { kind: 'text', text: descriptor.meta }
       if (trailing === 'location' && location.status === 'ready') end = { kind: 'text', text: location.descriptor.title }
+      if (typeof trailing === 'object') end = trailing
       return <Row {...common} title={descriptor.title} leading={leadingOf(descriptor)} trailing={end} decorations={marks} />
     }
   }

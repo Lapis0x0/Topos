@@ -109,19 +109,19 @@ test('asks for the token when it is missing or wrong', async ({ app }) => {
   await expect(page.locator('.topos-signin input[name="token"]')).toBeVisible()
   await page.locator('.topos-signin input[name="token"]').fill('e2e-token')
   await page.locator('.topos-signin button').click()
-  await expect(page.locator('.topos-tree')).toBeVisible()
+  await expect(page.locator('.topos-files')).toBeVisible()
 })
 
 test('renames a note from the file tree and updates the links to it @smoke', async ({ app }) => {
   const { page } = app
   await app.open('Welcome.md')
-  await page.locator('button.topos-tree-file[data-path="Target.md"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row[data-path="Target.md"]').click({ button: 'right' })
   await page.locator('.topos-menu-item', { hasText: /Rename|重命名/ }).click()
-  const input = page.locator('.topos-dialog-input')
+  const input = page.locator('.topos-dialog input')
   await expect(input).toHaveValue('Target.md')
   await input.fill('Goal.md')
   await input.press('Enter')
-  await expect(page.locator('button.topos-tree-file[data-path="Goal.md"]')).toBeVisible()
+  await expect(page.locator('.topos-files .topos-row[data-path="Goal.md"]')).toBeVisible()
   await expect.poll(() => app.read('Welcome.md')).toContain('See [[Goal]] and')
   // the open editor shows the rewritten link
   await expect(stagePane(page).locator('.topos-wikilink', { hasText: 'Goal' })).toBeVisible()
@@ -129,23 +129,23 @@ test('renames a note from the file tree and updates the links to it @smoke', asy
 
 test('finds files with the quick switcher and runs commands from the palette', async ({ app }) => {
   const { page } = app
-  await page.locator('.topos-tree').click()
+  await page.locator('.topos-files').click()
   await page.keyboard.press('ControlOrMeta+o')
-  await page.locator('.topos-picker-input').fill('seco')
+  await page.locator('.topos-palette-input').fill('seco')
   await page.keyboard.press('Enter')
   await expect(stagePane(page, 'notes/Second.md')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+p')
-  await page.locator('.topos-picker-input').fill('new note')
+  await page.locator('.topos-palette-input').fill('new note')
   await page.keyboard.press('Enter')
   await expect(stagePane(page)).toHaveAttribute('data-address', /^notes\/(Untitled|未命名)\.md$/)
 })
 
 test('deletes a file after confirmation', async ({ app }) => {
   const { page } = app
-  await page.locator('button.topos-tree-file[data-path="data.xyz"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row[data-path="data.xyz"]').click({ button: 'right' })
   await page.locator('.topos-menu-item', { hasText: /Delete|删除/ }).click()
-  await page.locator('.topos-dialog button.topos-danger').click()
-  await expect(page.locator('button.topos-tree-file[data-path="data.xyz"]')).toHaveCount(0)
+  await page.locator('.topos-dialog button[data-variant="danger"]').click()
+  await expect(page.locator('.topos-files .topos-row[data-path="data.xyz"]')).toHaveCount(0)
   await expect
     .poll(() =>
       app.read('data.xyz').then(
@@ -160,10 +160,11 @@ test('switches plugins and the language in the settings, saved with the vault', 
   const { page } = app
   await app.open('Welcome.md')
   await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings select').selectOption('zh')
+  await page.getByRole('radio', { name: '中文' }).click()
   await expect(page.locator('.topos-dock-tab[data-address="/"] button')).toHaveAttribute('aria-label', '文件')
-  await page.locator('input[data-plugin="wikilinks"]').uncheck()
-  await expect(stagePane(page).locator('.topos-wikilink')).toHaveCount(0)
+  await page.locator('.topos-settings-nav [data-section="plugins"]').click()
+  await page.locator('button[data-plugin="wikilinks"]').click()
+  await expect(page.locator('.topos-pane[data-address="Welcome.md"] .topos-wikilink')).toHaveCount(0)
   await expect.poll(() => app.read('.topos/config/plugins.json')).toContain('"wikilinks": false')
   await expect.poll(() => app.read('.topos/config/general.json')).toContain('"language": "zh"')
   await page.keyboard.press('Escape')
@@ -177,10 +178,10 @@ test('searches all files and opens a result at its line', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
   await page.keyboard.press('ControlOrMeta+Shift+f')
-  await page.locator('.topos-search-input').fill('last line')
-  const result = page.locator('.topos-search .topos-search-result[data-path="Welcome.md"]')
+  await page.locator('.topos-search-field input').fill('last line')
+  const result = page.locator('.topos-search .topos-result[data-path="Welcome.md"]')
   await expect(result.locator('mark')).toHaveText(['Last', 'line'])
-  await result.locator('.topos-search-line').click()
+  await result.locator('.topos-snippet').click()
   const view = stagePane(page, 'Welcome.md')
   await expect(view).toBeVisible()
   // the cursor is on the matched line: typing lands there
@@ -189,19 +190,21 @@ test('searches all files and opens a result at its line', async ({ app }) => {
   await expect.poll(() => app.read('Welcome.md')).toContain('Inserted Last line.')
   // results follow edits made elsewhere
   await app.write('New.md', 'another last line here')
-  await expect(page.locator('.topos-search .topos-search-result[data-path="New.md"]')).toBeVisible()
+  await expect(page.locator('.topos-search .topos-result[data-path="New.md"]')).toBeVisible()
 })
 
 test('lists the backlinks of the file in front', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
-  const backlink = page.locator('.topos-backlinks .topos-search-result[data-path="Welcome.md"]')
+  const backlink = page.locator('.topos-backlinks .topos-result[data-path="Welcome.md"]')
   await expect(backlink.locator('mark')).toHaveText('Target')
   await app.write('notes/Third.md', 'Also see [[Target]].')
-  await expect(page.locator('.topos-backlinks .topos-search-result[data-path="notes/Third.md"]')).toBeVisible()
-  await backlink.locator('.topos-search-file').click()
+  await expect(page.locator('.topos-backlinks .topos-result[data-path="notes/Third.md"]')).toBeVisible()
+  await backlink.locator('.topos-row').click()
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
-  await expect(page.locator('.topos-panel-empty')).toHaveText(/No other file links here|没有其他文件链接到这里/)
+  await expect(page.locator('.topos-pane[data-area="right"][data-address="topos:backlinks"] .topos-empty-state-title')).toHaveText(
+    /No other note links here/,
+  )
 })
 
 /** A 1×1 PNG. */
@@ -263,8 +266,8 @@ test('styles tags and highlights, and searches a tag on click', async ({ app }) 
   const view = stagePane(page)
   await expect(view.locator('.topos-highlight')).toHaveText('marked')
   await view.locator('.topos-tag', { hasText: 'project' }).click()
-  await expect(page.locator('.topos-search-input')).toHaveValue('#project')
-  await expect(page.locator('.topos-search .topos-search-result')).toHaveCount(2)
+  await expect(page.locator('.topos-search-field input')).toHaveValue('#project')
+  await expect(page.locator('.topos-search .topos-result')).toHaveCount(2)
 })
 
 test('draws Obsidian callouts with their titles', async ({ app }) => {
@@ -278,7 +281,7 @@ test('draws Obsidian callouts with their titles', async ({ app }) => {
 
 /** Drag a tab with the mouse onto a point inside `target`, which may only appear once the drag started. */
 async function dragTab(page: Page, address: string, target: () => Locator, at: 'center' | 'right' = 'center') {
-  await page.locator(`[draggable="true"][data-address="${address}"]`).hover()
+  await page.locator(`.topos-tabbar [draggable="true"][data-address="${address}"]`).hover()
   await page.mouse.down()
   await page.mouse.move(400, 400, { steps: 4 })
   const box = (await target().boundingBox())!
@@ -313,7 +316,7 @@ test('follows the current note in the backlinks, and keeps a pinned note', async
   const backlinks = page.locator('.topos-pane[data-area="right"][data-address^="topos:backlinks"]')
   await expect(backlinks).toContainText(/No note is open|没有打开的笔记/)
   await app.open('Target.md')
-  await expect(backlinks.locator('.topos-search-result[data-path="Welcome.md"]')).toBeVisible()
+  await expect(backlinks.locator('.topos-result[data-path="Welcome.md"]')).toBeVisible()
   await expect(backlinks.locator('.topos-pane-breadcrumb')).toHaveText(/Current note\s*›\s*Backlinks/)
 
   await backlinks.locator('.topos-pane-header button[aria-pressed="false"]').click()
@@ -321,11 +324,11 @@ test('follows the current note in the backlinks, and keeps a pinned note', async
   await expect(backlinks.locator('.topos-pane-breadcrumb')).toHaveText(/Target\s*›\s*Backlinks/)
   await app.open('Welcome.md')
   // pinned: still about Target
-  await expect(backlinks.locator('.topos-search-result[data-path="Welcome.md"]')).toBeVisible()
+  await expect(backlinks.locator('.topos-result[data-path="Welcome.md"]')).toBeVisible()
 
   await backlinks.locator('.topos-pane-header button[aria-pressed="true"]').click()
   await expect(backlinks).toHaveAttribute('data-address', 'topos:backlinks')
-  await expect(backlinks.locator('.topos-panel-empty')).toHaveText(/No other file links here/)
+  await expect(backlinks.locator('.topos-empty-state-title')).toHaveText(/No other note links here/)
 })
 
 test('offers the same action in the page header, a context menu, the palette and at a drop point', async ({ app }) => {
@@ -333,27 +336,74 @@ test('offers the same action in the page header, a context menu, the palette and
   await app.open('Target.md')
   await expect(stagePane(page).locator('.topos-pane-header [data-action="file.move"]')).toBeVisible()
 
-  await page.locator('button.topos-tree-file[data-path="Welcome.md"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click({ button: 'right' })
   await expect(page.locator('.topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
   await page.keyboard.press('Escape')
 
   // from the palette it acts on the current note
   await page.keyboard.press('ControlOrMeta+p')
-  await page.locator('.topos-picker-input').fill('move to')
+  await page.locator('.topos-palette-input').fill('move to')
   await page.keyboard.press('Enter')
-  await page.locator('.topos-picker-input').fill('notes')
+  await page.locator('.topos-palette-input').fill('notes')
   await page.keyboard.press('Enter')
   await expect.poll(() => app.read('notes/Target.md').catch(() => null)).toBe(VAULT['Target.md'])
   await expect(stagePane(page, 'notes/Target.md')).toBeVisible()
 
   // dragged onto a folder, the drop point names it
-  const folder = page.locator('button.topos-tree-folder[data-path="notes"]')
-  await page.locator('button.topos-tree-file[data-path="Welcome.md"]').hover()
+  const folder = page.locator('.topos-files .topos-row[data-kind="folder"][data-path="notes"]')
+  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').hover()
   await page.mouse.down()
   await page.mouse.move(100, 400, { steps: 4 })
   const box = (await folder.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 })
-  await expect(folder.locator('.topos-drop-label')).toHaveText('Move here')
+  await expect(folder.getByText('Move here')).toBeVisible()
   await page.mouse.up()
   await expect.poll(() => app.read('notes/Welcome.md').catch(() => null)).toContain('Last line.')
+})
+
+test('selects several files in the tree and deletes them together', async ({ app }) => {
+  const { page } = app
+  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  await row('CRLF.md').click()
+  await row('data.xyz').click({ modifiers: ['ControlOrMeta'] })
+  await expect(row('data.xyz')).toHaveAttribute('data-selected', 'true')
+  await row('data.xyz').click({ button: 'right' })
+  await expect(page.locator('.topos-menu [role="menuitem"]', { hasText: 'Open to the right' })).toHaveCount(0)
+  await page.locator('.topos-menu-item', { hasText: 'Delete 2 items' }).click()
+  for (let i = 0; i < 2; i++) await page.locator('.topos-dialog button[data-variant="danger"]').click()
+  await expect(row('CRLF.md')).toHaveCount(0)
+  await expect(row('data.xyz')).toHaveCount(0)
+})
+
+test('shows the outline of the current note and scrolls to a heading', async ({ app }) => {
+  const { page } = app
+  const filler = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n\n')
+  await app.write('Outlined.md', `# Top\n\n${filler}\n\n## Bottom\n\nend\n`)
+  await app.open('Outlined.md')
+  const outline = page.locator('.topos-pane[data-area="right"][data-address="topos:outline"]')
+  await expect(outline.locator('.topos-row')).toHaveText(['Top', 'Bottom'])
+  await outline.locator('.topos-row', { hasText: 'Bottom' }).click()
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('X')
+  await expect.poll(() => app.read('Outlined.md')).toContain('X## Bottom')
+})
+
+test('rebinds a hotkey in the settings', async ({ app }) => {
+  const { page } = app
+  await page.locator('.topos-settings-button').click()
+  await page.locator('.topos-settings-nav [data-section="hotkeys"]').click()
+  const search = page.locator('.topos-hotkey[data-action="app.search"]')
+  await search.getByRole('button', { name: 'Change' }).click()
+  await page.keyboard.press('Alt+KeyK')
+  await expect.poll(() => app.read('.topos/config/hotkeys.json').catch(() => '')).toContain('"app.search": "Alt+')
+  await page.keyboard.press(`Alt+KeyK`)
+  await expect(page.locator('.topos-pane[data-address="topos:search"]')).toBeVisible()
+})
+
+test('welcomes with the notes changed last when nothing is open', async ({ app }) => {
+  const { page } = app
+  const welcome = page.locator('.topos-stage .topos-welcome')
+  await expect(welcome.locator('.topos-row').first()).toBeVisible()
+  await welcome.locator('.topos-row[data-address="Target.md"]').click()
+  await expect(stagePane(page, 'Target.md')).toBeVisible()
 })

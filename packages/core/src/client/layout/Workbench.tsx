@@ -7,6 +7,7 @@ import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { Observable } from '../store.ts'
 import { PageShell } from './PageShell.tsx'
+import { Welcome } from '../views/Welcome.tsx'
 import { EDGES, stacksOf, type Area, type Drop, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
 import type { FloatState } from '../workspace.ts'
 
@@ -273,11 +274,7 @@ function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: Stac
         {stack.tabs.map((tab) => (
           <PageShell key={tab.id} ctx={ctx} tab={tab} area={area} active={tab.id === stack.active} />
         ))}
-        {stack.tabs.length === 0 && area === 'stage' && (
-          <div className="topos-stage-empty">
-            <p>{t('core.empty.title')}</p>
-          </div>
-        )}
+        {stack.tabs.length === 0 && area === 'stage' && <Welcome />}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
     </div>

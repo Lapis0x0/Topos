@@ -1,0 +1,183 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { Context } from '@topos/cordis'
+import { Button, Kbd, Row, SegmentedControl, Switch } from '@topos/ui'
+import { toposAddress } from '../../shared/index.ts'
+import type { PageViewProps } from '../framework/views.ts'
+import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
+import type { Locale } from '../i18n.ts'
+import { PageStatus } from '../layout/PageShell.tsx'
+import { useObservable, useT } from '../ui/hooks.ts'
+
+/** The address of a settings section. */
+export const settingsAddress = (section?: string) => toposAddress('settings', section ?? '')
+
+/**
+ * `topos:settings/<section>`: every section any plugin registered, listed on
+ * the left, the one the address names on the right. Each section has an
+ * address of its own, so it can be linked, docked or reopened.
+ */
+export function SettingsView({ ctx, target }: PageViewProps) {
+  const t = useT(ctx)
+  const sections = useObservable(ctx.settings.sections)
+  const id = (target.scheme === 'topos' && target.path) || sections[0]?.id
+  const section = sections.find((candidate) => candidate.id === id)
+  return (
+    <div className="topos-settings-page">
+      <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
+        {sections.map((candidate) => (
+          <Row
+            key={candidate.id}
+            title={candidate.title()}
+            current={candidate.id === id}
+            data-section={candidate.id}
+            role="link"
+            tabIndex={0}
+            onClick={() => ctx.workspace.open(settingsAddress(candidate.id))}
+          />
+        ))}
+      </nav>
+      <div className="topos-settings-body" data-section={section?.id}>
+        {section ? (
+          <>
+            <h2 className="topos-settings-title">{section.title()}</h2>
+            <section.component ctx={section.ctx} />
+          </>
+        ) : (
+          <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />
+        )}
+      </div>
+    </div>
+  )
+}
+
+/** One setting: its name and explanation on the left, its control on the right. */
+export function SettingRow({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
+  return (
+    <div className="topos-setting">
+      <div className="topos-setting-text">
+        <div className="topos-setting-label">{label}</div>
+        {description && <div className="topos-setting-description">{description}</div>}
+      </div>
+      <div className="topos-setting-control">{children}</div>
+    </div>
+  )
+}
+
+/** General settings: the interface language. */
+export function GeneralSettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const values = useObservable(ctx.config.values('general'))
+  const language = (values.language as Locale | 'auto' | undefined) ?? 'auto'
+  return (
+    <SettingRow label={t('core.settings.language')}>
+      <SegmentedControl
+        label={t('core.settings.language')}
+        value={language}
+        options={[
+          { value: 'auto', label: t('core.settings.languageAuto') },
+          { value: 'en', label: 'English' },
+          { value: 'zh', label: '中文' },
+        ]}
+        onChange={(value) => void ctx.config.update('general', { language: value })}
+      />
+    </SettingRow>
+  )
+}
+
+/** Plugins: switch each optional plugin on or off. */
+export function PluginSettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  useObservable(ctx.config.values('plugins'))
+  useObservable(ctx.plugins.loaded)
+  if (ctx.plugins.catalog.length === 0) return <p className="topos-setting-description">{t('core.settings.noPlugins')}</p>
+  return (
+    <>
+      {ctx.plugins.catalog.map((plugin) => (
+        <SettingRow key={plugin.id} label={plugin.title()} description={plugin.description?.()}>
+          <Switch
+            label={plugin.title()}
+            data-plugin={plugin.id}
+            checked={ctx.plugins.isEnabled(plugin.id)}
+            onChange={(checked) => void ctx.plugins.setEnabled(plugin.id, checked)}
+          />
+        </SettingRow>
+      ))}
+    </>
+  )
+}
+
+const MODIFIERS = new Set(['Meta', 'Control', 'Shift', 'Alt'])
+
+/** The hotkey a key press spells, or undefined for a lone modifier. */
+function hotkeyOfEvent(event: KeyboardEvent): string | undefined {
+  if (MODIFIERS.has(event.key)) return undefined
+  const mac = /Mac|iPhone|iPad/.test(navigator.platform)
+  const parts: string[] = []
+  if (mac ? event.metaKey : event.ctrlKey) parts.push('Mod')
+  if (mac && event.ctrlKey) parts.push('Ctrl')
+  if (event.altKey) parts.push('Alt')
+  if (event.shiftKey) parts.push('Shift')
+  const key = keyOfCode(event.code)?.toUpperCase() ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
+  return [...parts, key].join('+')
+}
+
+/** Hotkeys: every action's key, which the person can change, remove or reset. Keys taken twice are marked. */
+export function HotkeySettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const actions = useObservable(ctx.actions.list)
+  const overrides = useObservable(ctx.actions.overrides)
+  const [recording, setRecording] = useState<string | null>(null)
+  const lost = new Map(ctx.actions.conflicts().map((conflict) => [conflict.lost, conflict.kept]))
+
+  useEffect(() => {
+    if (!recording) return
+    const onKey = (event: KeyboardEvent) => {
+      event.preventDefault()
+      event.stopPropagation()
+      if (event.key === 'Escape') return setRecording(null)
+      const hotkey = hotkeyOfEvent(event)
+      if (!hotkey) return
+      setRecording(null)
+      void ctx.config.update('hotkeys', { [recording]: hotkey })
+    }
+    // captured before the window's own hotkeys see the key
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [ctx, recording])
+
+  const titled = actions.map((action) => ({ action, title: action.title({ targets: [] }) })).sort((a, b) => a.title.localeCompare(b.title))
+  return (
+    <div className="topos-hotkeys" role="list">
+      {titled.map(({ action, title }) => {
+        const hotkey = ctx.actions.hotkeyOf(action)
+        const own = Object.hasOwn(overrides, action.id) && overrides[action.id] !== undefined
+        const takenBy = lost.get(action.id)
+        return (
+          <div key={action.id} className="topos-hotkey" role="listitem" data-action={action.id}>
+            <div className="topos-setting-text">
+              <div className="topos-setting-label">{title}</div>
+              {takenBy && (
+                <div className="topos-setting-description" data-tone="danger">
+                  {t('core.hotkeys.taken', { name: ctx.actions.get(takenBy)?.title({ targets: [] }) ?? takenBy })}
+                </div>
+              )}
+            </div>
+            {recording === action.id ? (
+              <span className="topos-hotkey-recording">{t('core.hotkeys.recording')}</span>
+            ) : (
+              hotkey && <Kbd>{hotkeyLabel(hotkey)}</Kbd>
+            )}
+            <Button size="sm" variant="ghost" onClick={() => setRecording(action.id)}>
+              {t('core.hotkeys.change')}
+            </Button>
+            {own && (
+              <Button size="sm" variant="ghost" onClick={() => void ctx.config.update('hotkeys', { [action.id]: undefined })}>
+                {t('core.hotkeys.reset')}
+              </Button>
+            )}
+          </div>
+        )
+      })}
+    </div>
+  )
+}

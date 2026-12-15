@@ -1,0 +1,243 @@
+import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import type { Context } from '@topos/cordis'
+import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
+import { AddressRow } from '../framework/AddressViews.tsx'
+import { addressDragProps, DropLabel, useAddressDrop } from '../framework/ActionMenu.tsx'
+import type { PageViewProps } from '../framework/views.ts'
+import { PageStatus } from '../layout/PageShell.tsx'
+import { useObservable, useT } from '../ui/hooks.ts'
+
+interface FilesState {
+  /** Folders the person folded. */
+  collapsed?: string[]
+}
+
+interface TreeNode {
+  entry: FileEntry
+  children: TreeNode[]
+}
+
+function buildTree(entries: readonly FileEntry[]): TreeNode[] {
+  const byDir = new Map<string, TreeNode[]>()
+  const nodes = entries.map((entry) => ({ entry, children: [] as TreeNode[] }))
+  for (const node of nodes) {
+    const dir = dirname(node.entry.path)
+    byDir.set(dir, [...(byDir.get(dir) ?? []), node])
+  }
+  for (const node of nodes) if (node.entry.kind === 'directory') node.children = byDir.get(node.entry.path) ?? []
+  const sort = (list: TreeNode[]) => {
+    list.sort((a, b) => (a.entry.kind === b.entry.kind ? a.entry.path.localeCompare(b.entry.path) : a.entry.kind === 'directory' ? -1 : 1))
+    list.forEach((node) => sort(node.children))
+    return list
+  }
+  return sort(byDir.get('') ?? [])
+}
+
+/** A visible line of the tree: its address and depth. */
+interface Line {
+  address: string
+  path: string
+  folder: boolean
+  depth: number
+}
+
+function visibleLines(nodes: TreeNode[], collapsed: ReadonlySet<string>, depth = 0): Line[] {
+  return nodes.flatMap(({ entry, children }) => {
+    const folder = entry.kind === 'directory'
+    const line = { address: folder ? folderAddress(entry.path) : entry.path, path: entry.path, folder, depth }
+    return folder && !collapsed.has(entry.path) ? [line, ...visibleLines(children, collapsed, depth + 1)] : [line]
+  })
+}
+
+/**
+ * The page view of a folder: the vault as a tree, from the root down. Click
+ * opens a file, a middle click opens it in a new tab; ⌘/Ctrl-click and
+ * Shift-click select several, and the context menu and drags act on the selection. Folders
+ * take drops, offered by actions such as moving.
+ */
+export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesState>) {
+  const t = useT(ctx)
+  const entries = useObservable(ctx.vault.entries)
+  useObservable(ctx.workspace.layout)
+  const current = ctx.workspace.current()?.address
+  const tree = useMemo(() => buildTree(entries), [entries])
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(state?.collapsed ?? []))
+  const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [focus, setFocus] = useState<string | undefined>(undefined)
+  const anchor = useRef<string | undefined>(undefined)
+  const list = useRef<HTMLDivElement>(null)
+  const lines = useMemo(() => visibleLines(tree, collapsed), [tree, collapsed])
+  const root = useAddressDrop(ctx, '/')
+  // the selection, without rows that went away (deleted, or folded out of sight)
+  const selected = useMemo(() => {
+    const live = new Set(lines.map((line) => line.address))
+    return new Set([...chosen].filter((address) => live.has(address)))
+  }, [chosen, lines])
+
+  useEffect(() => onStateChange({ collapsed: [...collapsed] }), [collapsed, onStateChange])
+
+  const toggle = (path: string) => {
+    const next = new Set(collapsed)
+    if (next.has(path)) next.delete(path)
+    else next.add(path)
+    setCollapsed(next)
+  }
+
+  const activate = (line: Line, newTab: boolean) => {
+    if (line.folder) toggle(line.path)
+    else ctx.workspace.open(line.path, { newTab })
+  }
+
+  const onRowClick = (event: MouseEvent, line: Line) => {
+    setFocus(line.address)
+    if (event.shiftKey && anchor.current) {
+      const from = lines.findIndex((l) => l.address === anchor.current)
+      const to = lines.findIndex((l) => l.address === line.address)
+      const [a, b] = from < to ? [from, to] : [to, from]
+      setSelected(new Set(lines.slice(a, b + 1).map((l) => l.address)))
+      return
+    }
+    if (event.metaKey || event.ctrlKey) {
+      const next = new Set(selected.size ? selected : current && lines.some((l) => l.address === current) ? [current] : [])
+      if (next.has(line.address)) next.delete(line.address)
+      else next.add(line.address)
+      setSelected(next)
+      anchor.current = line.address
+      return
+    }
+    anchor.current = line.address
+    setSelected(new Set())
+    activate(line, false)
+  }
+
+  /** What an action on this row acts on: the selection when the row is in it, else the row. */
+  const targetsFor = (address: string) => (selected.has(address) && selected.size > 1 ? [...selected] : [address])
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    const index = lines.findIndex((line) => line.address === focus)
+    const line = lines[index]
+    const move = (to: number) => {
+      const next = lines[Math.max(0, Math.min(lines.length - 1, to))]
+      if (next) setFocus(next.address)
+    }
+    switch (event.key) {
+      case 'ArrowDown':
+        move(index + 1)
+        break
+      case 'ArrowUp':
+        move(index < 0 ? 0 : index - 1)
+        break
+      case 'ArrowRight':
+        if (line?.folder && collapsed.has(line.path)) toggle(line.path)
+        else move(index + 1)
+        break
+      case 'ArrowLeft':
+        if (line?.folder && !collapsed.has(line.path)) toggle(line.path)
+        else if (line) setFocus(lines.find((l) => l.folder && l.path === dirname(line.path))?.address ?? line.address)
+        break
+      case 'Enter':
+        if (line) activate(line, event.metaKey || event.ctrlKey)
+        break
+      case 'Escape':
+        setSelected(new Set())
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+  }
+
+  useEffect(() => {
+    if (focus) list.current?.querySelector<HTMLElement>(`[data-address="${CSS.escape(focus)}"]`)?.focus()
+  }, [focus])
+
+  if (entries.length === 0) return <PageStatus status="empty" icon="folder" title={t('core.files.empty')} />
+  return (
+    <div
+      ref={list}
+      className="topos-files"
+      role="tree"
+      aria-label={t('core.files.title')}
+      aria-multiselectable="true"
+      onKeyDown={onKeyDown}
+      {...root.props}
+      data-drop-target={root.offer ? 'true' : undefined}
+    >
+      {lines.map((line) => (
+        <FileRow
+          key={line.address}
+          ctx={ctx}
+          line={line}
+          open={!collapsed.has(line.path)}
+          current={line.address === current}
+          selected={selected.has(line.address)}
+          focused={line.address === focus || (focus === undefined && line === lines[0])}
+          drag={targetsFor(line.address)}
+          onClick={(event) => onRowClick(event, line)}
+          onAuxClick={(event) => {
+            // a middle click opens a file in a new tab
+            if (event.button === 1 && !line.folder) ctx.workspace.open(line.path, { newTab: true })
+          }}
+          onContextMenu={(event) => {
+            event.preventDefault()
+            if (!selected.has(line.address)) setSelected(new Set())
+            setFocus(line.address)
+            ctx.actions.showMenu(targetsFor(line.address), { x: event.clientX, y: event.clientY })
+          }}
+        />
+      ))}
+      {root.offer && <DropLabel action={root.offer.action} run={root.offer.run} />}
+    </div>
+  )
+}
+
+function FileRow({
+  ctx,
+  line,
+  open,
+  current,
+  selected,
+  focused,
+  drag,
+  onClick,
+  onAuxClick,
+  onContextMenu,
+}: {
+  ctx: Context
+  line: Line
+  open: boolean
+  current: boolean
+  selected: boolean
+  focused: boolean
+  drag: string[]
+  onClick: (event: MouseEvent) => void
+  onAuxClick: (event: MouseEvent) => void
+  onContextMenu: (event: MouseEvent) => void
+}) {
+  const drop = useAddressDrop(ctx, line.address)
+  const folderDrop = line.folder ? drop : undefined
+  return (
+    <AddressRow
+      address={line.address}
+      role="treeitem"
+      aria-selected={selected || current}
+      aria-expanded={line.folder ? open : undefined}
+      aria-level={line.depth + 1}
+      tabIndex={focused ? 0 : -1}
+      depth={line.depth}
+      disclosure={line.folder ? (open ? 'open' : 'closed') : undefined}
+      current={current}
+      selected={selected}
+      dropTarget={folderDrop?.offer !== undefined}
+      data-path={line.path}
+      data-kind={line.folder ? 'folder' : 'file'}
+      onClick={onClick}
+      onAuxClick={onAuxClick}
+      onContextMenu={onContextMenu}
+      {...addressDragProps(drag)}
+      {...(folderDrop?.props ?? {})}
+      // what a drop would do, named at the drop point
+      trailing={folderDrop?.offer ? { kind: 'badge', text: folderDrop.offer.action.drop!.title(folderDrop.offer.run) } : undefined}
+    />
+  )
+}

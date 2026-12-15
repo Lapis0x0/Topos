@@ -41,7 +41,6 @@ export type OpenDialog =
   | { kind: 'prompt'; options: PromptOptions; done(value: string | null): void }
   | { kind: 'confirm'; options: ConfirmOptions; done(value: boolean): void }
   | { kind: 'picker'; options: PickerOptions; done(): void }
-  | { kind: 'custom'; title: string; render: () => unknown; done(): void }
 
 /**
  * Dialogs (`ctx.dialogs`): prompts, confirmations and the
@@ -68,10 +67,6 @@ export class Dialogs extends Service {
   }
 
   /** Show any content in a dialog frame (the settings, for example). */
-  custom(title: string, render: () => unknown): void {
-    this.open({ kind: 'custom', title, render, done: () => {} }, () => {})
-  }
-
   /** Close the open dialog, as Escape does. */
   close(): void {
     const dialog = this.current.getSnapshot()

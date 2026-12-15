@@ -1,77 +1,87 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import type { Context } from '@topos/cordis'
+import { Button, Dialog, Row, TextField } from '@topos/ui'
 import type { OpenDialog, PickerOptions } from '../dialogs.ts'
 import { useObservable, useT } from './hooks.ts'
 
 function Prompt({ ctx, dialog }: { ctx: Context; dialog: Extract<OpenDialog, { kind: 'prompt' }> }) {
   const t = useT(ctx)
   const [value, setValue] = useState(dialog.options.value ?? '')
-  const input = useRef<HTMLInputElement>(null)
+  const field = useRef<HTMLFormElement>(null)
   useLayoutEffect(() => {
-    const el = input.current!
-    el.focus()
-    const [start, end] = dialog.options.selection ?? [0, el.value.length]
-    el.setSelectionRange(start, end)
+    const input = field.current!.querySelector('input')!
+    input.focus()
+    const [start, end] = dialog.options.selection ?? [0, input.value.length]
+    input.setSelectionRange(start, end)
   }, [dialog])
+  const submit = () => dialog.done(value.trim() === '' ? null : value)
   return (
-    <form
-      className="topos-dialog"
-      role="dialog"
-      aria-labelledby="topos-dialog-title"
-      onSubmit={(event) => {
-        event.preventDefault()
-        dialog.done(value.trim() === '' ? null : value)
-      }}
+    <Dialog
+      title={dialog.options.title}
+      onClose={() => ctx.dialogs.close()}
+      actions={
+        <>
+          <Button onClick={() => ctx.dialogs.close()}>{t('core.dialog.cancel')}</Button>
+          <Button variant="primary" onClick={submit}>
+            {dialog.options.confirmLabel ?? t('core.dialog.ok')}
+          </Button>
+        </>
+      }
     >
-      <h2 id="topos-dialog-title" className="topos-dialog-title">
-        {dialog.options.title}
-      </h2>
-      <input ref={input} className="topos-dialog-input" value={value} onChange={(event) => setValue(event.target.value)} />
-      <div className="topos-dialog-buttons">
-        <button type="button" onClick={() => ctx.dialogs.close()}>
-          {t('core.dialog.cancel')}
-        </button>
-        <button type="submit" className="topos-primary">
-          {dialog.options.confirmLabel ?? t('core.dialog.ok')}
-        </button>
-      </div>
-    </form>
+      <form
+        ref={field}
+        onSubmit={(event) => {
+          event.preventDefault()
+          submit()
+        }}
+      >
+        <TextField label={dialog.options.title} showLabel={false} value={value} onChange={setValue} />
+      </form>
+    </Dialog>
   )
 }
 
 function Confirm({ ctx, dialog }: { ctx: Context; dialog: Extract<OpenDialog, { kind: 'confirm' }> }) {
   const t = useT(ctx)
-  const ok = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => ok.current?.focus(), [dialog])
+  const ok = useRef<HTMLSpanElement>(null)
+  useLayoutEffect(() => ok.current?.querySelector('button')?.focus(), [dialog])
   return (
-    <div className="topos-dialog" role="alertdialog" aria-labelledby="topos-dialog-title">
-      <h2 id="topos-dialog-title" className="topos-dialog-title">
-        {dialog.options.title}
-      </h2>
-      {dialog.options.message && <p className="topos-dialog-message">{dialog.options.message}</p>}
-      <div className="topos-dialog-buttons">
-        <button type="button" onClick={() => dialog.done(false)}>
-          {t('core.dialog.cancel')}
-        </button>
-        <button
-          ref={ok}
-          type="button"
-          className={dialog.options.danger ? 'topos-danger' : 'topos-primary'}
-          onClick={() => dialog.done(true)}
-        >
-          {dialog.options.confirmLabel ?? t('core.dialog.ok')}
-        </button>
-      </div>
-    </div>
+    <Dialog
+      title={dialog.options.title}
+      onClose={() => dialog.done(false)}
+      actions={
+        <>
+          <Button onClick={() => dialog.done(false)}>{t('core.dialog.cancel')}</Button>
+          <span ref={ok} className="topos-dialog-default">
+            <Button variant={dialog.options.danger ? 'danger' : 'primary'} onClick={() => dialog.done(true)}>
+              {dialog.options.confirmLabel ?? t('core.dialog.ok')}
+            </Button>
+          </span>
+        </>
+      }
+    >
+      {dialog.options.message}
+    </Dialog>
   )
 }
 
-function Picker({ dialog }: { dialog: { options: PickerOptions; done(): void } }) {
+/**
+ * The command palette and the quick switcher: a query field over a list of
+ * rows. Arrow keys move, Enter chooses, Escape or a click outside closes.
+ */
+function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptions; done(): void } }) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
-  const items = useMemo(() => dialog.options.items(query), [dialog, query])
-  const input = useRef<HTMLInputElement>(null)
-  useLayoutEffect(() => input.current?.focus(), [dialog])
+  const items = useMemo(() => dialog.options.items(query).slice(0, 50), [dialog, query])
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    const element = ref.current!
+    if (!element.open) element.showModal()
+    return () => element.close()
+  }, [])
+  useEffect(() => {
+    ref.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [index])
   const choose = (i: number) => {
     const item = items[i]
     if (!item) return
@@ -86,12 +96,24 @@ function Picker({ dialog }: { dialog: { options: PickerOptions; done(): void } }
     event.preventDefault()
   }
   return (
-    <div className="topos-picker" role="dialog">
+    <dialog
+      ref={ref}
+      className="topos-palette"
+      aria-label={dialog.options.placeholder}
+      onCancel={(event) => {
+        event.preventDefault()
+        ctx.dialogs.close()
+      }}
+      onClick={(event) => {
+        if (event.target === ref.current) ctx.dialogs.close()
+      }}
+    >
       <input
-        ref={input}
-        className="topos-picker-input"
+        className="topos-palette-input"
         placeholder={dialog.options.placeholder}
+        aria-label={dialog.options.placeholder}
         value={query}
+        autoFocus
         onChange={(event) => {
           setQuery(event.target.value)
           setIndex(0)
@@ -99,74 +121,45 @@ function Picker({ dialog }: { dialog: { options: PickerOptions; done(): void } }
         onKeyDown={onKeyDown}
         role="combobox"
         aria-expanded="true"
-        aria-controls="topos-picker-list"
+        aria-controls="topos-palette-list"
+        aria-activedescendant={items[index] ? `topos-palette-${index}` : undefined}
       />
-      <ul id="topos-picker-list" className="topos-picker-list" role="listbox">
-        {items.slice(0, 50).map((item, i) => (
-          <li key={item.id} role="option" aria-selected={i === index}>
-            <button
-              type="button"
-              className="topos-picker-item"
-              data-selected={i === index}
-              onMouseEnter={() => setIndex(i)}
-              onClick={() => choose(i)}
-            >
-              <span className="topos-picker-label">{item.label}</span>
-              {item.detail && <span className="topos-picker-detail">{item.detail}</span>}
-              {item.hint && <kbd className="topos-picker-hint">{item.hint}</kbd>}
-            </button>
-          </li>
+      <div id="topos-palette-list" className="topos-palette-list" role="listbox">
+        {items.map((item, i) => (
+          <Row
+            key={item.id}
+            id={`topos-palette-${i}`}
+            role="option"
+            aria-selected={i === index}
+            data-index={i}
+            data-id={item.id}
+            selected={i === index}
+            title={item.label}
+            trailing={item.hint ? { kind: 'badge', text: item.hint } : item.detail ? { kind: 'text', text: item.detail } : undefined}
+            onMouseMove={() => setIndex(i)}
+            onClick={() => choose(i)}
+          />
         ))}
-      </ul>
-    </div>
+      </div>
+    </dialog>
   )
 }
 
-/** Renders the open dialog over the app; Escape or a click outside closes it. */
+const keys = new WeakMap<OpenDialog, number>()
+let nextKey = 0
+/** A key per dialog, so a dialog replacing another of the same kind starts afresh. */
+const keyOf = (dialog: OpenDialog) => keys.get(dialog) ?? (keys.set(dialog, ++nextKey), nextKey)
+
+/** Renders the open dialog, if any. */
 export function DialogHost({ ctx }: { ctx: Context }) {
   const dialog = useObservable(ctx.dialogs.current)
-  useEffect(() => {
-    if (!dialog) return
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== 'Escape') return
-      event.preventDefault()
-      event.stopPropagation()
-      ctx.dialogs.close()
-    }
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [ctx, dialog])
   if (!dialog) return null
-  let content: ReactNode
   switch (dialog.kind) {
     case 'prompt':
-      content = <Prompt ctx={ctx} dialog={dialog} />
-      break
+      return <Prompt key={keyOf(dialog)} ctx={ctx} dialog={dialog} />
     case 'confirm':
-      content = <Confirm ctx={ctx} dialog={dialog} />
-      break
+      return <Confirm key={keyOf(dialog)} ctx={ctx} dialog={dialog} />
     case 'picker':
-      content = <Picker dialog={dialog} />
-      break
-    case 'custom':
-      content = (
-        <div className="topos-dialog topos-dialog-wide" role="dialog" aria-labelledby="topos-dialog-title">
-          <h2 id="topos-dialog-title" className="topos-dialog-title">
-            {dialog.title}
-          </h2>
-          {dialog.render() as ReactNode}
-        </div>
-      )
-      break
+      return <Palette key={keyOf(dialog)} ctx={ctx} dialog={dialog} />
   }
-  return (
-    <div
-      className="topos-overlay"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) ctx.dialogs.close()
-      }}
-    >
-      {content}
-    </div>
-  )
 }

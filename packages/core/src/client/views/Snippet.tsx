@@ -3,8 +3,12 @@ import type { SearchLine } from '../../shared/index.ts'
 /** How much of a long line is kept before the first match. */
 const LEAD = 40
 
-/** One line of text with its matches highlighted, trimmed to start near the first match. */
-export function MatchLine({ line }: { line: SearchLine }) {
+/**
+ * One line of text with its matches highlighted, trimmed to start near the
+ * first match: what search results and backlinks show under a note's row.
+ * Clicking it opens the note at that line.
+ */
+export function Snippet({ line, onOpen }: { line: SearchLine; onOpen: (newTab: boolean) => void }) {
   const first = line.ranges[0]?.[0] ?? 0
   const offset = first > LEAD ? first - LEAD + line.text.slice(first - LEAD, first).search(/\s|$/) : 0
   const parts: { text: string; mark: boolean }[] = []
@@ -18,9 +22,11 @@ export function MatchLine({ line }: { line: SearchLine }) {
   }
   parts.push({ text: line.text.slice(at), mark: false })
   return (
-    <span className="topos-match-line">
-      {offset > 0 && '…'}
-      {parts.map((part, i) => (part.mark ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>))}
-    </span>
+    <button type="button" className="topos-snippet" data-line={line.line} onClick={(event) => onOpen(event.metaKey || event.ctrlKey)}>
+      <span className="topos-snippet-text">
+        {offset > 0 && '…'}
+        {parts.map((part, i) => (part.mark ? <mark key={i}>{part.text}</mark> : <span key={i}>{part.text}</span>))}
+      </span>
+    </button>
   )
 }

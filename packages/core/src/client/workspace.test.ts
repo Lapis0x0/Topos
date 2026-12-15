@@ -20,11 +20,11 @@ const stage = (ws: Workspace) => stacksOf(ws.layout.getSnapshot().stage).map((st
 const area = (ws: Workspace, id: string) => locateTab(ws.layout.getSnapshot(), id)?.area
 
 describe('workspace', () => {
-  it('starts with the file tree and search on the left, backlinks on the right, and an empty stage', async () => {
+  it('starts with the file tree and search on the left, outline over backlinks on the right, and an empty stage', async () => {
     const { ws } = await setup()
     const layout = ws.layout.getSnapshot()
     expect(stacksOf(layout.docks.left.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['/', 'topos:search']])
-    expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:backlinks']])
+    expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:outline'], ['topos:backlinks']])
     expect(layout.docks.bottom.collapsed).toBe(true)
     expect(stage(ws)).toEqual([[]])
   })
@@ -135,7 +135,7 @@ describe('workspace', () => {
     for (const saved of ['{"version":1,"tabs":[],"active":null}', '{"version":2,"stage":{"kind":"stack"}}', 'not json']) {
       const { ws } = await setup({ '.topos/workspace/test.json': saved })
       expect(stage(ws)).toEqual([[]])
-      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(3)
+      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(4)
     }
   })
 

@@ -10,7 +10,7 @@ import { Dialogs } from './dialogs.ts'
 import { coreActions } from './file-actions.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
-import { GeneralSettings, PluginSettings, SettingsView } from './ui/SettingsView.tsx'
+import { GeneralSettings, HotkeySettings, PluginSettings, settingsAddress, SettingsView } from './views/SettingsView.tsx'
 import { detectLocale, type Locale } from './i18n.ts'
 import { Vault } from './vault.ts'
 import { Addresses, type AddressProvider, type Descriptor } from './framework/addresses.ts'
@@ -18,10 +18,12 @@ import { Decorations } from './framework/decorations.ts'
 import { fileAddresses } from './framework/files.ts'
 import { Views } from './framework/views.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
+import * as tree from './layout/tree.ts'
 import { App } from './ui/App.tsx'
-import { FileTree } from './ui/FileTree.tsx'
-import { SearchPanel } from './ui/SearchPanel.tsx'
-import { BacklinksPanel } from './ui/BacklinksPanel.tsx'
+import { FilesView } from './views/FilesView.tsx'
+import { SearchView } from './views/SearchView.tsx'
+import { BacklinksView } from './views/BacklinksView.tsx'
+import { OutlineView } from './views/OutlineView.tsx'
 
 export * from '../shared/index.ts'
 export * from './i18n.ts'
@@ -56,9 +58,9 @@ export {
   type AddressRefProps,
   type AddressRowProps,
 } from './framework/AddressViews.tsx'
-export { SettingRow } from './ui/SettingsView.tsx'
-export { openSearch } from './ui/SearchPanel.tsx'
-export { MatchLine } from './ui/MatchLine.tsx'
+export { SettingRow, settingsAddress } from './views/SettingsView.tsx'
+export { openSearch } from './views/SearchView.tsx'
+export { Snippet } from './views/Snippet.tsx'
 export { coreMessages } from './messages.ts'
 export { CordisContext, useCtx, useObservable, useT } from './ui/hooks.ts'
 
@@ -72,43 +74,39 @@ function fixedDescriptor(ctx: Context, make: () => Descriptor): AddressProvider[
 
 /**
  * Core's messages and its views: the file tree is the page view of folders,
- * search is `topos:search`, and the backlinks of a note are
- * `topos:backlinks?of=<note>`, following the current note without `of`.
+ * search is `topos:search`, and a note's outline and backlinks are
+ * `topos:outline?of=<note>` and `topos:backlinks?of=<note>`, following the
+ * current note without `of`.
  */
 export function coreContributions(ctx: Context) {
   ctx.i18n.define(coreMessages)
   const t = (key: string) => ctx.i18n.t(key)
-  ctx.addresses.register({
-    id: 'core.search',
-    scheme: { type: 'search' },
-    describe: fixedDescriptor(ctx, () => ({ icon: 'search', title: t('core.search.title') })),
-  })
-  ctx.addresses.register({
-    id: 'core.backlinks',
-    scheme: { type: 'backlinks' },
-    subject: true,
-    describe: fixedDescriptor(ctx, () => ({ icon: 'link', title: t('core.backlinks.title') })),
-  })
+  const kinds = [
+    { type: 'search', icon: 'search', title: 'core.search.title', component: SearchView },
+    { type: 'backlinks', icon: 'link', title: 'core.backlinks.title', component: BacklinksView, subject: true },
+    { type: 'outline', icon: 'outline', title: 'core.outline.title', component: OutlineView, subject: true },
+  ] as const
+  for (const kind of kinds) {
+    ctx.addresses.register({
+      id: `core.${kind.type}`,
+      scheme: { type: kind.type },
+      subject: 'subject' in kind,
+      describe: fixedDescriptor(ctx, () => ({ icon: kind.icon, title: t(kind.title) })),
+    })
+    ctx.views.register({
+      id: `core.${kind.type}`,
+      title: () => t(kind.title),
+      patterns: [{ topos: kind.type }],
+      scale: 'page',
+      component: kind.component,
+    })
+  }
   ctx.views.register({
     id: 'core.files',
     title: () => t('core.files.title'),
     patterns: [{ folder: true }],
     scale: 'page',
-    component: FileTree,
-  })
-  ctx.views.register({
-    id: 'core.search',
-    title: () => t('core.search.title'),
-    patterns: [{ topos: 'search' }],
-    scale: 'page',
-    component: SearchPanel,
-  })
-  ctx.views.register({
-    id: 'core.backlinks',
-    title: () => t('core.backlinks.title'),
-    patterns: [{ topos: 'backlinks' }],
-    scale: 'page',
-    component: BacklinksPanel,
+    component: FilesView,
   })
 }
 coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
@@ -117,13 +115,42 @@ coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'w
 export function coreSettings(ctx: Context) {
   ctx.settings.register({ id: 'general', title: () => ctx.i18n.t('core.settings.general'), component: GeneralSettings, order: -100 })
   ctx.settings.register({ id: 'plugins', title: () => ctx.i18n.t('core.settings.plugins'), component: PluginSettings, order: 100 })
+  ctx.settings.register({ id: 'hotkeys', title: () => ctx.i18n.t('core.settings.hotkeys'), component: HotkeySettings, order: 200 })
+  ctx.addresses.register({
+    id: 'core.settings',
+    scheme: { type: 'settings' },
+    describe: (address, emit) => {
+      const update = () => {
+        const section = address.scheme === 'topos' ? ctx.settings.sections.getSnapshot().find((s) => s.id === address.path) : undefined
+        emit({ icon: 'settings', title: section ? section.title() : ctx.i18n.t('core.settings.title') })
+      }
+      update()
+      const offSections = ctx.settings.sections.subscribe(update)
+      const offLocale = ctx.i18n.version.subscribe(update)
+      return () => {
+        offSections()
+        offLocale()
+      }
+    },
+  })
+  ctx.views.register({
+    id: 'core.settings',
+    title: () => ctx.i18n.t('core.settings.title'),
+    patterns: [{ topos: 'settings' }],
+    scale: 'page',
+    component: SettingsView,
+  })
   ctx.actions.register({
     id: 'app.settings',
     title: () => ctx.i18n.t('core.command.settings'),
     icon: 'settings',
     group: 'open',
     hotkey: 'Mod+,',
-    run: () => ctx.dialogs.custom(ctx.i18n.t('core.settings.title'), () => createElement(SettingsView, { ctx })),
+    run: () => {
+      const open = tree.allTabs(ctx.workspace.layout.getSnapshot()).find(({ tab }) => tab.address.startsWith(settingsAddress()))
+      if (open) ctx.workspace.activate(open.tab.id)
+      else ctx.workspace.open(settingsAddress(), { newTab: true })
+    },
   })
   const applyLanguage = () => {
     const language = ctx.config.values('general').getSnapshot().language
@@ -136,7 +163,7 @@ export function coreSettings(ctx: Context) {
   applyHotkeys()
   ctx.effect(() => ctx.config.values(HOTKEYS_CONFIG).subscribe(applyHotkeys), 'hotkeys follow the configuration')
 }
-coreSettings.inject = ['settings', 'config', 'actions', 'dialogs', 'i18n', 'plugins']
+coreSettings.inject = ['settings', 'config', 'actions', 'dialogs', 'i18n', 'plugins', 'addresses', 'views', 'workspace']
 
 /** The vault configuration namespace of rebound hotkeys. */
 export const HOTKEYS_CONFIG = 'hotkeys'
