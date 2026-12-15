@@ -1,4 +1,4 @@
-import { useState, type DragEvent } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Menu, type MenuEntry } from '@topos/ui'
 import { hotkeyLabel } from '../hotkeys.ts'
@@ -134,4 +134,21 @@ export function DropLabel({ action, run }: { action: Action; run: ActionRun }) {
       {action.drop!.title(run)}
     </span>
   )
+}
+
+/**
+ * Publish what the actions of an element act on while the focus is inside
+ * it: a view's selection (level 1), or a page's address (level 2). `targets`
+ * is read when a key is pressed or a menu opens, so it may change freely.
+ */
+export function usePublishedTargets(element: RefObject<Element | null>, targets: () => readonly string[], level: 1 | 2 = 1) {
+  const ctx = useCtx()
+  const latest = useRef(targets)
+  useEffect(() => {
+    latest.current = targets
+  })
+  useEffect(() => {
+    if (!element.current) return
+    return ctx.actions.publishTargets(element.current, () => latest.current(), level)
+  }, [ctx, element, level])
 }

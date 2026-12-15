@@ -110,12 +110,15 @@ export function coreActions(ctx: Context) {
     title: () => t('core.command.palette'),
     group: 'open',
     hotkey: 'Mod+P',
-    run: () =>
+    preempt: true,
+    run: () => {
+      // what the palette's actions act on: the focus when the palette was opened
+      const chain = ctx.actions.chainAt(document.activeElement, ctx.workspace.current()?.address)
       ctx.dialogs.picker({
         placeholder: t('core.command.palettePlaceholder'),
         items: (query) =>
           ctx.actions
-            .forPalette(ctx.workspace.current()?.address)
+            .forPalette(chain)
             .filter(({ action }) => action.id !== 'app.palette')
             .map(({ action, run }) => {
               const hotkey = ctx.actions.hotkeyOf(action)
@@ -124,16 +127,18 @@ export function coreActions(ctx: Context) {
             .filter((item) => matchesQuery(item.label, query))
             .sort((a, b) => a.label.localeCompare(b.label)),
         choose: (item) => {
-          const run = ctx.actions.forPalette(ctx.workspace.current()?.address).find(({ action }) => action.id === item.id)?.run
+          const run = ctx.actions.forPalette(chain).find(({ action }) => action.id === item.id)?.run
           if (run) ctx.actions.run(item.id, run)
         },
-      }),
+      })
+    },
   })
   register({
     id: 'app.switcher',
     title: () => t('core.command.switcher'),
     group: 'open',
     hotkey: 'Mod+O',
+    preempt: true,
     run: () =>
       ctx.dialogs.picker({
         placeholder: t('core.command.switcherPlaceholder'),

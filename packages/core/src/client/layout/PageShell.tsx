@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
@@ -7,7 +7,7 @@ import { useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
 import { PlaceholderPage } from '../framework/Placeholder.tsx'
-import { HeaderActions } from '../framework/ActionMenu.tsx'
+import { HeaderActions, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import { ViewBoundary } from '../framework/ViewBoundary.tsx'
 import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
 import { locateTab, type Area, type TabState } from './tree.ts'
@@ -154,8 +154,12 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
   }
 
   const focus = () => ctx.workspace.activate(tab.id)
+  const pane = useRef<HTMLElement>(null)
+  // actions pressed inside the page act on what it shows
+  usePublishedTargets(pane, () => (shown === undefined ? [] : [shown]), 2)
   return (
     <section
+      ref={pane}
       className="topos-pane"
       data-tab={tab.id}
       data-address={tab.address}

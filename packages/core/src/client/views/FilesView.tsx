@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEve
 import type { Context } from '@topos/cordis'
 import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
-import { addressDragProps, DropLabel, useAddressDrop } from '../framework/ActionMenu.tsx'
+import { addressDragProps, DropLabel, useAddressDrop, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
 import { useObservable, useT } from '../ui/hooks.ts'
@@ -73,6 +73,8 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
     const live = new Set(lines.map((line) => line.address))
     return new Set([...chosen].filter((address) => live.has(address)))
   }, [chosen, lines])
+  // actions pressed in the tree (F2 and the like) act on the selection, else on the focused row
+  usePublishedTargets(list, () => (selected.size > 0 ? [...selected] : focus !== undefined ? [focus] : []))
 
   useEffect(() => onStateChange({ collapsed: [...collapsed] }), [collapsed, onStateChange])
 
@@ -174,6 +176,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
           focused={line.address === focus || (focus === undefined && line === lines[0])}
           drag={targetsFor(line.address)}
           onClick={(event) => onRowClick(event, line)}
+          onFocus={() => setFocus(line.address)}
           onAuxClick={(event) => {
             // a middle click opens a file in a new tab
             if (event.button === 1 && !line.folder) ctx.workspace.open(line.path, { newTab: true })
@@ -200,6 +203,7 @@ function FileRow({
   focused,
   drag,
   onClick,
+  onFocus,
   onAuxClick,
   onContextMenu,
 }: {
@@ -211,6 +215,7 @@ function FileRow({
   focused: boolean
   drag: string[]
   onClick: (event: MouseEvent) => void
+  onFocus: () => void
   onAuxClick: (event: MouseEvent) => void
   onContextMenu: (event: MouseEvent) => void
 }) {
@@ -232,6 +237,7 @@ function FileRow({
       data-path={line.path}
       data-kind={line.folder ? 'folder' : 'file'}
       onClick={onClick}
+      onFocus={onFocus}
       onAuxClick={onAuxClick}
       onContextMenu={onContextMenu}
       {...addressDragProps(drag)}

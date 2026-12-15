@@ -180,12 +180,17 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     const detach = ctx.views.attachShell(ctx)
     // Action hotkeys work everywhere, so they are read before the focused element sees the key.
     const view = config.container.ownerDocument.defaultView ?? window
-    const onKey = (event: KeyboardEvent) => {
-      if (!ctx.dialogs.current.getSnapshot()) ctx.actions.handleKey(event, ctx.workspace.current()?.address)
+    // Two passes: a few application keys before the focused view sees them, the rest after, if the view left them alone.
+    const pass = (which: 'preempt' | 'after') => (event: KeyboardEvent) => {
+      if (!ctx.dialogs.current.getSnapshot()) ctx.actions.handleKey(event, ctx.workspace.current()?.address, which)
     }
-    view.addEventListener('keydown', onKey, true)
+    const preempt = pass('preempt')
+    const after = pass('after')
+    view.addEventListener('keydown', preempt, true)
+    view.addEventListener('keydown', after)
     return () => {
-      view.removeEventListener('keydown', onKey, true)
+      view.removeEventListener('keydown', preempt, true)
+      view.removeEventListener('keydown', after)
       detach()
       root.unmount()
     }

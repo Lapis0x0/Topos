@@ -5,6 +5,11 @@ import { Vault } from '../vault.ts'
 import { Workspace } from '../workspace.ts'
 import { Dialogs } from '../dialogs.ts'
 import { coreActions } from '../file-actions.ts'
+import { Config, Settings } from '../config.ts'
+import { PluginManager } from '../plugins.ts'
+import { coreSettings } from '../index.ts'
+import { Addresses } from './addresses.ts'
+import { Views } from './views.ts'
 import { VaultOps } from '../../shared/index.ts'
 import { MemoryFileSystem } from '../../testing/memory-fs.ts'
 import { Actions, type Action } from './actions.ts'
@@ -17,17 +22,28 @@ async function actions() {
   return root
 }
 
-function keydown(key: string, mods: Partial<Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey'>> = {}) {
+function keydown(
+  key: string,
+  mods: Partial<Pick<KeyboardEvent, 'metaKey' | 'ctrlKey' | 'shiftKey' | 'altKey' | 'defaultPrevented'>> = {},
+  target: Element | null = null,
+) {
   return {
     key,
+    target,
     metaKey: false,
     ctrlKey: true,
     shiftKey: false,
     altKey: false,
+    defaultPrevented: false,
     ...mods,
     preventDefault: vi.fn(),
     stopPropagation: vi.fn(),
   } as unknown as KeyboardEvent
+}
+
+/** A stand-in DOM element: a parent link and `closest` for the editable check. */
+function element(parent: Element | null = null, editable = false): Element {
+  return { parentElement: parent, closest: () => (editable ? {} : null) } as unknown as Element
 }
 
 describe('action registry', () => {
@@ -54,11 +70,11 @@ describe('action registry', () => {
     root.actions.register(action('global'))
     root.actions.register(action('file', { patterns: [{ file: ['md'] }] }))
     root.actions.register(action('unavailable', { available: () => false }))
-    expect(root.actions.forPalette('a.md').map(({ action: a, run }) => [a.id, run.targets])).toEqual([
+    expect(root.actions.forPalette([{ level: 3, targets: ['a.md'] }]).map(({ action: a, run }) => [a.id, run.targets])).toEqual([
       ['global', []],
       ['file', ['a.md']],
     ])
-    expect(root.actions.forPalette(undefined).map(({ action: a }) => a.id)).toEqual(['global'])
+    expect(root.actions.forPalette([]).map(({ action: a }) => a.id)).toEqual(['global'])
   })
 
   it('puts header actions with icons on matching pages', async () => {
@@ -92,13 +108,60 @@ describe('action registry', () => {
     root.actions.register(action('later', { hotkey: 'ctrl+k', run: later }))
     root.actions.register(action('rename', { hotkey: 'F2', patterns: [{ file: '*' }], run: rename }))
     expect(root.actions.handleKey(keydown('k'), undefined)).toBe(true)
-    expect(root.actions.handleKey(keydown('F2', { ctrlKey: false }), undefined)).toBe(false)
-    expect(root.actions.handleKey(keydown('F2', { ctrlKey: false }), 'a.md')).toBe(true)
+    // a plain key never falls back to the current stage tab
+    expect(root.actions.handleKey(keydown('F2', { ctrlKey: false }), 'a.md')).toBe(false)
+    const page = element()
+    root.actions.publishTargets(page, () => ['b.md'], 2)
+    expect(root.actions.handleKey(keydown('F2', { ctrlKey: false }, element(page)), 'a.md')).toBe(true)
     await Promise.resolve()
     expect(first).toHaveBeenCalled()
     expect(later).not.toHaveBeenCalled()
-    expect(rename).toHaveBeenCalledWith({ targets: ['a.md'] })
+    expect(rename).toHaveBeenCalledWith({ targets: ['b.md'] })
     expect(root.actions.conflicts()).toEqual([{ hotkey: 'ctrl+k', kept: 'first', lost: 'later' }])
+  })
+
+  it('takes targets from the focus outwards: a selection, then the page, then the current stage tab', async () => {
+    const root = await actions()
+    const page = element()
+    const tree = element(page)
+    const row = element(tree)
+    root.actions.publishTargets(page, () => ['/'], 2)
+    let selection: string[] = ['a.md', 'b.md']
+    root.actions.publishTargets(tree, () => selection)
+    expect(root.actions.chainAt(row, 'note.md')).toEqual([
+      { level: 1, targets: ['a.md', 'b.md'] },
+      { level: 2, targets: ['/'] },
+      { level: 3, targets: ['note.md'] },
+    ])
+    selection = []
+    expect(root.actions.chainAt(row, undefined)).toEqual([{ level: 2, targets: ['/'] }])
+    selection = ['a.md', 'b.md']
+    const chain = root.actions.chainAt(row, 'note.md')
+    // a single-target action skips the two-file selection and the folder page, reaching the current tab
+    expect(root.actions.resolve(action('one', { patterns: [{ file: '*' }] }), chain)).toEqual({ targets: ['note.md'] })
+    expect(root.actions.resolve(action('folder', { patterns: [{ folder: true }] }), chain)).toEqual({ targets: ['/'] })
+  })
+
+  it('leaves keys to the focused view and to editable elements', async () => {
+    const root = await actions()
+    root.actions.register(action('bold-ish', { hotkey: 'Ctrl+B' }))
+    root.actions.register(action('tool', { hotkey: 'V', patterns: [{ file: ['board'] }] }))
+    root.actions.register(action('palette', { hotkey: 'Ctrl+P', preempt: true }))
+    expect(root.actions.handleKey(keydown('b', { defaultPrevented: true }), undefined)).toBe(false)
+    expect(root.actions.handleKey(keydown('p'), undefined, 'after')).toBe(false)
+    expect(root.actions.handleKey(keydown('p'), undefined, 'preempt')).toBe(true)
+    const board = element()
+    root.actions.publishTargets(board, () => ['a.board'], 2)
+    expect(root.actions.handleKey(keydown('v', { ctrlKey: false }, element(board, true)), undefined)).toBe(false)
+    expect(root.actions.handleKey(keydown('v', { ctrlKey: false }, element(board)), undefined)).toBe(true)
+  })
+
+  it('reports conflicts only where both actions could apply', async () => {
+    const root = await actions()
+    root.actions.register(action('md', { hotkey: 'Ctrl+E', patterns: [{ file: ['md'] }] }))
+    root.actions.register(action('board', { hotkey: 'Ctrl+E', patterns: [{ file: ['board'] }] }))
+    root.actions.register(action('any', { hotkey: 'Ctrl+E', patterns: [{ file: '*' }] }))
+    expect(root.actions.conflicts().map((c) => c.lost)).toEqual(['any'])
   })
 
   it('lets the person rebind or remove a hotkey', async () => {
@@ -125,7 +188,7 @@ class TestVaultOps extends VaultOps {
 }
 
 describe('first-party actions', () => {
-  it('bind no hotkey twice', async () => {
+  it('bind no hotkey twice where both could apply', async () => {
     const root = new Context()
     await root.use((ctx: Context) => {
       ctx.use(MemoryFileSystem)
@@ -135,9 +198,17 @@ describe('first-party actions', () => {
       ctx.use(Dialogs)
       ctx.use(Actions)
       ctx.use(TestVaultOps)
+      ctx.use(Addresses)
+      ctx.use(Views)
+      ctx.use(Config)
+      ctx.use(Settings)
+      ctx.use(PluginManager, { catalog: [] })
     })
     for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
+    // every first-party plugin that registers actions
     await root.use(coreActions)
+    await root.use(coreSettings)
+    expect(root.actions.get('app.settings')).toBeDefined()
     expect(root.actions.list.getSnapshot().length).toBeGreaterThan(10)
     expect(root.actions.conflicts()).toEqual([])
   })

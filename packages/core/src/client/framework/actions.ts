@@ -1,6 +1,14 @@
 import { Service, type Context } from '@topos/cordis'
 import type { IconSource } from '@topos/ui'
-import { bestScore, inspectRegistrations, isToposError, parseAddress, type AddressPattern, type ParsedAddress } from '../../shared/index.ts'
+import {
+  bestScore,
+  inspectRegistrations,
+  isToposError,
+  parseAddress,
+  patternListsOverlap,
+  type AddressPattern,
+  type ParsedAddress,
+} from '../../shared/index.ts'
 import { matchesHotkey, normalizeHotkey } from '../hotkeys.ts'
 import { Observable } from '../store.ts'
 
@@ -29,8 +37,16 @@ export interface Action {
   title: (run: ActionRun) => string
   icon?: IconSource
   group: ActionGroup
-  /** A key combination such as `Mod+P`. The person can rebind it in the settings. */
+  /**
+   * A key combination such as `Mod+P`. The person can rebind it in the
+   * settings. The window sees a key after the focused view did, and only if
+   * the view left it alone (did not call `preventDefault`), so an editor keeps
+   * its own keys. A key without Mod, Ctrl or Alt never fires inside an
+   * editable element (F1–F12 excepted), and acts only on what has the focus.
+   */
   hotkey?: string
+  /** Take the key before the focused view sees it. Only for a few application keys, such as the palette. */
+  preempt?: boolean
   /**
    * The addresses it acts on. Without patterns it is a global action: it
    * takes no targets and shows in the palette only.
@@ -72,6 +88,29 @@ const matches = (patterns: readonly AddressPattern[], address: string) => {
 }
 
 /**
+ * What actions act on, from the focus outwards: the selection a view
+ * published (level 1), the page the focus is in (level 2), then the current
+ * stage tab (level 3). Each level is a list of addresses.
+ */
+export type TargetChain = readonly { level: 1 | 2 | 3; targets: readonly string[] }[]
+
+/** A hotkey with no Mod, Ctrl or Alt: a plain key, at most with Shift. */
+export function isBareHotkey(hotkey: string): boolean {
+  return !hotkey
+    .split('+')
+    .slice(0, -1)
+    .some((part) => ['mod', 'ctrl', 'alt', 'meta'].includes(part.toLowerCase()))
+}
+
+const EDITABLE = 'input, textarea, select, [contenteditable=""], [contenteditable="true"], [contenteditable="plaintext-only"]'
+
+/** Whether a plain key belongs to the editable element it was pressed in (an input, a text area, editable content): every key but F1–F12. */
+function typesText(event: KeyboardEvent): boolean {
+  const target = event.target as Element | null
+  return !/^F\d{1,2}$/.test(event.key) && !!target?.closest?.(EDITABLE)
+}
+
+/**
  * The action registry (`ctx.actions`): everything the person can do, said
  * once. The framework shows each action wherever it applies: in the command
  * palette, in context menus, as a button in a page's header, and at the drop
@@ -84,6 +123,7 @@ export class Actions extends Service {
   /** The person's own hotkeys by action id; `null` removes an action's hotkey. */
   readonly overrides = new Observable<Readonly<Record<string, string | null>>>({})
   readonly menu = new Observable<ActionMenuState | null>(null)
+  private published = new WeakMap<Element, { level: 1 | 2; targets: () => readonly string[] }>()
 
   constructor(ctx: Context) {
     super(ctx, 'actions')
@@ -124,17 +164,53 @@ export class Actions extends Service {
     return action.available?.(run) ?? true
   }
 
+  /**
+   * Say what an element's actions act on while the focus is inside it: a view
+   * publishes its selection (level 1), the page shell its address (level 2).
+   * Returns a function that withdraws it.
+   */
+  publishTargets(element: Element, targets: () => readonly string[], level: 1 | 2 = 1): () => void {
+    this.published.set(element, { level, targets })
+    return () => {
+      if (this.published.get(element)?.targets === targets) this.published.delete(element)
+    }
+  }
+
+  /** The target chain from `start` (the focused element) outwards, ending with `current`, the current stage tab. */
+  chainAt(start: Element | null, current: string | undefined): TargetChain {
+    const chain: { level: 1 | 2 | 3; targets: readonly string[] }[] = []
+    for (let element = start; element; element = element.parentElement) {
+      const found = this.published.get(element)
+      if (!found) continue
+      const targets = found.targets()
+      if (targets.length > 0 && !chain.some((link) => link.level === found.level)) chain.push({ level: found.level, targets })
+    }
+    if (current !== undefined) chain.push({ level: 3, targets: [current] })
+    return chain
+  }
+
+  /** How `action` would run from this chain: on the first level it applies to, or with no targets if it takes none. */
+  resolve(action: Action, chain: TargetChain, levels: readonly (1 | 2 | 3)[] = [1, 2, 3]): ActionRun | undefined {
+    if (!action.patterns) return this.applies(action, { targets: [] }) ? { targets: [] } : undefined
+    for (const link of chain) {
+      if (!levels.includes(link.level)) continue
+      const run = { targets: link.targets }
+      if (this.applies(action, run)) return run
+    }
+    return undefined
+  }
+
   /** The actions for a context menu on `targets`, in menu order. Drop-only offers are left out. */
   forTargets(targets: readonly string[]): Action[] {
     if (targets.length === 0) return []
     return this.sorted().filter((action) => action.patterns && this.applies(action, { targets }))
   }
 
-  /** The actions of the palette: the global ones, and those that apply to the current address. */
-  forPalette(current: string | undefined): { action: Action; run: ActionRun }[] {
+  /** The actions of the palette: the global ones, and those that apply to something in the target chain. */
+  forPalette(chain: TargetChain): { action: Action; run: ActionRun }[] {
     return this.sorted().flatMap((action) => {
-      const run = { targets: action.patterns ? (current === undefined ? [] : [current]) : [] }
-      return this.applies(action, run) ? [{ action, run }] : []
+      const run = this.resolve(action, chain)
+      return run ? [{ action, run }] : []
     })
   }
 
@@ -162,15 +238,24 @@ export class Actions extends Service {
   }
 
   /**
-   * Handle a key press for the window: run the first action whose hotkey it
-   * is, on `current` when the action takes targets. Returns whether one ran.
+   * Handle a key press for the window, in one of two passes: `preempt`
+   * before the focused view sees the key (only actions marked `preempt`),
+   * `after` once it bubbled up untouched. Runs the first action, in
+   * registration order, whose hotkey it is and that applies to the target
+   * chain from the focused element. Returns whether one ran.
    */
-  handleKey(event: KeyboardEvent, current: string | undefined): boolean {
+  handleKey(event: KeyboardEvent, current: string | undefined, pass: 'preempt' | 'after' = 'after'): boolean {
+    if (pass === 'after' && event.defaultPrevented) return false
+    const chain = this.chainAt(event.target as Element | null, current)
     for (const action of this.list.getSnapshot()) {
+      if ((action.preempt ?? false) !== (pass === 'preempt')) continue
       const hotkey = this.hotkeyOf(action)
       if (!hotkey || !matchesHotkey(event, hotkey)) continue
-      const run = { targets: action.patterns ? (current === undefined ? [] : [current]) : [] }
-      if (!this.applies(action, run)) continue
+      const bare = isBareHotkey(hotkey)
+      if (bare && typesText(event)) continue
+      // a plain key acts only on what has the focus, never on the current stage tab
+      const run = this.resolve(action, chain, bare ? [1, 2] : [1, 2, 3])
+      if (!run) continue
       event.preventDefault()
       event.stopPropagation()
       this.run(action.id, run)
@@ -179,18 +264,23 @@ export class Actions extends Service {
     return false
   }
 
-  /** Pairs of actions bound to the same hotkey; the second one never gets it. */
+  /**
+   * Pairs of actions bound to the same hotkey that could both apply to one
+   * target (both global, or with overlapping patterns). The one registered
+   * first keeps the key wherever both apply; `handleKey` follows the same rule.
+   */
   conflicts(): { hotkey: string; kept: string; lost: string }[] {
-    const owners = new Map<string, string>()
-    const found: { hotkey: string; kept: string; lost: string }[] = []
-    for (const action of this.list.getSnapshot()) {
+    const bound = this.list.getSnapshot().flatMap((action) => {
       const hotkey = this.hotkeyOf(action)
-      if (!hotkey) continue
-      const key = normalizeHotkey(hotkey)
-      const owner = owners.get(key)
-      if (owner) found.push({ hotkey, kept: owner, lost: action.id })
-      else owners.set(key, action.id)
-    }
+      return hotkey ? [{ action, hotkey, key: normalizeHotkey(hotkey) }] : []
+    })
+    const found: { hotkey: string; kept: string; lost: string }[] = []
+    bound.forEach((later, i) => {
+      const earlier = bound
+        .slice(0, i)
+        .find((other) => other.key === later.key && patternListsOverlap(other.action.patterns, later.action.patterns))
+      if (earlier) found.push({ hotkey: later.hotkey, kept: earlier.action.id, lost: later.action.id })
+    })
     return found
   }
 

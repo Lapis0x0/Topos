@@ -424,3 +424,17 @@ test('previews a link on hover as a float that goes when left, and pins one into
   await expect(float).toHaveCount(0)
   await expect(page.locator('.topos-dock[data-edge="right"] .topos-pane[data-address="Target.md"]')).toBeVisible()
 })
+
+test('acts on the focused tree row, not the open note, when a key is pressed in the tree', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  const row = page.locator('.topos-files .topos-row[data-path="Target.md"]')
+  await row.focus()
+  await page.keyboard.press('F2')
+  await expect(page.locator('.topos-dialog input')).toHaveValue('Target.md')
+  await page.keyboard.press('Escape')
+  // in the editor, F2 renames the note being edited
+  await editor(page).click()
+  await page.keyboard.press('F2')
+  await expect(page.locator('.topos-dialog input')).toHaveValue('Welcome.md')
+})

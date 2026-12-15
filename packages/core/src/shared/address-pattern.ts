@@ -29,3 +29,17 @@ export function patternScore(pattern: AddressPattern, address: ParsedAddress): n
 export function bestScore(patterns: readonly AddressPattern[], address: ParsedAddress): number {
   return patterns.reduce((best, pattern) => Math.max(best, patternScore(pattern, address)), 0)
 }
+
+/** Whether some address could match both patterns. */
+export function patternsOverlap(a: AddressPattern, b: AddressPattern): boolean {
+  if ('topos' in a || 'topos' in b) return 'topos' in a && 'topos' in b && a.topos === b.topos
+  if ('folder' in a || 'folder' in b) return 'folder' in a && 'folder' in b
+  if (a.file === '*' || b.file === '*') return true
+  return a.file.some((ext) => (b.file as readonly string[]).includes(ext))
+}
+
+/** Whether some address could match a pattern of each list. Two missing lists (global) overlap; one missing list does not. */
+export function patternListsOverlap(a: readonly AddressPattern[] | undefined, b: readonly AddressPattern[] | undefined): boolean {
+  if (!a || !b) return !a && !b
+  return a.some((x) => b.some((y) => patternsOverlap(x, y)))
+}
