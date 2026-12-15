@@ -7,6 +7,7 @@ import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { Observable } from '../store.ts'
 import { PageShell } from './PageShell.tsx'
+import { StatusBar } from './StatusBar.tsx'
 import { Welcome } from '../views/Welcome.tsx'
 import { EDGES, stacksOf, type Area, type Drop, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
 import type { FloatState } from '../workspace.ts'
@@ -35,6 +36,7 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
           <NodeView ctx={ctx} area="stage" node={stage} />
         </div>
         <DockArea ctx={ctx} edge="bottom" />
+        <StatusBar ctx={ctx} />
       </div>
       <DockArea ctx={ctx} edge="right" />
       {drag && EDGES.map((edge) => <EdgeTarget key={edge} ctx={ctx} edge={edge} />)}

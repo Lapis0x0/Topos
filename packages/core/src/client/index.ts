@@ -7,6 +7,8 @@ import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
 import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-services.ts'
 import { Actions } from './framework/actions.ts'
 import { Dialogs } from './dialogs.ts'
+import { Notifications } from './notifications.ts'
+import { Previews } from './framework/previews.ts'
 import { coreActions } from './file-actions.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
@@ -36,14 +38,24 @@ export * from './layout/tree.ts'
 export { PageFooter, PageStatus, PageToolbar, type PageStatusProps } from './layout/PageShell.tsx'
 export * from './hotkeys.ts'
 export * from './framework/actions.ts'
-export { ActionMenuHost, addressDragProps, DropLabel, HeaderActions, useAddressDrop, ADDRESSES_MIME } from './framework/ActionMenu.tsx'
+export {
+  ActionMenuHost,
+  addressDragProps,
+  DropLabel,
+  HeaderActions,
+  useAddressDrop,
+  usePublishedTargets,
+  ADDRESSES_MIME,
+} from './framework/ActionMenu.tsx'
 export * from './dialogs.ts'
+export * from './notifications.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
 export * from './plugins.ts'
 export * from './framework/live.ts'
 export * from './framework/addresses.ts'
 export * from './framework/decorations.ts'
+export * from './framework/previews.ts'
 export { fileAddresses } from './framework/files.ts'
 export * from './framework/views.ts'
 export { Embed, EmbedChain, useEmbedChain, MAX_EMBED_DEPTH, type EmbedProps } from './framework/Embed.tsx'
@@ -178,7 +190,7 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     const root = createRoot(config.container)
     root.render(createElement(App, { ctx }))
     const detach = ctx.views.attachShell(config.container, ctx)
-    // Action hotkeys work everywhere, so they are read before the focused element sees the key.
+    const stopPreviews = ctx.previews.attach(config.container.ownerDocument)
     const view = config.container.ownerDocument.defaultView ?? window
     // Two passes: a few application keys before the focused view sees them, the rest after, if the view left them alone.
     const pass = (which: 'preempt' | 'after') => (event: KeyboardEvent) => {
@@ -191,6 +203,7 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     return () => {
       view.removeEventListener('keydown', preempt, true)
       view.removeEventListener('keydown', after)
+      stopPreviews()
       detach()
       root.unmount()
     }
@@ -206,6 +219,8 @@ clientShell.inject = [
   'workspace',
   'actions',
   'dialogs',
+  'notifications',
+  'previews',
   'settings',
   'config',
   'plugins',
@@ -227,6 +242,8 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(RemoteVaultOps)
   ctx.use(Actions)
   ctx.use(Dialogs)
+  ctx.use(Notifications)
+  ctx.use(Previews)
   ctx.use(Vault)
   ctx.use(I18n, config.i18n ?? {})
   ctx.use(Addresses)

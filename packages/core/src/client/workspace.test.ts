@@ -177,6 +177,23 @@ describe('workspace', () => {
     expect(ws.findTab((address) => address.startsWith('topos:search?'))?.id).toBe(tab)
   })
 
+  it('shows a page in a dialog with its own history, follows renames into it, and leaves it to go somewhere', async () => {
+    const { ws, fs } = await setup({ 'a.md': 'a', 'b.md': 'b' })
+    const id = ws.openModal('a.md')
+    expect(ws.modal.getSnapshot()?.address).toBe('a.md')
+    // a dialog page is not in the layout and is not saved with it
+    expect(allTabs(ws.layout.getSnapshot()).some(({ tab }) => tab.id === id)).toBe(false)
+    ws.replaceAddress(id, 'b.md')
+    expect(ws.modal.getSnapshot()?.address).toBe('b.md')
+    await fs.rename('b.md', 'c.md')
+    expect(ws.modal.getSnapshot()?.address).toBe('c.md')
+    ws.open('a.md')
+    expect(ws.modal.getSnapshot()).toBeNull()
+    ws.openModal('a.md')
+    fs.externalRemove('a.md')
+    expect(ws.modal.getSnapshot()).toBeNull()
+  })
+
   it('floats a preview, and pins it into the right dock', async () => {
     const { ws } = await setup()
     const float = ws.float('a.md', { x: 10, y: 20 })

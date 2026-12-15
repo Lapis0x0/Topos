@@ -454,3 +454,9 @@ test('keeps two tabs on one note in step, and saves their edits as one file', as
   await page.keyboard.type(' and the first')
   await expect.poll(() => app.read('Target.md')).toContain('typed in the second tab and the first')
 })
+
+test('shows the current note’s word count in the status bar', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await expect(page.locator('.topos-statusbar-meta')).toHaveText(/\d+ (words|字)/)
+})

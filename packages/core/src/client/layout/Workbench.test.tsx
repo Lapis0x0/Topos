@@ -16,6 +16,7 @@ import { Actions } from '../framework/actions.ts'
 import { fileAddresses } from '../framework/files.ts'
 import { CordisContext, FrameworkContext } from '../ui/hooks.ts'
 import { Workbench } from './Workbench.tsx'
+import { ModalPage } from './ModalPage.tsx'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -72,6 +73,47 @@ async function setup() {
 }
 
 describe('workbench', () => {
+  it('shows the current tab’s marks and the vault’s in the status bar, two per plugin at most', async () => {
+    const { root, host } = await setup()
+    root.decorations.register({
+      id: 'git',
+      decorate: (address, emit) => {
+        if (address.scheme === 'path' && address.folder) emit([{ label: 'main', kind: 'text' }])
+        else emit(['M', 'A', 'U'].map((letter) => ({ kind: 'letter' as const, letter, label: letter })))
+        return () => {}
+      },
+    })
+    act(() => {
+      root.workspace.open('a.md')
+    })
+    const bar = host.querySelector('.topos-statusbar')!
+    expect([...bar.querySelectorAll('.topos-mark-letter')].map((el) => el.textContent)).toEqual(['M', 'A'])
+    expect(bar.querySelector('.topos-badge')?.textContent).toBe('main')
+  })
+
+  it('draws a page in a dialog through the page shell, and closes it', async () => {
+    const { root } = await setup()
+    const host = document.createElement('div')
+    document.body.append(host)
+    const react = createRoot(host)
+    act(() =>
+      react.render(
+        <FrameworkContext.Provider value={root}>
+          <ModalPage ctx={root} />
+        </FrameworkContext.Provider>,
+      ),
+    )
+    act(() => {
+      root.workspace.openModal('b.md')
+    })
+    expect(host.querySelector('.topos-modal-page .topos-pane[data-area="modal"] .test-view')?.getAttribute('data-address')).toBe('b.md')
+    act(() => (host.querySelector('.topos-modal-page .topos-pane-header button[aria-label="Close"]') as HTMLElement).click())
+    expect(root.workspace.modal.getSnapshot()).toBeNull()
+    expect(host.querySelector('.topos-modal-page')).toBeNull()
+    act(() => react.unmount())
+    host.remove()
+  })
+
   it('mounts a tab’s view the first time it is shown, and keeps it mounted after', async () => {
     const { root, host } = await setup()
     let a!: string

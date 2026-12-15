@@ -111,6 +111,12 @@ export class Workspace extends Service {
 
   readonly layout: Observable<LayoutState>
   readonly floats = new Observable<readonly FloatState[]>([])
+  /**
+   * The page shown in a dialog above the window, if any: a tab like any
+   * other (history, view state, renames), held outside the layout tree and
+   * not persisted. See `openModal`.
+   */
+  readonly modal = new Observable<TabState | null>(null)
   /** The latest place each tab was asked to show (see `PageViewProps.reveal`). */
   readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
   private viewStates = new Map<string, unknown>()
@@ -149,6 +155,8 @@ export class Workspace extends Service {
    * it opens in a new tab after the current one. Returns the tab's id.
    */
   open(address: string, options: OpenOptions = {}): string {
+    // going somewhere in the stage leaves the page shown in a dialog
+    this.closeModal()
     const target = normalizeAddress(address)
     let layout = this.layout.getSnapshot()
     const current = this.current()
@@ -242,7 +250,7 @@ export class Workspace extends Service {
   /** Show a different address in a tab without a step in its history; its view stays (see `PageViewProps.setAddress`). */
   replaceAddress(tabId: string, address: string): void {
     const target = normalizeAddress(address)
-    this.update(tree.updateTab(this.layout.getSnapshot(), tabId, (tab) => (tab.address === target ? tab : { ...tab, address: target })))
+    this.update(this.changeTab(this.layout.getSnapshot(), tabId, (tab) => (tab.address === target ? tab : { ...tab, address: target })))
   }
 
   /** The first tab, anywhere, whose address satisfies `test`. */
@@ -270,6 +278,41 @@ export class Workspace extends Service {
   /** Let a pinned tab follow the current tab again, by removing its `of`. */
   unpin(tabId: string): void {
     this.setSubject(tabId, undefined)
+  }
+
+  /**
+   * Show an address as a page in a dialog above the window, replacing the one
+   * there. It is drawn by the same page shell as a tab, so its view has a
+   * header, actions, history and state, and keys pressed in it act on it.
+   * Returns its tab id.
+   */
+  openModal(address: string): string {
+    this.closeModal()
+    const tab = tree.tab(this.ids(), normalizeAddress(address))
+    this.modal.set(tab)
+    return tab.id
+  }
+
+  closeModal(): void {
+    const tab = this.modal.getSnapshot()
+    if (!tab) return
+    this.forget(tab.id)
+    this.modal.set(null)
+  }
+
+  /** Change one tab, in the layout or in the dialog. */
+  private changeTab(layout: LayoutState, tabId: string, fn: (tab: TabState) => TabState): LayoutState {
+    const modal = this.modal.getSnapshot()
+    if (modal?.id !== tabId) return tree.updateTab(layout, tabId, fn)
+    const next = fn(modal)
+    if (next !== modal) this.modal.set(next)
+    return layout
+  }
+
+  /** A tab by id, in the layout or in the dialog. */
+  private tabById(layout: LayoutState, tabId: string): TabState | undefined {
+    const modal = this.modal.getSnapshot()
+    return modal?.id === tabId ? modal : tree.locateTab(layout, tabId)?.tab
   }
 
   /** Show an address in a float at a point. Returns the float's id. */
@@ -347,14 +390,14 @@ export class Workspace extends Service {
 
   private step(tabId: string, direction: -1 | 1): void {
     const layout = this.layout.getSnapshot()
-    const found = tree.locateTab(layout, tabId)
-    const moved = found && tree.stepHistory(found.tab, direction, this.viewStates.get(tabId))
+    const found = this.tabById(layout, tabId)
+    const moved = found && tree.stepHistory(found, direction, this.viewStates.get(tabId))
     if (!moved) return
     if (moved.state === undefined) this.viewStates.delete(tabId)
     else this.viewStates.set(tabId, moved.state)
     this.update(
       tree.activateTab(
-        tree.updateTab(layout, tabId, () => moved.tab),
+        this.changeTab(layout, tabId, () => moved.tab),
         tabId,
       ),
     )
@@ -362,15 +405,15 @@ export class Workspace extends Service {
 
   private setSubject(tabId: string, subject: string | undefined): void {
     const layout = this.layout.getSnapshot()
-    const found = tree.locateTab(layout, tabId)
+    const found = this.tabById(layout, tabId)
     if (!found) return
-    const parsed = parseAddress(found.tab.address)
+    const parsed = parseAddress(found.address)
     if (parsed.scheme !== 'topos') return
     const params = { ...parsed.params }
     if (subject === undefined) delete params[SUBJECT_PARAM]
     else params[SUBJECT_PARAM] = subject
     const address = formatAddress({ ...parsed, params })
-    this.update(tree.updateTab(layout, tabId, (tab) => ({ ...tab, address })))
+    this.update(this.changeTab(layout, tabId, (tab) => ({ ...tab, address })))
   }
 
   /** Ask a tab's view to show something (see `Location`). */
@@ -464,6 +507,8 @@ export class Workspace extends Service {
           }
         }
         this.floats.set(this.floats.getSnapshot().map((float) => ({ ...float, address: rename(float.address) })))
+        const modal = this.modal.getSnapshot()
+        if (modal && rename(modal.address) !== modal.address) this.modal.set({ ...modal, address: rename(modal.address) })
       } else if (change.kind === 'delete') {
         for (const { tab } of tree.allTabs(layout)) {
           if (!addressWithin(tab.address, change.path)) continue
@@ -471,6 +516,8 @@ export class Workspace extends Service {
           layout = tree.removeTab(layout, tab.id, this.ids)
         }
         this.floats.set(this.floats.getSnapshot().filter((float) => !addressWithin(float.address, change.path)))
+        const modal = this.modal.getSnapshot()
+        if (modal && addressWithin(modal.address, change.path)) this.closeModal()
       }
     }
     this.update(layout)

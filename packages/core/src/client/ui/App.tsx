@@ -3,6 +3,8 @@ import { IconButton } from '@topos/ui'
 import { Workbench } from '../layout/Workbench.tsx'
 import { CordisContext, FrameworkContext, useObservable, useT } from './hooks.ts'
 import { DialogHost } from './DialogHost.tsx'
+import { ModalPage } from '../layout/ModalPage.tsx'
+import { Notices } from './Notices.tsx'
 
 function ConnectionBanner({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
@@ -33,6 +35,8 @@ export function App({ ctx }: { ctx: Context }) {
         <div className="topos-app">
           <Workbench ctx={ctx} footer={settings} />
           <ConnectionBanner ctx={ctx} />
+          <ModalPage ctx={ctx} />
+          <Notices ctx={ctx} />
           <DialogHost ctx={ctx} />
         </div>
       </CordisContext.Provider>

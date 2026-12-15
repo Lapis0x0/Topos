@@ -121,5 +121,15 @@ export function AddressRef({ address, label }: AddressRefProps) {
   const marks = useMarks(ctx, address)
   const title = label ?? titleOf(state, address)
   const icon = state.status === 'ready' && state.descriptor.iconInReferences !== false ? state.descriptor.icon : undefined
-  return <Ref title={title} icon={icon} unresolved={state.status === 'missing'} decorations={marks} data-address={address} />
+  // resting the pointer on a reference previews it (see `Previews`)
+  return (
+    <Ref
+      title={title}
+      icon={icon}
+      unresolved={state.status === 'missing'}
+      decorations={marks}
+      data-address={address}
+      data-preview={address}
+    />
+  )
 }

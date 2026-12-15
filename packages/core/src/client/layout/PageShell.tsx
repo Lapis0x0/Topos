@@ -96,9 +96,12 @@ export function useShownAddress(ctx: Context, tab: TabState) {
 export interface PageShellProps {
   ctx: Context
   tab: TabState
-  area: Area
+  /** Where the page is: the stage, a dock, or the dialog above the window. */
+  area: Area | 'modal'
   /** Whether the tab is the one shown in its stack. A tab is mounted the first time it is shown, and stays mounted. */
   active: boolean
+  /** Buttons at the far end of the header, such as a dialog's close button. */
+  headerEnd?: ReactNode
 }
 
 /**
@@ -107,7 +110,7 @@ export interface PageShellProps {
  * its body, and its footer. A view does not know which leaf of the layout it
  * is in; it only sees how wide it is.
  */
-export const PageShell = memo(function PageShell({ ctx, tab, area, active }: PageShellProps) {
+export const PageShell = memo(function PageShell({ ctx, tab, area, active, headerEnd }: PageShellProps) {
   const t = useT(ctx)
   useObservable(ctx.views.definitions)
   const settings = useObservable(ctx.config.values(VIEWS_CONFIG)) as { openWith?: Record<string, string> }
@@ -166,6 +169,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active }: Pag
       data-tab={tab.id}
       data-address={tab.address}
       data-shown={shown}
+      data-view-address={shown}
       data-view={view?.id}
       data-area={area}
       hidden={!active}
@@ -173,7 +177,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active }: Pag
       onFocusCapture={focus}
     >
       <header className="topos-pane-header">
-        {area === 'stage' && (
+        {(area === 'stage' || area === 'modal') && (
           <>
             <IconButton
               icon="back"
@@ -202,6 +206,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active }: Pag
         )}
         <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
         {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
+        {headerEnd}
       </header>
       <div ref={setToolbar} className="topos-pane-toolbar" />
       <div className="topos-pane-body">

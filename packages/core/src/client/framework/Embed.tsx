@@ -124,13 +124,13 @@ export function AddressCard({ address, actions, className, chrome = 'frame', edi
   }
   if (chrome === 'none') {
     return (
-      <div className={className} data-address={address} data-view={view?.id} data-chrome="none">
+      <div className={className} data-address={address} data-view-address={address} data-view={view?.id} data-chrome="none">
         {body}
       </div>
     )
   }
   return (
-    <div className={className} data-address={address} data-view={view?.id}>
+    <div className={className} data-address={address} data-view-address={address} data-view={view?.id}>
       <Card
         icon={icon}
         title={titleOf(state, address)}

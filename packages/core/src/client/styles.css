@@ -543,6 +543,52 @@
     font-size: var(--topos-text-xs);
   }
 
+  /* the strip under the stage: the current tab's meta and marks, and the vault's */
+  .topos-statusbar {
+    display: flex;
+    flex: none;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-end;
+    height: 24px;
+    padding: 0 12px;
+    border-top: 1px solid var(--topos-line-soft);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-notices {
+    position: fixed;
+    right: 16px;
+    bottom: 36px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    align-items: flex-end;
+  }
+
+  .topos-notice {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    max-width: 360px;
+    padding: 8px 8px 8px 14px;
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-float);
+    font-size: var(--topos-text-sm);
+    animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
+  }
+
+  .topos-notice[data-tone='danger'] .topos-notice-message {
+    color: var(--topos-danger-text);
+  }
+
+  .topos-notice-message {
+    flex: 1;
+  }
+
   .topos-connection {
     position: fixed;
     bottom: 16px;
@@ -610,6 +656,33 @@
     display: flex;
     flex-direction: column;
     animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
+  }
+
+  /* a page in a dialog above the window (ctx.workspace.openModal) */
+  .topos-modal-page {
+    width: min(860px, calc(100vw - 64px));
+    height: min(80vh, 760px);
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--topos-radius-xl);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-dialog);
+    color: var(--topos-text);
+    animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
+  }
+
+  .topos-modal-page[open] {
+    display: flex;
+  }
+
+  .topos-modal-page > .topos-pane {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .topos-modal-page::backdrop {
+    background: var(--topos-scrim);
   }
 
   .topos-palette::backdrop {
