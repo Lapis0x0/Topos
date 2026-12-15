@@ -1,7 +1,7 @@
-import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { memo, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Tooltip } from '@topos/ui'
-import { useObservable, useT } from '../ui/hooks.ts'
+import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
@@ -25,14 +25,14 @@ const draggedTab = (event: DragEvent) => (event.dataTransfer.types.includes(TAB_
  * the floats above everything.
  */
 export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode }) {
-  const layout = useObservable(ctx.workspace.layout)
+  const stage = useSelector(ctx.workspace.layout, (layout) => layout.stage)
   const drag = useObservable(dragging)
   return (
     <div className="topos-workbench" data-dragging={drag ? 'true' : undefined}>
       <DockArea ctx={ctx} edge="left" footer={footer} />
       <div className="topos-workbench-center">
         <div className="topos-stage">
-          <NodeView ctx={ctx} area="stage" node={layout.stage} />
+          <NodeView ctx={ctx} area="stage" node={stage} />
         </div>
         <DockArea ctx={ctx} edge="bottom" />
       </div>
@@ -74,7 +74,9 @@ function EdgeTarget({ ctx, edge }: { ctx: Context; edge: Edge }) {
 
 function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: ReactNode }) {
   const t = useT(ctx)
-  const dock = useObservable(ctx.workspace.layout).docks[edge]
+  const dock = useSelector(ctx.workspace.layout, (layout) => layout.docks[edge])
+  // the size while its border is dragged; the layout changes once, on release
+  const [live, setLive] = useState<number | null>(null)
   const tabs = stacksOf(dock.root).flatMap((stack) => stack.tabs)
   if (dock.collapsed || tabs.length === 0) {
     if (tabs.length === 0 && edge === 'bottom') return null
@@ -95,10 +97,18 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
     )
   }
   return (
-    <aside className="topos-dock" data-edge={edge} style={edge === 'bottom' ? { height: dock.size } : { width: dock.size }}>
+    <aside className="topos-dock" data-edge={edge} style={edge === 'bottom' ? { height: live ?? dock.size } : { width: live ?? dock.size }}>
       <NodeView ctx={ctx} area={edge} node={dock.root} />
       {edge === 'left' && footer && <div className="topos-dock-footer">{footer}</div>}
-      <DockResizer ctx={ctx} edge={edge} size={dock.size} />
+      <DockResizer
+        edge={edge}
+        size={dock.size}
+        onMove={setLive}
+        onEnd={(size) => {
+          setLive(null)
+          ctx.workspace.setDock(edge, { size })
+        }}
+      />
     </aside>
   )
 }
@@ -115,62 +125,93 @@ function RailTab({ ctx, tab }: { ctx: Context; tab: TabState }) {
   )
 }
 
-/** Drag the inner border of a dock to resize it. */
-function DockResizer({ ctx, edge, size }: { ctx: Context; edge: Edge; size: number }) {
-  const start = useRef<{ at: number; size: number } | null>(null)
+/** Drag the inner border of a dock to resize it: `onMove` while dragging, `onEnd` with the size on release. */
+function DockResizer({
+  edge,
+  size,
+  onMove,
+  onEnd,
+}: {
+  edge: Edge
+  size: number
+  onMove: (size: number) => void
+  onEnd: (size: number) => void
+}) {
+  const start = useRef<{ at: number; size: number; now: number } | null>(null)
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     event.currentTarget.setPointerCapture(event.pointerId)
-    start.current = { at: edge === 'bottom' ? event.clientY : event.clientX, size }
+    start.current = { at: edge === 'bottom' ? event.clientY : event.clientX, size, now: size }
   }
   const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (!start.current) return
     const at = edge === 'bottom' ? event.clientY : event.clientX
     const delta = edge === 'left' ? at - start.current.at : start.current.at - at
-    ctx.workspace.setDock(edge, { size: Math.max(160, Math.min(720, start.current.size + delta)) })
+    start.current.now = Math.max(160, Math.min(720, start.current.size + delta))
+    onMove(start.current.now)
+  }
+  const onPointerUp = () => {
+    const done = start.current
+    start.current = null
+    if (done) onEnd(done.now)
   }
   return (
-    <div
-      className="topos-resizer"
-      data-edge={edge}
-      onPointerDown={onPointerDown}
-      onPointerMove={onPointerMove}
-      onPointerUp={() => (start.current = null)}
-    />
+    <div className="topos-resizer" data-edge={edge} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} />
   )
 }
 
-function NodeView({ ctx, area, node }: { ctx: Context; area: Area; node: LayoutNode }) {
+/*
+ * The layout tree keeps every node it does not change, so each part below
+ * is memoized on its node: a change re-renders only the path down to it, and
+ * the views of other tabs are left alone.
+ */
+const NodeView = memo(function NodeView({ ctx, area, node }: { ctx: Context; area: Area; node: LayoutNode }) {
   return node.kind === 'stack' ? <StackView ctx={ctx} area={area} stack={node} /> : <SplitView ctx={ctx} area={area} split={node} />
-}
+})
 
-function SplitView({ ctx, area, split }: { ctx: Context; area: Area; split: SplitNode }) {
+const SplitView = memo(function SplitView({ ctx, area, split }: { ctx: Context; area: Area; split: SplitNode }) {
   const container = useRef<HTMLDivElement>(null)
-  const total = split.sizes.reduce((a, b) => a + b, 0)
+  // the sizes while a border is dragged; the layout changes once, on release
+  const [live, setLive] = useState<number[] | null>(null)
+  const sizes = live ?? split.sizes
+  const total = sizes.reduce((a, b) => a + b, 0)
   return (
     <div ref={container} className="topos-split" data-direction={split.direction} data-split={split.id}>
       {split.children.map((child, i) => (
-        <div key={child.id} className="topos-split-child" style={{ flexGrow: split.sizes[i]! / total, flexBasis: 0 }}>
-          {i > 0 && <SplitResizer ctx={ctx} split={split} index={i} container={container} />}
+        <div key={child.id} className="topos-split-child" style={{ flexGrow: sizes[i]! / total, flexBasis: 0 }}>
+          {i > 0 && (
+            <SplitResizer
+              split={split}
+              index={i}
+              container={container}
+              onMove={setLive}
+              onEnd={(next) => {
+                setLive(null)
+                ctx.workspace.resize(split.id, next)
+              }}
+            />
+          )}
           <NodeView ctx={ctx} area={area} node={child} />
         </div>
       ))}
     </div>
   )
-}
+})
 
 /** The border before child `index`: dragging it moves space between that child and the one before. */
 function SplitResizer({
-  ctx,
   split,
   index,
   container,
+  onMove,
+  onEnd,
 }: {
-  ctx: Context
   split: SplitNode
   index: number
   container: React.RefObject<HTMLDivElement | null>
+  onMove: (sizes: number[]) => void
+  onEnd: (sizes: number[]) => void
 }) {
-  const start = useRef<{ at: number; sizes: number[]; length: number } | null>(null)
+  const start = useRef<{ at: number; sizes: number[]; length: number; now: number[] } | null>(null)
   const row = split.direction === 'row'
   return (
     <div
@@ -179,7 +220,12 @@ function SplitResizer({
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId)
         const box = container.current!.getBoundingClientRect()
-        start.current = { at: row ? event.clientX : event.clientY, sizes: split.sizes, length: row ? box.width : box.height }
+        start.current = {
+          at: row ? event.clientX : event.clientY,
+          sizes: split.sizes,
+          length: row ? box.width : box.height,
+          now: split.sizes,
+        }
       }}
       onPointerMove={(event) => {
         const from = start.current
@@ -193,9 +239,14 @@ function SplitResizer({
         const sizes = [...from.sizes]
         sizes[index - 1] = before + moved
         sizes[index] = after - moved
-        ctx.workspace.resize(split.id, sizes)
+        from.now = sizes
+        onMove(sizes)
       }}
-      onPointerUp={() => (start.current = null)}
+      onPointerUp={() => {
+        const done = start.current
+        start.current = null
+        if (done && done.now !== done.sizes) onEnd(done.now)
+      }}
     />
   )
 }
@@ -216,11 +267,17 @@ function zoneAt(event: DragEvent<HTMLElement>): Zone {
   return distance < 0.25 ? zone : 'center'
 }
 
-function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: StackNode }) {
+const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: StackNode }) {
   const t = useT(ctx)
-  const layout = useObservable(ctx.workspace.layout)
+  const focused = useSelector(ctx.workspace.layout, (layout) => layout.focused === stack.id)
+  const firstOfDock = useSelector(
+    ctx.workspace.layout,
+    (layout) => area !== 'stage' && stacksOf(layout.docks[area].root)[0]?.id === stack.id,
+  )
   const [zone, setZone] = useState<Zone | null>(null)
-  const firstOfDock = area !== 'stage' && stacksOf(layout.docks[area].root)[0]?.id === stack.id
+  // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
+  const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
+  if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
   const drop = (event: DragEvent<HTMLElement>, target: Drop) => {
     const tabId = draggedTab(event)
     setZone(null)
@@ -230,7 +287,7 @@ function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: Stac
     dragging.set(null)
   }
   return (
-    <div className="topos-stack" data-stack={stack.id} data-area={area} data-focused={layout.focused === stack.id || undefined}>
+    <div className="topos-stack" data-stack={stack.id} data-area={area} data-focused={focused || undefined}>
       <div
         className="topos-tabbar"
         role="tablist"
@@ -247,7 +304,7 @@ function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: Stac
           <TabHandle key={tab.id} ctx={ctx} area={area} tab={tab} index={index} selected={tab.id === stack.active} />
         ))}
         <span className="topos-tabbar-spacer" />
-        {firstOfDock && (
+        {firstOfDock && area !== 'stage' && (
           <IconButton
             icon={area === 'left' ? 'sidebarLeft' : area === 'right' ? 'sidebarRight' : 'sidebarBottom'}
             size="sm"
@@ -271,15 +328,15 @@ function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: Stac
           drop(event, at === 'center' ? { kind: 'stack', stack: stack.id } : { kind: 'split', stack: stack.id, side: at })
         }}
       >
-        {stack.tabs.map((tab) => (
-          <PageShell key={tab.id} ctx={ctx} tab={tab} area={area} active={tab.id === stack.active} />
-        ))}
+        {stack.tabs.map((tab) =>
+          shown.has(tab.id) ? <PageShell key={tab.id} ctx={ctx} tab={tab} area={area} active={tab.id === stack.active} /> : null,
+        )}
         {stack.tabs.length === 0 && area === 'stage' && <Welcome />}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
     </div>
   )
-}
+})
 
 function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Area; tab: TabState; index: number; selected: boolean }) {
   const t = useT(ctx)

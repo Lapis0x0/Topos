@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { addressName, basename, parentAddress, stem, type FileEntry, type PathAddress } from '../../shared/index.ts'
+import { addressName, basename, parentAddress, stem, type PathAddress } from '../../shared/index.ts'
 import type { Descriptor } from './addresses.ts'
 
 /**
@@ -19,7 +19,7 @@ export function fileAddresses(ctx: Context) {
       let detailsFor: string | undefined
 
       const update = () => {
-        const base = describePath(ctx, parsed, ctx.vault.entries.getSnapshot())
+        const base = describePath(ctx, parsed)
         if (!base) {
           stopDetails?.()
           stopDetails = detailsFor = undefined
@@ -50,16 +50,15 @@ export function fileAddresses(ctx: Context) {
 }
 fileAddresses.inject = ['addresses', 'vault', 'i18n']
 
-function describePath(ctx: Context, address: PathAddress, entries: readonly FileEntry[]): Descriptor | null {
+function describePath(ctx: Context, address: PathAddress): Descriptor | null {
   const location = parentAddress(address)
   const shownLocation = location === '/' ? undefined : location
   if (address.folder) {
     if (address.path === '') return { icon: 'folder', title: ctx.i18n.t('core.files.title') }
-    const entry = entries.find((candidate) => candidate.path === address.path)
-    if (entry?.kind !== 'directory') return null
+    if (ctx.vault.entry(address.path)?.kind !== 'directory') return null
     return { icon: 'folder', title: basename(address.path), location: shownLocation }
   }
-  const entry = entries.find((candidate) => candidate.path === address.path)
+  const entry = ctx.vault.entry(address.path)
   if (entry?.kind !== 'file') return null
   const type = ctx.addresses.fileType(address.path)
   if (address.fragment !== undefined) {

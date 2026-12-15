@@ -96,7 +96,8 @@ export function addressDragProps(addresses: readonly string[]) {
  */
 export function useAddressDrop(ctx: Context, destination: string) {
   const [over, setOver] = useState(false)
-  const items = useObservable(dragged)
+  // read, not subscribed: what is dragged does not change during a drag, and only the element under the pointer needs it
+  const items = over ? dragged.getSnapshot() : null
   const best = (list: readonly string[] | null) => (list ? ctx.actions.forDrop(list, destination)[0] : undefined)
   const offer = over ? best(items) : undefined
   const accept = (event: DragEvent<HTMLElement>) => {

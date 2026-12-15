@@ -1,16 +1,16 @@
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, memo, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
 import { bestScore, formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
-import { CordisContext, useObservable, useT } from '../ui/hooks.ts'
+import { CordisContext, useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
 import { PlaceholderPage } from '../framework/Placeholder.tsx'
 import { HeaderActions, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import { ViewBoundary } from '../framework/ViewBoundary.tsx'
 import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
-import { locateTab, type Area, type TabState } from './tree.ts'
+import { currentAddress, type Area, type TabState } from './tree.ts'
 
 interface Slots {
   toolbar: HTMLElement | null
@@ -75,7 +75,6 @@ export function PageStatus({ status, title = '', description, icon, action }: Pa
 /** The address a tab's view shows: its own, or for a following tab, its own about the current file. */
 export function useShownAddress(ctx: Context, tab: TabState) {
   useObservable(ctx.addresses.providers)
-  const layout = useObservable(ctx.workspace.layout)
   let target: ParsedAddress | undefined
   try {
     target = parseAddress(tab.address)
@@ -85,8 +84,9 @@ export function useShownAddress(ctx: Context, tab: TabState) {
   const subjects = target === undefined ? undefined : ctx.addresses.subjectOf(target)
   const takesSubject = subjects !== undefined
   const following = takesSubject && target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params)
+  // only a following tab re-renders when the current tab changes
+  const current = useSelector(ctx.workspace.layout, (layout) => (following ? currentAddress(layout) : undefined))
   if (!following || target?.scheme !== 'topos') return { target, takesSubject, following: false, shown: tab.address } as const
-  const current = layout.current ? locateTab(layout, layout.current)?.tab.address : undefined
   // follow the current tab only when this kind of address can be about it
   const subject = current !== undefined && bestScore(subjects!, parseAddress(current)) > 0 ? current : undefined
   const shown = subject === undefined ? undefined : formatAddress({ ...target, params: { ...target.params, [SUBJECT_PARAM]: subject } })
@@ -97,7 +97,7 @@ export interface PageShellProps {
   ctx: Context
   tab: TabState
   area: Area
-  /** Whether the tab is the one shown in its stack. Hidden tabs stay mounted. */
+  /** Whether the tab is the one shown in its stack. A tab is mounted the first time it is shown, and stays mounted. */
   active: boolean
 }
 
@@ -107,11 +107,11 @@ export interface PageShellProps {
  * its body, and its footer. A view does not know which leaf of the layout it
  * is in; it only sees how wide it is.
  */
-export function PageShell({ ctx, tab, area, active }: PageShellProps) {
+export const PageShell = memo(function PageShell({ ctx, tab, area, active }: PageShellProps) {
   const t = useT(ctx)
   useObservable(ctx.views.definitions)
   const settings = useObservable(ctx.config.values(VIEWS_CONFIG)) as { openWith?: Record<string, string> }
-  const reveal = useObservable(ctx.workspace.reveals).get(tab.id)
+  const reveal = useSelector(ctx.workspace.reveals, (reveals) => reveals.get(tab.id))
   const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
   const setAddress = useCallback((address: string) => ctx.workspace.replaceAddress(tab.id, address), [ctx, tab.id])
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
@@ -212,7 +212,7 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
       <div ref={setFooter} className="topos-pane-footer" />
     </section>
   )
-}
+})
 
 /** Where the address is, then what it is: `认知科学 / 间隔重复`, `当前笔记 › 反向链接`, `间隔重复 › 反向链接`. */
 function Breadcrumb({ ctx, address, target, following }: { ctx: Context; address: string; target?: ParsedAddress; following: boolean }) {

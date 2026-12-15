@@ -31,6 +31,15 @@ export class Vault extends Service {
     await this.refresh()
   }
 
+  private indexed?: { of: readonly FileEntry[]; byPath: Map<string, FileEntry> }
+
+  /** The entry at a vault path, if any. Indexed once per listing, so a lookup does not scan the vault. */
+  entry(path: string): FileEntry | undefined {
+    const entries = this.entries.getSnapshot()
+    if (this.indexed?.of !== entries) this.indexed = { of: entries, byPath: new Map(entries.map((entry) => [entry.path, entry])) }
+    return this.indexed.byPath.get(path)
+  }
+
   /** Paths of all files (no directories), sorted. */
   files(): string[] {
     return this.entries

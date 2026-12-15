@@ -36,6 +36,16 @@ export function useObservable<T>(observable: Observable<T>): T {
   return useSyncExternalStore(observable.subscribe, observable.getSnapshot, observable.getSnapshot)
 }
 
+/**
+ * Read one part of an `Observable` and re-render only when that part changes
+ * (by `Object.is`). `select` must return something stable for the same
+ * value: a primitive, or a piece of the value itself, never a new object.
+ */
+export function useSelector<T, R>(observable: Observable<T>, select: (value: T) => R): R {
+  const read = () => select(observable.getSnapshot())
+  return useSyncExternalStore(observable.subscribe, read, read)
+}
+
 /** A translator that re-renders the component when the locale or the messages change. */
 export function useT(ctx: Context): Context['i18n']['t'] {
   useObservable(ctx.i18n.version)

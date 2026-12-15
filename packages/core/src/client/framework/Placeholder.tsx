@@ -24,9 +24,10 @@ export function PlaceholderPage({ address }: { address: string }) {
   const ctx = useFramework()
   const t = useT(ctx)
   const state = useDescriptor(ctx, address)
-  const entries = useObservable(ctx.vault.entries)
+  useObservable(ctx.vault.entries)
   const locale = useObservable(ctx.i18n.locale)
-  const entry = entries.find((candidate) => candidate.path === address && candidate.kind === 'file')
+  const found = ctx.vault.entry(address)
+  const entry = found?.kind === 'file' ? found : undefined
   const meta = entry && [
     formatSize(entry.size),
     t('core.placeholder.modified', { date: new Intl.DateTimeFormat(locale, { dateStyle: 'medium' }).format(entry.mtime) }),

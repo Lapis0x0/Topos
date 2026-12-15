@@ -115,6 +115,11 @@ export function allTabs(layout: LayoutState): { area: Area; stack: StackNode; ta
   return AREAS.flatMap((area) => stacksOf(rootOf(layout, area)).flatMap((stack) => stack.tabs.map((tab) => ({ area, stack, tab }))))
 }
 
+/** The address of the current stage tab, if any. */
+export function currentAddress(layout: LayoutState): string | undefined {
+  return layout.current ? locateTab(layout, layout.current)?.tab.address : undefined
+}
+
 export function locateTab(layout: LayoutState, tabId: string): { area: Area; stack: StackNode; tab: TabState } | undefined {
   return allTabs(layout).find((entry) => entry.tab.id === tabId)
 }

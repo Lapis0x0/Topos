@@ -5,7 +5,8 @@ import { AddressRow } from '../framework/AddressViews.tsx'
 import { addressDragProps, DropLabel, useAddressDrop, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
-import { useObservable, useT } from '../ui/hooks.ts'
+import { useObservable, useSelector, useT } from '../ui/hooks.ts'
+import { currentAddress } from '../layout/tree.ts'
 
 interface FilesState {
   /** Folders the person folded. */
@@ -58,8 +59,7 @@ function visibleLines(nodes: TreeNode[], collapsed: ReadonlySet<string>, depth =
 export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesState>) {
   const t = useT(ctx)
   const entries = useObservable(ctx.vault.entries)
-  useObservable(ctx.workspace.layout)
-  const current = ctx.workspace.current()?.address
+  const current = useSelector(ctx.workspace.layout, currentAddress)
   const tree = useMemo(() => buildTree(entries), [entries])
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(state?.collapsed ?? []))
   const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
