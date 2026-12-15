@@ -1,17 +1,15 @@
 import type { Context } from '@topos/cordis'
 import { EditorView } from '@codemirror/view'
 import { imageUrl } from './render.ts'
-import { dirname, joinVaultPath, normalizeVaultPath, type FsChange } from '@topos/core/client'
+import { dirname, joinVaultPath, normalizeVaultPath } from '@topos/core/client'
 import {
   configureEditorEnvironment,
   createEditorState,
   mountEditor,
-  openMarkdownFile,
-  saveMarkdownFile,
   type EditorOwnEnvironment,
   type MarkdownEditor,
-  type MarkdownFile,
 } from '@topos/markdown-editor'
+import type { MarkdownFileModel } from './files.ts'
 
 /** What a Markdown tab remembers between sessions. */
 export interface MarkdownViewState {
@@ -26,8 +24,6 @@ export interface MarkdownDocumentOptions {
   parent: HTMLElement
   state: MarkdownViewState | undefined
   onStateChange(state: MarkdownViewState): void
-  /** Delay between the last keystroke and the save, in milliseconds. Default 300. */
-  saveDelay?: number
 }
 
 let environmentConfigured = false
@@ -54,56 +50,47 @@ function configureEnvironment(ctx: Context): void {
   })
 }
 
-function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
-  if (a.byteLength !== b.byteLength) return false
-  for (let i = 0; i < a.byteLength; i++) if (a[i] !== b[i]) return false
-  return true
-}
-
 /**
- * One Markdown file open in an editor: loads it, saves edits shortly after
- * they stop, follows changes made elsewhere and keeps the editor's syntax in
- * step with the registered Markdown syntaxes.
- *
- * Reading and writing go through `openMarkdownFile` / `saveMarkdownFile`, so
- * a file saved without edits is written back byte for byte.
+ * One editor on a Markdown file, for one view: mounts the editor, keeps its
+ * caret and scroll for the view's state, follows the registered syntaxes,
+ * and answers the editor's links, images and attachments. The file itself
+ * (loading, saving, changes made elsewhere, other editors on it) belongs to
+ * the shared `MarkdownFileModel` from `ctx.markdownFiles`.
  */
 export class MarkdownDocument {
-  private file?: MarkdownFile
   private editor?: MarkdownEditor
-  private path: string
-  private saveTimer?: ReturnType<typeof setTimeout>
-  private saving?: Promise<void>
-  private dirty = false
+  private model: MarkdownFileModel
   private disposed = false
   private cleanups: (() => void)[] = []
   /** A line asked to be revealed before the editor existed. */
   private pendingReveal?: number
 
   constructor(private options: MarkdownDocumentOptions) {
-    this.path = options.path
+    this.model = options.ctx.markdownFiles.acquire(options.path)
+  }
+
+  private get path(): string {
+    return this.model.path
   }
 
   /** Load the file and mount the editor. Rejects with the read error when the file cannot be opened. */
   async open(): Promise<void> {
     const { ctx, parent, state } = this.options
     configureEnvironment(ctx)
-    const file = openMarkdownFile(await ctx.fs.read(this.path))
+    const text = await this.model.load()
     if (this.disposed) return
-    this.file = file
     const editorState = createEditorState({
-      doc: file.text,
+      doc: text,
       docPath: '/' + this.path,
-      selection: state ? { anchor: state.anchor, head: state.head } : undefined,
+      selection: state && state.head <= text.length && state.anchor <= text.length ? { anchor: state.anchor, head: state.head } : undefined,
       syntax: ctx.markdown.syntaxes.getSnapshot(),
       environment: {} satisfies EditorOwnEnvironment,
       host: {
-        onChange: (_doc, isUserEdit) => {
+        onChange: (doc, isUserEdit) => {
           // Only transactions carrying a `userEvent` count as edits; anything that changes
           // the text on the user's behalf (completion, commands) must set one or it is never saved.
-          if (!isUserEdit) return
-          this.dirty = true
-          this.scheduleSave()
+          // Text copied in from another editor on the file is not an edit here.
+          if (isUserEdit && this.editor) this.model.edited(this.editor, doc)
         },
         onMoved: () => this.reportState(),
         resolveImage: (src) => this.resolveImage(src),
@@ -115,10 +102,12 @@ export class MarkdownDocument {
     })
     const editor = mountEditor(parent, editorState)
     this.editor = editor
+    // another editor may have changed the text while this one was being built
+    editor.setDoc(this.model.text)
+    this.cleanups.push(this.model.attach(editor))
     if (state) editor.view.scrollDOM.scrollTop = state.scrollTop
     if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
-    this.cleanups.push(ctx.on('fs/changed', (changes) => void this.followChanges(changes)))
   }
 
   /** The editor, once open. */
@@ -126,24 +115,14 @@ export class MarkdownDocument {
     return this.editor
   }
 
-  /** The file was renamed: keep editing it under its new path. */
-  setPath(path: string): void {
-    if (path === this.path) return
-    this.path = path
-    this.editor?.setDocPath('/' + path)
-  }
-
   /** The view became visible again: let CodeMirror measure itself. */
   shown(): void {
     this.editor?.view.requestMeasure()
   }
 
-  /** Save now if there are unsaved edits. */
-  async flush(): Promise<void> {
-    clearTimeout(this.saveTimer)
-    this.saveTimer = undefined
-    if (this.saving) await this.saving
-    if (this.dirty) await this.save()
+  /** Save now if the file has unsaved edits. */
+  flush(): Promise<void> {
+    return this.model.flush()
   }
 
   /** Put the cursor at the start of a 0-based line and scroll it to the middle (once the file is open). */
@@ -158,72 +137,16 @@ export class MarkdownDocument {
     view.focus()
   }
 
-  /** Save pending edits, then tear the editor down. */
+  /** Tear the editor down and let go of the file, which saves if this was its last view. */
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true
     for (const cleanup of this.cleanups.splice(0)) cleanup()
     try {
-      await this.flush()
+      await this.options.ctx.markdownFiles.release(this.model)
     } finally {
       this.editor?.destroy()
     }
-  }
-
-  private scheduleSave(): void {
-    clearTimeout(this.saveTimer)
-    this.saveTimer = setTimeout(() => {
-      this.saveTimer = undefined
-      void this.save()
-    }, this.options.saveDelay ?? 300)
-  }
-
-  private async save(): Promise<void> {
-    if (this.saving) {
-      await this.saving
-      if (!this.dirty) return
-    }
-    const editor = this.editor
-    const file = this.file
-    if (!editor || !file) return
-    const doc = editor.getDoc()
-    this.dirty = false
-    this.saving = (async () => {
-      const bytes = saveMarkdownFile(doc, file)
-      try {
-        await this.options.ctx.fs.write(this.path, bytes)
-        this.file = openMarkdownFile(bytes)
-      } catch (error) {
-        this.dirty = true
-        this.options.ctx.logger('markdown').warn('could not save %s: %s', this.path, error)
-      }
-    })()
-    try {
-      await this.saving
-    } finally {
-      this.saving = undefined
-    }
-    if (editor.getDoc() !== doc) this.dirty = true
-  }
-
-  /**
-   * Another client or program changed the file. Without unsaved edits, show
-   * the new content in place (the caret and scroll stay where they were);
-   * with unsaved edits, keep them, and the next save wins.
-   */
-  private async followChanges(changes: FsChange[]): Promise<void> {
-    const touched = changes.some((c) => c.path === this.path && (c.kind === 'modify' || c.kind === 'create'))
-    if (!touched || this.dirty || this.saving || !this.editor || !this.file) return
-    let bytes: Uint8Array
-    try {
-      bytes = await this.options.ctx.fs.read(this.path)
-    } catch {
-      return
-    }
-    if (this.disposed || this.dirty || this.saving || sameBytes(bytes, this.file.bytes)) return
-    const file = openMarkdownFile(bytes)
-    this.file = file
-    this.editor.setDoc(file.text)
   }
 
   private reportState(): void {

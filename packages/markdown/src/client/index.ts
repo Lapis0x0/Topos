@@ -1,5 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { MarkdownService } from './service.ts'
+import { MarkdownFiles } from './files.ts'
 import { MarkdownView } from './MarkdownView.tsx'
 import { MarkdownCard } from './MarkdownCard.tsx'
 import { linkPostProcessor } from './render.ts'
@@ -7,6 +8,7 @@ import { summarizeNote } from './summary.ts'
 
 export { MarkdownService, type MarkdownSyntax } from './service.ts'
 export { MarkdownDocument, type MarkdownViewState } from './document.ts'
+export { MarkdownFiles, MarkdownFileModel } from './files.ts'
 export { MarkdownView } from './MarkdownView.tsx'
 export { MarkdownCard } from './MarkdownCard.tsx'
 export { imageUrl, linkPostProcessor, mountRendered, renderMarkdown, type PostProcessor, type RenderInfo } from './render.ts'
@@ -52,7 +54,7 @@ export function markdownView(ctx: Context) {
   })
   ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
-markdownView.inject = ['i18n', 'views', 'markdown', 'fs', 'vault', 'workspace', 'remote']
+markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'workspace', 'remote']
 
 /**
  * How notes are described wherever they show: the note icon, no `.md` in
@@ -95,6 +97,7 @@ markdownFileType.inject = ['addresses', 'fs', 'i18n']
 /** The Markdown package's client side: the `ctx.markdown` service, the `.md` view and how notes are described. */
 export function markdownClient(ctx: Context) {
   ctx.use(MarkdownService)
+  ctx.use(MarkdownFiles)
   ctx.use(markdownView)
   ctx.use(markdownFileType)
 }

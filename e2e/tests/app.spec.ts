@@ -440,3 +440,17 @@ test('acts on the focused tree row, not the open note, when a key is pressed in 
   await page.keyboard.press('F2')
   await expect(page.locator('.topos-dialog input')).toHaveValue('Welcome.md')
 })
+
+test('keeps two tabs on one note in step, and saves their edits as one file', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await app.open('Target.md', { newTab: true })
+  await caretAfter(page, 'Target body.')
+  await page.keyboard.type(' typed in the second tab')
+  // back in the first tab, the same text is there
+  await page.locator('.topos-tabbar[data-area="stage"] [data-address="Target.md"]').first().click()
+  await expect(editor(page)).toContainText('typed in the second tab')
+  await caretAfter(page, 'typed in the second tab')
+  await page.keyboard.type(' and the first')
+  await expect.poll(() => app.read('Target.md')).toContain('typed in the second tab and the first')
+})

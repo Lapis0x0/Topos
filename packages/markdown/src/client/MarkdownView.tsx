@@ -33,11 +33,10 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
       document.current = null
       void doc.dispose()
     }
-    // The editor is created once per tab; later prop changes are applied below.
+    // The editor is created once per tab. A rename does not recreate it: the shared file model follows the new path.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the document object owns the editor for the tab's lifetime
   }, [ctx])
 
-  useEffect(() => document.current?.setPath(path), [path])
   useEffect(() => {
     if (reveal?.line !== undefined) document.current?.reveal(reveal.line)
   }, [reveal])
