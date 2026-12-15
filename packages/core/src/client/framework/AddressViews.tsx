@@ -2,7 +2,7 @@ import { useMemo, useSyncExternalStore } from 'react'
 import type { Context } from '@topos/cordis'
 import { Ref, Row, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
 import { addressName, isToposError, parseAddress } from '../../shared/index.ts'
-import { useT } from '../ui/hooks.ts'
+import { useCtx, useT } from '../ui/hooks.ts'
 import type { Descriptor, DescriptorState } from './addresses.ts'
 import type { LiveSource } from './live.ts'
 
@@ -40,7 +40,6 @@ export interface AddressRowProps extends Omit<
   RowProps,
   'title' | 'leading' | 'trailing' | 'decorations' | 'loading' | 'unresolved' | 'error'
 > {
-  ctx: Context
   address: string
   /** What the end of the row shows: where the thing sits, its meta line, or nothing. Default nothing. */
   trailing?: 'location' | 'meta'
@@ -49,9 +48,12 @@ export interface AddressRowProps extends Omit<
 /**
  * An address at row size. The look comes entirely from the address's
  * descriptor and the marks on it, so the same note reads the same in the file
- * tree, in search results, in backlinks and in an agent's reply.
+ * tree, in search results, in backlinks and in an agent's reply. Like every
+ * framework component it renders in the client shell's context, so the
+ * plugin using it needs no services of its own for it.
  */
-export function AddressRow({ ctx, address, trailing, ...rest }: AddressRowProps) {
+export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
+  const ctx = useCtx()
   const t = useT(ctx)
   const state = useDescriptor(ctx, address, trailing === 'meta')
   const marks = useMarks(ctx, address)
@@ -87,14 +89,14 @@ export function AddressRow({ ctx, address, trailing, ...rest }: AddressRowProps)
 }
 
 export interface AddressRefProps {
-  ctx: Context
   address: string
   /** Text to show instead of the address's title, such as a link's alias. */
   label?: string
 }
 
 /** An address at reference size, inside running text. */
-export function AddressRef({ ctx, address, label }: AddressRefProps) {
+export function AddressRef({ address, label }: AddressRefProps) {
+  const ctx = useCtx()
   const state = useDescriptor(ctx, address)
   const marks = useMarks(ctx, address)
   const title = label ?? titleOf(state, address)

@@ -37,87 +37,13 @@
   margin: 4px 0;
 }
 
-.topos-embed-note {
-  padding: 2px 0 2px 14px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent) 45%, transparent);
-}
-
 .topos-embed-image img {
   max-width: 100%;
-}
-
-.topos-embed-title {
-  display: block;
-  color: var(--ome-accent);
-  font-size: 0.85em;
-  font-weight: 600;
-  cursor: pointer;
 }
 
 .topos-embed-missing {
   color: var(--topos-text-faint);
   font-style: italic;
-}
-
-.topos-embed-body.om-doc {
-  padding: 0;
-  background: transparent;
-}
-
-.topos-highlight,
-.topos-rendered mark {
-  border-radius: 2px;
-  background: var(--topos-highlight);
-  color: inherit;
-}
-
-.topos-tag {
-  padding: 0 0.35em;
-  border-radius: 1em;
-  background: color-mix(in srgb, var(--ome-accent) 12%, transparent);
-  color: var(--ome-accent);
-  text-decoration: none;
-  cursor: pointer;
-}
-
-.topos-block-id {
-  opacity: 0.45;
-  font-size: 0.85em;
-}
-
-.topos-embed {
-  display: block;
-  margin: 4px 0;
-}
-
-.topos-embed-note {
-  padding: 2px 0 2px 14px;
-  border-inline-start: 3px solid color-mix(in srgb, var(--ome-accent) 45%, transparent);
-}
-
-.topos-embed-image img {
-  max-width: 100%;
-}
-
-.topos-embed-title {
-  display: block;
-  color: var(--ome-accent);
-  font-size: 0.85em;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.topos-embed-missing {
-  color: var(--topos-text-faint);
-  font-style: italic;
-}
-
-.topos-embed-body > :first-child {
-  margin-top: 0;
-}
-
-.topos-embed-body > :last-child {
-  margin-bottom: 0;
 }
 
 .om-doc a.topos-wikilink {

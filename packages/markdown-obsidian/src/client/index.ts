@@ -24,7 +24,6 @@ export {
   tagSyntax,
   type MarkStyle,
 } from './marks.ts'
-export { locateSubpath, type Section } from '../shared/subpath.ts'
 
 const messages = {
   en: { 'obsidian.embed.missing': '"{name}" could not be found.' },
@@ -42,7 +41,7 @@ export function wikilinks(ctx: Context) {
     }),
   )
 }
-wikilinks.inject = ['markdown', 'links', 'workspace', 'vault', 'fs', 'remote', 'i18n']
+wikilinks.inject = ['markdown', 'links', 'views', 'workspace', 'vault', 'fs', 'remote', 'i18n']
 
 /** `==highlight==`, `#tags`, `^block-ids`, footnotes and `%%comments%%`. */
 export function obsidianMarks(ctx: Context) {

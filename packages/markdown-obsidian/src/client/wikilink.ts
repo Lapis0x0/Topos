@@ -3,11 +3,10 @@ import { RangeSetBuilder, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate, type WidgetType } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 import type { Context } from '@topos/cordis'
-import { dirname, extname, linkDisplayName, linktextFor, normalizeVaultPath, splitLinktext } from '@topos/core/client'
+import { dirname, extname, linkDisplayName, linktextFor, locateSubpath, normalizeVaultPath, splitLinktext } from '@topos/core/client'
 import { editorConfigOf } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
 import { wikilinkParser } from '../shared/wikilink-parser.ts'
-import { locateSubpath } from '../shared/subpath.ts'
 import { EmbedWidget } from './embed.ts'
 
 export { wikilinkParser }
@@ -133,7 +132,7 @@ export async function followWikilink(ctx: Context, target: string, sourcePath: s
   if (resolved) {
     const meta = resolved.subpath ? await ctx.remote.service('metadata').get(resolved.path) : null
     const section = meta ? locateSubpath(meta, resolved.subpath) : null
-    ctx.workspace.open(resolved.path, 'page', section ? { line: section.line } : undefined)
+    ctx.workspace.open(resolved.path, section ? { line: section.line } : undefined)
     return
   }
   const { linkpath } = splitLinktext(target)

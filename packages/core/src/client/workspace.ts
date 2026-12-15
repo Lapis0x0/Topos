@@ -1,6 +1,6 @@
 import { Service, type Context } from '@topos/cordis'
 import { isToposError, isWithin, type FsChange } from '../shared/index.ts'
-import type { DisplayMode, Location, RevealRequest } from './registries.ts'
+import type { Location, RevealRequest } from './framework/views.ts'
 import { Observable } from './store.ts'
 
 declare module '@topos/cordis' {
@@ -12,8 +12,8 @@ declare module '@topos/cordis' {
 export interface TabState {
   /** Stable identity of the tab, unique within the layout. */
   id: string
+  /** The address shown; for now always a vault path. */
   path: string
-  mode: DisplayMode
   /** What the tab's view saved through `onStateChange`. */
   viewState?: unknown
 }
@@ -85,15 +85,15 @@ export class Workspace extends Service {
    * Show `path`: activate its tab if it is open, else open a new tab after
    * the active one. With a `location`, the view scrolls to it.
    */
-  open(path: string, mode: DisplayMode = 'page', location?: Location): void {
+  open(path: string, location?: Location): void {
     const layout = this.layout.getSnapshot()
-    const existing = layout.tabs.find((tab) => tab.path === path && tab.mode === mode)
+    const existing = layout.tabs.find((tab) => tab.path === path)
     let id: string
     if (existing) {
       id = existing.id
       this.update({ ...layout, active: id })
     } else {
-      const tab: TabState = { id: this.newId(layout), path, mode }
+      const tab: TabState = { id: this.newId(layout), path }
       id = tab.id
       const index = layout.tabs.findIndex((t) => t.id === layout.active)
       const tabs = [...layout.tabs]
@@ -103,7 +103,7 @@ export class Workspace extends Service {
     if (location) this.reveals.set(new Map(this.reveals.getSnapshot()).set(id, { ...location, seq: ++this.revealSeq }))
   }
 
-  /** The latest place each tab was asked to show (see `ViewProps.reveal`). */
+  /** The latest place each tab was asked to show (see `PageViewProps.reveal`). */
   readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
   private revealSeq = 0
 
@@ -145,9 +145,7 @@ export class Workspace extends Service {
       ...layout,
       tabs: layout.tabs.map((tab) => {
         const viewState = this.viewStates.get(tab.id)
-        return viewState === undefined
-          ? { id: tab.id, path: tab.path, mode: tab.mode }
-          : { id: tab.id, path: tab.path, mode: tab.mode, viewState }
+        return viewState === undefined ? { id: tab.id, path: tab.path } : { id: tab.id, path: tab.path, viewState }
       }),
     }
   }
@@ -236,10 +234,10 @@ function parseLayout(value: unknown): WorkspaceLayout {
   const seen = new Set<string>()
   for (const item of Array.isArray(raw.tabs) ? raw.tabs : []) {
     if (typeof item !== 'object' || item === null) continue
-    const { id, path, mode, viewState } = item as Record<string, unknown>
-    if (typeof id !== 'string' || typeof path !== 'string' || (mode !== 'page' && mode !== 'card') || seen.has(id)) continue
+    const { id, path, viewState } = item as Record<string, unknown>
+    if (typeof id !== 'string' || typeof path !== 'string' || seen.has(id)) continue
     seen.add(id)
-    tabs.push(viewState === undefined ? { id, path, mode } : { id, path, mode, viewState })
+    tabs.push(viewState === undefined ? { id, path } : { id, path, viewState })
   }
   const active = typeof raw.active === 'string' && seen.has(raw.active) ? raw.active : (tabs[0]?.id ?? null)
   return { version: 1, tabs, active }

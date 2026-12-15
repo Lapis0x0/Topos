@@ -25,3 +25,17 @@
   margin: 2rem;
   color: var(--topos-text-faint);
 }
+
+/* A note rendered inside a card: the card frames it, so the document drops its own padding and background. */
+.topos-markdown-card.om-doc {
+  padding: 0;
+  background: transparent;
+}
+
+.topos-markdown-card > :first-child {
+  margin-top: 0;
+}
+
+.topos-markdown-card > :last-child {
+  margin-bottom: 0;
+}

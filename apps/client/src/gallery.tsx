@@ -11,11 +11,13 @@ import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
   Button,
+  Card,
   EmptyState,
   Icon,
   IconButton,
   Kbd,
   Menu,
+  Ref,
   Row,
   Section,
   SegmentedControl,
@@ -241,6 +243,25 @@ function Gallery() {
           <div className="topos-gallery-well">
             <EmptyState title="没有找到「复习」" description="去掉 tag:论文 有 14 处" action={{ label: '去掉筛选', run: noop }} />
           </div>
+        </div>
+      </Group>
+
+      <Group title="卡片与引用">
+        <div className="topos-gallery-stack">
+          <p className="topos-gallery-prose">
+            它和 <Ref title="主动回忆" /> 是一对，节奏参考 <Ref title="FSRS 算法" unresolved />
+            ，录音见 <Ref title="访谈录音.m4a" icon="file" />。
+          </p>
+          <Card icon="note" title="主动回忆" onOpen={noop} expandLabel="展开全文" collapseLabel="收起">
+            <p className="topos-gallery-prose">合上书，先写下记得的，再对照原文。和间隔重复一起用，效果最稳。</p>
+          </Card>
+          <Card icon="note" title="《认知天性》读书笔记" onOpen={noop} expandLabel="展开全文" collapseLabel="收起">
+            {Array.from({ length: 14 }, (_, i) => (
+              <p key={i} className="topos-gallery-prose">
+                第 {i + 1} 段：检索练习比重读更能巩固记忆，间隔和穿插让练习更难，也更有效。
+              </p>
+            ))}
+          </Card>
         </div>
       </Group>
 

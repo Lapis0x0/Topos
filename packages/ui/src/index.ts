@@ -4,6 +4,7 @@
  * `@topos/ui/styles.css` once, before any other stylesheet.
  */
 export { Button, IconButton, cx, type ButtonProps, type IconButtonProps } from './Button.tsx'
+export { Card, type CardProps } from './Card.tsx'
 export { Dialog, type DialogProps } from './Dialog.tsx'
 export {
   Kbd,

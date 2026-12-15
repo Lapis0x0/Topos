@@ -1,12 +1,14 @@
 import type { Context } from '@topos/cordis'
 import { MarkdownService } from './service.ts'
 import { MarkdownView } from './MarkdownView.tsx'
+import { MarkdownCard } from './MarkdownCard.tsx'
 import { linkPostProcessor } from './render.ts'
 import { summarizeNote } from './summary.ts'
 
 export { MarkdownService, type MarkdownSyntax } from './service.ts'
 export { MarkdownDocument, type MarkdownViewState } from './document.ts'
 export { MarkdownView } from './MarkdownView.tsx'
+export { MarkdownCard } from './MarkdownCard.tsx'
 export { imageUrl, linkPostProcessor, mountRendered, renderMarkdown, type PostProcessor, type RenderInfo } from './render.ts'
 export { MarkdownPreview } from './MarkdownPreview.tsx'
 export { summarizeNote, type NoteSummary } from './summary.ts'
@@ -16,18 +18,38 @@ const messages = {
     'markdown.error.missing': 'This file no longer exists.',
     'markdown.error.open': 'This file could not be opened: {message}',
     'markdown.words': '{count} words',
+    'markdown.view.page': 'Markdown editor',
+    'markdown.view.card': 'Markdown note',
+    'markdown.card.noSection': 'This note has no “{name}”.',
   },
   zh: {
     'markdown.error.missing': '这个文件已经不存在了。',
     'markdown.error.open': '无法打开这个文件：{message}',
     'markdown.words': '{count} 字',
+    'markdown.view.page': 'Markdown 编辑器',
+    'markdown.view.card': 'Markdown 笔记',
+    'markdown.card.noSection': '这篇笔记里没有「{name}」',
   },
 }
 
-/** The `.md` page view. */
+/** The `.md` views: the editor as a page, the rendered note as a card. */
 export function markdownView(ctx: Context) {
   ctx.i18n.define(messages)
-  ctx.views.register({ id: 'markdown.page', extensions: ['md'], mode: 'page', component: MarkdownView })
+  const md = [{ file: ['md'] }] as const
+  ctx.views.register({
+    id: 'markdown.page',
+    title: () => ctx.i18n.t('markdown.view.page'),
+    patterns: md,
+    scale: 'page',
+    component: MarkdownView,
+  })
+  ctx.views.register({
+    id: 'markdown.card',
+    title: () => ctx.i18n.t('markdown.view.card'),
+    patterns: md,
+    scale: 'card',
+    component: MarkdownCard,
+  })
   ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
 markdownView.inject = ['i18n', 'views', 'markdown', 'fs', 'vault', 'workspace', 'remote']

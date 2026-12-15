@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import type { Context } from '@topos/cordis'
 import { I18n, type I18nConfig } from './i18n.ts'
 import { coreMessages } from './messages.ts'
-import { Sidebar, ViewRegistry } from './registries.ts'
+import { Sidebar } from './registries.ts'
 import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
 import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-services.ts'
 import { Commands } from './commands.ts'
@@ -17,10 +17,10 @@ import { Vault } from './vault.ts'
 import { Addresses } from './framework/addresses.ts'
 import { Decorations } from './framework/decorations.ts'
 import { fileAddresses } from './framework/files.ts'
+import { Views } from './framework/views.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
 import { App } from './ui/App.tsx'
 import { FileTree } from './ui/FileTree.tsx'
-import { PlaceholderView } from './ui/PlaceholderView.tsx'
 import { SearchPanel } from './ui/SearchPanel.tsx'
 import { BacklinksPanel } from './ui/BacklinksPanel.tsx'
 
@@ -41,6 +41,10 @@ export * from './framework/live.ts'
 export * from './framework/addresses.ts'
 export * from './framework/decorations.ts'
 export { fileAddresses } from './framework/files.ts'
+export * from './framework/views.ts'
+export { Embed, EmbedChain, useEmbedChain, MAX_EMBED_DEPTH, type EmbedProps } from './framework/Embed.tsx'
+export { openAddress } from './framework/open.ts'
+export { formatSize, PlaceholderPage } from './framework/PageHost.tsx'
 export {
   AddressRef,
   AddressRow,
@@ -62,7 +66,6 @@ export function coreContributions(ctx: Context) {
   ctx.sidebar.register({ id: 'files', title: () => ctx.i18n.t('core.files.title'), component: FileTree, order: 0 })
   ctx.sidebar.register({ id: 'search', title: () => ctx.i18n.t('core.search.title'), component: SearchPanel, order: 10 })
   ctx.sidebar.register({ id: 'backlinks', title: () => ctx.i18n.t('core.backlinks.title'), component: BacklinksPanel, order: 20 })
-  ctx.views.register({ id: 'core.placeholder', extensions: '*', mode: 'page', component: PlaceholderView, priority: -1000 })
 }
 coreContributions.inject = ['i18n', 'sidebar', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
 
@@ -94,6 +97,7 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
   ctx.effect(() => {
     const root = createRoot(config.container)
     root.render(createElement(App, { ctx }))
+    const detach = ctx.views.attachShell(ctx)
     // Command hotkeys work everywhere, so they are read before the focused element sees the key.
     const view = config.container.ownerDocument.defaultView ?? window
     const onKey = (event: KeyboardEvent) => {
@@ -102,11 +106,26 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     view.addEventListener('keydown', onKey, true)
     return () => {
       view.removeEventListener('keydown', onKey, true)
+      detach()
       root.unmount()
     }
   }, 'client shell')
 }
-clientShell.inject = ['remote', 'i18n', 'sidebar', 'views', 'vault', 'workspace', 'commands', 'dialogs', 'settings', 'config', 'plugins']
+clientShell.inject = [
+  'remote',
+  'i18n',
+  'addresses',
+  'decorations',
+  'sidebar',
+  'views',
+  'vault',
+  'workspace',
+  'commands',
+  'dialogs',
+  'settings',
+  'config',
+  'plugins',
+]
 
 export interface CoreClientConfig {
   remote: RemoteClientConfig
@@ -129,7 +148,7 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Addresses)
   ctx.use(Decorations)
   ctx.use(fileAddresses)
-  ctx.use(ViewRegistry)
+  ctx.use(Views)
   ctx.use(Sidebar)
   ctx.use(Workspace, config.workspace)
   ctx.use(Config)

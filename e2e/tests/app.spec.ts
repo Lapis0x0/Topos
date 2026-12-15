@@ -94,7 +94,9 @@ test('reopens the same tabs at the same caret after a restart @smoke', async ({ 
 test('shows a placeholder for a file type no plugin can open', async ({ app }) => {
   const { page } = app
   await app.open('data.xyz')
-  await expect(page.locator('.topos-view:not([hidden]) .topos-placeholder')).toContainText('data.xyz')
+  const placeholder = page.locator('.topos-view:not([hidden]) .topos-placeholder')
+  await expect(placeholder.locator('.topos-placeholder-title')).toHaveText('data.xyz')
+  await expect(placeholder.locator('.topos-placeholder-message')).toHaveText('No plugin can open this kind of file.')
   expect(await app.read('data.xyz')).toBe(VAULT['data.xyz'])
 })
 
@@ -213,14 +215,31 @@ test('shows embedded notes, sections and images in place @smoke', async ({ app }
   await app.write('Embeds.md', 'Intro\n\n![[Target]]\n\n![[Welcome#Welcome]]\n\n![[dot.png|40]]\n\n![[Nowhere]]\n')
   await app.open('Embeds.md')
   const view = page.locator('.topos-view:not([hidden])')
-  await expect(view.locator('.topos-embed-note').first()).toContainText('Target body.')
-  await expect(view.locator('.topos-embed-note').nth(1)).toContainText('Last line.')
+  const cards = view.locator('.topos-embed-card')
+  await expect(cards.first()).toContainText('Target body.')
+  await expect(cards.first().locator('.topos-card-title')).toHaveText('Target')
+  await expect(cards.nth(1)).toContainText('Last line.')
+  await expect(cards.nth(1).locator('.topos-card-title')).toHaveText('Welcome')
   // the embedded note's own wikilinks are rendered as links
-  await expect(view.locator('.topos-embed-note .topos-wikilink', { hasText: 'Target' })).toBeVisible()
+  await expect(cards.locator('.topos-wikilink', { hasText: 'Target' })).toBeVisible()
   await expect.poll(() => view.locator('.topos-embed-image img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
   await expect(view.locator('.topos-embed-missing')).toContainText('Nowhere')
-  await view.locator('.topos-embed-title').first().click()
+  await cards.first().locator('.topos-card-title').click()
   await expect(page.locator('.topos-view[data-path="Target.md"]:not([hidden])')).toBeVisible()
+})
+
+test('shows a note embedded in itself as a link, one level down', async ({ app }) => {
+  const { page } = app
+  await app.write('Ping.md', 'Ping body.\n\n![[Pong]]\n')
+  await app.write('Pong.md', 'Pong body.\n\n![[Ping]]\n')
+  await app.open('Ping.md')
+  const view = page.locator('.topos-view:not([hidden])')
+  const card = view.locator('.topos-embed-card')
+  await expect(card).toHaveCount(1)
+  await expect(card).toContainText('Pong body.')
+  const cycle = card.locator('.topos-embed-cycle')
+  await expect(cycle).toHaveAttribute('data-address', 'Ping.md')
+  await expect(cycle.locator('.topos-ref-title')).toHaveText('Ping')
 })
 
 test('follows a link to a heading to that line', async ({ app }) => {

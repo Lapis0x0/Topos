@@ -1,4 +1,4 @@
-import type { FileMetadata } from '@topos/core/client'
+import type { FileMetadata } from './metadata.ts'
 
 /** A part of a note: where it starts and ends in the note's text, and its first line (0-based). */
 export interface Section {

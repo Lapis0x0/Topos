@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { isToposError, useT, type ViewProps } from '@topos/core/client'
+import { isToposError, useT, type PageViewProps } from '@topos/core/client'
 import { MarkdownDocument, type MarkdownViewState } from './document.ts'
 
 /** The page view of a Markdown file: the live-preview editor, saving as you type. */
-export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }: ViewProps<MarkdownViewState>) {
+export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }: PageViewProps<MarkdownViewState>) {
   const t = useT(ctx)
   const parent = useRef<HTMLDivElement>(null)
   const document = useRef<MarkdownDocument | null>(null)

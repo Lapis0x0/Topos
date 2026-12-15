@@ -6,8 +6,12 @@ import { DOC_CLASS, renderHTML, renderStylesheet } from '@topos/markdown-editor'
 export interface RenderInfo {
   /** The vault path of the file the Markdown belongs to (links and images resolve against it). */
   sourcePath: string
-  /** How many embeds deep this fragment is (0 for the top). Embedders stop at a limit. */
-  depth: number
+  /**
+   * The addresses of the cards (and the page) this fragment is inside,
+   * outermost first. Embeds pass it to the framework, which shows an address
+   * already in the chain as a link instead of embedding it again.
+   */
+  embedChain: readonly string[]
 }
 
 /**

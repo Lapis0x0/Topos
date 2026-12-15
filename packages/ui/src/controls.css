@@ -626,6 +626,91 @@
     vertical-align: 1px;
   }
 
+  /* Cards */
+  .topos-card {
+    --topos-card-max-height: 360px;
+
+    overflow: hidden;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: 0 0 0 1px var(--topos-line);
+    font-family: var(--topos-font-sans);
+  }
+
+  .topos-card-header {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 12px;
+    background: var(--topos-bg-side);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-card-title {
+    overflow: hidden;
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  button.topos-card-title {
+    cursor: pointer;
+  }
+
+  button.topos-card-title:hover {
+    color: var(--topos-text);
+  }
+
+  .topos-card-body {
+    position: relative;
+    overflow: hidden;
+    max-height: var(--topos-card-max-height);
+    padding: 10px 14px 12px;
+  }
+
+  .topos-card-body[data-expanded] {
+    max-height: none;
+  }
+
+  .topos-card-body[data-folded]::after {
+    position: absolute;
+    inset: auto 0 0;
+    height: 48px;
+    background: linear-gradient(transparent, var(--topos-bg));
+    content: '';
+    pointer-events: none;
+  }
+
+  .topos-card-fold {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-top: 1px solid var(--topos-line-soft);
+    background: none;
+    color: var(--topos-text-faint);
+    font: inherit;
+    font-size: var(--topos-text-xs);
+    cursor: pointer;
+  }
+
+  .topos-card-fold:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
   /* Sections */
   .topos-section-heading {
     display: flex;

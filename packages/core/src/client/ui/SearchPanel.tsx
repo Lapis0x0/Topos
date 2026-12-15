@@ -80,7 +80,7 @@ export function SearchPanel({ ctx }: { ctx: Context }) {
                 key={line.line}
                 type="button"
                 className="topos-search-line"
-                onClick={() => ctx.workspace.open(result.path, 'page', { line: line.line })}
+                onClick={() => ctx.workspace.open(result.path, { line: line.line })}
               >
                 <MatchLine line={line} />
               </button>

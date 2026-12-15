@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { Context, Service } from '@topos/cordis'
 import { I18n, translate } from './i18n.ts'
-import { Sidebar, ViewRegistry, type ViewDefinition } from './registries.ts'
+import { Sidebar } from './registries.ts'
+import { Views, type ViewDefinition } from './framework/views.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
 import { Commands, Dialogs, coreCommands, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
@@ -23,43 +24,11 @@ import { MemoryFileSystem } from '../testing/memory-fs.ts'
 import { loadAndUnload } from '../testing/lifecycle.ts'
 
 const Dummy = () => null
-const view = (id: string, extensions: ViewDefinition['extensions'], priority?: number): ViewDefinition => ({
-  id,
-  extensions,
-  mode: 'page',
-  component: Dummy,
-  priority,
-})
+const view = (id: string): ViewDefinition => ({ id, title: () => id, patterns: [{ file: ['md'] }], scale: 'page', component: Dummy })
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
 }
-
-describe('view registry', () => {
-  it('picks the highest-priority view for an extension, falling back to "*"', async () => {
-    const root = new Context()
-    await root.use(ViewRegistry)
-    root.views.register(view('fallback', '*', -1000))
-    root.views.register(view('md', ['md']))
-    root.views.register(view('md-better', ['md'], 10))
-    expect(root.views.resolve('a/b.MD', 'page')?.id).toBe('md-better')
-    expect(root.views.resolve('x.png', 'page')?.id).toBe('fallback')
-    expect(root.views.resolve('a/b.md', 'card')).toBeUndefined()
-  })
-
-  it("drops a plugin's views when the plugin unloads", async () => {
-    const root = new Context()
-    await root.use(ViewRegistry)
-    const plugin = (ctx: Context) => {
-      ctx.views.register(view('md', ['md']))
-    }
-    plugin.inject = ['views']
-    const { before, loaded, after } = await loadAndUnload(root, plugin)
-    expect(loaded['service:views']).toEqual(['md'])
-    expect(after).toEqual(before)
-    expect(root.views.resolve('a.md', 'page')).toBeUndefined()
-  })
-})
 
 describe('i18n', () => {
   it('falls back to English, then to the key, and fills parameters', () => {
@@ -156,7 +125,7 @@ describe('core contributions', () => {
     await root.use((ctx: Context) => {
       ctx.use(MemoryFileSystem)
       ctx.use(I18n, { locale: 'en' })
-      ctx.use(ViewRegistry)
+      ctx.use(Views)
       ctx.use(Sidebar)
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
@@ -168,7 +137,6 @@ describe('core contributions', () => {
     await settle()
     const { before, loaded, after } = await loadAndUnload(root, coreContributions)
     expect(loaded['service:sidebar']).toEqual(['files', 'search', 'backlinks'])
-    expect(loaded['service:views']).toEqual(['core.placeholder'])
     expect(after).toEqual(before)
     const commands = await loadAndUnload(root, coreCommands)
     expect(commands.loaded['service:commands']).toContain('app.palette')
@@ -180,12 +148,12 @@ describe('registered views and panels', () => {
   it("render in the registering plugin's context, with its injected services", async () => {
     const root = new Context()
     await root.use((ctx: Context) => {
-      ctx.use(ViewRegistry)
+      ctx.use(Views)
       ctx.use(Sidebar)
       ctx.use(I18n, { locale: 'en' })
     })
     const plugin = (ctx: Context) => {
-      ctx.views.register(view('md', ['md']))
+      ctx.views.register(view('md'))
       ctx.sidebar.register({ id: 'p', title: () => 'P', component: Dummy })
     }
     plugin.inject = ['views', 'sidebar', 'i18n']

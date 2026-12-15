@@ -43,7 +43,7 @@ export function BacklinksPanel({ ctx }: { ctx: Context }) {
               key={line.line}
               type="button"
               className="topos-search-line"
-              onClick={() => ctx.workspace.open(backlink.source, 'page', { line: line.line })}
+              onClick={() => ctx.workspace.open(backlink.source, { line: line.line })}
             >
               <MatchLine line={line} />
             </button>

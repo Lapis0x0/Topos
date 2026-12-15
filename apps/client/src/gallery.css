@@ -148,4 +148,17 @@
     color: var(--topos-text-soft);
     font-size: 11px;
   }
+
+  .topos-gallery-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .topos-gallery-prose {
+    margin: 0 0 6px;
+    color: var(--topos-text);
+    font-size: var(--topos-text-md);
+    line-height: var(--topos-leading-body);
+  }
 }

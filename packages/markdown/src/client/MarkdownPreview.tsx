@@ -20,6 +20,6 @@ export function MarkdownPreview({
 }) {
   const root = useRef<HTMLDivElement>(null)
   const syntaxes = useObservable(ctx.markdown.syntaxes)
-  useEffect(() => mountRendered(ctx, root.current!, text, { sourcePath, depth: 0 }), [ctx, text, sourcePath, syntaxes])
+  useEffect(() => mountRendered(ctx, root.current!, text, { sourcePath, embedChain: [sourcePath] }), [ctx, text, sourcePath, syntaxes])
   return <div ref={root} className={className} />
 }

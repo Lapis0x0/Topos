@@ -1,0 +1,187 @@
+import { Service, type Context } from '@topos/cordis'
+import { createElement, type ComponentType } from 'react'
+import { createRoot } from 'react-dom/client'
+import {
+  bestScore,
+  callerContext,
+  extname,
+  inspectRegistrations,
+  parseAddress,
+  type AddressPattern,
+  type ParsedAddress,
+} from '../../shared/index.ts'
+import { Observable } from '../store.ts'
+import { DetachedEmbed, type EmbedProps } from './Embed.tsx'
+
+declare module '@topos/cordis' {
+  interface Context {
+    views: Views
+  }
+}
+
+/**
+ * The four sizes an address is shown in. The framework draws `reference` (a
+ * link in running text) and `row` (a line in a list) from the address's
+ * descriptor; plugins write views for `card` (a box inside something else)
+ * and `page` (a tab of its own).
+ */
+export type Scale = 'reference' | 'row' | 'card' | 'page'
+
+/** The sizes another view can embed an address at; pages are never embedded. */
+export type EmbedScale = Exclude<Scale, 'page'>
+
+interface ViewPropsBase {
+  ctx: Context
+  /** The address shown, normalized. It changes when the file is renamed. */
+  address: string
+  target: ParsedAddress
+  /** For a file, folder, heading or block: the vault path it is in. `''` for `topos:` addresses. */
+  path: string
+}
+
+/** Props of a page view, the content of a tab. */
+export interface PageViewProps<S = unknown> extends ViewPropsBase {
+  /** The state this view saved last time (see `onStateChange`), or undefined on first open. */
+  state: S | undefined
+  /**
+   * Save the view's state: anything JSON-serializable that is needed to put
+   * the view back exactly as it was (selection, scroll position, display
+   * options). The workspace persists it and hands it back after a restart.
+   */
+  onStateChange(state: S): void
+  /** Whether the view is the one in front. Hidden views stay mounted. */
+  active: boolean
+  /** The place to show, when the tab was opened at one (a search result, a link to a heading). A new request has a new `seq`. */
+  reveal?: RevealRequest
+}
+
+/** Props of a card view, the body of a card the framework frames. */
+export type CardViewProps = ViewPropsBase
+
+/** A place in a file to scroll to and select. */
+export interface Location {
+  /** 0-based line. */
+  line: number
+}
+
+export interface RevealRequest extends Location {
+  seq: number
+}
+
+interface ViewDefinitionBase {
+  /** Stable identity, e.g. `markdown.page`. */
+  id: string
+  /** The view's name, for choosing how to open something (pass an i18n lookup). */
+  title: () => string
+  /** The addresses it can show. */
+  patterns: readonly AddressPattern[]
+  /** A view that shows anything matching, but less well than a dedicated one: used only when no other view matches. */
+  fallback?: boolean
+}
+
+export interface PageViewDefinition<S = unknown> extends ViewDefinitionBase {
+  scale: 'page'
+  component: ComponentType<PageViewProps<S>>
+}
+
+export interface CardViewDefinition extends ViewDefinitionBase {
+  scale: 'card'
+  component: ComponentType<CardViewProps>
+}
+
+export type ViewDefinition<S = unknown> = PageViewDefinition<S> | CardViewDefinition
+
+/** A registered view, with the context of the plugin that registered it, which the view renders in. */
+export type RegisteredView = (PageViewDefinition | CardViewDefinition) & { ctx: Context }
+
+/**
+ * The view registry (`ctx.views`): which views can show which addresses, at
+ * card and page size.
+ *
+ * Several views may claim the same address. A dedicated view beats a
+ * fallback; among dedicated views the narrower pattern wins (`.md` files
+ * over any file), and among equals the latest registered. The person's own
+ * choice of how to open a kind of address overrides all of this (see
+ * `openWithKey`). With no view at all, the framework shows a placeholder.
+ */
+export class Views extends Service {
+  readonly definitions = new Observable<readonly RegisteredView[]>([])
+  private shell?: Context
+
+  constructor(ctx: Context) {
+    super(ctx, 'views')
+  }
+
+  [inspectRegistrations]() {
+    return this.definitions.getSnapshot().map((definition) => definition.id)
+  }
+
+  /** Register a view. Returns a disposer; unloading the caller also removes it. */
+  register<S>(definition: ViewDefinition<S>): () => void {
+    if (this.definitions.getSnapshot().some((other) => other.id === definition.id)) {
+      throw new Error(`a view "${definition.id}" is already registered`)
+    }
+    const entry = { ...definition, ctx: callerContext(this.ctx) } as RegisteredView
+    return this.ctx.effect(() => {
+      this.definitions.set([...this.definitions.getSnapshot(), entry])
+      return () => this.definitions.set(this.definitions.getSnapshot().filter((other) => other !== entry))
+    }, `views.register(${definition.id})`) as () => void
+  }
+
+  /**
+   * Set the context framework components render in when they are mounted
+   * outside the shell's React tree. The client shell calls this with its own
+   * context, which has every core service; the returned function undoes it.
+   */
+  attachShell(shell: Context): () => void {
+    this.shell = shell
+    return () => {
+      if (this.shell === shell) this.shell = undefined
+    }
+  }
+
+  /**
+   * Render an embed into `el`, an element owned by code outside React such
+   * as statically rendered Markdown. `chain` is the embed chain `el` sits in
+   * (see `useEmbedChain`). Returns a cleanup that removes it.
+   */
+  embed(el: HTMLElement, props: EmbedProps & { chain: readonly string[] }): () => void {
+    const shell = this.shell
+    if (!shell) throw new Error('views.embed() needs the client shell')
+    const root = createRoot(el)
+    root.render(createElement(DetachedEmbed, { ...props, shell }))
+    // The caller may be cleaning up inside a React commit (a card view's effect), where unmounting another root is not allowed.
+    return () => queueMicrotask(() => root.unmount())
+  }
+
+  /** Every view that can show `address` at `scale`, best first. */
+  candidates(address: string | ParsedAddress, scale: 'card' | 'page'): RegisteredView[] {
+    const target = typeof address === 'string' ? parseAddress(address) : address
+    const ranked: { view: RegisteredView; rank: number; order: number }[] = []
+    this.definitions.getSnapshot().forEach((view, order) => {
+      if (view.scale !== scale) return
+      const score = bestScore(view.patterns, target)
+      if (score > 0) ranked.push({ view, rank: (view.fallback ? 0 : 10) + score, order })
+    })
+    return ranked.sort((a, b) => b.rank - a.rank || b.order - a.order).map((entry) => entry.view)
+  }
+
+  /** The view for `address` at `scale`: `preferred` when it can show it, else the best candidate. */
+  resolve(address: string | ParsedAddress, scale: 'card' | 'page', preferred?: string): RegisteredView | undefined {
+    const candidates = this.candidates(address, scale)
+    return candidates.find((view) => view.id === preferred) ?? candidates[0]
+  }
+}
+
+/**
+ * The kind of address a choice of view is remembered for: files by extension
+ * (`file:md`), folders together (`folder`), `topos:` addresses by type
+ * (`topos:search`). Choosing how to open one PDF opens every PDF that way.
+ */
+export function openWithKey(address: ParsedAddress): string {
+  if (address.scheme === 'topos') return `topos:${address.type}`
+  return address.folder ? 'folder' : `file:${extname(address.path)}`
+}
+
+/** The vault configuration namespace holding the person's choices: `{ openWith: { [openWithKey]: viewId } }`. */
+export const VIEWS_CONFIG = 'views'

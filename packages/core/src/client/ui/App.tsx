@@ -1,56 +1,8 @@
-import { Component, useCallback, type ErrorInfo, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { basename } from '../../shared/index.ts'
-import type { TabState } from '../workspace.ts'
+import { PageHost } from '../framework/PageHost.tsx'
 import { CordisContext, useObservable, useT } from './hooks.ts'
 import { DialogHost } from './DialogHost.tsx'
-
-/** Keeps one view's crash inside its own pane. */
-class ViewBoundary extends Component<{ fallback: (error: Error) => ReactNode; children: ReactNode }, { error: Error | null }> {
-  override state = { error: null as Error | null }
-
-  static getDerivedStateFromError(error: Error) {
-    return { error }
-  }
-
-  override componentDidCatch(error: Error, info: ErrorInfo) {
-    console.error(error, info.componentStack)
-  }
-
-  override render() {
-    return this.state.error ? this.props.fallback(this.state.error) : this.props.children
-  }
-}
-
-function ViewHost({ ctx, tab, active }: { ctx: Context; tab: TabState; active: boolean }) {
-  const t = useT(ctx)
-  useObservable(ctx.views.definitions)
-  const definition = ctx.views.resolve(tab.path, tab.mode)
-  const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
-  const reveal = useObservable(ctx.workspace.reveals).get(tab.id)
-  const View = definition?.component
-  return (
-    <div className="topos-view" data-tab={tab.id} data-path={tab.path} data-view={definition?.id} hidden={!active}>
-      {View ? (
-        <ViewBoundary
-          key={definition.id}
-          fallback={(error) => <p className="topos-view-error">{t('core.view.crashed', { message: error.message })}</p>}
-        >
-          <View
-            ctx={definition.ctx}
-            path={tab.path}
-            state={ctx.workspace.viewState(tab.id)}
-            onStateChange={onStateChange}
-            active={active}
-            reveal={reveal}
-          />
-        </ViewBoundary>
-      ) : (
-        <p className="topos-view-error">{t('core.view.none')}</p>
-      )}
-    </div>
-  )
-}
 
 function TabBar({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
@@ -144,7 +96,7 @@ export function App({ ctx }: { ctx: Context }) {
           <TabBar ctx={ctx} />
           <div className="topos-views">
             {layout.tabs.map((tab) => (
-              <ViewHost key={tab.id} ctx={ctx} tab={tab} active={tab.id === layout.active} />
+              <PageHost key={tab.id} ctx={ctx} tab={tab} active={tab.id === layout.active} />
             ))}
             {layout.tabs.length === 0 && (
               <div className="topos-empty">
