@@ -4,6 +4,7 @@ import { Icon, IconButton, Tooltip } from '@topos/ui'
 import { useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
+import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { Observable } from '../store.ts'
 import { PageShell } from './PageShell.tsx'
 import { EDGES, stacksOf, type Area, type Drop, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
@@ -37,6 +38,7 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       <DockArea ctx={ctx} edge="right" />
       {drag && EDGES.map((edge) => <EdgeTarget key={edge} ctx={ctx} edge={edge} />)}
       <Floats ctx={ctx} />
+      <ActionMenuHost />
     </div>
   )
 }

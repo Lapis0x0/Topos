@@ -23,7 +23,7 @@ export function App({ ctx }: { ctx: Context }) {
       icon="settings"
       size="sm"
       label={t('core.command.settings')}
-      onClick={() => ctx.commands.execute('app.settings')}
+      onClick={() => ctx.actions.run('app.settings')}
     />
   )
   return (

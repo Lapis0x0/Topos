@@ -66,30 +66,6 @@ function Confirm({ ctx, dialog }: { ctx: Context; dialog: Extract<OpenDialog, { 
   )
 }
 
-function Menu({ dialog }: { dialog: Extract<OpenDialog, { kind: 'menu' }> }) {
-  const first = useRef<HTMLButtonElement>(null)
-  useLayoutEffect(() => first.current?.focus(), [dialog])
-  return (
-    <div className="topos-menu" role="menu" style={{ left: dialog.x, top: dialog.y }}>
-      {dialog.items.map((item, i) => (
-        <button
-          key={item.label}
-          ref={i === 0 ? first : undefined}
-          type="button"
-          role="menuitem"
-          className={item.danger ? 'topos-menu-item topos-danger-text' : 'topos-menu-item'}
-          onClick={() => {
-            dialog.done()
-            void item.run()
-          }}
-        >
-          {item.label}
-        </button>
-      ))}
-    </div>
-  )
-}
-
 function Picker({ dialog }: { dialog: { options: PickerOptions; done(): void } }) {
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
@@ -169,9 +145,6 @@ export function DialogHost({ ctx }: { ctx: Context }) {
     case 'confirm':
       content = <Confirm ctx={ctx} dialog={dialog} />
       break
-    case 'menu':
-      content = <Menu dialog={dialog} />
-      break
     case 'picker':
       content = <Picker dialog={dialog} />
       break
@@ -188,7 +161,7 @@ export function DialogHost({ ctx }: { ctx: Context }) {
   }
   return (
     <div
-      className={dialog.kind === 'menu' ? 'topos-overlay topos-overlay-clear' : 'topos-overlay'}
+      className="topos-overlay"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) ctx.dialogs.close()
       }}

@@ -1,7 +1,8 @@
 import type { Context } from '@topos/cordis'
-import { basename, dirname, extname, isToposError, joinVaultPath, parseAddress, stem } from '../shared/index.ts'
-import { EDGES } from './layout/tree.ts'
-import { hotkeyLabel } from './commands.ts'
+import { basename, dirname, extname, isToposError, isWithin, joinVaultPath, parseAddress, stem } from '../shared/index.ts'
+import type { Action } from './framework/actions.ts'
+import { EDGES, locateTab } from './layout/tree.ts'
+import { hotkeyLabel } from './hotkeys.ts'
 import { openSearch } from './ui/SearchPanel.tsx'
 
 /** A path in `dir` named `base` (plus ` 1`, ` 2`, … when taken) with `ext`. */
@@ -67,49 +68,71 @@ export function matchesQuery(text: string, query: string): boolean {
     .every((word) => haystack.includes(word))
 }
 
-/** The context menu for a file or folder in the file tree. */
-export function showFileMenu(ctx: Context, x: number, y: number, path: string, kind: 'file' | 'directory'): void {
-  const dir = kind === 'directory' ? path : dirname(path)
-  const t = (key: string) => ctx.i18n.t(key)
-  ctx.dialogs.menu(x, y, [
-    { label: t('core.file.newNote'), run: () => void newNote(ctx, dir) },
-    { label: t('core.file.newFolder'), run: () => newFolder(ctx, dir) },
-    { label: t('core.file.rename'), run: () => renamePath(ctx, path) },
-    { label: t('core.file.delete'), run: () => deletePath(ctx, path), danger: true },
-  ])
+/** The vault path of an address that is a file or folder; undefined for anything else. */
+function pathOf(address: string): { path: string; folder: boolean } | undefined {
+  const target = parseAddress(address)
+  if (target.scheme !== 'path' || target.heading !== undefined || target.block !== undefined) return undefined
+  return { path: target.path, folder: target.folder }
 }
 
-/** The commands core offers: palette, quick switcher, and file and tab commands. */
-export function coreCommands(ctx: Context) {
-  const t = (key: string) => ctx.i18n.t(key)
-  /** The vault path of the current tab, when it shows a file. */
-  const activePath = () => {
-    const address = ctx.workspace.current()?.address
-    if (address === undefined) return undefined
-    const target = parseAddress(address)
-    return target.scheme === 'path' && !target.folder ? target.path : undefined
+/** Move files and folders into a folder, keeping their names and updating links. */
+export async function movePaths(ctx: Context, paths: readonly string[], folder: string): Promise<void> {
+  for (const path of paths) {
+    const to = joinVaultPath(folder, basename(path))
+    if (to === path || isWithin(folder, path)) continue
+    try {
+      await ctx.vaultOps.rename(path, to)
+    } catch (error) {
+      const key = isToposError(error, 'ALREADY_EXISTS') ? 'core.file.exists' : 'core.file.failed'
+      await ctx.dialogs.confirm({ title: ctx.i18n.t(key, { name: basename(path) }), confirmLabel: ctx.i18n.t('core.dialog.ok') })
+    }
   }
+}
 
-  ctx.commands.register({
+const FILES = [{ file: '*' }] as const
+const FILES_AND_FOLDERS = [{ file: '*' }, { folder: true }] as const
+const FOLDERS = [{ folder: true }] as const
+
+/** The actions core offers: palette, switcher, search, files, tabs and docks. */
+export function coreActions(ctx: Context) {
+  const t = (key: string, params?: Record<string, string | number>) => ctx.i18n.t(key, params)
+  const register = (action: Action) => ctx.actions.register(action)
+  /** The vault path of the current tab, when it shows a file. */
+  const currentPath = () => {
+    const address = ctx.workspace.current()?.address
+    const found = address === undefined ? undefined : pathOf(address)
+    return found && !found.folder ? found.path : undefined
+  }
+  const paths = (targets: readonly string[]) => targets.map((address) => pathOf(address)!.path)
+
+  register({
     id: 'app.palette',
     title: () => t('core.command.palette'),
+    group: 'open',
     hotkey: 'Mod+P',
     run: () =>
       ctx.dialogs.picker({
         placeholder: t('core.command.palettePlaceholder'),
         items: (query) =>
-          ctx.commands
-            .available()
-            .filter((c) => c.id !== 'app.palette')
-            .map((c) => ({ id: c.id, label: c.title(), hint: c.hotkey ? hotkeyLabel(c.hotkey) : undefined }))
+          ctx.actions
+            .forPalette(ctx.workspace.current()?.address)
+            .filter(({ action }) => action.id !== 'app.palette')
+            .map(({ action, run }) => {
+              const hotkey = ctx.actions.hotkeyOf(action)
+              return { id: action.id, label: action.title(run), hint: hotkey ? hotkeyLabel(hotkey) : undefined }
+            })
             .filter((item) => matchesQuery(item.label, query))
             .sort((a, b) => a.label.localeCompare(b.label)),
-        choose: (item) => void ctx.commands.execute(item.id),
+        choose: (item) => {
+          const run = ctx.actions.forPalette(ctx.workspace.current()?.address).find(({ action }) => action.id === item.id)?.run
+          if (run) ctx.actions.run(item.id, run)
+        },
       }),
   })
-  ctx.commands.register({
+  register({
     id: 'app.switcher',
     title: () => t('core.command.switcher'),
+    group: 'open',
     hotkey: 'Mod+O',
     run: () =>
       ctx.dialogs.picker({
@@ -123,62 +146,160 @@ export function coreCommands(ctx: Context) {
         choose: (item) => ctx.workspace.open(item.id),
       }),
   })
-  ctx.commands.register({
+  register({
     id: 'app.search',
     title: () => t('core.command.search'),
+    icon: 'search',
+    group: 'open',
     hotkey: 'Mod+Shift+F',
     run: () => openSearch(ctx),
   })
-  ctx.commands.register({
+  register({
     id: 'file.new',
     title: () => t('core.file.newNote'),
+    icon: 'new',
+    group: 'edit',
     hotkey: 'Mod+N',
-    run: () => void newNote(ctx, dirname(activePath() ?? '')),
+    run: () => void newNote(ctx, dirname(currentPath() ?? '')),
   })
-  ctx.commands.register({
+  register({
+    id: 'file.openNewTab',
+    title: () => t('core.action.openNewTab'),
+    icon: 'tab',
+    group: 'open',
+    patterns: FILES,
+    multiple: true,
+    run: ({ targets }) => targets.forEach((address) => ctx.workspace.open(address, { newTab: true })),
+  })
+  register({
+    id: 'file.openRight',
+    title: () => t('core.action.openRight'),
+    icon: 'split',
+    group: 'open',
+    patterns: FILES,
+    run: ({ targets }) => {
+      const current = ctx.workspace.current()
+      const tab = ctx.workspace.open(targets[0]!, { newTab: true })
+      const stack = current && locateTab(ctx.workspace.layout.getSnapshot(), current.id)?.stack.id
+      if (stack) ctx.workspace.move(tab, { kind: 'split', stack, side: 'right' })
+    },
+  })
+  register({
+    id: 'folder.newNote',
+    title: () => t('core.file.newNote'),
+    icon: 'new',
+    group: 'edit',
+    patterns: FOLDERS,
+    run: ({ targets }) => void newNote(ctx, paths(targets)[0]!),
+  })
+  register({
+    id: 'folder.newFolder',
+    title: () => t('core.file.newFolder'),
+    icon: 'folder',
+    group: 'edit',
+    patterns: FOLDERS,
+    run: ({ targets }) => newFolder(ctx, paths(targets)[0]!),
+  })
+  register({
     id: 'file.rename',
-    title: () => t('core.command.renameFile'),
-    available: () => activePath() !== undefined,
-    run: () => renamePath(ctx, activePath()!),
+    title: () => t('core.file.rename'),
+    icon: 'rename',
+    group: 'organize',
+    hotkey: 'F2',
+    patterns: FILES_AND_FOLDERS,
+    available: ({ targets }) => pathOf(targets[0]!)?.path !== '',
+    run: ({ targets }) => renamePath(ctx, paths(targets)[0]!),
   })
-  ctx.commands.register({
+  register({
+    id: 'file.move',
+    title: () => t('core.action.move'),
+    icon: 'move',
+    group: 'organize',
+    patterns: FILES_AND_FOLDERS,
+    multiple: true,
+    header: true,
+    available: ({ targets }) => targets.every((address) => pathOf(address)?.path !== ''),
+    drop: { onto: FOLDERS, title: () => t('core.action.moveHere') },
+    run: async ({ targets, destination }) => {
+      const moving = paths(targets)
+      if (destination !== undefined) return movePaths(ctx, moving, pathOf(destination)!.path)
+      ctx.dialogs.picker({
+        placeholder: t('core.action.movePlaceholder'),
+        items: (query) =>
+          [
+            '',
+            ...ctx.vault.entries
+              .getSnapshot()
+              .filter((entry) => entry.kind === 'directory')
+              .map((entry) => entry.path),
+          ]
+            .filter((folder) => !moving.some((path) => isWithin(folder, path)))
+            .map((folder) => ({ id: folder, label: folder === '' ? '/' : folder }))
+            .filter((item) => matchesQuery(item.label, query)),
+        choose: (item) => void movePaths(ctx, moving, item.id),
+      })
+    },
+  })
+  register({
+    id: 'file.copyPath',
+    title: () => t('core.action.copyPath'),
+    icon: 'link',
+    group: 'share',
+    patterns: FILES_AND_FOLDERS,
+    run: ({ targets }) => navigator.clipboard?.writeText(paths(targets)[0]!),
+  })
+  register({
     id: 'file.delete',
-    title: () => t('core.command.deleteFile'),
-    available: () => activePath() !== undefined,
-    run: () => deletePath(ctx, activePath()!),
+    title: ({ targets }) => (targets.length > 1 ? t('core.action.deleteMany', { count: targets.length }) : t('core.file.delete')),
+    icon: 'trash',
+    group: 'danger',
+    patterns: FILES_AND_FOLDERS,
+    multiple: true,
+    available: ({ targets }) => targets.every((address) => pathOf(address)?.path !== ''),
+    run: async ({ targets }) => {
+      for (const path of paths(targets)) await deletePath(ctx, path)
+    },
   })
-  ctx.commands.register({
+  register({
     id: 'tab.close',
     title: () => t('core.command.closeTab'),
+    icon: 'close',
+    group: 'open',
     available: () => ctx.workspace.current() !== undefined,
     run: () => ctx.workspace.close(ctx.workspace.current()!.id),
   })
-  ctx.commands.register({
+  register({
     id: 'tab.reopen',
     title: () => t('core.command.reopenTab'),
+    group: 'open',
     hotkey: 'Mod+Shift+T',
     run: () => void ctx.workspace.reopenClosed(),
   })
-  ctx.commands.register({
+  register({
     id: 'tab.back',
     title: () => t('core.pane.back'),
+    icon: 'back',
+    group: 'open',
     hotkey: 'Mod+[',
     available: () => (ctx.workspace.current()?.back.length ?? 0) > 0,
     run: () => ctx.workspace.back(ctx.workspace.current()!.id),
   })
-  ctx.commands.register({
+  register({
     id: 'tab.forward',
     title: () => t('core.pane.forward'),
+    icon: 'forward',
+    group: 'open',
     hotkey: 'Mod+]',
     available: () => (ctx.workspace.current()?.forward.length ?? 0) > 0,
     run: () => ctx.workspace.forward(ctx.workspace.current()!.id),
   })
   for (const edge of EDGES) {
-    ctx.commands.register({
+    register({
       id: `layout.toggle.${edge}`,
       title: () => t(`core.layout.toggle.${edge}`),
+      group: 'open',
       run: () => ctx.workspace.toggleDock(edge),
     })
   }
 }
-coreCommands.inject = ['commands', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps']
+coreActions.inject = ['actions', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps']

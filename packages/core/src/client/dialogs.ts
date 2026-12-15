@@ -22,12 +22,6 @@ export interface ConfirmOptions {
   danger?: boolean
 }
 
-export interface MenuItem {
-  label: string
-  run(): void | Promise<void>
-  danger?: boolean
-}
-
 export interface PickerItem {
   id: string
   label: string
@@ -46,12 +40,11 @@ export interface PickerOptions {
 export type OpenDialog =
   | { kind: 'prompt'; options: PromptOptions; done(value: string | null): void }
   | { kind: 'confirm'; options: ConfirmOptions; done(value: boolean): void }
-  | { kind: 'menu'; x: number; y: number; items: MenuItem[]; done(): void }
   | { kind: 'picker'; options: PickerOptions; done(): void }
   | { kind: 'custom'; title: string; render: () => unknown; done(): void }
 
 /**
- * Dialogs (`ctx.dialogs`): prompts, confirmations, context menus and the
+ * Dialogs (`ctx.dialogs`): prompts, confirmations and the
  * picker behind the command palette and the quick switcher. Opening one
  * closes the one before it.
  */
@@ -68,10 +61,6 @@ export class Dialogs extends Service {
 
   confirm(options: ConfirmOptions): Promise<boolean> {
     return new Promise((resolve) => this.open({ kind: 'confirm', options, done: resolve }, () => resolve(false)))
-  }
-
-  menu(x: number, y: number, items: MenuItem[]): void {
-    this.open({ kind: 'menu', x, y, items, done: () => {} }, () => {})
   }
 
   picker(options: PickerOptions): void {

@@ -327,3 +327,33 @@ test('follows the current note in the backlinks, and keeps a pinned note', async
   await expect(backlinks).toHaveAttribute('data-address', 'topos:backlinks')
   await expect(backlinks.locator('.topos-panel-empty')).toHaveText(/No other file links here/)
 })
+
+test('offers the same action in the page header, a context menu, the palette and at a drop point', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await expect(stagePane(page).locator('.topos-pane-header [data-action="file.move"]')).toBeVisible()
+
+  await page.locator('button.topos-tree-file[data-path="Welcome.md"]').click({ button: 'right' })
+  await expect(page.locator('.topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
+  await page.keyboard.press('Escape')
+
+  // from the palette it acts on the current note
+  await page.keyboard.press('ControlOrMeta+p')
+  await page.locator('.topos-picker-input').fill('move to')
+  await page.keyboard.press('Enter')
+  await page.locator('.topos-picker-input').fill('notes')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => app.read('notes/Target.md').catch(() => null)).toBe(VAULT['Target.md'])
+  await expect(stagePane(page, 'notes/Target.md')).toBeVisible()
+
+  // dragged onto a folder, the drop point names it
+  const folder = page.locator('button.topos-tree-folder[data-path="notes"]')
+  await page.locator('button.topos-tree-file[data-path="Welcome.md"]').hover()
+  await page.mouse.down()
+  await page.mouse.move(100, 400, { steps: 4 })
+  const box = (await folder.boundingBox())!
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 6 })
+  await expect(folder.locator('.topos-drop-label')).toHaveText('Move here')
+  await page.mouse.up()
+  await expect.poll(() => app.read('notes/Welcome.md').catch(() => null)).toContain('Last line.')
+})

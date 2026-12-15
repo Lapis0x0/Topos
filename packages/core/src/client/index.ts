@@ -5,9 +5,9 @@ import { I18n, type I18nConfig } from './i18n.ts'
 import { coreMessages } from './messages.ts'
 import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
 import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-services.ts'
-import { Commands } from './commands.ts'
+import { Actions } from './framework/actions.ts'
 import { Dialogs } from './dialogs.ts'
-import { coreCommands } from './file-actions.ts'
+import { coreActions } from './file-actions.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import { GeneralSettings, PluginSettings, SettingsView } from './ui/SettingsView.tsx'
@@ -32,7 +32,9 @@ export * from './vault.ts'
 export * from './workspace.ts'
 export * from './layout/tree.ts'
 export { PageFooter, PageStatus, PageToolbar, type PageStatusProps } from './layout/PageShell.tsx'
-export * from './commands.ts'
+export * from './hotkeys.ts'
+export * from './framework/actions.ts'
+export { ActionMenuHost, addressDragProps, DropLabel, HeaderActions, useAddressDrop, ADDRESSES_MIME } from './framework/ActionMenu.tsx'
 export * from './dialogs.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
@@ -109,15 +111,17 @@ export function coreContributions(ctx: Context) {
     component: BacklinksPanel,
   })
 }
-coreContributions.inject = ['i18n', 'addresses', 'views', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
+coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
 
 /** The settings dialog, its core sections, and the interface language following the `general` configuration. */
 export function coreSettings(ctx: Context) {
   ctx.settings.register({ id: 'general', title: () => ctx.i18n.t('core.settings.general'), component: GeneralSettings, order: -100 })
   ctx.settings.register({ id: 'plugins', title: () => ctx.i18n.t('core.settings.plugins'), component: PluginSettings, order: 100 })
-  ctx.commands.register({
+  ctx.actions.register({
     id: 'app.settings',
     title: () => ctx.i18n.t('core.command.settings'),
+    icon: 'settings',
+    group: 'open',
     hotkey: 'Mod+,',
     run: () => ctx.dialogs.custom(ctx.i18n.t('core.settings.title'), () => createElement(SettingsView, { ctx })),
   })
@@ -127,8 +131,15 @@ export function coreSettings(ctx: Context) {
   }
   applyLanguage()
   ctx.effect(() => ctx.config.values('general').subscribe(applyLanguage), 'language follows the configuration')
+  // The person's own hotkeys: `{ [actionId]: hotkey | null }` in the `hotkeys` configuration.
+  const applyHotkeys = () => ctx.actions.overrides.set(ctx.config.values(HOTKEYS_CONFIG).getSnapshot() as Record<string, string | null>)
+  applyHotkeys()
+  ctx.effect(() => ctx.config.values(HOTKEYS_CONFIG).subscribe(applyHotkeys), 'hotkeys follow the configuration')
 }
-coreSettings.inject = ['settings', 'config', 'commands', 'dialogs', 'i18n', 'plugins']
+coreSettings.inject = ['settings', 'config', 'actions', 'dialogs', 'i18n', 'plugins']
+
+/** The vault configuration namespace of rebound hotkeys. */
+export const HOTKEYS_CONFIG = 'hotkeys'
 
 export interface ClientShellConfig {
   container: HTMLElement
@@ -140,10 +151,10 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     const root = createRoot(config.container)
     root.render(createElement(App, { ctx }))
     const detach = ctx.views.attachShell(ctx)
-    // Command hotkeys work everywhere, so they are read before the focused element sees the key.
+    // Action hotkeys work everywhere, so they are read before the focused element sees the key.
     const view = config.container.ownerDocument.defaultView ?? window
     const onKey = (event: KeyboardEvent) => {
-      if (!ctx.dialogs.current.getSnapshot()) ctx.commands.handleKey(event)
+      if (!ctx.dialogs.current.getSnapshot()) ctx.actions.handleKey(event, ctx.workspace.current()?.address)
     }
     view.addEventListener('keydown', onKey, true)
     return () => {
@@ -161,7 +172,7 @@ clientShell.inject = [
   'views',
   'vault',
   'workspace',
-  'commands',
+  'actions',
   'dialogs',
   'settings',
   'config',
@@ -182,7 +193,7 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(RemoteFileSystem)
   ctx.use(RemoteLinkResolver)
   ctx.use(RemoteVaultOps)
-  ctx.use(Commands)
+  ctx.use(Actions)
   ctx.use(Dialogs)
   ctx.use(Vault)
   ctx.use(I18n, config.i18n ?? {})
@@ -195,6 +206,6 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Settings)
   ctx.use(PluginManager, { catalog: config.plugins ?? [] })
   ctx.use(coreContributions)
-  ctx.use(coreCommands)
+  ctx.use(coreActions)
   ctx.use(coreSettings)
 }

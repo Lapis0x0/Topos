@@ -5,7 +5,7 @@ import { Views, type ViewDefinition } from './framework/views.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
 import { Addresses } from './framework/addresses.ts'
-import { Commands, Dialogs, coreCommands, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
+import { Actions, Dialogs, coreActions, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
 import { VaultOps } from '../shared/index.ts'
 
 /** Stands in for the RPC client, which these registrations only need at render time. */
@@ -72,7 +72,7 @@ describe('core contributions', () => {
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
       ctx.use(Dialogs)
-      ctx.use(Commands)
+      ctx.use(Actions)
       ctx.use(TestVaultOps)
       ctx.use(StubRemote)
     })
@@ -81,9 +81,9 @@ describe('core contributions', () => {
     expect(loaded['service:views']).toEqual(['core.files', 'core.search', 'core.backlinks'])
     expect(loaded['service:addresses']).toEqual({ providers: ['core.search', 'core.backlinks'], fileTypes: [] })
     expect(after).toEqual(before)
-    const commands = await loadAndUnload(root, coreCommands)
-    expect(commands.loaded['service:commands']).toContain('app.palette')
-    expect(commands.after).toEqual(commands.before)
+    const actions = await loadAndUnload(root, coreActions)
+    expect(actions.loaded['service:actions']).toContain('app.palette')
+    expect(actions.after).toEqual(actions.before)
   })
 })
 

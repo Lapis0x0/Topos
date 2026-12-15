@@ -60,7 +60,7 @@ try {
     await page.locator('.topos-gallery').waitFor()
   } else {
     await page.goto(host.signInUrl)
-    await page.locator('.topos-tree, .topos-tree-empty').first().waitFor()
+    await page.locator('.topos-workbench').waitFor()
   }
   for (const action of positionals) {
     const split = action.indexOf('=')
@@ -68,9 +68,9 @@ try {
     const arg = split < 0 ? '' : action.slice(split + 1)
     switch (kind) {
       case 'open':
-        await page.locator('.topos-sidebar-tab[data-panel="files"]').click()
+        await page.locator('.topos-dock-tab[data-address="/"] button').click()
         await page.locator(`button.topos-tree-file[data-path="${arg}"]`).click()
-        await page.locator(`.topos-view[data-path="${arg}"]:not([hidden])`).waitFor()
+        await page.locator(`.topos-pane[data-area="stage"][data-address="${arg}"]:not([hidden])`).waitFor()
         break
       case 'click':
         await page.locator(arg).first().click()

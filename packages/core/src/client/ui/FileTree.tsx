@@ -1,9 +1,10 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
+import type { Context } from '@topos/cordis'
 import type { FileEntry } from '../../shared/index.ts'
-import { basename } from '../../shared/index.ts'
+import { basename, folderAddress } from '../../shared/index.ts'
 import type { PageViewProps } from '../framework/views.ts'
 import { useObservable, useT } from './hooks.ts'
-import { showFileMenu } from '../file-actions.ts'
+import { addressDragProps, DropLabel, useAddressDrop } from '../framework/ActionMenu.tsx'
 
 interface TreeNode {
   entry: FileEntry
@@ -54,20 +55,9 @@ export function FileTree({ ctx }: PageViewProps) {
         const open = !collapsed.has(entry.path)
         return (
           <li key={entry.path} role="treeitem" aria-expanded={open}>
-            <button
-              type="button"
-              className="topos-tree-row topos-tree-folder"
-              style={{ paddingInlineStart: `${depth * 14 + 8}px` }}
-              data-path={entry.path}
-              onClick={() => toggle(entry.path)}
-              onContextMenu={(event) => {
-                event.preventDefault()
-                showFileMenu(ctx, event.clientX, event.clientY, entry.path, 'directory')
-              }}
-            >
-              <span className="topos-tree-chevron" data-open={open} aria-hidden="true" />
+            <FolderButton ctx={ctx} path={entry.path} depth={depth} open={open} onToggle={() => toggle(entry.path)}>
               {name}
-            </button>
+            </FolderButton>
             {open && children.length > 0 && <ul role="group">{render(children, depth + 1)}</ul>}
           </li>
         )
@@ -83,8 +73,9 @@ export function FileTree({ ctx }: PageViewProps) {
             onClick={(event) => ctx.workspace.open(entry.path, { newTab: event.metaKey || event.ctrlKey })}
             onContextMenu={(event) => {
               event.preventDefault()
-              showFileMenu(ctx, event.clientX, event.clientY, entry.path, 'file')
+              ctx.actions.showMenu([entry.path], { x: event.clientX, y: event.clientY })
             }}
+            {...addressDragProps([entry.path])}
           >
             {name.toLowerCase().endsWith('.md') ? name.slice(0, -3) : name}
           </button>
@@ -97,5 +88,45 @@ export function FileTree({ ctx }: PageViewProps) {
     <ul className="topos-tree" role="tree">
       {render(tree, 0)}
     </ul>
+  )
+}
+
+/** A folder row: toggles its children, opens its menu, is dragged, and takes drops. */
+function FolderButton({
+  ctx,
+  path,
+  depth,
+  open,
+  onToggle,
+  children,
+}: {
+  ctx: Context
+  path: string
+  depth: number
+  open: boolean
+  onToggle: () => void
+  children: ReactNode
+}) {
+  const address = folderAddress(path)
+  const { props: drop, offer } = useAddressDrop(ctx, address)
+  return (
+    <button
+      type="button"
+      className="topos-tree-row topos-tree-folder"
+      style={{ paddingInlineStart: `${depth * 14 + 8}px` }}
+      data-path={path}
+      data-drop-target={offer ? 'true' : undefined}
+      onClick={onToggle}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        ctx.actions.showMenu([address], { x: event.clientX, y: event.clientY })
+      }}
+      {...addressDragProps([address])}
+      {...drop}
+    >
+      <span className="topos-tree-chevron" data-open={open} aria-hidden="true" />
+      {children}
+      {offer && <DropLabel action={offer.action} run={offer.run} />}
+    </button>
   )
 }

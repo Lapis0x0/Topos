@@ -7,6 +7,7 @@ import { useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
 import { PlaceholderPage } from '../framework/Placeholder.tsx'
+import { HeaderActions } from '../framework/ActionMenu.tsx'
 import { ViewBoundary } from '../framework/ViewBoundary.tsx'
 import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
 import { locateTab, type Area, type TabState } from './tree.ts'
@@ -194,6 +195,7 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
           />
         )}
         <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
+        {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
       </header>
       <div ref={setToolbar} className="topos-pane-toolbar" />
       <div className="topos-pane-body">

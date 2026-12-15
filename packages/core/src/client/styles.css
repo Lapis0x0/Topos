@@ -429,6 +429,33 @@
     font-size: var(--topos-text-xs);
   }
 
+  .topos-pane-actions {
+    display: flex;
+    flex-shrink: 0;
+    gap: 2px;
+  }
+
+  /* What a drop would do, at the drop point */
+  .topos-drop-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+    padding: 0 6px;
+    border-radius: var(--topos-radius-xs);
+    background: var(--topos-ink);
+    color: var(--topos-on-ink);
+    font-size: var(--topos-text-xs);
+    line-height: 20px;
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .topos-tree-row[data-drop-target] {
+    background: var(--topos-selected);
+    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+  }
+
   .topos-page-status {
     display: flex;
     flex-direction: column;
@@ -635,15 +662,8 @@
     background: var(--topos-scrim);
   }
 
-  .topos-overlay-clear {
-    display: block;
-    padding: 0;
-    background: transparent;
-  }
-
   .topos-dialog,
-  .topos-picker,
-  .topos-menu {
+  .topos-picker {
     background: var(--topos-bg);
     color: var(--topos-text);
     border-radius: var(--topos-radius-xl);
@@ -716,35 +736,6 @@
     border-color: var(--topos-danger);
     background: var(--topos-danger);
     color: var(--topos-on-ink);
-  }
-
-  .topos-menu {
-    position: fixed;
-    display: flex;
-    flex-direction: column;
-    min-width: 180px;
-    padding: 4px;
-  }
-
-  button.topos-menu-item {
-    padding: 6px 10px;
-    border: 0;
-    border-radius: 5px;
-    background: transparent;
-    color: inherit;
-    font: inherit;
-    text-align: start;
-    cursor: pointer;
-  }
-
-  button.topos-menu-item:hover,
-  button.topos-menu-item:focus-visible {
-    background: var(--topos-hover);
-    outline: none;
-  }
-
-  .topos-danger-text {
-    color: var(--topos-danger-text);
   }
 
   .topos-picker {
