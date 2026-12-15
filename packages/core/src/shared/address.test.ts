@@ -9,13 +9,14 @@ import {
   renameInAddress,
   toposAddress,
 } from './address.ts'
+import { patternScore, patternsOverlap, type AddressPattern } from './address-pattern.ts'
 import { isToposError } from './errors.ts'
 
 describe('addresses', () => {
   it('reads files, headings, blocks and folders the way Obsidian links write them', () => {
     expect(parseAddress('学习/间隔重复.md')).toEqual({ scheme: 'path', path: '学习/间隔重复.md', folder: false })
-    expect(parseAddress('学习/间隔重复.md#为什么有效')).toMatchObject({ path: '学习/间隔重复.md', heading: '为什么有效' })
-    expect(parseAddress('学习/间隔重复.md#^abc123')).toMatchObject({ path: '学习/间隔重复.md', block: 'abc123' })
+    expect(parseAddress('学习/间隔重复.md#为什么有效')).toMatchObject({ path: '学习/间隔重复.md', fragment: '为什么有效' })
+    expect(parseAddress('学习/间隔重复.md#^abc123')).toMatchObject({ path: '学习/间隔重复.md', fragment: '^abc123' })
     expect(parseAddress('学习/')).toEqual({ scheme: 'path', path: '学习', folder: true })
     expect(parseAddress('/')).toEqual({ scheme: 'path', path: '', folder: true })
   })
@@ -47,19 +48,7 @@ describe('addresses', () => {
   })
 
   it('rejects what is not an address', () => {
-    for (const bad of [
-      '',
-      '../outside.md',
-      '/absolute.md',
-      'C:/x.md',
-      'a.md#',
-      'a.md#^',
-      'a/#h',
-      'topos:',
-      'topos:Bad',
-      'topos:x#y',
-      'topos:x?=v',
-    ]) {
+    for (const bad of ['', '../outside.md', '/absolute.md', 'C:/x.md', 'a.md#', 'a/#h', 'topos:', 'topos:Bad', 'topos:x#y', 'topos:x?=v']) {
       let error: unknown
       try {
         parseAddress(bad)
@@ -79,6 +68,11 @@ describe('addresses', () => {
     expect(parentAddress(parseAddress('topos:search'))).toBeUndefined()
   })
 
+  it('keeps what follows # as it is, for the file type to read', () => {
+    expect(parseAddress('a.md#^')).toMatchObject({ fragment: '^' })
+    expect(normalizeAddress('a.board#node-7')).toBe('a.board#node-7')
+  })
+
   it('names an address by its last part', () => {
     expect(addressName(parseAddress('学习/间隔重复.md'))).toBe('间隔重复.md')
     expect(addressName(parseAddress('学习/间隔重复.md#为什么有效'))).toBe('为什么有效')
@@ -94,6 +88,10 @@ describe('addresses', () => {
     expect(renameInAddress('/', '学习', '复习')).toBe('/')
     expect(renameInAddress('topos:backlinks?of=学习/a.md', '学习', '复习')).toBe('topos:backlinks?of=复习/a.md')
     expect(renameInAddress('topos:search?q=学习', '学习', '复习')).toBe('topos:search?q=学习')
+    // a type may declare more parameters, and its path, as holding addresses
+    const params = (type: string) => (type === 'diff' ? ['of', 'a', 'b'] : type === 'git' ? ['path'] : ['of'])
+    expect(renameInAddress('topos:diff?a=学习/x.md&b=阅读/y.md', '学习', '复习', params)).toBe('topos:diff?a=复习/x.md&b=阅读/y.md')
+    expect(renameInAddress('topos:git/学习/x.md', '学习', '复习', params)).toBe('topos:git/复习/x.md')
   })
 
   it('knows what lies inside a vault path', () => {
@@ -101,5 +99,33 @@ describe('addresses', () => {
     expect(addressWithin('学习/', '学习')).toBe(true)
     expect(addressWithin('/', '学习')).toBe(false)
     expect(addressWithin('topos:backlinks?of=学习/a.md', '学习')).toBe(false)
+  })
+})
+
+describe('address patterns', () => {
+  const score = (pattern: AddressPattern, address: string) => patternScore(pattern, parseAddress(address))
+
+  it('narrows topos: types by a path prefix, deeper prefixes counting as narrower', () => {
+    expect(score({ topos: 'settings', path: 'markdown' }, 'topos:settings/markdown')).toBeGreaterThan(
+      score({ topos: 'settings' }, 'topos:settings/markdown'),
+    )
+    expect(score({ topos: 'settings', path: 'markdown' }, 'topos:settings/markdown/editor')).toBeGreaterThan(0)
+    expect(score({ topos: 'settings', path: 'markdown' }, 'topos:settings/markdownish')).toBe(0)
+    expect(score({ topos: 'settings', path: 'markdown/editor' }, 'topos:settings/markdown/editor')).toBeGreaterThan(
+      score({ topos: 'settings', path: 'markdown' }, 'topos:settings/markdown/editor'),
+    )
+  })
+
+  it('lets a test narrow a pattern further, or rule an address out', () => {
+    const excalidraw: AddressPattern = { file: ['md'], test: (a) => a.scheme === 'path' && a.path.endsWith('.excalidraw.md') }
+    expect(score(excalidraw, 'b.excalidraw.md')).toBeGreaterThan(score({ file: ['md'] }, 'b.excalidraw.md'))
+    expect(score(excalidraw, 'note.md')).toBe(0)
+  })
+
+  it('knows when two patterns could match one address', () => {
+    expect(patternsOverlap({ topos: 'settings', path: 'markdown' }, { topos: 'settings' })).toBe(true)
+    expect(patternsOverlap({ topos: 'settings', path: 'markdown' }, { topos: 'settings', path: 'general' })).toBe(false)
+    expect(patternsOverlap({ file: ['md'] }, { file: ['board'] })).toBe(false)
+    expect(patternsOverlap({ file: '*' }, { folder: true })).toBe(false)
   })
 })

@@ -1,56 +1,69 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { TextField } from '@topos/ui'
-import type { SearchResult } from '../../shared/index.ts'
+import { parseAddress, toposAddress, type SearchResult } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageFooter, PageStatus, PageToolbar } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
 import { Snippet } from './Snippet.tsx'
 
-declare module '@topos/cordis' {
-  interface Events {
-    /** Put the keyboard focus in the search box, searching for `query` when given. */
-    'search/open'(query?: string): void
+/** The address of a search: `topos:search?q=<query>`. */
+export const searchAddress = (query = '') => toposAddress('search', '', query ? { q: query } : {})
+
+const isSearch = (address: string) => {
+  try {
+    const target = parseAddress(address)
+    return target.scheme === 'topos' && target.type === 'search'
+  } catch {
+    return false
   }
 }
 
-/** Show the search view and focus it, searching for `query` when given. Needs `workspace`. */
+/** Show the search view and put the focus in its box, searching for `query` when given. Needs `workspace`. */
 export function openSearch(ctx: Context, query?: string): void {
-  ctx.workspace.show('topos:search')
-  // the view is shown on the next render; focus it after that
-  requestAnimationFrame(() => ctx.emit('search/open', query))
+  const tab = ctx.workspace.findTab(isSearch)
+  const id = tab ? tab.id : ctx.workspace.open(searchAddress(query), { newTab: true })
+  if (tab && query !== undefined) ctx.workspace.replaceAddress(id, searchAddress(query))
+  ctx.workspace.showTab(id)
+  ctx.workspace.reveal(id, { focus: true, select: query === undefined })
 }
 
-interface SearchState {
-  query?: string
-}
-
-/** `topos:search`: full-text search over the vault, answered by the host's metadata index. */
-export function SearchView({ ctx, state, onStateChange }: PageViewProps<SearchState>) {
+/**
+ * `topos:search?q=<query>`: full-text search over the vault, answered by the
+ * host's metadata index. The query is in the address, so a search can be
+ * linked, pinned and stepped back to; the box writes it there as you type.
+ */
+export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
   const t = useT(ctx)
-  const [query, setQuery] = useState(state?.query ?? '')
+  const committed = target.scheme === 'topos' ? (target.params.q ?? '') : ''
+  const [query, setQuery] = useState(committed)
+  const [seen, setSeen] = useState(committed)
+  // the address changed from outside (a tag clicked, back or forward): show its query
+  if (committed !== seen) {
+    setSeen(committed)
+    setQuery(committed)
+  }
   const [found, setFound] = useState<{ query: string; results: SearchResult[]; ms: number } | null>(null)
   const [version, setVersion] = useState(0)
   const field = useRef<HTMLDivElement>(null)
 
-  useEffect(
-    () =>
-      ctx.on('search/open', (next) => {
-        if (next !== undefined) setQuery(next)
-        const input = field.current?.querySelector('input')
-        input?.focus()
-        if (next === undefined) input?.select()
-      }),
-    [ctx],
-  )
-  useEffect(() => onStateChange({ query }), [query, onStateChange])
+  useEffect(() => {
+    if (!reveal?.focus) return
+    const frame = requestAnimationFrame(() => {
+      const input = field.current?.querySelector('input')
+      input?.focus()
+      if (reveal.select) input?.select()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [reveal])
   // results follow edits made anywhere in the vault
   useEffect(() => ctx.remote.subscribe('metadata/changed', () => setVersion((v) => v + 1)), [ctx])
   useEffect(() => {
     if (query.trim() === '') return
     let stale = false
     const timer = setTimeout(() => {
+      if (query !== committed) setAddress(searchAddress(query))
       const started = performance.now()
       void ctx.remote
         .service('metadata')
@@ -63,7 +76,7 @@ export function SearchView({ ctx, state, onStateChange }: PageViewProps<SearchSt
       stale = true
       clearTimeout(timer)
     }
-  }, [ctx, query, version])
+  }, [ctx, query, version, committed, setAddress])
 
   const shown = query.trim() === '' ? null : found
   const total = shown?.results.reduce((sum, result) => sum + result.count, 0) ?? 0

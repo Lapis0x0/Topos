@@ -67,6 +67,8 @@ export function markdownFileType(ctx: Context) {
     icon: 'note',
     hideExtension: true,
     iconInReferences: false,
+    // `^id` is a block, anything else a heading (see `locateSubpath`)
+    fragment: (fragment) => (fragment.startsWith('^') ? { icon: 'link', title: fragment } : { icon: 'outline', title: fragment }),
     details(path, emit) {
       let stopped = false
       const load = async () => {

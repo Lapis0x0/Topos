@@ -39,7 +39,7 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
 
   useEffect(() => document.current?.setPath(path), [path])
   useEffect(() => {
-    if (reveal) document.current?.reveal(reveal.line)
+    if (reveal?.line !== undefined) document.current?.reveal(reveal.line)
   }, [reveal])
   useEffect(() => {
     if (active) document.current?.shown()

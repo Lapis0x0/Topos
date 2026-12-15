@@ -3,6 +3,7 @@ import { Context } from '@topos/cordis'
 import { MemoryFileSystem } from '../testing/memory-fs.ts'
 import { allTabs, locateTab, rootOf, stacksOf } from './layout/tree.ts'
 import { Workspace } from './workspace.ts'
+import { Addresses } from './framework/addresses.ts'
 
 async function settle(): Promise<void> {
   for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0))
@@ -11,6 +12,7 @@ async function settle(): Promise<void> {
 async function setup(files: Record<string, string> = {}) {
   const root = new Context()
   await root.use(MemoryFileSystem, files)
+  await root.use(Addresses)
   await root.use(Workspace, { clientKind: 'test', saveDelay: 0 })
   await settle()
   return { root, ws: root.workspace, fs: root.fs as MemoryFileSystem }
@@ -123,6 +125,7 @@ describe('workspace', () => {
 
     const next = new Context()
     await next.use(MemoryFileSystem, { '.topos/workspace/test.json': saved })
+    await next.use(Addresses)
     await next.use(Workspace, { clientKind: 'test' })
     await settle()
     expect(stage(next.workspace)).toEqual([['a.md', 'b.md']])
@@ -154,6 +157,24 @@ describe('workspace', () => {
     expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks?of=moved/a.md')
     fs.externalRemove('b.md')
     expect(stage(ws)).toEqual([['moved/a.md']])
+  })
+
+  it('follows renames into the parameters a provider declares as addresses', async () => {
+    const { root, ws, fs } = await setup({ 'a.md': 'a', 'b.md': 'b' })
+    root.addresses.register({ id: 'diff', scheme: { type: 'diff' }, addressParams: ['a', 'b'], describe: () => () => () => {} })
+    const tab = ws.open('topos:diff?a=a.md&b=b.md')
+    await fs.rename('a.md', 'c.md')
+    expect(locateTab(ws.layout.getSnapshot(), tab)?.tab.address).toBe('topos:diff?a=c.md&b=b.md')
+  })
+
+  it('replaces a tab’s address in place, without a step in its history', async () => {
+    const { ws } = await setup()
+    const tab = ws.open('topos:search')
+    ws.replaceAddress(tab, 'topos:search?q=复习')
+    const found = locateTab(ws.layout.getSnapshot(), tab)!.tab
+    expect(found.address).toBe('topos:search?q=复习')
+    expect(found.back).toEqual([])
+    expect(ws.findTab((address) => address.startsWith('topos:search?'))?.id).toBe(tab)
   })
 
   it('floats a preview, and pins it into the right dock', async () => {

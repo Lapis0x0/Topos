@@ -44,7 +44,7 @@ export async function fillEmbed(
     return () => {}
   }
 
-  const part = subpath.startsWith('^') ? { block: subpath.slice(1) } : subpath ? { heading: subpath } : {}
+  const part = subpath ? { fragment: subpath } : {}
   const address = formatAddress({ scheme: 'path', path, folder: false, ...part })
   el.replaceChildren()
   return ctx.views.embed(el, { address, scale: 'card', chain })

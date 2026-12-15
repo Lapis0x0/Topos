@@ -1,6 +1,6 @@
 import { Service, type Context } from '@topos/cordis'
 import type { DotColor, IconSource } from '@topos/ui'
-import { extname, inspectRegistrations, isToposError, parseAddress, type ParsedAddress } from '../../shared/index.ts'
+import { extname, inspectRegistrations, isToposError, parseAddress, type AddressPattern, type ParsedAddress } from '../../shared/index.ts'
 import { Observable } from '../store.ts'
 import { LiveCache, type LiveSource } from './live.ts'
 
@@ -51,11 +51,18 @@ export interface AddressProvider {
   /** `path` for vault paths, files and folders alike; otherwise the `topos:` type it owns. */
   scheme: 'path' | { type: string }
   /**
-   * Whether these addresses are about another address, named by the `of`
-   * parameter (the backlinks of a note, its outline). One without `of`
-   * follows the current note; pinning it writes the note into `of`.
+   * The addresses these can be about, named by the `of` parameter (the
+   * backlinks of any file, the outline of a `.md` note). One without `of`
+   * follows the current tab when its address matches; pinning writes it into
+   * `of`.
    */
-  subject?: boolean
+  subject?: readonly AddressPattern[]
+  /**
+   * Parameters that hold addresses, besides `of` (which always does), and
+   * `'path'` when the `topos:` path is a vault path (`topos:git/log/学习/a.md`).
+   * When a file is renamed, these follow it.
+   */
+  addressParams?: readonly string[]
   /**
    * Start describing `address`: call `emit` now or later with the descriptor,
    * and again whenever it changes; `null` means nothing is there. Return a
@@ -74,6 +81,8 @@ export interface FileType {
   hideExtension?: boolean
   /** See `Descriptor.iconInReferences`. Default true. */
   iconInReferences?: boolean
+  /** How a place inside one of its files (what follows `#`) is shown. Default: a link icon and the fragment itself. */
+  fragment?(fragment: string): Pick<Descriptor, 'icon' | 'title'>
   /** Start producing the costly parts for one file, while someone shows them. Return a function that stops. */
   details?(path: string, emit: (details: Pick<Descriptor, 'meta' | 'preview'>) => void): () => void
 }
@@ -135,11 +144,17 @@ export class Addresses extends Service {
     }, `addresses.registerFileType(${type.id})`) as () => void
   }
 
-  /** Whether `address` is of a kind that is about another address (see `AddressProvider.subject`). */
-  takesSubject(address: ParsedAddress): boolean {
-    if (address.scheme !== 'topos') return false
-    const key = `topos:${address.type}`
-    return this.providers.getSnapshot().some((entry) => schemeKey(entry.value.scheme) === key && entry.value.subject === true)
+  /** What `address` can be about, if it is of a kind that is about another address (see `AddressProvider.subject`). */
+  subjectOf(address: ParsedAddress): readonly AddressPattern[] | undefined {
+    if (address.scheme !== 'topos') return undefined
+    return this.provider(`topos:${address.type}`)?.subject
+  }
+
+  /** The parameters of a `topos:` type that hold addresses: `of`, and what its provider declares (see `AddressProvider.addressParams`). */
+  addressParamsOf = (type: string): readonly string[] => ['of', ...(this.provider(`topos:${type}`)?.addressParams ?? [])]
+
+  private provider(key: string): AddressProvider | undefined {
+    return this.providers.getSnapshot().find((entry) => schemeKey(entry.value.scheme) === key)?.value
   }
 
   /** The file type for a path, by its extension. */

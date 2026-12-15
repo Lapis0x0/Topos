@@ -71,7 +71,7 @@ export function matchesQuery(text: string, query: string): boolean {
 /** The vault path of an address that is a file or folder; undefined for anything else. */
 function pathOf(address: string): { path: string; folder: boolean } | undefined {
   const target = parseAddress(address)
-  if (target.scheme !== 'path' || target.heading !== undefined || target.block !== undefined) return undefined
+  if (target.scheme !== 'path' || target.fragment !== undefined) return undefined
   return { path: target.path, folder: target.folder }
 }
 

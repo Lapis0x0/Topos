@@ -2,13 +2,14 @@ import type { Context } from '@topos/cordis'
 import { locateSubpath, parseAddress } from '../../shared/index.ts'
 
 /**
- * Show an address in the workspace. A heading or block opens its file
+ * Show an address in the workspace. A place inside a file opens the file
  * scrolled to it. Until the layout tree arrives, only vault paths open.
  */
 export async function openAddress(ctx: Context, address: string): Promise<void> {
   const target = parseAddress(address)
   if (target.scheme !== 'path' || target.folder) return
-  const subpath = target.block !== undefined ? `^${target.block}` : (target.heading ?? '')
+  // a place inside the file: today only Markdown's headings and blocks are read here
+  const subpath = target.fragment ?? ''
   if (!subpath) {
     ctx.workspace.open(target.path)
     return

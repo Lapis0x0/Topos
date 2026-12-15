@@ -83,14 +83,14 @@ export function coreContributions(ctx: Context) {
   const t = (key: string) => ctx.i18n.t(key)
   const kinds = [
     { type: 'search', icon: 'search', title: 'core.search.title', component: SearchView },
-    { type: 'backlinks', icon: 'link', title: 'core.backlinks.title', component: BacklinksView, subject: true },
-    { type: 'outline', icon: 'outline', title: 'core.outline.title', component: OutlineView, subject: true },
+    { type: 'backlinks', icon: 'link', title: 'core.backlinks.title', component: BacklinksView, subject: [{ file: '*' }] },
+    { type: 'outline', icon: 'outline', title: 'core.outline.title', component: OutlineView, subject: [{ file: ['md'] }] },
   ] as const
   for (const kind of kinds) {
     ctx.addresses.register({
       id: `core.${kind.type}`,
       scheme: { type: kind.type },
-      subject: 'subject' in kind,
+      subject: 'subject' in kind ? kind.subject : undefined,
       describe: fixedDescriptor(ctx, () => ({ icon: kind.icon, title: t(kind.title) })),
     })
     ctx.views.register({

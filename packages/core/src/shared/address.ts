@@ -6,7 +6,8 @@ import { basename, dirname, isWithin, normalizeVaultPath } from './paths.ts'
  * address, and every view is a view of one (architecture §5).
  *
  * - A file is its vault path, the same string a Markdown link or `[[ ]]`
- *   holds: `学习/间隔重复.md`. A heading or block inside it follows Obsidian:
+ *   holds: `学习/间隔重复.md`. A place inside it follows `#`, read by the
+ *   file's type: Markdown reads headings and blocks the Obsidian way,
  *   `学习/间隔重复.md#为什么有效`, `学习/间隔重复.md#^abc123`.
  * - A folder is its vault path with a trailing slash: `学习/`. The vault root
  *   is `/`.
@@ -28,10 +29,12 @@ export interface PathAddress {
   /** Normalized vault path; `''` is the root folder. */
   path: string
   folder: boolean
-  /** The heading after `#`, for a heading inside a file. */
-  heading?: string
-  /** The block id after `#^`, for a block inside a file. */
-  block?: string
+  /**
+   * What follows `#` in a file's address: a place inside the file, which only
+   * the file's type can read. Markdown reads `标题` as a heading and `^id` as a
+   * block (`locateSubpath`); a whiteboard might read a node id.
+   */
+  fragment?: string
 }
 
 export interface ToposAddress {
@@ -73,13 +76,9 @@ export function parseAddress(input: string): ParsedAddress {
   }
   if (path === '') throw invalid(input, 'no path')
   if (fragment === undefined) return { scheme: 'path', path, folder }
-  if (folder) throw invalid(input, 'a folder has no headings or blocks')
-  if (fragment.startsWith('^')) {
-    if (fragment.length === 1) throw invalid(input, 'empty block id')
-    return { scheme: 'path', path, folder, block: fragment.slice(1) }
-  }
-  if (fragment === '') throw invalid(input, 'empty heading')
-  return { scheme: 'path', path, folder, heading: fragment }
+  if (folder) throw invalid(input, 'a folder has no places inside it')
+  if (fragment === '') throw invalid(input, 'empty fragment')
+  return { scheme: 'path', path, folder, fragment }
 }
 
 function parseTopos(input: string): ToposAddress {
@@ -109,8 +108,7 @@ function parseTopos(input: string): ToposAddress {
 export function formatAddress(address: ParsedAddress): Address {
   if (address.scheme === 'path') {
     if (address.folder) return address.path === '' ? '/' : `${address.path}/`
-    if (address.block !== undefined) return `${address.path}#^${address.block}`
-    if (address.heading !== undefined) return `${address.path}#${address.heading}`
+    if (address.fragment !== undefined) return `${address.path}#${address.fragment}`
     return address.path
   }
   if (!TYPE.test(address.type)) throw new ToposError('INVALID_ADDRESS', `bad type: ${JSON.stringify(address.type)}`)
@@ -142,13 +140,13 @@ export function folderAddress(path: string): Address {
 }
 
 /**
- * Where an address sits, for showing its location: a heading or block sits in
+ * Where an address sits, for showing its location: a place inside a file sits in
  * its file, a file or folder in its folder. The root and `topos:` addresses
  * have no parent.
  */
 export function parentAddress(address: ParsedAddress): Address | undefined {
   if (address.scheme === 'topos') return undefined
-  if (address.heading !== undefined || address.block !== undefined) return address.path
+  if (address.fragment !== undefined) return address.path
   if (address.path === '') return undefined
   return folderAddress(dirname(address.path))
 }
@@ -156,7 +154,7 @@ export function parentAddress(address: ParsedAddress): Address | undefined {
 /** The last path segment of a path address, for titles when nothing better is known. */
 export function addressName(address: ParsedAddress): string {
   if (address.scheme === 'topos') return address.path ? basename(address.path) : address.type
-  return address.block !== undefined ? `^${address.block}` : (address.heading ?? basename(address.path))
+  return address.fragment ?? basename(address.path)
 }
 
 function encode(text: string, inParams: boolean): string {
@@ -170,10 +168,17 @@ function decode(text: string): string {
 
 /**
  * The address after the vault path `from` was renamed to `to`: a file,
- * folder, heading or block inside `from` moves with it, and so does the
- * subject of a `topos:` address. Anything else comes back unchanged.
+ * folder, or place in a file inside `from` moves with it, and so do the
+ * parameters of a `topos:` address that hold addresses. `paramsOf` names
+ * those for a type (`'path'` meaning the path itself is a vault path); by
+ * default only `of`. Anything else comes back unchanged.
  */
-export function renameInAddress(address: Address, from: string, to: string): Address {
+export function renameInAddress(
+  address: Address,
+  from: string,
+  to: string,
+  paramsOf: (type: string) => readonly string[] = () => [SUBJECT_PARAM],
+): Address {
   let parsed: ParsedAddress
   try {
     parsed = parseAddress(address)
@@ -184,13 +189,29 @@ export function renameInAddress(address: Address, from: string, to: string): Add
     if (parsed.path === '' || !isWithin(parsed.path, from)) return address
     return formatAddress({ ...parsed, path: to + parsed.path.slice(from.length) })
   }
-  const subject = parsed.params[SUBJECT_PARAM]
-  if (subject === undefined) return address
-  const moved = renameInAddress(subject, from, to)
-  return moved === subject ? address : formatAddress({ ...parsed, params: { ...parsed.params, [SUBJECT_PARAM]: moved } })
+  let changed = false
+  const params = { ...parsed.params }
+  let path = parsed.path
+  for (const name of paramsOf(parsed.type)) {
+    if (name === 'path') {
+      if (path !== '' && isWithin(path, from)) {
+        path = to + path.slice(from.length)
+        changed = true
+      }
+      continue
+    }
+    const value = params[name]
+    if (value === undefined) continue
+    const moved = renameInAddress(value, from, to, paramsOf)
+    if (moved !== value) {
+      params[name] = moved
+      changed = true
+    }
+  }
+  return changed ? formatAddress({ ...parsed, path, params }) : address
 }
 
-/** Whether `address` is a file, folder, heading or block at or inside the vault path `path`. */
+/** Whether `address` is a file, folder, or place in a file at or inside the vault path `path`. */
 export function addressWithin(address: Address, path: string): boolean {
   try {
     const parsed = parseAddress(address)

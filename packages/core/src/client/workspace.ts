@@ -107,7 +107,7 @@ const MAX_CLOSED = 20
  * written to the vault after a short delay and read back on start.
  */
 export class Workspace extends Service {
-  static inject = ['fs']
+  static inject = ['fs', 'addresses']
 
   readonly layout: Observable<LayoutState>
   readonly floats = new Observable<readonly FloatState[]>([])
@@ -170,7 +170,7 @@ export class Workspace extends Service {
       layout = tree.insertTab(layout, stack.id, fresh, index)
     }
     this.update(layout)
-    if (options.reveal) this.requestReveal(id, options.reveal)
+    if (options.reveal) this.reveal(id, options.reveal)
     return id
   }
 
@@ -237,6 +237,27 @@ export class Workspace extends Service {
 
   toggleDock(edge: Edge): void {
     this.setDock(edge, { collapsed: !this.layout.getSnapshot().docks[edge].collapsed })
+  }
+
+  /** Show a different address in a tab without a step in its history; its view stays (see `PageViewProps.setAddress`). */
+  replaceAddress(tabId: string, address: string): void {
+    const target = normalizeAddress(address)
+    this.update(tree.updateTab(this.layout.getSnapshot(), tabId, (tab) => (tab.address === target ? tab : { ...tab, address: target })))
+  }
+
+  /** The first tab, anywhere, whose address satisfies `test`. */
+  findTab(test: (address: string) => boolean): TabState | undefined {
+    return tree.allTabs(this.layout.getSnapshot()).find(({ tab }) => test(tab.address))?.tab
+  }
+
+  /** Show a tab: bring it to the front of its stack and open its dock if collapsed. */
+  showTab(tabId: string): void {
+    const layout = this.layout.getSnapshot()
+    const found = tree.locateTab(layout, tabId)
+    if (!found) return
+    let next = tree.activateTab(layout, tabId)
+    if (found.area !== 'stage') next = tree.updateDock(next, found.area, { collapsed: false })
+    this.update(next)
   }
 
   /** Pin a following tab to the current tab's address, by writing it into `of`. */
@@ -352,7 +373,8 @@ export class Workspace extends Service {
     this.update(tree.updateTab(layout, tabId, (tab) => ({ ...tab, address })))
   }
 
-  private requestReveal(tabId: string, location: Location): void {
+  /** Ask a tab's view to show something (see `Location`). */
+  reveal(tabId: string, location: Location): void {
     this.reveals.set(new Map(this.reveals.getSnapshot()).set(tabId, { ...location, seq: ++this.revealSeq }))
   }
 
@@ -425,7 +447,7 @@ export class Workspace extends Service {
       if (change.kind === 'rename' && change.oldPath !== undefined) {
         const from = change.oldPath
         const to = change.path
-        const rename = (address: string) => renameInAddress(address, from, to)
+        const rename = (address: string) => renameInAddress(address, from, to, this.ctx.addresses.addressParamsOf)
         for (const { tab } of tree.allTabs(layout)) {
           const moved = {
             ...tab,

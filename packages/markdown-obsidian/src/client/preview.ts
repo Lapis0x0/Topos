@@ -49,7 +49,7 @@ export function linkPreviews(ctx: Context) {
         void ctx.links.resolve(text, sourcePathOf(link)).then((resolved) => {
           if (!resolved || hovered !== link) return
           const { subpath } = splitLinktext(text)
-          const part = subpath.startsWith('^') ? { block: subpath.slice(1) } : subpath ? { heading: subpath } : {}
+          const part = subpath ? { fragment: subpath } : {}
           const address = formatAddress({ scheme: 'path', path: resolved.path, folder: false, ...part })
           const box = link.getBoundingClientRect()
           if (shown) closeUnlessHeld(shown.id)

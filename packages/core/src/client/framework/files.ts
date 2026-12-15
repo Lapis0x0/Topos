@@ -62,8 +62,8 @@ function describePath(ctx: Context, address: PathAddress, entries: readonly File
   const entry = entries.find((candidate) => candidate.path === address.path)
   if (entry?.kind !== 'file') return null
   const type = ctx.addresses.fileType(address.path)
-  if (address.heading !== undefined || address.block !== undefined) {
-    return { icon: address.heading !== undefined ? 'outline' : 'link', title: addressName(address), location }
+  if (address.fragment !== undefined) {
+    return { icon: 'link', title: addressName(address), ...type?.fragment?.(address.fragment), location }
   }
   return {
     icon: type?.icon ?? 'file',

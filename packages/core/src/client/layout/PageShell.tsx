@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
-import { formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
+import { bestScore, formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
 import { CordisContext, useObservable, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
@@ -82,15 +82,13 @@ export function useShownAddress(ctx: Context, tab: TabState) {
   } catch (error) {
     if (!isToposError(error, 'INVALID_ADDRESS')) throw error
   }
-  const takesSubject = target !== undefined && ctx.addresses.takesSubject(target)
+  const subjects = target === undefined ? undefined : ctx.addresses.subjectOf(target)
+  const takesSubject = subjects !== undefined
   const following = takesSubject && target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params)
   if (!following || target?.scheme !== 'topos') return { target, takesSubject, following: false, shown: tab.address } as const
   const current = layout.current ? locateTab(layout, layout.current)?.tab.address : undefined
-  let subject: string | undefined
-  if (current !== undefined) {
-    const parsed = parseAddress(current)
-    if (parsed.scheme === 'path' && !parsed.folder) subject = current
-  }
+  // follow the current tab only when this kind of address can be about it
+  const subject = current !== undefined && bestScore(subjects!, parseAddress(current)) > 0 ? current : undefined
   const shown = subject === undefined ? undefined : formatAddress({ ...target, params: { ...target.params, [SUBJECT_PARAM]: subject } })
   return { target, takesSubject, following: true, shown, current } as const
 }
@@ -115,6 +113,7 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
   const settings = useObservable(ctx.config.values(VIEWS_CONFIG)) as { openWith?: Record<string, string> }
   const reveal = useObservable(ctx.workspace.reveals).get(tab.id)
   const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
+  const setAddress = useCallback((address: string) => ctx.workspace.replaceAddress(tab.id, address), [ctx, tab.id])
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const [footer, setFooter] = useState<HTMLElement | null>(null)
   const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
@@ -145,6 +144,7 @@ export function PageShell({ ctx, tab, area, active }: PageShellProps) {
             path={shownTarget.scheme === 'path' ? shownTarget.path : ''}
             state={ctx.workspace.viewState(tab.id)}
             onStateChange={onStateChange}
+            setAddress={setAddress}
             active={active}
             reveal={reveal}
           />

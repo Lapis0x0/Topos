@@ -181,6 +181,8 @@ test('searches all files and opens a result at its line', async ({ app }) => {
   await page.locator('.topos-search-field input').fill('last line')
   const result = page.locator('.topos-search .topos-result[data-path="Welcome.md"]')
   await expect(result.locator('mark')).toHaveText(['Last', 'line'])
+  // the query is part of the search's address
+  await expect(page.locator('.topos-pane[data-address^="topos:search?q=last"]')).toBeVisible()
   await result.locator('.topos-snippet').click()
   const view = stagePane(page, 'Welcome.md')
   await expect(view).toBeVisible()

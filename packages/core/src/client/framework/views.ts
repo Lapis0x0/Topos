@@ -39,34 +39,57 @@ interface ViewPropsBase {
   path: string
 }
 
-/** Props of a page view, the content of a tab. */
+/**
+ * Props of a page view, the content of a tab.
+ *
+ * What a page shows lives in two places. The **address** holds what can be
+ * shared, written as a link and is worth a step in back and forward: which
+ * note, which search query, which settings section. The **state** holds the
+ * rest, what puts this one view back as it was: scroll position, selection,
+ * folded sections, display options. A view changes its address with
+ * `setAddress` and its state with `onStateChange`.
+ */
 export interface PageViewProps<S = unknown> extends ViewPropsBase {
-  /** The state this view saved last time (see `onStateChange`), or undefined on first open. */
+  /**
+   * The state saved for this visit of the tab (see `onStateChange`), or
+   * undefined on the first one. Read it when the view starts: it is where the
+   * view began, not kept in step with what the view saves later.
+   */
   state: S | undefined
   /**
    * Save the view's state: anything JSON-serializable that is needed to put
-   * the view back exactly as it was (selection, scroll position, display
-   * options). The workspace persists it and hands it back after a restart.
+   * the view back exactly as it was. The workspace persists it, keeps it with
+   * the tab's history, and hands it back after a restart.
    */
   onStateChange(state: S): void
+  /**
+   * Show a different address in place: no step in the tab's history, and the
+   * view stays (it receives the new address). For what belongs in the address
+   * but changes as the person works, such as a search query.
+   */
+  setAddress(address: string): void
   /** Whether the view is the one in front. Hidden views stay mounted. */
   active: boolean
-  /** The place to show, when the tab was opened at one (a search result, a link to a heading). A new request has a new `seq`. */
+  /** A request to show something, such as a line or the search box. A new request has a new `seq`. */
   reveal?: RevealRequest
 }
 
 /** Props of a card view, the body of a card the framework frames. */
 export type CardViewProps = ViewPropsBase
 
-/** A place in a file to scroll to and select. */
+/**
+ * What a page is asked to show once, when it opens or later: a place in it,
+ * or a part of it to focus. Each view reads the keys it knows and ignores the
+ * rest. Text views read `line` (0-based); search reads `focus`. Positions
+ * that move as a file is edited go here, never into the address.
+ */
 export interface Location {
-  /** 0-based line. */
-  line: number
+  /** 0-based line, for views of text. */
+  line?: number
+  [key: string]: unknown
 }
 
-export interface RevealRequest extends Location {
-  seq: number
-}
+export type RevealRequest = Location & { seq: number }
 
 interface ViewDefinitionBase {
   /** Stable identity, e.g. `markdown.page`. */

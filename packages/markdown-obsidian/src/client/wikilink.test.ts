@@ -4,7 +4,7 @@ import { ensureSyntaxTree } from '@codemirror/language'
 import { CompletionContext } from '@codemirror/autocomplete'
 import { Context, Service } from '@topos/cordis'
 import { createEditorState } from '@topos/markdown-editor'
-import { I18n, LinkResolver, Vault, Views, Workspace, type LinkTarget } from '@topos/core/client'
+import { Addresses, I18n, LinkResolver, Vault, Views, Workspace, type LinkTarget } from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { MarkdownService } from '@topos/markdown/client'
 import { findWikilinks, followWikilink, linktextFor, wikilinkCompletion, wikilinkDecorations, wikilinks, wikilinkSyntax } from './index.ts'
@@ -40,6 +40,7 @@ async function app(files: Record<string, string>) {
     ctx.use(I18n, { locale: 'en' })
     ctx.use(Vault)
     ctx.use(MemoryLinks)
+    ctx.use(Addresses)
     ctx.use(Workspace, { clientKind: 'test' })
     ctx.use(Views)
     ctx.use(MarkdownService)

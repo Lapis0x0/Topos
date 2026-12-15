@@ -13,7 +13,7 @@ export function MarkdownCard({ ctx, target, path }: CardViewProps) {
   const root = useRef<HTMLDivElement>(null)
   const syntaxes = useObservable(ctx.markdown.syntaxes)
   const [meta, setMeta] = useState<FileMetadata | null | undefined>(undefined)
-  const subpath = target.scheme === 'path' ? (target.block !== undefined ? `^${target.block}` : (target.heading ?? '')) : ''
+  const subpath = target.scheme === 'path' ? (target.fragment ?? '') : ''
 
   useEffect(() => {
     let current = true

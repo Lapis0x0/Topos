@@ -43,7 +43,14 @@ describe('address descriptors', () => {
 
   it('describes files, folders, headings and the vault root', async () => {
     const { root } = await setup(vault)
-    root.addresses.registerFileType({ id: 'md', extensions: ['md'], icon: 'note', hideExtension: true, iconInReferences: false })
+    root.addresses.registerFileType({
+      id: 'md',
+      extensions: ['md'],
+      icon: 'note',
+      hideExtension: true,
+      iconInReferences: false,
+      fragment: (fragment) => ({ icon: fragment.startsWith('^') ? 'link' : 'outline', title: fragment }),
+    })
     expect(ready(watch(root.addresses.watch('学习/认知科学/间隔重复.md')).read())).toEqual({
       icon: 'note',
       title: '间隔重复',
