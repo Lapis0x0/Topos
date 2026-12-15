@@ -21,6 +21,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **P2 · 宿主语法进入静态渲染与独立解析**：`MarkdownSyntax.render` 按节点名给出 HTML 写法；`renderHTML` 的 `syntax` 选项把宿主语法的解析器并入语法、用这些写法渲染其节点（`render/renderHtml.ts` 的 `block` 和 `inlineNode` 先查宿主写法）。`createMarkdownParser(syntax)` 给编辑器之外的代码（索引、渲染）一个同语法的解析器。三个入口新导出 `renderHTML`、`collectAssets`、`renderStylesheet`、`DOC_CLASS`、`createMarkdownParser` 及相关类型。测试在 `syntaxExtension.test.ts`。
 - **P3 · 导出 `parseProps`**：三个入口导出 frontmatter 解析函数 `parseProps` 和它的类型，供宿主建索引时读取属性。
 - **P4 · Obsidian callout**：`src/editor/callout.ts` 的标记改为 Obsidian 写法：任意关键字都是 callout，`CALLOUT_FAMILY` 把 Obsidian 的关键字和别名映射到原有五种类型（颜色和图标仍只登记一处），未知关键字按 note 画；标记后空白再跟的文字是标题（`> [!info]- 标题`），头部显示标题，没有标题时显示首字母大写的关键字。`calloutOf` 的 `markerTo` 在有标题时延到行尾；`CalloutHeaderWidget` 接收标题。上游测试里依赖「未知类型和带尾随文字不是 callout」的用例改成仍不是 callout 的写法（`[!note]--`、`[!note]-x`）。
+- **P5 · 字号与行高**：`src/editor/tokens.ts` 的 `TYPE_SCALE` 改为 Topos 设计稿的排版：正文行高 1.8，h1、h2、h3 分别为 30、21、17 px（相对 16 px 正文为 1.875、1.3125、1.0625 em），h2、h3 字重 650。编辑器主题和静态渲染器都读这一张表，所以两边同时变化。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---

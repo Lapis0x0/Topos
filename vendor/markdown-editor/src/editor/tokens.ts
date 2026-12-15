@@ -51,16 +51,16 @@ type TokenValue = string | { light: string; dark: string };
  * lengths.
  */
 export const TYPE_SCALE = {
-  body: { fontSize: "16px", lineHeight: "1.7" },
+  body: { fontSize: "16px", lineHeight: "1.8" },
   /** The text column (the editor's `.cm-content` max-width). */
   measure: "41rem",
   /** Code type size (inline and fenced): `theme.ts` CODE_TYPE. */
   code: { fontSize: "0.9em" },
   /** h1 … h6. `muted` = drawn in `--ome-muted-fg` (h6). */
   headings: [
-    { fontSize: "1.8em", fontWeight: "700", lineHeight: "1.3", muted: false },
-    { fontSize: "1.5em", fontWeight: "700", lineHeight: "1.3", muted: false },
-    { fontSize: "1.25em", fontWeight: "700", lineHeight: null, muted: false },
+    { fontSize: "1.875em", fontWeight: "700", lineHeight: "1.3", muted: false },
+    { fontSize: "1.3125em", fontWeight: "650", lineHeight: "1.4", muted: false },
+    { fontSize: "1.0625em", fontWeight: "650", lineHeight: null, muted: false },
     { fontSize: null, fontWeight: "700", lineHeight: null, muted: false },
     { fontSize: "0.9em", fontWeight: "700", lineHeight: null, muted: false },
     { fontSize: "0.85em", fontWeight: "700", lineHeight: null, muted: true },

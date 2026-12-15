@@ -46,6 +46,8 @@ export interface FloatState {
   /** Where its top left corner is, in window pixels. */
   x: number
   y: number
+  /** The top of what it previews (a link), so it can open above that when there is no room below. */
+  above?: number
   /** Whether it stays after the pointer leaves: set once the person clicks, scrolls or drags in it. */
   kept: boolean
 }
@@ -250,9 +252,9 @@ export class Workspace extends Service {
   }
 
   /** Show an address in a float at a point. Returns the float's id. */
-  float(address: string, at: { x: number; y: number }): string {
+  float(address: string, at: { x: number; y: number; above?: number }): string {
     const id = this.ids()
-    this.floats.set([...this.floats.getSnapshot(), { id, address: normalizeAddress(address), x: at.x, y: at.y, kept: false }])
+    this.floats.set([...this.floats.getSnapshot(), { id, address: normalizeAddress(address), ...at, kept: false }])
     return id
   }
 

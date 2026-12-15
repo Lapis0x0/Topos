@@ -14,11 +14,35 @@
   height: 100%;
 }
 
-.topos-markdown-editor .ome-root {
+/*
+ * The editor and its static renderer take every colour, font and corner from
+ * --ome-* roles (vendor/markdown-editor/src/editor/tokens.ts). Map each one to
+ * a Topos token, on the editor's root and on every rendered document, so notes
+ * follow the design tokens and both schemes. The renderer declares its own
+ * defaults on .om-doc after this sheet loads; the doubled class outranks them.
+ */
+.ome-root,
+.om-doc.om-doc {
   --ome-bg: var(--topos-bg);
   --ome-fg: var(--topos-text);
+  --ome-muted: var(--topos-fill);
+  --ome-muted-fg: var(--topos-text-faint);
+  --ome-border: var(--topos-line);
   --ome-accent: var(--topos-ink);
+  --ome-danger: var(--topos-danger);
+  --ome-agent: var(--topos-brand);
+  --ome-spelling: var(--topos-danger);
+  --ome-code-bg: color-mix(in srgb, var(--topos-text) 5%, transparent);
+  --ome-callout-note: var(--topos-dot-blue);
+  --ome-callout-tip: var(--topos-dot-green);
+  --ome-callout-important: var(--topos-dot-purple);
+  --ome-callout-warning: var(--topos-dot-orange);
+  --ome-callout-caution: var(--topos-dot-red);
+  --ome-state-hover: var(--topos-hover);
+  --ome-state-selected: var(--topos-active);
+  --ome-radius: var(--topos-radius-sm);
   --ome-font: var(--topos-font-sans);
+  --ome-font-mono: var(--topos-font-mono);
 }
 
 .topos-markdown-error {

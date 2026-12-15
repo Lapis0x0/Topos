@@ -407,3 +407,20 @@ test('welcomes with the notes changed last when nothing is open', async ({ app }
   await welcome.locator('.topos-row[data-address="Target.md"]').click()
   await expect(stagePane(page, 'Target.md')).toBeVisible()
 })
+
+test('previews a link on hover as a float that goes when left, and pins one into the layout', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  const link = stagePane(page).locator('.topos-wikilink', { hasText: 'Target' })
+  const float = page.locator('.topos-float')
+  await link.hover()
+  await expect(float).toContainText('Target body.')
+  await page.mouse.move(5, 500)
+  await expect(float).toHaveCount(0)
+
+  await link.hover()
+  await expect(float).toContainText('Target body.')
+  await float.getByRole('button', { name: 'Pin into the layout' }).click()
+  await expect(float).toHaveCount(0)
+  await expect(page.locator('.topos-dock[data-edge="right"] .topos-pane[data-address="Target.md"]')).toBeVisible()
+})

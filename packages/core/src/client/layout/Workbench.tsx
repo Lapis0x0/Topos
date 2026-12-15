@@ -1,4 +1,4 @@
-import { useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Tooltip } from '@topos/ui'
 import { useObservable, useT } from '../ui/hooks.ts'
@@ -355,12 +355,30 @@ function Floats({ ctx }: { ctx: Context }) {
 function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
   const t = useT(ctx)
   const keep = () => ctx.workspace.keepFloat(float.id)
+  const ref = useRef<HTMLDivElement>(null)
+  const [top, setTop] = useState(float.y)
+  // open above the anchor when the float would run off the bottom of the window
+  useLayoutEffect(() => {
+    const element = ref.current
+    if (!element) return
+    const place = () => {
+      const height = element.offsetHeight
+      if (float.y + height <= innerHeight - 8) setTop(float.y)
+      else setTop(Math.max(8, float.above !== undefined ? float.above - 6 - height : innerHeight - 8 - height))
+    }
+    place()
+    // the card's content arrives after the first layout
+    const observer = new ResizeObserver(place)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [float.y, float.above])
   return (
     <div
+      ref={ref}
       className="topos-float"
       data-float={float.id}
       data-kept={float.kept || undefined}
-      style={{ left: float.x, top: float.y }}
+      style={{ left: float.x, top }}
       onPointerLeave={() => {
         if (!ctx.workspace.floats.getSnapshot().find((f) => f.id === float.id)?.kept) ctx.workspace.closeFloat(float.id)
       }}

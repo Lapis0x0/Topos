@@ -1,4 +1,5 @@
 import type { Context } from '@topos/cordis'
+import { linkPreviews } from './preview.ts'
 import { followWikilink, wikilinkSyntax } from './wikilink.ts'
 import { embedPostProcessor } from './embed.ts'
 import { blockIdSyntax, commentSyntax, footnoteSyntax, highlightSyntax, tagSyntax } from './marks.ts'
@@ -30,7 +31,7 @@ const messages = {
   zh: { 'obsidian.embed.missing': '找不到「{name}」。' },
 }
 
-/** `[[wikilinks]]` and `![[embeds]]`: parsing, live preview, rendering, following and completion. */
+/** `[[wikilinks]]` and `![[embeds]]`: parsing, live preview, rendering, following, completion and hover previews. */
 export function wikilinks(ctx: Context) {
   ctx.i18n.define(messages)
   ctx.markdown.registerSyntax(wikilinkSyntax(ctx))
@@ -40,6 +41,7 @@ export function wikilinks(ctx: Context) {
       void followWikilink(ctx, target, sourcePath).catch((error: unknown) => ctx.logger('wikilink').warn(error))
     }),
   )
+  ctx.use(linkPreviews)
 }
 wikilinks.inject = ['markdown', 'links', 'views', 'workspace', 'vault', 'fs', 'remote', 'i18n']
 
