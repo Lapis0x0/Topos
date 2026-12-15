@@ -6,6 +6,7 @@ import {
   locateTab,
   moveTab,
   navigateTab,
+  MAX_HISTORY,
   normalize,
   removeTab,
   resizeSplit,
@@ -154,5 +155,10 @@ describe('tab history', () => {
     const back = stepHistory(t, -1, undefined)!.tab
     expect(navigateTab(back, 'd.md', undefined).forward).toEqual([])
     expect(navigateTab(back, 'b.md', undefined)).toBe(back)
+    // history keeps the latest steps only
+    let long = tab('t', 'n0.md')
+    for (let i = 1; i <= MAX_HISTORY + 5; i++) long = navigateTab(long, `n${i}.md`, undefined)
+    expect(long.back).toHaveLength(MAX_HISTORY)
+    expect(long.back[0]!.address).toBe('n5.md')
   })
 })

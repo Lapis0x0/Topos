@@ -22,6 +22,7 @@ import { Views } from './framework/views.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
 import * as tree from './layout/tree.ts'
 import { App } from './ui/App.tsx'
+import { ImageCard, IMAGE_EXTENSIONS } from './views/ImageCard.tsx'
 import { FilesView } from './views/FilesView.tsx'
 import { SearchView } from './views/SearchView.tsx'
 import { BacklinksView } from './views/BacklinksView.tsx'
@@ -119,6 +120,13 @@ export function coreContributions(ctx: Context) {
     patterns: [{ folder: true }],
     scale: 'page',
     component: FilesView,
+  })
+  ctx.views.register({
+    id: 'core.image',
+    title: () => t('core.image.title'),
+    patterns: [{ file: IMAGE_EXTENSIONS }],
+    scale: 'card',
+    component: ImageCard,
   })
 }
 coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']

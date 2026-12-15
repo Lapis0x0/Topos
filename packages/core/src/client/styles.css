@@ -510,6 +510,12 @@
     font-size: var(--topos-text-md);
   }
 
+  .topos-image-card {
+    display: block;
+    max-width: 100%;
+    height: auto;
+  }
+
   .topos-embed-card {
     display: block;
     margin: 6px 0;

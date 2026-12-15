@@ -303,12 +303,15 @@ export function updateDock(layout: LayoutState, edge: Edge, patch: Partial<Omit<
 }
 
 /** Show `address` in a tab, remembering where it was so `back` returns there. */
+/** How many steps back a tab remembers; older ones are dropped, with their view states. */
+export const MAX_HISTORY = 50
+
 export function navigateTab(tabState: TabState, address: string, state: unknown): TabState {
   if (tabState.address === address) return tabState
   return {
     ...tabState,
     address,
-    back: [...tabState.back, { address: tabState.address, state }],
+    back: [...tabState.back, { address: tabState.address, state }].slice(-MAX_HISTORY),
     forward: [],
     visit: tabState.visit + 1,
   }

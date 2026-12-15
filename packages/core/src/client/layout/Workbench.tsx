@@ -122,7 +122,8 @@ function RailTab({ ctx, tab }: { ctx: Context; tab: TabState }) {
       icon={state.status === 'ready' ? state.descriptor.icon : 'file'}
       size="sm"
       label={titleOf(state, tab.address)}
-      onClick={() => ctx.workspace.show(tab.address)}
+      // by id: two tabs may show the same address
+      onClick={() => ctx.workspace.showTab(tab.id)}
     />
   )
 }

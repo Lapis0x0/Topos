@@ -1,15 +1,16 @@
 import { WidgetType, type EditorView } from '@codemirror/view'
 import type { EditorState } from '@codemirror/state'
 import type { Context } from '@topos/cordis'
-import { basename, extname, formatAddress, splitLinktext } from '@topos/core/client'
+import { extname, formatAddress, splitLinktext } from '@topos/core/client'
 import type { PostProcessor } from '@topos/markdown/client'
 
 const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif', 'bmp']
 
 /**
- * Fill `el` with what `![[target|alias]]` written in `sourcePath` shows: an
- * image (an alias like `300` or `300x200` sizes it), or the framework's card
- * for the file, heading or block it names. `chain` is the embed chain `el`
+ * Fill `el` with what `![[target|alias]]` written in `sourcePath` shows: the
+ * card view of the file, heading or block it names, through the view
+ * registry. An image shows bare, without the card's frame (an alias like
+ * `300` or `300x200` sizes it); other files in the framework's card. `chain` is the embed chain `el`
  * sits in (see `RenderInfo.embedChain`). Resolves to a cleanup.
  */
 export async function fillEmbed(
@@ -20,7 +21,6 @@ export async function fillEmbed(
   sourcePath: string,
   chain: readonly string[],
 ): Promise<() => void> {
-  const doc = el.ownerDocument
   const { linkpath, subpath } = splitLinktext(target)
   const resolved = await ctx.links.resolve(target, sourcePath)
   if (!resolved) {
@@ -30,23 +30,18 @@ export async function fillEmbed(
   }
   const { path } = resolved
 
-  if (IMAGE.includes(extname(path))) {
-    const img = doc.createElement('img')
-    img.src = ctx.remote.fileUrl(path)
-    img.alt = basename(path)
-    const size = /^(\d+)(?:x(\d+))?$/.exec(alias.trim())
-    if (size) {
-      img.width = Number(size[1])
-      if (size[2]) img.height = Number(size[2])
-    }
-    el.classList.add('topos-embed-image')
-    el.replaceChildren(img)
-    return () => {}
-  }
-
   const part = subpath ? { fragment: subpath } : {}
   const address = formatAddress({ scheme: 'path', path, folder: false, ...part })
   el.replaceChildren()
+  if (IMAGE.includes(extname(path))) {
+    el.classList.add('topos-embed-image')
+    const size = /^(\d+)(?:x(\d+))?$/.exec(alias.trim())
+    if (size) {
+      el.style.width = `${size[1]}px`
+      if (size[2]) el.style.height = `${size[2]}px`
+    }
+    return ctx.views.embed(el, { address, scale: 'card', chain, chrome: 'none' })
+  }
   return ctx.views.embed(el, { address, scale: 'card', chain })
 }
 
