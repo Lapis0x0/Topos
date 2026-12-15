@@ -8,8 +8,8 @@ test-results/
 playwright-report/
 blob-report/
 .vite/
-# 计划文档只在本地维护
-docs/plans/
+# docs/ 只放本地的私人文档（计划、参考资料），不进仓库
+docs/
 vendor/cordis/lib/
 dev-vault/
 
