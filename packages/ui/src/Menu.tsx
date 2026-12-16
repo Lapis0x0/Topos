@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, type IconSource } from './Icon.tsx'
+import { useExitAnimation } from './motion.ts'
 
 export type MenuEntry =
   | {
@@ -38,6 +39,7 @@ export interface MenuProps {
  */
 export function Menu({ label, entries, at, onClose }: MenuProps) {
   const surface = useRef<HTMLDivElement>(null)
+  useExitAnimation(surface, { size: 'pop' })
   const [position, setPosition] = useState(at)
   const items = entries.filter(isItem)
   const enabled = items.filter((item) => !item.disabled)

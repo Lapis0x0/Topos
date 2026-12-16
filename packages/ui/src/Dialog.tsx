@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useExitAnimation } from './motion.ts'
 
 export interface DialogProps {
   title: string
@@ -19,6 +20,7 @@ export interface DialogProps {
 export function Dialog({ title, children, actions, onClose, width = 'default' }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
+  useExitAnimation(ref, { size: 'panel', modal: true })
 
   useEffect(() => {
     const dialog = ref.current

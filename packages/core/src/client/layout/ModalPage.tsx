@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import type { Context } from '@topos/cordis'
-import { IconButton } from '@topos/ui'
+import { IconButton, useExitAnimation } from '@topos/ui'
 import { useObservable, useT } from '../ui/hooks.ts'
 import { PageShell } from './PageShell.tsx'
 
@@ -20,6 +20,7 @@ function ModalFrame({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
   const tab = useObservable(ctx.workspace.modal)
   const ref = useRef<HTMLDialogElement>(null)
+  useExitAnimation(ref, { size: 'panel', modal: true })
   useEffect(() => {
     const element = ref.current!
     if (!element.open) element.showModal()

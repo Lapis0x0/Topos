@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
+import { useExitAnimation } from './motion.ts'
 
 /** How long the pointer rests before a tooltip shows. Keyboard focus shows it at once. */
 export const TOOLTIP_DELAY = 600
@@ -49,14 +50,19 @@ export function Tooltip({ label, hint, children }: TooltipProps) {
       onBlur={hide}
     >
       {children}
-      {at &&
-        createPortal(
-          <span role="tooltip" className="topos-tooltip" style={{ left: at.x, top: at.y }}>
-            {label}
-            {hint && <span className="topos-tooltip-hint">{hint}</span>}
-          </span>,
-          document.body,
-        )}
+      {at && <Bubble label={label} hint={hint} at={at} />}
     </span>
+  )
+}
+
+function Bubble({ label, hint, at }: { label: string; hint?: string; at: { x: number; y: number } }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  useExitAnimation(ref, { size: 'pop' })
+  return createPortal(
+    <span ref={ref} role="tooltip" className="topos-tooltip" style={{ left: at.x, top: at.y }}>
+      {label}
+      {hint && <span className="topos-tooltip-hint">{hint}</span>}
+    </span>,
+    document.body,
   )
 }

@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Tooltip } from '@topos/ui'
+import { Icon, IconButton, Tooltip, useExitAnimation } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
@@ -416,6 +416,7 @@ function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
   const t = useT(ctx)
   const keep = () => ctx.workspace.keepFloat(float.id)
   const ref = useRef<HTMLDivElement>(null)
+  useExitAnimation(ref, { size: 'pop' })
   const [top, setTop] = useState(float.y)
   // open above the anchor when the float would run off the bottom of the window
   useLayoutEffect(() => {

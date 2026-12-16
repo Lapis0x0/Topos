@@ -140,7 +140,13 @@ interface Placed {
  * (after the first render), and a removed one fades out where it was while
  * the rest close the gap. `size` sets the enter and exit timing.
  */
-export function useFlip(container: RefObject<HTMLElement | null>, size: MotionSize = 'pop'): void {
+export interface FlipOptions {
+  size?: MotionSize
+  /** Fade new items in; off when their stylesheet already animates the entrance. */
+  enter?: boolean
+}
+
+export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop', enter = true }: FlipOptions = {}): void {
   const last = useRef<Map<string, Placed> | null>(null)
   useLayoutEffect(() => {
     const root = container.current
@@ -164,7 +170,7 @@ export function useFlip(container: RefObject<HTMLElement | null>, size: MotionSi
       if (!canAnimate(item.node)) continue
       const was = before.get(key)
       if (!was) {
-        if (m.enter > 0) {
+        if (enter && m.enter > 0) {
           item.node.animate(
             [
               { opacity: 0, transform: `translateY(${-m.rise}px)` },
