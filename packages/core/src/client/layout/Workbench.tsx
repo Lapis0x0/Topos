@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Tooltip, useExitAnimation } from '@topos/ui'
+import { Icon, IconButton, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
@@ -27,11 +27,19 @@ const draggedTab = (event: DragEvent) => (event.dataTransfer.types.includes(TAB_
  */
 export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode }) {
   const stage = useSelector(ctx.workspace.layout, (layout) => layout.stage)
+  // whether each dock shows its panel or its rail: the workbench renders when one
+  // opens or closes, so the motion below sees it (resizing a dock does not render it)
+  const docks = useSelector(ctx.workspace.layout, (layout) =>
+    EDGES.map((edge) => (railOnly(layout.docks[edge]) ? 'rail' : 'panel')).join(' '),
+  )
   const drag = useObservable(dragging)
+  const ref = useRef<HTMLDivElement>(null)
+  // docks slide in from their edge, the center slides aside, stage panes grow in and out
+  useFlip(ref, { size: 'panel' })
   return (
-    <div className="topos-workbench" data-dragging={drag ? 'true' : undefined}>
+    <div ref={ref} className="topos-workbench" data-docks={docks} data-dragging={drag ? 'true' : undefined}>
       <DockArea ctx={ctx} edge="left" footer={footer} />
-      <div className="topos-workbench-center">
+      <div className="topos-workbench-center" data-flip="center">
         <div className="topos-stage">
           <NodeView ctx={ctx} area="stage" node={stage} />
         </div>
@@ -80,10 +88,10 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
   // the size while its border is dragged; the layout changes once, on release
   const [live, setLive] = useState<number | null>(null)
   const tabs = stacksOf(dock.root).flatMap((stack) => stack.tabs)
-  if (dock.collapsed || tabs.length === 0) {
+  if (railOnly(dock)) {
     if (tabs.length === 0 && edge === 'bottom') return null
     return (
-      <div className="topos-dock-rail" data-edge={edge}>
+      <div className="topos-dock-rail" data-edge={edge} data-flip={`rail-${edge}`} data-flip-from="fade">
         {tabs.map((tab) => (
           <RailTab key={tab.id} ctx={ctx} tab={tab} />
         ))}
@@ -99,7 +107,13 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
     )
   }
   return (
-    <aside className="topos-dock" data-edge={edge} style={edge === 'bottom' ? { height: live ?? dock.size } : { width: live ?? dock.size }}>
+    <aside
+      className="topos-dock"
+      data-edge={edge}
+      data-flip={`dock-${edge}`}
+      data-flip-from={edge === 'bottom' ? 'down' : edge}
+      style={edge === 'bottom' ? { height: live ?? dock.size } : { width: live ?? dock.size }}
+    >
       <NodeView ctx={ctx} area={edge} node={dock.root} />
       {edge === 'left' && footer && <div className="topos-dock-footer">{footer}</div>}
       <DockResizer
@@ -113,6 +127,11 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
       />
     </aside>
   )
+}
+
+/** A dock shows only its rail when collapsed or empty. */
+function railOnly(dock: { collapsed: boolean; root: LayoutNode }): boolean {
+  return dock.collapsed || stacksOf(dock.root).every((stack) => stack.tabs.length === 0)
 }
 
 function RailTab({ ctx, tab }: { ctx: Context; tab: TabState }) {
@@ -290,7 +309,14 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
     dragging.set(null)
   }
   return (
-    <div className="topos-stack" data-stack={stack.id} data-area={area} data-focused={focused || undefined}>
+    <div
+      className="topos-stack"
+      data-stack={stack.id}
+      data-area={area}
+      data-focused={focused || undefined}
+      data-flip={area === 'stage' ? `stack-${stack.id}` : undefined}
+      data-flip-from={area === 'stage' ? 'shrink' : undefined}
+    >
       <div
         className="topos-tabbar"
         role="tablist"

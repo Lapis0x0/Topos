@@ -54,7 +54,7 @@ const canAnimate = (node: Element): node is HTMLElement => typeof (node as HTMLE
  * `rect`, fixed and inert, play its exit, then remove it. Pop-sized things only
  * fade; panels also sink.
  */
-function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: Element, extra?: () => void): void {
+function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: Element, extra?: () => void, away?: string): void {
   const m = motion(size)
   if (m.exit <= 0 || !canAnimate(node)) return
   node.setAttribute('aria-hidden', 'true')
@@ -79,7 +79,11 @@ function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: El
   // the old parent keeps the styles that depend on where it sat
   parent.append(node)
   extra?.()
-  const to = size === 'pop' ? { opacity: 0 } : { opacity: 0, transform: `translateY(${m.rise}px) scale(${m.scale})` }
+  const to = away
+    ? { opacity: 0, transform: away }
+    : size === 'pop'
+      ? { opacity: 0 }
+      : { opacity: 0, transform: `translateY(${m.rise}px) scale(${m.scale})` }
   const run = node.animate([{ opacity: 1, transform: 'none' }, to], { duration: m.exit, easing: m.easeIn, fill: 'forwards' })
   const done = () => node.remove()
   run.finished.then(done, done)
@@ -125,6 +129,37 @@ export function useExitAnimation(ref: RefObject<HTMLElement | null>, { size, mod
   }, [])
 }
 
+/** How far a panel travels in from its edge, as the design canvas says. */
+const PANEL_TRAVEL = 24
+
+/**
+ * Where an item comes from and goes to, from its `data-flip-from`: an edge it
+ * slides in from and back out to, `shrink` for a pane that grows in place, or
+ * `fade` for something that only fades.
+ * Nothing moves under reduced motion (the rise token is 0 there).
+ */
+function offset(node: HTMLElement, m: Motion): string | undefined {
+  const from = node.dataset.flipFrom
+  if (!from) return undefined
+  if (m.rise === 0) return 'none'
+  switch (from) {
+    case 'left':
+      return `translateX(${-PANEL_TRAVEL}px)`
+    case 'right':
+      return `translateX(${PANEL_TRAVEL}px)`
+    case 'down':
+      return `translateY(${PANEL_TRAVEL}px)`
+    case 'up':
+      return `translateY(${-PANEL_TRAVEL}px)`
+    case 'shrink':
+      return 'scale(0.98)'
+    case 'fade':
+      return 'none'
+    default:
+      return undefined
+  }
+}
+
 interface Placed {
   node: HTMLElement
   /** Viewport box, where an exit plays. */
@@ -138,7 +173,10 @@ interface Placed {
  * Animate a list whose items carry `data-flip="<stable key>"`: after each
  * render, an item that moved slides from its old place, a new one fades in
  * (after the first render), and a removed one fades out where it was while
- * the rest close the gap. `size` sets the enter and exit timing.
+ * the rest close the gap. `size` sets the enter and exit timing; an item's
+ * `data-flip-from` (`left`, `right`, `up`, `down`, `shrink`, `fade`) sets where it
+ * comes from and goes. Run it in a component that renders when the items
+ * change, and not while something is dragged by hand.
  */
 export interface FlipOptions {
   size?: MotionSize
@@ -146,57 +184,74 @@ export interface FlipOptions {
   enter?: boolean
 }
 
+function measure(root: HTMLElement): Map<string, Placed> {
+  const base = root.getBoundingClientRect()
+  const placed = new Map<string, Placed>()
+  for (const node of root.querySelectorAll<HTMLElement>('[data-flip]')) {
+    const rect = node.getBoundingClientRect()
+    placed.set(node.dataset.flip ?? '', {
+      node,
+      rect,
+      x: rect.left - base.left + root.scrollLeft,
+      y: rect.top - base.top + root.scrollTop,
+    })
+  }
+  return placed
+}
+
 export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop', enter = true }: FlipOptions = {}): void {
-  const last = useRef<Map<string, Placed> | null>(null)
+  // Measured while rendering, before React changes the page: what is on screen
+  // now, including anything dragged by hand since the last render.
+  const before = useRef<Map<string, Placed> | null>(null)
+  // eslint-disable-next-line react-hooks/refs -- the page has to be read before React changes it, and only render runs that early
+  if (container.current) before.current = measure(container.current)
   useLayoutEffect(() => {
     const root = container.current
-    if (!root) return
-    const base = root.getBoundingClientRect()
-    const now = new Map<string, Placed>()
-    for (const node of root.querySelectorAll<HTMLElement>('[data-flip]')) {
-      const rect = node.getBoundingClientRect()
-      now.set(node.dataset.flip ?? '', {
-        node,
-        rect,
-        x: rect.left - base.left + root.scrollLeft,
-        y: rect.top - base.top + root.scrollTop,
-      })
-    }
-    const before = last.current
-    last.current = now
-    if (!before) return
+    const was = before.current
+    before.current = null
+    if (!root || !was) return
+    const now = measure(root)
     const m = motion(size)
+    const moves = new Map<HTMLElement, string>()
+    for (const [key, item] of now) {
+      const old = was.get(key)
+      if (old && (old.x !== item.x || old.y !== item.y)) moves.set(item.node, `${old.x - item.x},${old.y - item.y}`)
+    }
     for (const [key, item] of now) {
       if (!canAnimate(item.node)) continue
-      const was = before.get(key)
-      if (!was) {
+      const old = was.get(key)
+      if (!old) {
         if (enter && m.enter > 0) {
           item.node.animate(
             [
-              { opacity: 0, transform: `translateY(${-m.rise}px)` },
+              { opacity: 0, transform: offset(item.node, m) ?? `translateY(${-m.rise}px)` },
               { opacity: 1, transform: 'none' },
             ],
-            {
-              duration: m.enter,
-              easing: m.easeOut,
-            },
+            { duration: m.enter, easing: m.easeOut },
           )
         }
         continue
       }
-      const dx = was.x - item.x
-      const dy = was.y - item.y
+      const delta = moves.get(item.node)
       // reduced motion zeroes the rise token: then nothing slides, it is simply there
-      if ((dx || dy) && m.rise > 0 && m.follow > 0) {
-        item.node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-          duration: m.follow,
-          easing: m.easeOut,
-        })
-      }
+      if (!delta || m.rise === 0 || m.follow <= 0 || carried(item.node, root, moves, delta)) continue
+      const [dx, dy] = delta.split(',')
+      item.node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
+        duration: m.follow,
+        easing: m.easeOut,
+      })
     }
-    for (const [key, gone] of before) {
+    for (const [key, gone] of was) {
       // React has detached the node and will not touch it again; it plays its own exit.
-      if (!now.has(key) && !gone.node.isConnected) playExit(gone.node, gone.rect, size, root)
+      if (!now.has(key) && !gone.node.isConnected) playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m))
     }
   })
+}
+
+/** Whether an enclosing item moved by the same amount, and so already carries `node` along. */
+function carried(node: HTMLElement, root: HTMLElement, moves: Map<HTMLElement, string>, delta: string): boolean {
+  for (let up = node.parentElement; up && up !== root; up = up.parentElement) {
+    if (moves.get(up) === delta) return true
+  }
+  return false
 }

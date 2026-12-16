@@ -174,4 +174,44 @@ describe('useFlip', () => {
     render(<List items={['b', 'a']} />)
     expect(played.filter((p) => String(p.frames[0].transform).startsWith('translate('))).toEqual([])
   })
+
+  it('slides a panel in from its edge and back out to it', () => {
+    function Docks({ open }: { open: boolean }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useFlip(ref, { size: 'panel' })
+      return <div ref={ref}>{open ? <aside data-flip="dock" data-flip-from="left" /> : <span data-flip="rail" />}</div>
+    }
+    render(<Docks open={false} />)
+    render(<Docks open />)
+    expect(played.find((p) => p.node.tagName === 'ASIDE')?.frames[0]).toEqual({ opacity: 0, transform: 'translateX(-24px)' })
+    played = []
+    render(<Docks open={false} />)
+    const out = played.find((p) => p.node.tagName === 'ASIDE')!
+    expect(out.frames[1]).toEqual({ opacity: 0, transform: 'translateX(-24px)' })
+    expect(out.options).toMatchObject({ duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)' })
+  })
+
+  it('moves only the outermost of nested items that moved together', () => {
+    function Nested({ shift }: { shift: boolean }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useFlip(ref, { size: 'panel' })
+      return (
+        <div ref={ref}>
+          {shift && <i data-flip="pad" />}
+          <section data-flip="outer">
+            <b data-flip="inner" />
+          </section>
+        </div>
+      )
+    }
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const pushed = this.closest('div')?.querySelector('i') ? 40 : 0
+      const left = this.tagName === 'DIV' || this.tagName === 'I' ? 0 : pushed
+      return { left, top: 0, width: 10, height: 10, right: left + 10, bottom: 10, x: left, y: 0, toJSON() {} } as DOMRect
+    })
+    render(<Nested shift={false} />)
+    render(<Nested shift />)
+    const moved = played.filter((p) => String(p.frames[0].transform).startsWith('translate(')).map((p) => p.node.tagName)
+    expect(moved).toEqual(['SECTION'])
+  })
 })
