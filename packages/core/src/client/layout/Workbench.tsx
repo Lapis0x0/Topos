@@ -58,17 +58,20 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
 function EdgeTarget({ ctx, edge }: { ctx: Context; edge: Edge }) {
   const t = useT(ctx)
   const [over, setOver] = useState(false)
+  // accepted on enter as well as over: a drop needs one of them accepted, and a browser need not send an over after an enter
+  const accept = (event: DragEvent) => {
+    if (!draggedTab(event)) return
+    event.preventDefault()
+    setOver(true)
+  }
   return (
     <div
       className="topos-edge-target"
       data-edge={edge}
       data-over={over || undefined}
       aria-label={t(`core.layout.dock.${edge}`)}
-      onDragOver={(event) => {
-        if (!draggedTab(event)) return
-        event.preventDefault()
-        setOver(true)
-      }}
+      onDragEnter={accept}
+      onDragOver={accept}
       onDragLeave={() => setOver(false)}
       onDrop={(event) => {
         const tabId = draggedTab(event)
@@ -311,6 +314,15 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
     ctx.workspace.move(tabId, target)
     dragging.set(null)
   }
+  // accepted on enter as well as over: a drop needs one of them accepted, and a browser need not send an over after an enter
+  const acceptTab = (event: DragEvent<HTMLElement>) => {
+    if (draggedTab(event)) event.preventDefault()
+  }
+  const acceptZone = (event: DragEvent<HTMLElement>) => {
+    if (!draggedTab(event)) return
+    event.preventDefault()
+    setZone(zoneAt(event))
+  }
   return (
     <div
       className="topos-stack"
@@ -325,9 +337,8 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
         className="topos-tabbar"
         role="tablist"
         data-area={area}
-        onDragOver={(event) => {
-          if (draggedTab(event)) event.preventDefault()
-        }}
+        onDragEnter={acceptTab}
+        onDragOver={acceptTab}
         onDrop={(event) => {
           const over = (event.target as Element).closest<HTMLElement>('[data-tab-index]')
           drop(event, { kind: 'stack', stack: stack.id, index: over ? Number(over.dataset.tabIndex) : undefined })
@@ -348,11 +359,8 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
       </div>
       <div
         className="topos-stack-body"
-        onDragOver={(event) => {
-          if (!draggedTab(event)) return
-          event.preventDefault()
-          setZone(zoneAt(event))
-        }}
+        onDragEnter={acceptZone}
+        onDragOver={acceptZone}
         onDragLeave={(event) => {
           if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setZone(null)
         }}
