@@ -117,11 +117,30 @@
     --topos-row-height: 28px;
     --topos-header-height: 36px;
 
-    /* Motion */
-    --topos-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-    --topos-duration-fast: 120ms;
-    --topos-duration-overlay: 160ms;
-    --topos-duration-panel: 220ms;
+    /*
+     * Motion. Three kinds, after YOLO (docs: design canvas, board 「动效」):
+     * - what the user does directly (press, select, drag, typing) answers at
+     *   once, with no transition;
+     * - things that appear and leave: enter unhurried with ease-out, exit
+     *   quicker with ease-in; small overlays (menus, tooltips) are quicker
+     *   than panels and dialogs;
+     * - colour feedback on hover and focus.
+     * Only opacity and transform move. Keyboard-driven and very frequent
+     * actions (palette, quick switch, arrow keys, tab shortcuts) do not
+     * animate at all.
+     */
+    --topos-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --topos-ease-in: cubic-bezier(0.4, 0, 1, 1);
+    --topos-ease-feedback: ease;
+    --topos-duration-feedback: 120ms;
+    --topos-duration-pop-in: 150ms;
+    --topos-duration-pop-out: 100ms;
+    --topos-duration-enter: 220ms;
+    --topos-duration-exit: 160ms;
+    /* how far things travel; reduced motion sets them to nothing */
+    --topos-motion-rise: 4px;
+    --topos-motion-scale: 0.97;
+    --topos-duration-slide: 120ms;
   }
 
   @media (prefers-color-scheme: dark) {
@@ -185,11 +204,13 @@
     }
   }
 
+  /* Reduced motion keeps fades and drops movement: nothing rises, scales or
+     slides. Durations go to 0.01ms, not 0, so transitionend still fires. */
   @media (prefers-reduced-motion: reduce) {
     :root {
-      --topos-duration-fast: 0ms;
-      --topos-duration-overlay: 0ms;
-      --topos-duration-panel: 0ms;
+      --topos-motion-rise: 0px;
+      --topos-motion-scale: 1;
+      --topos-duration-slide: 0.01ms;
     }
   }
 }

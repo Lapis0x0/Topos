@@ -21,7 +21,7 @@
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: background var(--topos-duration-fast) var(--topos-ease);
+    transition: background var(--topos-duration-feedback) var(--topos-ease-feedback);
   }
 
   .topos-button[data-size='sm'] {
@@ -86,8 +86,8 @@
     color: var(--topos-icon);
     cursor: pointer;
     transition:
-      background var(--topos-duration-fast) var(--topos-ease),
-      color var(--topos-duration-fast) var(--topos-ease);
+      background var(--topos-duration-feedback) var(--topos-ease-feedback),
+      color var(--topos-duration-feedback) var(--topos-ease-feedback);
   }
 
   .topos-icon-button[data-size='sm'] {
@@ -127,7 +127,7 @@
     white-space: nowrap;
     pointer-events: none;
     transform: translateX(-50%);
-    animation: topos-fade-in var(--topos-duration-overlay) var(--topos-ease);
+    animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
   }
 
   .topos-tooltip-hint {
@@ -191,7 +191,7 @@
     border-radius: 9px;
     background: var(--topos-switch-off);
     cursor: pointer;
-    transition: background var(--topos-duration-fast) var(--topos-ease);
+    transition: background var(--topos-duration-feedback) var(--topos-ease-feedback);
   }
 
   .topos-switch-thumb {
@@ -202,7 +202,7 @@
     height: 14px;
     border-radius: 50%;
     background: var(--topos-switch-thumb);
-    transition: transform var(--topos-duration-fast) var(--topos-ease);
+    transition: transform var(--topos-duration-slide) var(--topos-ease-out);
   }
 
   .topos-switch[aria-checked='true'] {
@@ -274,7 +274,7 @@
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-float);
     font-size: var(--topos-text-sm);
-    animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
+    animation: topos-rise-in var(--topos-duration-pop-in) var(--topos-ease-out);
   }
 
   .topos-menu-item {
@@ -354,7 +354,7 @@
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-dialog);
     color: var(--topos-text);
-    animation: topos-rise-in var(--topos-duration-overlay) var(--topos-ease);
+    animation: topos-rise-in var(--topos-duration-enter) var(--topos-ease-out);
   }
 
   .topos-dialog[data-width='wide'] {
@@ -862,7 +862,20 @@
   @keyframes topos-rise-in {
     from {
       opacity: 0;
-      transform: translateY(4px);
+      transform: translateY(var(--topos-motion-rise)) scale(var(--topos-motion-scale));
+    }
+  }
+
+  @keyframes topos-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes topos-sink-out {
+    to {
+      opacity: 0;
+      transform: translateY(var(--topos-motion-rise)) scale(var(--topos-motion-scale));
     }
   }
 }
