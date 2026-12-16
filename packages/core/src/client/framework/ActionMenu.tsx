@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Menu, type MenuEntry } from '@topos/ui'
+import { Icon, IconButton, liftDragImage, Menu, type MenuEntry } from '@topos/ui'
 import { hotkeyLabel } from '../hotkeys.ts'
 import { Observable } from '../store.ts'
 import { useFramework, useObservable, useT } from '../ui/hooks.ts'
@@ -80,6 +80,7 @@ export function addressDragProps(addresses: readonly string[]) {
   return {
     draggable: true,
     onDragStart: (event: DragEvent<HTMLElement>) => {
+      liftDragImage(event, event.currentTarget)
       event.dataTransfer.setData(ADDRESSES_MIME, JSON.stringify(addresses))
       event.dataTransfer.setData('text/plain', addresses.join('\n'))
       event.dataTransfer.effectAllowed = 'move'

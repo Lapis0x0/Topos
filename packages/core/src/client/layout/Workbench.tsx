@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState, type DragEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
+import { Icon, IconButton, liftDragImage, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
@@ -384,6 +384,7 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
     'data-address': tab.address,
     'data-active': selected || undefined,
     onDragStart: (event: DragEvent<HTMLElement>) => {
+      liftDragImage(event, event.currentTarget)
       event.dataTransfer.setData(TAB_MIME, tab.id)
       event.dataTransfer.effectAllowed = 'move'
       dragging.set(tab.id)

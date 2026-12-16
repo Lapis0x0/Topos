@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useFlip } from '@topos/ui'
 import type { Context } from '@topos/cordis'
 import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
@@ -67,6 +68,16 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   const anchor = useRef<string | undefined>(undefined)
   const list = useRef<HTMLDivElement>(null)
   const lines = useMemo(() => visibleLines(tree, collapsed), [tree, collapsed])
+  // rows that appear or go fade, the rest slide over; folding from the keyboard does not move
+  const byKeyboard = useRef(false)
+  useFlip(list, {
+    watch: lines,
+    when: () => {
+      const keyboard = byKeyboard.current
+      byKeyboard.current = false
+      return !keyboard
+    },
+  })
   const root = useAddressDrop(ctx, '/')
   // the selection, without rows that went away (deleted, or folded out of sight)
   const selected = useMemo(() => {
@@ -116,6 +127,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   const targetsFor = (address: string) => (selected.has(address) && selected.size > 1 ? [...selected] : [address])
 
   const onKeyDown = (event: KeyboardEvent) => {
+    byKeyboard.current = true
     const index = lines.findIndex((line) => line.address === focus)
     const line = lines[index]
     const move = (to: number) => {
@@ -162,6 +174,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
       aria-label={t('core.files.title')}
       aria-multiselectable="true"
       onKeyDown={onKeyDown}
+      onPointerDown={() => (byKeyboard.current = false)}
       {...root.props}
       data-drop-target={root.offer ? 'true' : undefined}
     >
@@ -224,6 +237,7 @@ function FileRow({
   return (
     <AddressRow
       address={line.address}
+      data-flip={line.address}
       role="treeitem"
       aria-selected={selected || current}
       aria-expanded={line.folder ? open : undefined}

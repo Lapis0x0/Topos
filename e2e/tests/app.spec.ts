@@ -85,7 +85,7 @@ test('reopens the same tabs at the same caret after a restart @smoke', async ({ 
   await app.page.waitForTimeout(800)
   await app.restart()
   const { page } = app
-  await expect(page.locator('.topos-tab')).toHaveText([/Target/, /Welcome/])
+  await expect(page.locator('.topos-tab:not([data-exiting])')).toHaveText([/Target/, /Welcome/])
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
   await editor(page).focus()
   await page.keyboard.type('X')
@@ -116,8 +116,8 @@ test('renames a note from the file tree and updates the links to it @smoke', asy
   const { page } = app
   await app.open('Welcome.md')
   await page.locator('.topos-files .topos-row[data-path="Target.md"]').click({ button: 'right' })
-  await page.locator('.topos-menu-item', { hasText: /Rename|重命名/ }).click()
-  const input = page.locator('.topos-dialog input')
+  await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: /Rename|重命名/ }).click()
+  const input = page.locator('.topos-dialog:not([data-exiting]) input')
   await expect(input).toHaveValue('Target.md')
   await input.fill('Goal.md')
   await input.press('Enter')
@@ -143,8 +143,8 @@ test('finds files with the quick switcher and runs commands from the palette', a
 test('deletes a file after confirmation', async ({ app }) => {
   const { page } = app
   await page.locator('.topos-files .topos-row[data-path="data.xyz"]').click({ button: 'right' })
-  await page.locator('.topos-menu-item', { hasText: /Delete|删除/ }).click()
-  await page.locator('.topos-dialog button[data-variant="danger"]').click()
+  await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: /Delete|删除/ }).click()
+  await page.locator('.topos-dialog:not([data-exiting]) button[data-variant="danger"]').click()
   await expect(page.locator('.topos-files .topos-row[data-path="data.xyz"]')).toHaveCount(0)
   await expect
     .poll(() =>
@@ -339,7 +339,7 @@ test('offers the same action in the page header, a context menu, the palette and
   await expect(stagePane(page).locator('.topos-pane-header [data-action="file.move"]')).toBeVisible()
 
   await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click({ button: 'right' })
-  await expect(page.locator('.topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
+  await expect(page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
   await page.keyboard.press('Escape')
 
   // from the palette it acts on the current note
@@ -370,9 +370,9 @@ test('selects several files in the tree and deletes them together', async ({ app
   await row('data.xyz').click({ modifiers: ['ControlOrMeta'] })
   await expect(row('data.xyz')).toHaveAttribute('data-selected', 'true')
   await row('data.xyz').click({ button: 'right' })
-  await expect(page.locator('.topos-menu [role="menuitem"]', { hasText: 'Open to the right' })).toHaveCount(0)
-  await page.locator('.topos-menu-item', { hasText: 'Delete 2 items' }).click()
-  for (let i = 0; i < 2; i++) await page.locator('.topos-dialog button[data-variant="danger"]').click()
+  await expect(page.locator('.topos-menu:not([data-exiting]) [role="menuitem"]', { hasText: 'Open to the right' })).toHaveCount(0)
+  await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Delete 2 items' }).click()
+  for (let i = 0; i < 2; i++) await page.locator('.topos-dialog:not([data-exiting]) button[data-variant="danger"]').click()
   await expect(row('CRLF.md')).toHaveCount(0)
   await expect(row('data.xyz')).toHaveCount(0)
 })
@@ -414,7 +414,7 @@ test('previews a link on hover as a float that goes when left, and pins one into
   const { page } = app
   await app.open('Welcome.md')
   const link = stagePane(page).locator('.topos-wikilink', { hasText: 'Target' })
-  const float = page.locator('.topos-float')
+  const float = page.locator('.topos-float:not([data-exiting])')
   await link.hover()
   await expect(float).toContainText('Target body.')
   await page.mouse.move(5, 500)
@@ -433,12 +433,12 @@ test('acts on the focused tree row, not the open note, when a key is pressed in 
   const row = page.locator('.topos-files .topos-row[data-path="Target.md"]')
   await row.focus()
   await page.keyboard.press('F2')
-  await expect(page.locator('.topos-dialog input')).toHaveValue('Target.md')
+  await expect(page.locator('.topos-dialog:not([data-exiting]) input')).toHaveValue('Target.md')
   await page.keyboard.press('Escape')
   // in the editor, F2 renames the note being edited
   await editor(page).click()
   await page.keyboard.press('F2')
-  await expect(page.locator('.topos-dialog input')).toHaveValue('Welcome.md')
+  await expect(page.locator('.topos-dialog:not([data-exiting]) input')).toHaveValue('Welcome.md')
 })
 
 test('keeps two tabs on one note in step, and saves their edits as one file', async ({ app }) => {

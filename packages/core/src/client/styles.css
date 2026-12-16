@@ -279,9 +279,11 @@
   }
 
   /* Where a dragged tab would land */
+  /* drop points fade in; moving between zones jumps, it follows the pointer */
   .topos-drop-indicator {
     position: absolute;
     z-index: 3;
+    animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
     border-radius: var(--topos-radius-md);
     background: color-mix(in srgb, var(--topos-ink) 8%, transparent);
     box-shadow: inset 0 0 0 1.5px var(--topos-ink);
@@ -329,6 +331,7 @@
   }
 
   .topos-edge-target[data-over] {
+    animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
     background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
     box-shadow: inset 0 0 0 1.5px var(--topos-ink);
   }
@@ -430,6 +433,7 @@
 
   /* What a drop would do, at the drop point */
   .topos-drop-label {
+    animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
     display: inline-flex;
     align-items: center;
     gap: 4px;

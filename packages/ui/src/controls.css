@@ -366,6 +366,21 @@
     animation: topos-fade-in var(--topos-duration-enter) var(--topos-ease-out);
   }
 
+  /* the picture under the pointer while a row or tab is dragged (liftDragImage) */
+  .topos-drag-image {
+    position: fixed;
+    top: -1000px;
+    left: -1000px;
+    padding: 12px;
+    pointer-events: none;
+  }
+
+  .topos-drag-image > * {
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-lift);
+  }
+
   /* a modal's backdrop fading out after the dialog closed (motion.ts) */
   .topos-scrim-ghost {
     position: fixed;

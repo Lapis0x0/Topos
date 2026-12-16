@@ -94,6 +94,7 @@ describe('useExitAnimation', () => {
     const exit = played.find((p) => p.node.classList.contains('topos-box'))
     expect(exit).toBeDefined()
     expect(exit!.node.getAttribute('aria-hidden')).toBe('true')
+    expect(exit!.node.hasAttribute('data-exiting')).toBe(true)
     expect(exit!.node.id).toBe('')
     // pop-sized: only fades, over the pop-out duration with the exit curve
     expect(exit!.frames[1]).toEqual({ opacity: 0 })

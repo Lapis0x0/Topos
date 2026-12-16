@@ -57,6 +57,8 @@ const canAnimate = (node: Element): node is HTMLElement => typeof (node as HTMLE
 function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: Element, extra?: () => void, away?: string): void {
   const m = motion(size)
   if (m.exit <= 0 || !canAnimate(node)) return
+  // marked, so tests and styles can tell it from the live element it stands in for
+  node.setAttribute('data-exiting', '')
   node.setAttribute('aria-hidden', 'true')
   node.inert = true
   node.removeAttribute('id')
@@ -129,6 +131,32 @@ export function useExitAnimation(ref: RefObject<HTMLElement | null>, { size, mod
   }, [])
 }
 
+/** Room around a drag image, so its shadow is part of the picture. */
+const DRAG_IMAGE_PAD = 12
+
+/**
+ * Show a lifted copy of `source` under the pointer while it is dragged, in
+ * place of the browser's flat snapshot: on its own background, with the lift
+ * shadow. Call it in dragstart; the pointer keeps its spot on the copy.
+ */
+export function liftDragImage(event: { dataTransfer: DataTransfer; clientX: number; clientY: number }, source: HTMLElement): void {
+  if (typeof event.dataTransfer.setDragImage !== 'function') return
+  const rect = source.getBoundingClientRect()
+  const frame = document.createElement('div')
+  frame.className = 'topos-drag-image'
+  const copy = source.cloneNode(true) as HTMLElement
+  for (const node of [copy, ...copy.querySelectorAll<HTMLElement>('[id], [data-flip]')]) {
+    node.removeAttribute('id')
+    node.removeAttribute('data-flip')
+  }
+  copy.style.width = `${rect.width}px`
+  frame.append(copy)
+  document.body.append(frame)
+  event.dataTransfer.setDragImage(frame, event.clientX - rect.left + DRAG_IMAGE_PAD, event.clientY - rect.top + DRAG_IMAGE_PAD)
+  // the browser takes its picture now; the copy is not needed after this task
+  setTimeout(() => frame.remove())
+}
+
 /** How far a panel travels in from its edge, as the design canvas says. */
 const PANEL_TRAVEL = 24
 
@@ -187,12 +215,25 @@ export interface FlipOptions {
   size?: MotionSize
   /** Fade new items in; off when their stylesheet already animates the entrance. */
   enter?: boolean
+  /**
+   * Animate only when this changed since the last render (compared by
+   * identity), so a list that renders on every focus or selection change is
+   * not measured each time. Without it, every render is looked at.
+   */
+  watch?: unknown
+  /** Asked when something changed; false plays nothing this time (a change made from the keyboard, say). */
+  when?: () => boolean
 }
 
-function measure(root: HTMLElement): Map<string, Placed> {
+/** Past this many items a list just jumps: measuring them all would cost more than the motion is worth. */
+const FLIP_LIMIT = 300
+
+function measure(root: HTMLElement): Map<string, Placed> | null {
+  const nodes = root.querySelectorAll<HTMLElement>('[data-flip]')
+  if (nodes.length > FLIP_LIMIT) return null
   const base = root.getBoundingClientRect()
   const placed = new Map<string, Placed>()
-  for (const node of root.querySelectorAll<HTMLElement>('[data-flip]')) {
+  for (const node of nodes) {
     // an item inside a nested list belongs to that list's own useFlip
     if (node.parentElement?.closest('[data-flip-root]') !== root) continue
     const rect = node.getBoundingClientRect()
@@ -206,19 +247,24 @@ function measure(root: HTMLElement): Map<string, Placed> {
   return placed
 }
 
-export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop', enter = true }: FlipOptions = {}): void {
+export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop', enter = true, watch, when }: FlipOptions = {}): void {
   // Measured while rendering, before React changes the page: what is on screen
   // now, including anything dragged by hand since the last render.
   const before = useRef<Map<string, Placed> | null>(null)
-  // eslint-disable-next-line react-hooks/refs -- the page has to be read before React changes it, and only render runs that early
-  if (container.current) before.current = measure(container.current)
+  const watched = useRef<{ value: unknown } | null>(null)
+  /* eslint-disable react-hooks/refs -- the page has to be read before React changes it, and only render runs that early */
+  const changed = watch === undefined || watched.current === null || watched.current.value !== watch
+  before.current = changed && container.current ? measure(container.current) : null
+  /* eslint-enable react-hooks/refs -- end of the read made while rendering */
   useLayoutEffect(() => {
     const root = container.current
     const was = before.current
     before.current = null
+    watched.current = { value: watch }
     root?.setAttribute('data-flip-root', '')
-    if (!root || !was) return
+    if (!root || !was || (when && !when())) return
     const now = measure(root)
+    if (!now) return
     const m = motion(size)
     const moves = new Map<HTMLElement, string>()
     for (const [key, item] of now) {
