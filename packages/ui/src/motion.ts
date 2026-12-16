@@ -225,17 +225,22 @@ export interface FlipOptions {
   when?: () => boolean
 }
 
-/** Past this many items a list just jumps: measuring them all would cost more than the motion is worth. */
-const FLIP_LIMIT = 300
+/**
+ * Past this many items of its own a list just jumps. Reading positions is
+ * cheap (one layout, then reads), and only the items in view animate, so this
+ * is only a guard against lists far larger than any screen.
+ */
+const FLIP_LIMIT = 5000
 
 function measure(root: HTMLElement): Map<string, Placed> | null {
-  const nodes = root.querySelectorAll<HTMLElement>('[data-flip]')
+  // an item inside a nested list belongs to that list's own useFlip, and does not count here
+  const nodes = [...root.querySelectorAll<HTMLElement>('[data-flip]')].filter(
+    (node) => node.parentElement?.closest('[data-flip-root]') === root,
+  )
   if (nodes.length > FLIP_LIMIT) return null
   const base = root.getBoundingClientRect()
   const placed = new Map<string, Placed>()
   for (const node of nodes) {
-    // an item inside a nested list belongs to that list's own useFlip
-    if (node.parentElement?.closest('[data-flip-root]') !== root) continue
     const rect = node.getBoundingClientRect()
     placed.set(node.dataset.flip ?? '', {
       node,
@@ -266,14 +271,21 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     const now = measure(root)
     if (!now) return
     const m = motion(size)
+    // what can be seen: the list's box within the window; items outside it change without motion
+    const box = root.getBoundingClientRect()
+    const top = Math.max(box.top, 0)
+    const bottom = Math.min(box.bottom, innerHeight)
+    const left = Math.max(box.left, 0)
+    const right = Math.min(box.right, innerWidth)
+    const seen = (rect: DOMRect) => rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
     const moves = new Map<HTMLElement, string>()
     for (const [key, item] of now) {
       const old = was.get(key)
       if (old && (old.x !== item.x || old.y !== item.y)) moves.set(item.node, `${old.x - item.x},${old.y - item.y}`)
     }
     for (const [key, item] of now) {
-      if (!canAnimate(item.node)) continue
       const old = was.get(key)
+      if (!canAnimate(item.node) || !(seen(item.rect) || (old && seen(old.rect)))) continue
       if (!old) {
         if (enter && m.enter > 0) {
           item.node.animate(
@@ -297,7 +309,8 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     }
     for (const [key, gone] of was) {
       // React has detached the node and will not touch it again; it plays its own exit.
-      if (!now.has(key) && !gone.node.isConnected) playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m, true))
+      if (!now.has(key) && !gone.node.isConnected && seen(gone.rect))
+        playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m, true))
     }
   })
 }

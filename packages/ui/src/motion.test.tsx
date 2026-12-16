@@ -135,12 +135,14 @@ function List({ items }: { items: string[] }) {
 }
 
 describe('useFlip', () => {
-  // happy-dom does no layout: give each row a box by its index
+  // happy-dom does no layout: give each row a box by its index, and the list a box filling the window
   beforeEach(() => {
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
       const index = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0
-      const top = this.tagName === 'LI' ? index * 28 : 0
-      return { left: 0, top, width: 100, height: 28, right: 100, bottom: top + 28, x: 0, y: top, toJSON() {} } as DOMRect
+      const row = this.tagName === 'LI'
+      const top = row ? index * 28 : 0
+      const height = row ? 28 : innerHeight
+      return { left: 0, top, width: 100, height, right: 100, bottom: top + height, x: 0, y: top, toJSON() {} } as DOMRect
     })
   })
 
@@ -229,5 +231,33 @@ describe('useFlip', () => {
     render(<Outer items={['a', 'b']} />)
     render(<Outer items={['new', 'a', 'b']} />)
     expect(played.filter((p) => p.node.dataset.flip === 'new')).toHaveLength(1)
+  })
+
+  it('does not count a nested list long enough to stop it toward the outer list', () => {
+    const long = Array.from({ length: 6000 }, (_, index) => `row-${index}`)
+    function Outer({ open }: { open: boolean }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useFlip(ref, { size: 'panel' })
+      return (
+        <div ref={ref}>
+          {open && <aside data-flip="dock" data-flip-from="left" />}
+          <section data-flip="center">
+            <List items={long} />
+          </section>
+        </div>
+      )
+    }
+    render(<Outer open={false} />)
+    render(<Outer open />)
+    expect(played.filter((p) => p.node.tagName === 'ASIDE')).toHaveLength(1)
+  })
+
+  it('animates only the rows in view of a long list', () => {
+    const rows = Array.from({ length: 400 }, (_, index) => `row-${index}`)
+    render(<List items={rows} />)
+    render(<List items={['new', ...rows]} />)
+    const inView = Math.ceil(innerHeight / 28)
+    expect(played.length).toBeGreaterThan(inView - 2)
+    expect(played.length).toBeLessThanOrEqual(inView + 1)
   })
 })
