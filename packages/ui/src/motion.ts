@@ -134,13 +134,16 @@ const PANEL_TRAVEL = 24
 
 /**
  * Where an item comes from and goes to, from its `data-flip-from`: an edge it
- * slides in from and back out to, `shrink` for a pane that grows in place, or
- * `fade` for something that only fades.
+ * slides in from and back out to, `shrink` for a pane that grows in place,
+ * `grow` for a small thing that scales up from the motion scale token (tabs),
+ * or `fade` for something that only fades.
  * Nothing moves under reduced motion (the rise token is 0 there).
  */
-function offset(node: HTMLElement, m: Motion): string | undefined {
+function offset(node: HTMLElement, m: Motion, leaving = false): string | undefined {
   const from = node.dataset.flipFrom
   if (!from) return undefined
+  // small things grow in but only fade out
+  if (leaving && from === 'grow') return undefined
   if (m.rise === 0) return 'none'
   switch (from) {
     case 'left':
@@ -155,6 +158,8 @@ function offset(node: HTMLElement, m: Motion): string | undefined {
       return 'scale(0.98)'
     case 'fade':
       return 'none'
+    case 'grow':
+      return `scale(${m.scale})`
     default:
       return undefined
   }
@@ -174,7 +179,7 @@ interface Placed {
  * render, an item that moved slides from its old place, a new one fades in
  * (after the first render), and a removed one fades out where it was while
  * the rest close the gap. `size` sets the enter and exit timing; an item's
- * `data-flip-from` (`left`, `right`, `up`, `down`, `shrink`, `fade`) sets where it
+ * `data-flip-from` (`left`, `right`, `up`, `down`, `shrink`, `grow`, `fade`) sets where it
  * comes from and goes. Run it in a component that renders when the items
  * change, and not while something is dragged by hand.
  */
@@ -188,6 +193,8 @@ function measure(root: HTMLElement): Map<string, Placed> {
   const base = root.getBoundingClientRect()
   const placed = new Map<string, Placed>()
   for (const node of root.querySelectorAll<HTMLElement>('[data-flip]')) {
+    // an item inside a nested list belongs to that list's own useFlip
+    if (node.parentElement?.closest('[data-flip-root]') !== root) continue
     const rect = node.getBoundingClientRect()
     placed.set(node.dataset.flip ?? '', {
       node,
@@ -209,6 +216,7 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     const root = container.current
     const was = before.current
     before.current = null
+    root?.setAttribute('data-flip-root', '')
     if (!root || !was) return
     const now = measure(root)
     const m = motion(size)
@@ -243,7 +251,7 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     }
     for (const [key, gone] of was) {
       // React has detached the node and will not touch it again; it plays its own exit.
-      if (!now.has(key) && !gone.node.isConnected) playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m))
+      if (!now.has(key) && !gone.node.isConnected) playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m, true))
     }
   })
 }

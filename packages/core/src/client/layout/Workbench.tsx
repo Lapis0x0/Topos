@@ -297,6 +297,9 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
     (layout) => area !== 'stage' && stacksOf(layout.docks[area].root)[0]?.id === stack.id,
   )
   const [zone, setZone] = useState<Zone | null>(null)
+  // a new tab grows in, a closed one fades, the others slide over; switching tabs does not move
+  const tabbar = useRef<HTMLDivElement>(null)
+  useFlip(tabbar)
   // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
   if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
@@ -318,6 +321,7 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
       data-flip-from={area === 'stage' ? 'shrink' : undefined}
     >
       <div
+        ref={tabbar}
         className="topos-tabbar"
         role="tablist"
         data-area={area}
@@ -374,6 +378,8 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
   const icon = state.status === 'ready' ? state.descriptor.icon : 'file'
   const common = {
     draggable: true,
+    'data-flip': tab.id,
+    'data-flip-from': 'grow',
     'data-tab-index': index,
     'data-address': tab.address,
     'data-active': selected || undefined,

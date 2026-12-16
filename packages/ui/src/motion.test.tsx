@@ -214,4 +214,19 @@ describe('useFlip', () => {
     const moved = played.filter((p) => String(p.frames[0].transform).startsWith('translate(')).map((p) => p.node.tagName)
     expect(moved).toEqual(['SECTION'])
   })
+
+  it('leaves the items of a nested list to that list', () => {
+    function Outer({ items }: { items: string[] }) {
+      const ref = useRef<HTMLDivElement>(null)
+      useFlip(ref)
+      return (
+        <div ref={ref}>
+          <List items={items} />
+        </div>
+      )
+    }
+    render(<Outer items={['a', 'b']} />)
+    render(<Outer items={['new', 'a', 'b']} />)
+    expect(played.filter((p) => p.node.dataset.flip === 'new')).toHaveLength(1)
+  })
 })
