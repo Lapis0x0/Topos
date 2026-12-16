@@ -310,6 +310,18 @@
     color: var(--topos-danger-text);
   }
 
+  /* a destructive item waiting for its second choice: same row, only colour and words change */
+  .topos-menu-item[data-confirming],
+  .topos-menu-item[data-confirming]:focus-visible {
+    background: var(--topos-danger-soft);
+    color: var(--topos-danger-text);
+    font-weight: 500;
+  }
+
+  .topos-menu-item[data-confirming] .topos-icon {
+    color: var(--topos-danger-text);
+  }
+
   .topos-menu-item[aria-disabled='true'] {
     opacity: 0.4;
     cursor: default;

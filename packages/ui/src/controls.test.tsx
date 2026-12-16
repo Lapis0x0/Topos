@@ -99,8 +99,31 @@ describe('Menu', () => {
     })
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+  it('asks once more in place before running an item with a confirmation', () => {
+    const ran: string[] = []
+    let closed = 0
+    const entries: MenuEntry[] = [
+      { id: 'reveal', label: 'Show in Finder', run: () => ran.push('reveal') },
+      { id: 'delete', label: 'Delete vault', danger: true, confirm: 'Confirm delete', run: () => ran.push('delete') },
+    ]
+    const host = render(<Menu label="Vault" entries={entries} at={{ x: 0, y: 0 }} onClose={() => closed++} />)
+    const item = () => document.querySelector<HTMLElement>('[data-id="delete"]')!
+    click(item())
+    expect(ran).toEqual([])
+    expect(closed).toBe(0)
+    expect(item().textContent).toBe('Confirm delete')
+    expect(item().hasAttribute('data-confirming')).toBe(true)
+    // Escape takes the confirmation back without closing
+    key(item(), 'Escape')
+    expect(item().textContent).toBe('Delete vault')
+    expect(closed).toBe(0)
+    click(item())
+    click(item())
+    expect(ran).toEqual(['delete'])
+    expect(closed).toBe(1)
+    void host
+  })
 })
-
 describe('SegmentedControl', () => {
   it('is a radio group whose arrows move the choice and wrap', () => {
     const onChange = vi.fn()

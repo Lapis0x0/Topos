@@ -13,6 +13,12 @@ export type MenuEntry =
       hint?: string
       /** Red, for destructive actions. Menus put them last. */
       danger?: boolean
+      /**
+       * Ask once more, in place: the first choice turns the item red and shows
+       * this label instead; only a second choice runs it. Moving to another
+       * item or Escape takes it back.
+       */
+      confirm?: string
       disabled?: boolean
       run(): void
     }
@@ -35,12 +41,15 @@ export interface MenuProps {
 /**
  * A context or overflow menu. Keyboard: arrows move, Home and End jump, a
  * letter jumps to the next item starting with it, Enter or Space runs, Escape
- * and Tab close. Choosing an item closes the menu before running it.
+ * and Tab close. Choosing an item closes the menu before running it; an item
+ * with `confirm` asks once more in place first.
  */
 export function Menu({ label, entries, at, onClose }: MenuProps) {
   const surface = useRef<HTMLDivElement>(null)
   useExitAnimation(surface, { size: 'pop' })
   const [position, setPosition] = useState(at)
+  // the item waiting for its second choice
+  const [armed, setArmed] = useState<string | null>(null)
   const items = entries.filter(isItem)
   const enabled = items.filter((item) => !item.disabled)
 
@@ -72,6 +81,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
 
   const choose = (item: MenuItem) => {
     if (item.disabled) return
+    if (item.confirm !== undefined && armed !== item.id) return setArmed(item.id)
     onClose()
     item.run()
   }
@@ -80,6 +90,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
     const current = enabled.findIndex((item) => item.id === (document.activeElement as HTMLElement | null)?.dataset.id)
     const go = (index: number) => {
       event.preventDefault()
+      setArmed(null)
       focusItem(surface.current, enabled[(index + enabled.length) % enabled.length]?.id)
     }
     switch (event.key) {
@@ -92,6 +103,9 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
       case 'End':
         return go(-1)
       case 'Escape':
+        event.preventDefault()
+        // the first Escape takes back a pending confirmation
+        return armed !== null ? setArmed(null) : onClose()
       case 'Tab':
         event.preventDefault()
         return onClose()
@@ -136,13 +150,17 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
             className="topos-menu-item"
             data-id={entry.id}
             data-danger={entry.danger || undefined}
+            data-confirming={armed === entry.id || undefined}
             aria-disabled={entry.disabled || undefined}
             tabIndex={-1}
             onClick={() => choose(entry)}
-            onPointerMove={(event) => !entry.disabled && event.currentTarget.focus()}
+            onPointerMove={(event) => {
+              if (armed !== null && armed !== entry.id) setArmed(null)
+              if (!entry.disabled) event.currentTarget.focus()
+            }}
           >
             {entry.icon ? <Icon icon={entry.icon} size={15} /> : <span className="topos-menu-icon-space" />}
-            <span className="topos-menu-label">{entry.label}</span>
+            <span className="topos-menu-label">{armed === entry.id ? entry.confirm : entry.label}</span>
             {entry.hint && <span className="topos-menu-hint">{entry.hint}</span>}
           </button>
         ),
