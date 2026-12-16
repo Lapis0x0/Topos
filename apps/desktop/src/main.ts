@@ -1,9 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir, readFile, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { mkdir } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { BrowserWindow, app, dialog, shell, utilityProcess, type UtilityProcess } from 'electron'
+import { readSettings, recordOpened, recordSummary, summarize, writeSettings } from './vaults.ts'
 
 /**
  * The desktop app is a local deployment of the web version: it starts the
@@ -30,23 +31,16 @@ if (typeof values['user-data-dir'] === 'string') app.setPath('userData', resolve
 
 const settingsFile = () => join(app.getPath('userData'), 'topos-desktop.json')
 
-async function readSettings(): Promise<{ vault?: string }> {
-  try {
-    return JSON.parse(await readFile(settingsFile(), 'utf8')) as { vault?: string }
-  } catch {
-    return {}
-  }
-}
-
-async function writeSettings(settings: { vault?: string }): Promise<void> {
-  await mkdir(dirname(settingsFile()), { recursive: true })
-  await writeFile(settingsFile(), JSON.stringify(settings, null, 2) + '\n')
+/** Count the notes of `vault` in the background and keep the summary for the vault manager. */
+async function remember(vault: string): Promise<void> {
+  const summary = await summarize(vault)
+  await writeSettings(settingsFile(), recordSummary(await readSettings(settingsFile()), vault, summary))
 }
 
 /** The vault to open: `--vault`, else the last one opened, else ask. */
 async function chooseVault(): Promise<string | null> {
   if (typeof values.vault === 'string') return resolve(values.vault)
-  const last = (await readSettings()).vault
+  const last = (await readSettings(settingsFile())).vault
   if (last && existsSync(last)) return last
   const result = await dialog.showOpenDialog({ properties: ['openDirectory', 'createDirectory'] })
   return result.canceled ? null : (result.filePaths[0] ?? null)
@@ -104,12 +98,13 @@ async function main(): Promise<void> {
     return
   }
   await mkdir(vault, { recursive: true })
-  await writeSettings({ ...(await readSettings()), vault })
+  await writeSettings(settingsFile(), recordOpened(await readSettings(settingsFile()), vault, new Date()))
   const token = randomBytes(32).toString('base64url')
   try {
     const started = await startHost(vault, token)
     host = started.child
     openWindow(started.url, token)
+    void remember(vault)
   } catch (error) {
     dialog.showErrorBox('Topos', error instanceof Error ? error.message : String(error))
     app.quit()
