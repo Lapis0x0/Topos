@@ -24,6 +24,8 @@ export default defineConfig({
         main: fileURLToPath(new URL('index.html', import.meta.url)),
         // The control gallery: a development page, not linked from the app (see src/gallery.tsx).
         gallery: fileURLToPath(new URL('gallery.html', import.meta.url)),
+        // The desktop app's vault manager window (see src/launcher).
+        launcher: fileURLToPath(new URL('launcher.html', import.meta.url)),
       },
     },
   },

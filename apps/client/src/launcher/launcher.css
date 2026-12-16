@@ -1,0 +1,434 @@
+/* The vault manager window (src/launcher), after the design canvas, board 「库管理器」. */
+@layer views {
+  html,
+  body,
+  #launcher {
+    height: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--topos-bg);
+  }
+
+  .topos-launcher {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    color: var(--topos-text);
+    font-size: var(--topos-text-md);
+    user-select: none;
+  }
+
+  /* The desk: the window is dragged by it; what is on it is clicked */
+  .topos-launcher-desk {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 12px;
+    box-sizing: border-box;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--topos-line-soft);
+    background: var(--topos-bg-side);
+    -webkit-app-region: drag;
+  }
+
+  /* room for the traffic lights, which sit on the desk */
+  [data-platform='darwin'] .topos-launcher-desk {
+    padding-top: 52px;
+  }
+
+  .topos-launcher-desk :is(button, input, label, form, .topos-launcher-form) {
+    -webkit-app-region: no-drag;
+  }
+
+  .topos-launcher-label {
+    margin: 0;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    font-weight: 500;
+  }
+
+  .topos-launcher-count {
+    margin-inline-start: 4px;
+    color: var(--topos-icon);
+    font-weight: 400;
+  }
+
+  .topos-launcher-cards {
+    display: flex;
+    gap: 12px;
+  }
+
+  /* A card lifts when hovered (160 ms, the exit pace) and settles back over the enter pace */
+  .topos-launcher-card {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    box-sizing: border-box;
+    width: 148px;
+    height: 132px;
+    padding: 14px;
+    border: 0;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-raised);
+    color: var(--topos-text);
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    transition:
+      transform var(--topos-duration-enter) var(--topos-ease-out),
+      box-shadow var(--topos-duration-enter) var(--topos-ease-out);
+  }
+
+  .topos-launcher-card:hover {
+    box-shadow: var(--topos-shadow-lift);
+    transform: translateY(calc(-1 * var(--topos-motion-rise)));
+    transition-duration: var(--topos-duration-exit);
+  }
+
+  .topos-launcher-card:focus-visible {
+    outline: 2px solid var(--topos-ink);
+    outline-offset: 2px;
+  }
+
+  .topos-launcher-card[data-new] {
+    width: 112px;
+    background: var(--topos-new-card);
+    box-shadow: 0 0 0 1px var(--topos-new-card-line);
+    color: var(--topos-on-new-card);
+  }
+
+  .topos-launcher-card[data-new] .topos-launcher-card-name {
+    margin-top: auto;
+  }
+
+  .topos-launcher-plus {
+    display: grid;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--topos-on-new-card) 10%, transparent);
+    place-items: center;
+  }
+
+  .topos-launcher-card-name,
+  .topos-launcher-card-path,
+  .topos-launcher-card-note {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-launcher-card-name {
+    font-size: var(--topos-text-lg);
+    font-weight: 600;
+    line-height: 1.35;
+  }
+
+  .topos-launcher-card-path,
+  .topos-launcher-card-meta {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-card-note {
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-card-space,
+  .topos-launcher-space {
+    flex: 1;
+  }
+
+  /* Every vault, by name */
+  .topos-launcher-list-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 24px 6px;
+  }
+
+  .topos-launcher-filter {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 200px;
+    height: 30px;
+    box-sizing: border-box;
+    margin-inline-start: auto;
+    padding: 0 10px;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-md);
+    color: var(--topos-icon);
+  }
+
+  .topos-launcher-filter:focus-within {
+    border-color: var(--topos-ink);
+  }
+
+  .topos-launcher-filter input {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: var(--topos-text);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-list {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 0 12px 8px;
+  }
+
+  .topos-launcher-row {
+    display: flex;
+    align-items: center;
+    padding-inline-end: 4px;
+    border-radius: var(--topos-radius-md);
+  }
+
+  .topos-launcher-row:hover,
+  .topos-launcher-row:focus-within {
+    background: var(--topos-hover);
+  }
+
+  .topos-launcher-row .topos-icon-button {
+    opacity: 0;
+  }
+
+  .topos-launcher-row:is(:hover, :focus-within) .topos-icon-button {
+    opacity: 1;
+  }
+
+  .topos-launcher-row-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    height: 36px;
+    padding: 0 6px 0 12px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .topos-launcher-row-name {
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .topos-launcher-row-path {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-launcher-row-when {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    white-space: nowrap;
+  }
+
+  .topos-launcher-row[data-missing] .topos-launcher-row-name {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-launcher-row-missing {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    color: var(--topos-warning);
+    font-size: var(--topos-text-sm);
+    white-space: nowrap;
+  }
+
+  .topos-launcher-empty {
+    margin: 0;
+    padding: 12px;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-footer {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 12px;
+    height: 56px;
+    box-sizing: border-box;
+    padding: 0 24px;
+    border-top: 1px solid var(--topos-line-soft);
+  }
+
+  .topos-launcher-hint {
+    margin: 0;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-hint[data-grow] {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-launcher-version {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-launcher-version strong {
+    color: var(--topos-text);
+    font-weight: 600;
+  }
+
+  /* New vault: the form spans the desk and the footer, with the list between */
+  .topos-launcher-create {
+    display: contents;
+  }
+
+  .topos-launcher-footer[data-create] {
+    order: 1;
+  }
+
+  .topos-launcher-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-launcher-form-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: var(--topos-text-lg);
+    font-weight: 600;
+  }
+
+  .topos-launcher-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 12px;
+  }
+
+  .topos-launcher-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .topos-launcher-field > span {
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-sm);
+    font-weight: 500;
+  }
+
+  .topos-launcher-place {
+    display: flex;
+    gap: 8px;
+  }
+
+  .topos-launcher-place-path {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    height: var(--topos-control-height);
+    box-sizing: border-box;
+    padding: 0 12px;
+    overflow: hidden;
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg-side);
+    color: var(--topos-text-soft);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* First launch: the icon's cards on the desk */
+  .topos-launcher-welcome {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+  }
+
+  .topos-launcher-desk[data-welcome] {
+    display: grid;
+    height: 212px;
+    padding: 0;
+    place-items: center;
+  }
+
+  .topos-launcher-desk-shadow {
+    opacity: 0.07;
+    fill: var(--topos-text);
+    stroke: var(--topos-text);
+  }
+
+  .topos-launcher-desk-edge {
+    fill: var(--topos-line-strong);
+    stroke: var(--topos-line-strong);
+  }
+
+  .topos-launcher-desk-paper {
+    fill: var(--topos-bg);
+    stroke: var(--topos-bg);
+  }
+
+  .topos-launcher-desk-lines {
+    stroke: var(--topos-line);
+  }
+
+  .topos-launcher-welcome-body {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    padding: 26px 40px 18px;
+    text-align: center;
+  }
+
+  .topos-launcher-welcome-body h1 {
+    margin: 0;
+    font-size: var(--topos-text-h2);
+    font-weight: 700;
+  }
+
+  .topos-launcher-welcome-body p {
+    margin: 6px 0 0;
+    color: var(--topos-text-soft);
+  }
+
+  .topos-launcher-welcome-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 22px;
+  }
+}

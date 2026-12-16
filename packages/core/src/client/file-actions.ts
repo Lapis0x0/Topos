@@ -151,6 +151,17 @@ export function coreActions(ctx: Context) {
         choose: (item) => ctx.workspace.open(item.id),
       }),
   })
+  // only the desktop app has other vaults to switch to (window.toposDesktop, see shared/desktop.ts)
+  const desktop = typeof window === 'undefined' ? undefined : window.toposDesktop
+  if (desktop) {
+    register({
+      id: 'app.openVault',
+      title: () => t('core.command.openVault'),
+      icon: 'folder',
+      group: 'open',
+      run: () => void desktop.openManager(),
+    })
+  }
   register({
     id: 'app.search',
     title: () => t('core.command.search'),
