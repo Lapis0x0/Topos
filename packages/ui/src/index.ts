@@ -18,6 +18,7 @@ export {
 } from './Field.tsx'
 export { Icon, iconNames, type IconName, type IconProps, type IconSource } from './Icon.tsx'
 export { Menu, type MenuEntry, type MenuProps } from './Menu.tsx'
+export { motion, useExitAnimation, useFlip, type ExitOptions, type Motion, type MotionSize } from './motion.ts'
 export { Ref, type RefProps } from './Ref.tsx'
 export { Decoration, Row, type DotColor, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from './Row.tsx'
 export { EmptyState, Section, type EmptyStateProps, type SectionProps } from './Section.tsx'

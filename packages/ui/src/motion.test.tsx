@@ -1,0 +1,177 @@
+// @vitest-environment happy-dom
+import { act, useRef, type ReactElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { motion, useExitAnimation, useFlip } from './motion.ts'
+
+declare global {
+  var IS_REACT_ACT_ENVIRONMENT: boolean
+}
+globalThis.IS_REACT_ACT_ENVIRONMENT = true
+
+const TOKENS: Record<string, string> = {
+  '--topos-duration-pop-in': '150ms',
+  '--topos-duration-pop-out': '100ms',
+  '--topos-duration-enter': '220ms',
+  '--topos-duration-exit': '160ms',
+  '--topos-ease-out': 'cubic-bezier(0.22, 1, 0.36, 1)',
+  '--topos-ease-in': 'cubic-bezier(0.4, 0, 1, 1)',
+  '--topos-motion-rise': '4px',
+  '--topos-motion-scale': '0.97',
+}
+
+interface Played {
+  node: HTMLElement
+  frames: Keyframe[]
+  options: KeyframeAnimationOptions
+}
+let played: Played[] = []
+let root: Root | undefined
+let host: HTMLElement | undefined
+
+beforeEach(() => {
+  for (const [name, value] of Object.entries(TOKENS)) document.documentElement.style.setProperty(name, value)
+  played = []
+  // happy-dom has no Web Animations; record what would play, finished at once
+  HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
+    played.push({ node: this, frames, options })
+    return { finished: Promise.resolve() } as unknown as Animation
+  } as HTMLElement['animate']
+  vi.spyOn(performance, 'now').mockReturnValue(0)
+})
+
+afterEach(() => {
+  act(() => root?.unmount())
+  host?.remove()
+  root = host = undefined
+  vi.restoreAllMocks()
+  for (const name of Object.keys(TOKENS)) document.documentElement.style.removeProperty(name)
+})
+
+function render(element: ReactElement) {
+  host ??= document.createElement('div')
+  document.body.append(host)
+  root ??= createRoot(host)
+  act(() => root!.render(element))
+}
+
+describe('motion', () => {
+  it('reads the tokens for each size', () => {
+    expect(motion('pop')).toMatchObject({ enter: 150, exit: 100, follow: 220, rise: 4, scale: 0.97 })
+    expect(motion('panel')).toMatchObject({ enter: 220, exit: 160, easeIn: 'cubic-bezier(0.4, 0, 1, 1)' })
+  })
+})
+
+function Box({ size }: { size: 'pop' | 'panel' }) {
+  const ref = useRef<HTMLDivElement>(null)
+  useExitAnimation(ref, { size })
+  return (
+    <div ref={ref} id="box" className="topos-box">
+      inside
+    </div>
+  )
+}
+
+describe('useExitAnimation', () => {
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      left: 10,
+      top: 20,
+      width: 100,
+      height: 40,
+      right: 110,
+      bottom: 60,
+      x: 10,
+      y: 20,
+      toJSON() {},
+    } as DOMRect)
+  })
+
+  it('leaves a copy that fades out where the element was, then removes it', async () => {
+    render(<Box size="pop" />)
+    vi.spyOn(performance, 'now').mockReturnValue(1000)
+    render(<></>)
+    const exit = played.find((p) => p.node.classList.contains('topos-box'))
+    expect(exit).toBeDefined()
+    expect(exit!.node.getAttribute('aria-hidden')).toBe('true')
+    expect(exit!.node.id).toBe('')
+    // pop-sized: only fades, over the pop-out duration with the exit curve
+    expect(exit!.frames[1]).toEqual({ opacity: 0 })
+    expect(exit!.options).toMatchObject({ duration: 100, easing: 'cubic-bezier(0.4, 0, 1, 1)' })
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(document.querySelector('.topos-box')).toBeNull()
+  })
+
+  it('makes panels sink as they fade', () => {
+    render(<Box size="panel" />)
+    vi.spyOn(performance, 'now').mockReturnValue(1000)
+    render(<></>)
+    const exit = played.find((p) => p.node.classList.contains('topos-box'))!
+    expect(exit.frames[1]).toEqual({ opacity: 0, transform: 'translateY(4px) scale(0.97)' })
+    expect(exit.options.duration).toBe(160)
+  })
+
+  it('plays nothing for an unmount right after mounting (strict mode)', () => {
+    render(<Box size="pop" />)
+    render(<></>)
+    expect(played).toEqual([])
+  })
+})
+
+function List({ items }: { items: string[] }) {
+  const ref = useRef<HTMLUListElement>(null)
+  useFlip(ref)
+  return (
+    <ul ref={ref}>
+      {items.map((item) => (
+        <li key={item} data-flip={item}>
+          {item}
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+describe('useFlip', () => {
+  // happy-dom does no layout: give each row a box by its index
+  beforeEach(() => {
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const index = this.parentElement ? [...this.parentElement.children].indexOf(this) : 0
+      const top = this.tagName === 'LI' ? index * 28 : 0
+      return { left: 0, top, width: 100, height: 28, right: 100, bottom: top + 28, x: 0, y: top, toJSON() {} } as DOMRect
+    })
+  })
+
+  it('does nothing on the first render', () => {
+    render(<List items={['a', 'b']} />)
+    expect(played).toEqual([])
+  })
+
+  it('fades a new item in and slides the ones it pushed down', () => {
+    render(<List items={['a', 'b']} />)
+    render(<List items={['new', 'a', 'b']} />)
+    const added = played.find((p) => p.node.dataset.flip === 'new')!
+    expect(added.frames[0]).toEqual({ opacity: 0, transform: 'translateY(-4px)' })
+    expect(added.options.duration).toBe(150)
+    const moved = played.find((p) => p.node.dataset.flip === 'a')!
+    expect(moved.frames).toEqual([{ transform: 'translate(0px, -28px)' }, { transform: 'none' }])
+    expect(moved.options).toMatchObject({ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+  })
+
+  it('fades a removed item out where it was', () => {
+    render(<List items={['a', 'b', 'c']} />)
+    render(<List items={['a', 'c']} />)
+    const gone = played.find((p) => p.node.textContent === 'b')!
+    expect(gone.frames[1]).toEqual({ opacity: 0 })
+    expect(gone.node.hasAttribute('data-flip')).toBe(false)
+    expect(played.find((p) => p.node.dataset.flip === 'c')?.frames[0]).toEqual({ transform: 'translate(0px, 28px)' })
+  })
+
+  it('does not slide under reduced motion, where the rise token is 0', () => {
+    document.documentElement.style.setProperty('--topos-motion-rise', '0px')
+    render(<List items={['a', 'b']} />)
+    render(<List items={['b', 'a']} />)
+    expect(played.filter((p) => String(p.frames[0].transform).startsWith('translate('))).toEqual([])
+  })
+})
