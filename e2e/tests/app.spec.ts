@@ -478,6 +478,8 @@ test('names a new note by its title, and goes on to the text', async ({ app }) =
   await page.keyboard.press('ControlOrMeta+n')
   const title = stagePane(page).getByRole('textbox', { name: 'Note title' })
   await expect(title).toBeFocused()
+  // it reads as text on the page, without a field's frame
+  await expect(title).toHaveCSS('box-shadow', 'none')
   await page.keyboard.type('Fresh')
   await page.keyboard.press('Enter')
   await expect(editor(page)).toBeFocused()
