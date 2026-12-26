@@ -32,7 +32,7 @@ export function App({ ctx }: { ctx: Context }) {
     <FrameworkContext.Provider value={ctx}>
       {/* core's own components outside any view belong to the shell */}
       <CordisContext.Provider value={ctx}>
-        <div className="topos-app">
+        <div className="topos-app" data-platform={window.toposDesktop?.platform}>
           <Workbench ctx={ctx} footer={settings} />
           <ConnectionBanner ctx={ctx} />
           <ModalPage ctx={ctx} />

@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react'
+import type { Context } from '@topos/cordis'
 import { Row } from '@topos/ui'
 import type { HeadingRef } from '../../shared/index.ts'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
 
-/** `topos:outline?of=<note>`: the note's headings, indented by level; clicking one scrolls the note there. */
-export function OutlineView({ ctx, target }: PageViewProps) {
-  const t = useT(ctx)
-  const path = target.scheme === 'topos' ? target.params.of : undefined
-  const [outline, setOutline] = useState<{ path: string; headings: { heading: HeadingRef; line: number }[] } | null>(null)
+export interface OutlineEntry {
+  heading: HeadingRef
+  line: number
+}
+
+/** A note's headings, kept up to date; undefined while they are on their way. */
+export function useOutline(ctx: Context, path: string | undefined): OutlineEntry[] | undefined {
+  const [outline, setOutline] = useState<{ path: string; headings: OutlineEntry[] } | null>(null)
   const [version, setVersion] = useState(0)
 
   useEffect(() => ctx.remote.subscribe('metadata/changed', () => setVersion((v) => v + 1)), [ctx])
@@ -29,13 +33,15 @@ export function OutlineView({ ctx, target }: PageViewProps) {
     }
   }, [ctx, path, version])
 
-  if (path === undefined) return <PageStatus status="empty" title={t('core.backlinks.noFile')} />
-  if (outline?.path !== path) return <PageStatus status="loading" />
-  if (outline.headings.length === 0) return <PageStatus status="empty" icon="outline" title={t('core.outline.none')} />
-  const top = Math.min(...outline.headings.map(({ heading }) => heading.level))
+  return outline && outline.path === path ? outline.headings : undefined
+}
+
+/** Headings indented by level; clicking one scrolls the note there. */
+export function OutlineList({ ctx, path, headings }: { ctx: Context; path: string; headings: OutlineEntry[] }) {
+  const top = Math.min(...headings.map(({ heading }) => heading.level))
   return (
     <div className="topos-outline" role="list">
-      {outline.headings.map(({ heading, line }) => (
+      {headings.map(({ heading, line }) => (
         <Row
           key={`${heading.from}`}
           role="listitem"
@@ -47,4 +53,15 @@ export function OutlineView({ ctx, target }: PageViewProps) {
       ))}
     </div>
   )
+}
+
+/** `topos:outline?of=<note>`: the note's headings on their own. */
+export function OutlineView({ ctx, target }: PageViewProps) {
+  const t = useT(ctx)
+  const path = target.scheme === 'topos' ? target.params.of : undefined
+  const headings = useOutline(ctx, path)
+  if (path === undefined) return <PageStatus status="empty" title={t('core.backlinks.noFile')} />
+  if (headings === undefined) return <PageStatus status="loading" />
+  if (headings.length === 0) return <PageStatus status="empty" icon="outline" title={t('core.outline.none')} />
+  return <OutlineList ctx={ctx} path={path} headings={headings} />
 }

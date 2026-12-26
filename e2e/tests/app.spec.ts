@@ -204,7 +204,7 @@ test('lists the backlinks of the file in front', async ({ app }) => {
   await expect(page.locator('.topos-backlinks .topos-result[data-path="notes/Third.md"]')).toBeVisible()
   await backlink.locator('.topos-row').click()
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
-  await expect(page.locator('.topos-pane[data-area="right"][data-address="topos:backlinks"] .topos-empty-state-title')).toHaveText(
+  await expect(page.locator('.topos-pane[data-area="right"][data-address="topos:note"] .topos-note-info-none')).toHaveText(
     /No other note links here/,
   )
 })
@@ -315,28 +315,29 @@ test('splits the stage by dragging a tab beside it, docks one to an edge, and re
 
 test('follows the current note in the backlinks, and keeps a pinned note', async ({ app }) => {
   const { page } = app
-  const backlinks = page.locator('.topos-pane[data-area="right"][data-address^="topos:backlinks"]')
+  const backlinks = page.locator('.topos-pane[data-area="right"][data-address^="topos:note"]')
   await expect(backlinks).toContainText(/No note is open|没有打开的笔记/)
   await app.open('Target.md')
   await expect(backlinks.locator('.topos-result[data-path="Welcome.md"]')).toBeVisible()
-  await expect(backlinks.locator('.topos-pane-breadcrumb')).toHaveText(/Current note\s*›\s*Backlinks/)
+  // following, the dock's tab says all there is to say
+  await expect(backlinks.locator('.topos-pane-header')).toHaveCount(0)
 
-  await backlinks.locator('.topos-pane-header button[aria-pressed="false"]').click()
-  await expect(backlinks).toHaveAttribute('data-address', 'topos:backlinks?of=Target.md')
-  await expect(backlinks.locator('.topos-pane-breadcrumb')).toHaveText(/Target\s*›\s*Backlinks/)
+  await page.locator('.topos-tabbar[data-area="right"] button[aria-pressed="false"]').click()
+  await expect(backlinks).toHaveAttribute('data-address', 'topos:note?of=Target.md')
+  await expect(backlinks.locator('.topos-pane-breadcrumb')).toHaveText(/Target\s*›\s*Current note/)
   await app.open('Welcome.md')
   // pinned: still about Target
   await expect(backlinks.locator('.topos-result[data-path="Welcome.md"]')).toBeVisible()
 
   await backlinks.locator('.topos-pane-header button[aria-pressed="true"]').click()
-  await expect(backlinks).toHaveAttribute('data-address', 'topos:backlinks')
-  await expect(backlinks.locator('.topos-empty-state-title')).toHaveText(/No other note links here/)
+  await expect(backlinks).toHaveAttribute('data-address', 'topos:note')
+  await expect(backlinks.locator('.topos-note-info-none')).toHaveText(/No other note links here/)
 })
 
 test('offers the same action in the page header, a context menu, the palette and at a drop point', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
-  await expect(stagePane(page).locator('.topos-pane-header [data-action="file.move"]')).toBeVisible()
+  await expect(stagePane(page).locator('.topos-pane-header [data-action="file.openRight"]')).toBeVisible()
 
   await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click({ button: 'right' })
   await expect(page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
@@ -382,7 +383,7 @@ test('shows the outline of the current note and scrolls to a heading', async ({ 
   const filler = Array.from({ length: 60 }, (_, i) => `Line ${i}`).join('\n\n')
   await app.write('Outlined.md', `# Top\n\n${filler}\n\n## Bottom\n\nend\n`)
   await app.open('Outlined.md')
-  const outline = page.locator('.topos-pane[data-area="right"][data-address="topos:outline"]')
+  const outline = page.locator('.topos-pane[data-area="right"][data-address="topos:note"] .topos-outline')
   await expect(outline.locator('.topos-row')).toHaveText(['Top', 'Bottom'])
   await outline.locator('.topos-row', { hasText: 'Bottom' }).click()
   await expect(editor(page)).toBeFocused()
@@ -459,4 +460,34 @@ test('shows the current note’s word count in the status bar', async ({ app }) 
   const { page } = app
   await app.open('Target.md')
   await expect(page.locator('.topos-statusbar-meta')).toHaveText(/\d+ (words|字)/)
+})
+
+test('opens an empty tab that the new note takes the place of', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.locator('.topos-tabbar[data-area="stage"]').getByRole('button', { name: 'New tab' }).click()
+  await expect(stagePane(page, 'topos:new').locator('.topos-welcome')).toBeVisible()
+  await page.locator('.topos-dock[data-edge="left"]').getByRole('button', { name: 'New note' }).click()
+  await expect(stagePane(page, 'Untitled.md')).toBeVisible()
+  await expect(page.locator('.topos-tabbar[data-area="stage"] .topos-tab')).toHaveCount(2)
+})
+
+test('sorts the file tree by last change, and folds every folder', async ({ app }) => {
+  const { page } = app
+  const files = page.locator('.topos-files .topos-row[data-kind="file"]')
+  await app.write('zz-latest.md', 'x')
+  await expect(page.locator('.topos-files .topos-row[data-path="zz-latest.md"]')).toBeVisible()
+  await page.getByRole('button', { name: /^Sorted by name/ }).click()
+  await expect(files.and(page.locator('[aria-level="1"]')).first()).toHaveAttribute('data-path', 'zz-latest.md')
+  await page.getByRole('button', { name: 'Fold all folders' }).click()
+  await expect(page.locator('.topos-files .topos-row[aria-level="2"]')).toHaveCount(0)
+})
+
+test('hides a side dock whole and brings it back', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.getByRole('button', { name: 'Collapse the left dock' }).click()
+  await expect(page.locator('.topos-dock[data-edge="left"]:not([data-exiting])')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Expand the left dock' }).click()
+  await expect(page.locator('.topos-files')).toBeVisible()
 })

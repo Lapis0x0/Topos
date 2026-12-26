@@ -78,8 +78,19 @@ describe('core contributions', () => {
     })
     await settle()
     const { before, loaded, after } = await loadAndUnload(root, coreContributions)
-    expect(loaded['service:views']).toEqual(['core.search', 'core.backlinks', 'core.outline', 'core.files', 'core.image'])
-    expect(loaded['service:addresses']).toEqual({ providers: ['core.search', 'core.backlinks', 'core.outline'], fileTypes: [] })
+    expect(loaded['service:views']).toEqual([
+      'core.search',
+      'core.new',
+      'core.note',
+      'core.backlinks',
+      'core.outline',
+      'core.files',
+      'core.image',
+    ])
+    expect(loaded['service:addresses']).toEqual({
+      providers: ['core.search', 'core.new', 'core.note', 'core.backlinks', 'core.outline'],
+      fileTypes: [],
+    })
     expect(after).toEqual(before)
     const actions = await loadAndUnload(root, coreActions)
     expect(actions.loaded['service:actions']).toContain('app.palette')

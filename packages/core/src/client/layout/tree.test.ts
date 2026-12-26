@@ -26,7 +26,7 @@ function counter(prefix = 'n') {
 /** A layout with a stage stack `s` holding a, b, c (b current), and a left dock stack `l` holding f. */
 function layout(): LayoutState {
   return {
-    version: 2,
+    version: 3,
     stage: stack('s', [tab('a', 'a.md'), tab('b', 'b.md'), tab('c', 'c.md')], 'b'),
     docks: {
       left: { root: stack('l', [tab('f', '/')]), size: 260, collapsed: false },

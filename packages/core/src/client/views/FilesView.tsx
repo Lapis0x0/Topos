@@ -1,17 +1,21 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
-import { useFlip } from '@topos/ui'
+import { IconButton, useFlip } from '@topos/ui'
 import type { Context } from '@topos/cordis'
 import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import { addressDragProps, DropLabel, useAddressDrop, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import type { PageViewProps } from '../framework/views.ts'
-import { PageStatus } from '../layout/PageShell.tsx'
+import { PageStatus, PageToolbar } from '../layout/PageShell.tsx'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { currentAddress } from '../layout/tree.ts'
+
+type Sort = 'name' | 'recent'
 
 interface FilesState {
   /** Folders the person folded. */
   collapsed?: string[]
+  /** Files by name, or the ones changed last first; folders are always by name. Default by name. */
+  sort?: Sort
 }
 
 interface TreeNode {
@@ -19,7 +23,7 @@ interface TreeNode {
   children: TreeNode[]
 }
 
-function buildTree(entries: readonly FileEntry[]): TreeNode[] {
+function buildTree(entries: readonly FileEntry[], order: Sort): TreeNode[] {
   const byDir = new Map<string, TreeNode[]>()
   const nodes = entries.map((entry) => ({ entry, children: [] as TreeNode[] }))
   for (const node of nodes) {
@@ -28,7 +32,11 @@ function buildTree(entries: readonly FileEntry[]): TreeNode[] {
   }
   for (const node of nodes) if (node.entry.kind === 'directory') node.children = byDir.get(node.entry.path) ?? []
   const sort = (list: TreeNode[]) => {
-    list.sort((a, b) => (a.entry.kind === b.entry.kind ? a.entry.path.localeCompare(b.entry.path) : a.entry.kind === 'directory' ? -1 : 1))
+    list.sort((a, b) => {
+      if (a.entry.kind !== b.entry.kind) return a.entry.kind === 'directory' ? -1 : 1
+      const recent = order === 'recent' && a.entry.kind === 'file' ? b.entry.mtime - a.entry.mtime : 0
+      return recent || a.entry.path.localeCompare(b.entry.path)
+    })
     list.forEach((node) => sort(node.children))
     return list
   }
@@ -61,7 +69,8 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   const t = useT(ctx)
   const entries = useObservable(ctx.vault.entries)
   const current = useSelector(ctx.workspace.layout, currentAddress)
-  const tree = useMemo(() => buildTree(entries), [entries])
+  const [sort, setSort] = useState<Sort>(state?.sort ?? 'name')
+  const tree = useMemo(() => buildTree(entries, sort), [entries, sort])
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(state?.collapsed ?? []))
   const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focus, setFocus] = useState<string | undefined>(undefined)
@@ -87,7 +96,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   // actions pressed in the tree (F2 and the like) act on the selection, else on the focused row
   usePublishedTargets(list, () => (selected.size > 0 ? [...selected] : focus !== undefined ? [focus] : []))
 
-  useEffect(() => onStateChange({ collapsed: [...collapsed] }), [collapsed, onStateChange])
+  useEffect(() => onStateChange({ collapsed: [...collapsed], sort }), [collapsed, sort, onStateChange])
 
   const toggle = (path: string) => {
     const next = new Set(collapsed)
@@ -165,45 +174,80 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
     if (focus) list.current?.querySelector<HTMLElement>(`[data-address="${CSS.escape(focus)}"]`)?.focus()
   }, [focus])
 
-  if (entries.length === 0) return <PageStatus status="empty" icon="folder" title={t('core.files.empty')} />
+  const folders = entries.filter((entry) => entry.kind === 'directory').map((entry) => entry.path)
+  const anyOpen = folders.some((path) => !collapsed.has(path))
+  const toolbar = (
+    <PageToolbar>
+      <IconButton icon="new" size="sm" label={t('core.file.newNote')} onClick={() => ctx.actions.run('file.new')} />
+      <IconButton
+        icon="folderNew"
+        size="sm"
+        label={t('core.file.newFolder')}
+        onClick={() => ctx.actions.run('folder.newFolder', { targets: ['/'] })}
+      />
+      <IconButton
+        icon="sort"
+        size="sm"
+        label={t(sort === 'name' ? 'core.files.sortName' : 'core.files.sortRecent')}
+        onClick={() => setSort(sort === 'name' ? 'recent' : 'name')}
+      />
+      <IconButton
+        icon={anyOpen ? 'foldAll' : 'unfoldAll'}
+        size="sm"
+        label={t(anyOpen ? 'core.files.foldAll' : 'core.files.unfoldAll')}
+        disabled={folders.length === 0}
+        onClick={() => setCollapsed(new Set(anyOpen ? folders : []))}
+      />
+    </PageToolbar>
+  )
+  if (entries.length === 0)
+    return (
+      <>
+        {toolbar}
+        <PageStatus status="empty" icon="folder" title={t('core.files.empty')} />
+      </>
+    )
   return (
-    <div
-      ref={list}
-      className="topos-files"
-      role="tree"
-      aria-label={t('core.files.title')}
-      aria-multiselectable="true"
-      onKeyDown={onKeyDown}
-      onPointerDown={() => (byKeyboard.current = false)}
-      {...root.props}
-      data-drop-target={root.offer ? 'true' : undefined}
-    >
-      {lines.map((line) => (
-        <FileRow
-          key={line.address}
-          ctx={ctx}
-          line={line}
-          open={!collapsed.has(line.path)}
-          current={line.address === current}
-          selected={selected.has(line.address)}
-          focused={line.address === focus || (focus === undefined && line === lines[0])}
-          drag={targetsFor(line.address)}
-          onClick={(event) => onRowClick(event, line)}
-          onFocus={() => setFocus(line.address)}
-          onAuxClick={(event) => {
-            // a middle click opens a file in a new tab
-            if (event.button === 1 && !line.folder) ctx.workspace.open(line.path, { newTab: true })
-          }}
-          onContextMenu={(event) => {
-            event.preventDefault()
-            if (!selected.has(line.address)) setSelected(new Set())
-            setFocus(line.address)
-            ctx.actions.showMenu(targetsFor(line.address), { x: event.clientX, y: event.clientY })
-          }}
-        />
-      ))}
-      {root.offer && <DropLabel action={root.offer.action} run={root.offer.run} />}
-    </div>
+    <>
+      {toolbar}
+      <div
+        ref={list}
+        className="topos-files"
+        role="tree"
+        aria-label={t('core.files.title')}
+        aria-multiselectable="true"
+        onKeyDown={onKeyDown}
+        onPointerDown={() => (byKeyboard.current = false)}
+        {...root.props}
+        data-drop-target={root.offer ? 'true' : undefined}
+      >
+        {lines.map((line) => (
+          <FileRow
+            key={line.address}
+            ctx={ctx}
+            line={line}
+            open={!collapsed.has(line.path)}
+            current={line.address === current}
+            selected={selected.has(line.address)}
+            focused={line.address === focus || (focus === undefined && line === lines[0])}
+            drag={targetsFor(line.address)}
+            onClick={(event) => onRowClick(event, line)}
+            onFocus={() => setFocus(line.address)}
+            onAuxClick={(event) => {
+              // a middle click opens a file in a new tab
+              if (event.button === 1 && !line.folder) ctx.workspace.open(line.path, { newTab: true })
+            }}
+            onContextMenu={(event) => {
+              event.preventDefault()
+              if (!selected.has(line.address)) setSelected(new Set())
+              setFocus(line.address)
+              ctx.actions.showMenu(targetsFor(line.address), { x: event.clientX, y: event.clientY })
+            }}
+          />
+        ))}
+        {root.offer && <DropLabel action={root.offer.action} run={root.offer.run} />}
+      </div>
+    </>
   )
 }
 

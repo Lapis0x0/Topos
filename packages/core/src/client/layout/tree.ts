@@ -64,7 +64,7 @@ export interface Dock {
 }
 
 export interface LayoutState {
-  version: 2
+  version: 3
   stage: LayoutNode
   docks: Record<Edge, Dock>
   /**

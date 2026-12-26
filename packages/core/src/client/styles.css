@@ -11,7 +11,7 @@
     display: flex;
     height: 100%;
     overflow: hidden;
-    background: var(--topos-bg);
+    background: var(--topos-bg-side);
   }
 
   .topos-workbench-center {
@@ -37,14 +37,6 @@
     background: var(--topos-bg-side);
   }
 
-  .topos-dock[data-edge='left'] {
-    border-inline-end: 1px solid var(--topos-line);
-  }
-
-  .topos-dock[data-edge='right'] {
-    border-inline-start: 1px solid var(--topos-line);
-  }
-
   .topos-dock[data-edge='bottom'] {
     border-top: 1px solid var(--topos-line);
   }
@@ -61,29 +53,12 @@
     border-top: 1px solid var(--topos-line-soft);
   }
 
-  /* A collapsed dock: a rail of its tabs' icons */
+  /* The bottom dock while collapsed: a strip of its tabs' icons. The side docks leave nothing behind. */
   .topos-dock-rail {
     display: flex;
-    flex-direction: column;
     flex-shrink: 0;
     align-items: center;
     gap: 2px;
-    width: 40px;
-    padding: var(--topos-space-2) 0;
-    background: var(--topos-bg-side);
-  }
-
-  .topos-dock-rail[data-edge='left'] {
-    border-inline-end: 1px solid var(--topos-line);
-  }
-
-  .topos-dock-rail[data-edge='right'] {
-    border-inline-start: 1px solid var(--topos-line);
-  }
-
-  .topos-dock-rail[data-edge='bottom'] {
-    flex-direction: row;
-    width: auto;
     height: 32px;
     padding: 0 var(--topos-space-2);
     border-top: 1px solid var(--topos-line);
@@ -113,11 +88,12 @@
     min-height: 0;
   }
 
-  .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child {
+  /* docks are divided by lines; the stage's sheets by the desk between them */
+  .topos-dock .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child {
     border-inline-start: 1px solid var(--topos-line);
   }
 
-  .topos-split[data-direction='column'] > .topos-split-child + .topos-split-child {
+  .topos-dock .topos-split[data-direction='column'] > .topos-split-child + .topos-split-child {
     border-top: 1px solid var(--topos-line);
   }
 
@@ -179,24 +155,33 @@
     height: var(--topos-header-height);
     padding: 0 var(--topos-space-2);
     overflow-x: auto;
-    border-bottom: 1px solid var(--topos-line-soft);
     scrollbar-width: none;
   }
 
+  /* the tabs stand on the sheet: the one in front is part of it */
   .topos-tabbar[data-area='stage'] {
-    padding-inline-start: var(--topos-space-1);
-    background: var(--topos-bg-side);
-    border-bottom-color: var(--topos-line);
+    padding-inline-start: 18px;
+  }
+
+  /* macOS: the window buttons sit in this corner, and the bar's empty part moves the window */
+  [data-platform='darwin'] .topos-tabbar[data-window-start] {
+    padding-inline-start: 80px;
+  }
+
+  [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar-spacer {
+    align-self: stretch;
+    -webkit-app-region: drag;
   }
 
   .topos-tab {
     display: flex;
     flex-shrink: 0;
     align-items: center;
-    max-width: 220px;
-    height: 28px;
-    border-radius: var(--topos-radius-sm);
-    color: var(--topos-text-soft);
+    min-width: 72px;
+    max-width: 180px;
+    height: 30px;
+    border-radius: var(--topos-radius-md);
+    color: var(--topos-text-faint);
     font-size: var(--topos-text-sm);
   }
 
@@ -205,13 +190,25 @@
   }
 
   .topos-tab[data-active] {
+    align-self: flex-end;
+    z-index: 1;
+    height: 33px;
+    border-radius: var(--topos-radius-md) var(--topos-radius-md) 0 0;
     background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-flat);
+    box-shadow: var(--topos-shadow-sheet);
+    /* its shadow stops where the sheet begins */
+    clip-path: inset(-3px -3px 0);
+    color: var(--topos-text-faint);
+    font-weight: 600;
+  }
+
+  .topos-stack[data-focused] .topos-tab[data-active],
+  .topos-stage > .topos-stack .topos-tab[data-active] {
     color: var(--topos-text);
-    font-weight: 500;
   }
 
   button.topos-tab-title {
+    flex: 1;
     overflow: hidden;
     padding: 0 4px 0 10px;
     border: 0;
@@ -250,15 +247,21 @@
   }
 
   button.topos-dock-tab-button {
-    display: grid;
-    place-items: center;
-    width: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 28px;
     height: 28px;
-    padding: 0;
+    padding: 0 6px;
     border: 0;
     border-radius: var(--topos-radius-sm);
     background: transparent;
     color: var(--topos-icon);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+    font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
   }
 
@@ -268,7 +271,7 @@
   }
 
   button.topos-dock-tab-button[aria-selected='true'] {
-    background: var(--topos-selected);
+    background: var(--topos-active);
     color: var(--topos-ink);
   }
 
@@ -276,6 +279,23 @@
     position: relative;
     flex: 1;
     min-height: 0;
+  }
+
+  /* a sheet of paper on the desk */
+  .topos-stage .topos-stack-body {
+    margin: 0 var(--topos-space-2) var(--topos-space-2);
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-sheet);
+  }
+
+  /* beside a dock or another sheet the gap is already there */
+  .topos-workbench[data-docks^='panel'] .topos-stage .topos-stack-body {
+    margin-inline-start: 0;
+  }
+
+  .topos-stage .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child .topos-stack-body {
+    margin-inline-start: 0;
   }
 
   /* Where a dragged tab would land */
@@ -343,6 +363,11 @@
     display: flex;
     flex-direction: column;
     background: var(--topos-bg);
+  }
+
+  .topos-stage .topos-pane {
+    overflow: hidden;
+    border-radius: inherit;
   }
 
   .topos-dock .topos-pane {
@@ -561,8 +586,9 @@
     align-items: center;
     justify-content: flex-end;
     height: 24px;
-    padding: 0 12px;
-    border-top: 1px solid var(--topos-line-soft);
+    /* the sheets above already leave a gap */
+    margin-top: calc(-1 * var(--topos-space-1));
+    padding: 0 12px var(--topos-space-1);
     color: var(--topos-text-faint);
     font-size: var(--topos-text-xs);
   }
@@ -724,8 +750,38 @@
     padding: 2px var(--topos-space-1) var(--topos-space-3);
   }
 
+  /* a note is what a file usually is, so only other files show what they are; folders have their arrow */
+  .topos-files .topos-row[data-path$='.md'] .topos-row-leading {
+    width: 12px;
+    visibility: hidden;
+  }
+
+  .topos-files .topos-row[data-kind='folder'] .topos-row-leading {
+    display: none;
+  }
+
   .topos-files[data-drop-target] {
     box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+  }
+
+  /* What there is to know about the current note */
+  .topos-note-info {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: var(--topos-space-1) var(--topos-space-1) var(--topos-space-3);
+  }
+
+  .topos-note-info .topos-outline,
+  .topos-note-info .topos-results {
+    padding: 0;
+  }
+
+  .topos-note-info-none {
+    margin: 0;
+    padding: 2px var(--topos-space-2);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
   }
 
   /* Search results and backlinks: a row per note, its matching lines under it */

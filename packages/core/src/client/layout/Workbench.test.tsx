@@ -17,6 +17,7 @@ import { fileAddresses } from '../framework/files.ts'
 import { CordisContext, FrameworkContext } from '../ui/hooks.ts'
 import { Workbench } from './Workbench.tsx'
 import { ModalPage } from './ModalPage.tsx'
+import { stacksOf } from './tree.ts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -71,6 +72,8 @@ async function setup() {
   })
   return { root, host, ...counted }
 }
+
+const firstStageStack = (root: Context) => stacksOf(root.workspace.layout.getSnapshot().stage)[0]!.id
 
 describe('workbench', () => {
   it('shows the current tab’s marks and the vault’s in the status bar, two per plugin at most', async () => {
@@ -136,6 +139,23 @@ describe('workbench', () => {
     act(() => root.workspace.activate(c))
     act(() => root.workspace.activate(a))
     expect(views()).toEqual(['a.md', 'b.md', 'c.md'])
+  })
+
+  it('takes a collapsed side dock away entirely, and brings it back from the stage’s corner', async () => {
+    const { root, host } = await setup()
+    act(() => {
+      root.workspace.open('a.md')
+      root.workspace.open('b.md', { newTab: true })
+    })
+    act(() => root.workspace.move(root.workspace.current()!.id, { kind: 'split', stack: firstStageStack(root), side: 'right' }))
+    act(() => root.workspace.setDock('left', { collapsed: true }))
+    expect(host.querySelector('.topos-dock[data-edge="left"]')).toBeNull()
+    // one button, in the bar of the sheet at the window's left
+    const buttons = host.querySelectorAll<HTMLElement>('button[aria-label="Expand the left dock"]')
+    expect(buttons).toHaveLength(1)
+    expect(buttons[0]!.closest('.topos-tabbar')!.querySelector('.topos-tab')?.getAttribute('data-address')).toBe('a.md')
+    act(() => buttons[0]!.click())
+    expect(host.querySelector('.topos-dock[data-edge="left"]')).not.toBeNull()
   })
 
   it('leaves other tabs’ views alone when the layout changes elsewhere, and resizes a dock once on release', async () => {

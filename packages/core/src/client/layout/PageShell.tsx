@@ -158,6 +158,9 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
     body = <PlaceholderPage key={tab.visit} address={shown} />
   }
 
+  // a dock's tab already names the vault's files, a search or a view that follows; anything else says what it is about
+  const docked = area !== 'stage' && area !== 'modal'
+  const named = tab.address === '/' || (target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params))
   const focus = () => ctx.workspace.activate(tab.id)
   const pane = useRef<HTMLElement>(null)
   // actions pressed inside the page act on what it shows
@@ -176,38 +179,32 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
       onPointerDownCapture={focus}
       onFocusCapture={focus}
     >
-      <header className="topos-pane-header">
-        {(area === 'stage' || area === 'modal') && (
-          <>
-            <IconButton
-              icon="back"
-              size="sm"
-              label={t('core.pane.back')}
-              disabled={tab.back.length === 0}
-              onClick={() => ctx.workspace.back(tab.id)}
-            />
-            <IconButton
-              icon="forward"
-              size="sm"
-              label={t('core.pane.forward')}
-              disabled={tab.forward.length === 0}
-              onClick={() => ctx.workspace.forward(tab.id)}
-            />
-          </>
-        )}
-        {takesSubject && (
-          <IconButton
-            icon={following ? 'follow' : 'pin'}
-            size="sm"
-            label={following ? t('core.pane.following') : t('core.pane.pinned')}
-            pressed={!following}
-            onClick={() => (following ? ctx.workspace.pin(tab.id) : ctx.workspace.unpin(tab.id))}
-          />
-        )}
-        <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
-        {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
-        {headerEnd}
-      </header>
+      {!(docked && named) && (
+        <header className="topos-pane-header">
+          {(area === 'stage' || area === 'modal') && (
+            <>
+              <IconButton
+                icon="back"
+                size="sm"
+                label={t('core.pane.back')}
+                disabled={tab.back.length === 0}
+                onClick={() => ctx.workspace.back(tab.id)}
+              />
+              <IconButton
+                icon="forward"
+                size="sm"
+                label={t('core.pane.forward')}
+                disabled={tab.forward.length === 0}
+                onClick={() => ctx.workspace.forward(tab.id)}
+              />
+            </>
+          )}
+          {takesSubject && <FollowButton ctx={ctx} tab={tab} following={following} />}
+          <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
+          {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
+          {headerEnd}
+        </header>
+      )}
       <div ref={setToolbar} className="topos-pane-toolbar" />
       <div className="topos-pane-body">
         <SlotsContext.Provider value={{ toolbar, footer }}>
@@ -218,6 +215,26 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
     </section>
   )
 })
+
+/** Whether a view follows the current note or stays on one; pressing it changes that. */
+function FollowButton({ ctx, tab, following }: { ctx: Context; tab: TabState; following: boolean }) {
+  const t = useT(ctx)
+  return (
+    <IconButton
+      icon={following ? 'follow' : 'pin'}
+      size="sm"
+      label={following ? t('core.pane.following') : t('core.pane.pinned')}
+      pressed={!following}
+      onClick={() => (following ? ctx.workspace.pin(tab.id) : ctx.workspace.unpin(tab.id))}
+    />
+  )
+}
+
+/** The follow button of a docked tab whose page has no header to hold it: nothing unless the tab follows. */
+export function DockFollowButton({ ctx, tab }: { ctx: Context; tab: TabState }) {
+  const { following } = useShownAddress(ctx, tab)
+  return following ? <FollowButton ctx={ctx} tab={tab} following /> : null
+}
 
 /** Where the address is, then what it is: `认知科学 / 间隔重复`, `当前笔记 › 反向链接`, `间隔重复 › 反向链接`. */
 function Breadcrumb({ ctx, address, target, following }: { ctx: Context; address: string; target?: ParsedAddress; following: boolean }) {

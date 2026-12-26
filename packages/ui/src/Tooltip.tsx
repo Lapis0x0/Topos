@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
 import { useExitAnimation } from './motion.ts'
 
@@ -58,8 +58,14 @@ export function Tooltip({ label, hint, children }: TooltipProps) {
 function Bubble({ label, hint, at }: { label: string; hint?: string; at: { x: number; y: number } }) {
   const ref = useRef<HTMLSpanElement>(null)
   useExitAnimation(ref, { size: 'pop' })
+  const [left, setLeft] = useState(at.x)
+  // centered under its control, but never past the window's sides
+  useLayoutEffect(() => {
+    const half = (ref.current?.offsetWidth ?? 0) / 2 + 8
+    setLeft(Math.max(half, Math.min(at.x, window.innerWidth - half)))
+  }, [at.x, label, hint])
   return createPortal(
-    <span ref={ref} role="tooltip" className="topos-tooltip" style={{ left: at.x, top: at.y }}>
+    <span ref={ref} role="tooltip" className="topos-tooltip" style={{ left, top: at.y }}>
       {label}
       {hint && <span className="topos-tooltip-hint">{hint}</span>}
     </span>,

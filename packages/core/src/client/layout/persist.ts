@@ -29,7 +29,7 @@ function history(value: unknown): HistoryEntry[] {
  * layout is worse than the default one.
  */
 export function parseLayout(value: unknown): { layout: LayoutState; states: Record<string, unknown> } | null {
-  if (!isObject(value) || value.version !== 2 || !isObject(value.docks)) return null
+  if (!isObject(value) || value.version !== 3 || !isObject(value.docks)) return null
   const seen = new Set<string>()
   const fresh = (id: unknown): id is string => typeof id === 'string' && id !== '' && !seen.has(id) && (seen.add(id), true)
 
@@ -75,7 +75,7 @@ export function parseLayout(value: unknown): { layout: LayoutState; states: Reco
     if (!root) return null
     docks[edge] = { root, size: raw.size, collapsed: raw.collapsed }
   }
-  const layout: LayoutState = { version: 2, stage, docks, current: null, focused: null }
+  const layout: LayoutState = { version: 3, stage, docks, current: null, focused: null }
   const tabIds = new Set<string>()
   const stackIds = new Set<string>()
   const collect = (n: LayoutNode): void => {

@@ -10,7 +10,7 @@
 
     /* Surfaces */
     --topos-bg: #ffffff;
-    --topos-bg-side: #f7f6f3;
+    --topos-bg-side: #f4f2ee;
     --topos-fill: #f1efeb;
     --topos-scrim: rgba(30, 24, 16, 0.18);
 
@@ -78,6 +78,8 @@
 
     /* Elevation: flat things sit on a line, floating things cast a shadow */
     --topos-shadow-flat: 0 0 0 1px var(--topos-line);
+    /* a sheet of paper on the desk: the stage's pages */
+    --topos-shadow-sheet: 0 1px 3px rgba(30, 24, 16, 0.05), 0 0 0 1px rgba(30, 24, 16, 0.065);
     --topos-shadow-raised: 0 1px 2px rgba(30, 24, 16, 0.06), 0 0 0 1px rgba(30, 24, 16, 0.07);
     --topos-shadow-float: 0 4px 16px rgba(30, 24, 16, 0.08), 0 0 0 1px rgba(30, 24, 16, 0.07);
     /* something picked up and held under the pointer */
@@ -121,7 +123,7 @@
     /* Control sizes */
     --topos-control-height: 32px;
     --topos-row-height: 28px;
-    --topos-header-height: 36px;
+    --topos-header-height: 40px;
 
     /*
      * Motion. Three kinds, after YOLO (docs: design canvas, board 「动效」):
@@ -151,8 +153,8 @@
 
   @media (prefers-color-scheme: dark) {
     :root {
-      --topos-bg: #1c1b19;
-      --topos-bg-side: #151413;
+      --topos-bg: #1e1d1a;
+      --topos-bg-side: #141312;
       --topos-fill: #272523;
       --topos-scrim: rgba(0, 0, 0, 0.5);
 
@@ -204,6 +206,7 @@
       --topos-tooltip-text: #ebe9e5;
       --topos-tooltip-hint: #918c84;
 
+      --topos-shadow-sheet: 0 0 0 1px rgba(255, 255, 255, 0.075);
       --topos-shadow-raised: 0 0 0 1px rgba(255, 255, 255, 0.07);
       --topos-shadow-float: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(255, 255, 255, 0.07);
       --topos-shadow-lift: 0 8px 20px -6px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.08);

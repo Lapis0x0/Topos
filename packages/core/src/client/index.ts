@@ -26,6 +26,8 @@ import { ImageCard, IMAGE_EXTENSIONS } from './views/ImageCard.tsx'
 import { FilesView } from './views/FilesView.tsx'
 import { SearchView } from './views/SearchView.tsx'
 import { BacklinksView } from './views/BacklinksView.tsx'
+import { NoteView } from './views/NoteView.tsx'
+import { Welcome } from './views/Welcome.tsx'
 import { OutlineView } from './views/OutlineView.tsx'
 
 export * from '../shared/index.ts'
@@ -87,15 +89,17 @@ function fixedDescriptor(ctx: Context, make: () => Descriptor): AddressProvider[
 
 /**
  * Core's messages and its views: the file tree is the page view of folders,
- * search is `topos:search`, and a note's outline and backlinks are
- * `topos:outline?of=<note>` and `topos:backlinks?of=<note>`, following the
- * current note without `of`.
+ * search is `topos:search`, a new tab is `topos:new`, and what is known about
+ * a note is `topos:note?of=<note>`, with its two parts also on their own as
+ * `topos:outline` and `topos:backlinks`; without `of` they follow the current note.
  */
 export function coreContributions(ctx: Context) {
   ctx.i18n.define(coreMessages)
   const t = (key: string) => ctx.i18n.t(key)
   const kinds = [
     { type: 'search', icon: 'search', title: 'core.search.title', component: SearchView },
+    { type: 'new', icon: 'tab', title: 'core.tabs.new', component: Welcome },
+    { type: 'note', icon: 'note', title: 'core.pane.currentNote', component: NoteView, subject: [{ file: '*' }] },
     { type: 'backlinks', icon: 'link', title: 'core.backlinks.title', component: BacklinksView, subject: [{ file: '*' }] },
     { type: 'outline', icon: 'outline', title: 'core.outline.title', component: OutlineView, subject: [{ file: ['md'] }] },
   ] as const

@@ -115,7 +115,18 @@ function keepInside(window: BrowserWindow, origin: string): void {
 }
 
 function openWindow(url: string, token: string): BrowserWindow {
-  const window = new BrowserWindow({ width: 1280, height: 820, show: !hidden, title: 'Topos', webPreferences })
+  const mac = process.platform === 'darwin'
+  const window = new BrowserWindow({
+    width: 1280,
+    height: 820,
+    show: !hidden,
+    title: 'Topos',
+    // the page draws up to the top edge and leaves room for the window buttons
+    titleBarStyle: mac ? 'hiddenInset' : 'default',
+    ...(mac ? { trafficLightPosition: { x: 16, y: 14 } } : {}),
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#141312' : '#f4f2ee',
+    webPreferences,
+  })
   keepInside(window, url)
   void window.loadURL(`${url}/?token=${encodeURIComponent(token)}`)
   return window

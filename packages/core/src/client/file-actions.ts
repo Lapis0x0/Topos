@@ -3,6 +3,7 @@ import { basename, dirname, extname, isToposError, isWithin, joinVaultPath, pars
 import type { Action } from './framework/actions.ts'
 import { EDGES, locateTab } from './layout/tree.ts'
 import { hotkeyLabel } from './hotkeys.ts'
+import { NEW_TAB } from './workspace.ts'
 import { openSearch } from './views/SearchView.tsx'
 
 /** A path in `dir` named `base` (plus ` 1`, ` 2`, … when taken) with `ext`. */
@@ -17,7 +18,8 @@ async function freePath(ctx: Context, dir: string, base: string, ext: string): P
 export async function newNote(ctx: Context, dir: string): Promise<string> {
   const path = await freePath(ctx, dir, ctx.i18n.t('core.file.untitled'), '.md')
   await ctx.fs.write(path, new Uint8Array())
-  ctx.workspace.open(path, { newTab: true })
+  // a new tab still empty is where the note goes
+  ctx.workspace.open(path, { newTab: ctx.workspace.current()?.address !== NEW_TAB })
   return path
 }
 
@@ -193,6 +195,7 @@ export function coreActions(ctx: Context) {
     icon: 'split',
     group: 'open',
     patterns: FILES,
+    header: true,
     run: ({ targets }) => {
       const current = ctx.workspace.current()
       const tab = ctx.workspace.open(targets[0]!, { newTab: true })
@@ -233,7 +236,6 @@ export function coreActions(ctx: Context) {
     group: 'organize',
     patterns: FILES_AND_FOLDERS,
     multiple: true,
-    header: true,
     available: ({ targets }) => targets.every((address) => pathOf(address)?.path !== ''),
     drop: { onto: FOLDERS, title: () => t('core.action.moveHere') },
     run: async ({ targets, destination }) => {
@@ -275,6 +277,14 @@ export function coreActions(ctx: Context) {
     run: async ({ targets }) => {
       for (const path of paths(targets)) await deletePath(ctx, path)
     },
+  })
+  register({
+    id: 'tab.new',
+    title: () => t('core.tabs.new'),
+    icon: 'plus',
+    group: 'open',
+    hotkey: 'Mod+T',
+    run: () => void ctx.workspace.open(NEW_TAB, { newTab: true }),
   })
   register({
     id: 'tab.close',

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { Context } from '@topos/cordis'
 import type { Backlink } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import type { PageViewProps } from '../framework/views.ts'
@@ -6,10 +7,8 @@ import { PageFooter, PageStatus } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
 import { Snippet } from './Snippet.tsx'
 
-/** `topos:backlinks?of=<note>`: the notes linking to the note, with the lines the links are on. The framework fills `of` while it follows. */
-export function BacklinksView({ ctx, target }: PageViewProps) {
-  const t = useT(ctx)
-  const path = target.scheme === 'topos' ? target.params.of : undefined
+/** The notes linking to a file, kept up to date; undefined while they are on their way. */
+export function useBacklinks(ctx: Context, path: string | undefined): Backlink[] | undefined {
   const [backlinks, setBacklinks] = useState<{ path: string; list: Backlink[] } | null>(null)
   const [version, setVersion] = useState(0)
 
@@ -28,12 +27,14 @@ export function BacklinksView({ ctx, target }: PageViewProps) {
     }
   }, [ctx, path, version])
 
-  if (path === undefined) return <PageStatus status="empty" title={t('core.backlinks.noFile')} />
-  const list = backlinks?.path === path ? backlinks.list : null
-  if (list === null) return <PageStatus status="loading" />
-  if (list.length === 0)
-    return <PageStatus status="empty" icon="link" title={t('core.backlinks.none')} description={t('core.backlinks.hint')} />
-  const total = list.reduce((sum, backlink) => sum + backlink.links.length, 0)
+  return backlinks && backlinks.path === path ? backlinks.list : undefined
+}
+
+/** How many links a list of backlinks holds; one note may link several times. */
+export const countLinks = (list: readonly Backlink[]) => list.reduce((sum, backlink) => sum + backlink.links.length, 0)
+
+/** The linking notes, each with the lines its links are on. */
+export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Backlink[] }) {
   return (
     <div className="topos-results topos-backlinks" role="list">
       {list.map((backlink) => (
@@ -52,9 +53,25 @@ export function BacklinksView({ ctx, target }: PageViewProps) {
           ))}
         </div>
       ))}
-      <PageFooter>
-        <span>{t('core.backlinks.count', { count: total })}</span>
-      </PageFooter>
     </div>
+  )
+}
+
+/** `topos:backlinks?of=<note>`: the notes linking to the note, on their own. The framework fills `of` while it follows. */
+export function BacklinksView({ ctx, target }: PageViewProps) {
+  const t = useT(ctx)
+  const path = target.scheme === 'topos' ? target.params.of : undefined
+  const list = useBacklinks(ctx, path)
+  if (path === undefined) return <PageStatus status="empty" title={t('core.backlinks.noFile')} />
+  if (list === undefined) return <PageStatus status="loading" />
+  if (list.length === 0)
+    return <PageStatus status="empty" icon="link" title={t('core.backlinks.none')} description={t('core.backlinks.hint')} />
+  return (
+    <>
+      <BacklinksList ctx={ctx} list={list} />
+      <PageFooter>
+        <span>{t('core.backlinks.count', { count: countLinks(list) })}</span>
+      </PageFooter>
+    </>
   )
 }

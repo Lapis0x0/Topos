@@ -22,11 +22,11 @@ const stage = (ws: Workspace) => stacksOf(ws.layout.getSnapshot().stage).map((st
 const area = (ws: Workspace, id: string) => locateTab(ws.layout.getSnapshot(), id)?.area
 
 describe('workspace', () => {
-  it('starts with the file tree and search on the left, outline over backlinks on the right, and an empty stage', async () => {
+  it('starts with the file tree and search on the left, the current note on the right, and an empty stage', async () => {
     const { ws } = await setup()
     const layout = ws.layout.getSnapshot()
     expect(stacksOf(layout.docks.left.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['/', 'topos:search']])
-    expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:outline'], ['topos:backlinks']])
+    expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:note']])
     expect(layout.docks.bottom.collapsed).toBe(true)
     expect(stage(ws)).toEqual([[]])
   })
@@ -75,7 +75,7 @@ describe('workspace', () => {
     expect(area(ws, search)).toBe('left')
     ws.toggleDock('right')
     expect(ws.layout.getSnapshot().docks.right.collapsed).toBe(true)
-    ws.show('topos:backlinks')
+    ws.show('topos:note')
     expect(ws.layout.getSnapshot().docks.right.collapsed).toBe(false)
     const note = ws.show('a.md')
     expect(area(ws, note)).toBe('stage')
@@ -92,11 +92,11 @@ describe('workspace', () => {
   it('pins a following tab to the current note and lets it follow again', async () => {
     const { ws } = await setup()
     ws.open('学习/间隔重复.md')
-    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab }) => tab.address === 'topos:backlinks')!.tab.id
+    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab }) => tab.address === 'topos:note')!.tab.id
     ws.pin(backlinks)
-    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks?of=学习/间隔重复.md')
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:note?of=学习/间隔重复.md')
     ws.unpin(backlinks)
-    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks')
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:note')
   })
 
   it('splits and docks tabs by moving them', async () => {
@@ -138,7 +138,7 @@ describe('workspace', () => {
     for (const saved of ['{"version":1,"tabs":[],"active":null}', '{"version":2,"stage":{"kind":"stack"}}', 'not json']) {
       const { ws } = await setup({ '.topos/workspace/test.json': saved })
       expect(stage(ws)).toEqual([[]])
-      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(4)
+      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(3)
     }
   })
 
@@ -147,14 +147,14 @@ describe('workspace', () => {
     const tab = ws.open('b.md')
     ws.open('dir/a.md')
     ws.open('b.md', { newTab: true })
-    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab: t }) => t.address === 'topos:backlinks')!.tab.id
+    const backlinks = allTabs(ws.layout.getSnapshot()).find(({ tab: t }) => t.address === 'topos:note')!.tab.id
     ws.activate(tab)
     ws.pin(backlinks)
     await fs.rename('dir', 'moved')
     const moved = locateTab(ws.layout.getSnapshot(), tab)!.tab
     expect(moved.address).toBe('moved/a.md')
     expect(moved.back.map((e) => e.address)).toEqual(['b.md'])
-    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:backlinks?of=moved/a.md')
+    expect(locateTab(ws.layout.getSnapshot(), backlinks)?.tab.address).toBe('topos:note?of=moved/a.md')
     fs.externalRemove('b.md')
     expect(stage(ws)).toEqual([['moved/a.md']])
   })

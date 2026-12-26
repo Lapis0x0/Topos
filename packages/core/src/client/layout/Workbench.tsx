@@ -6,11 +6,22 @@ import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { Observable } from '../store.ts'
-import { PageShell } from './PageShell.tsx'
+import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { Welcome } from '../views/Welcome.tsx'
-import { EDGES, stacksOf, type Area, type Drop, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
-import type { FloatState } from '../workspace.ts'
+import {
+  EDGES,
+  stacksOf,
+  type Area,
+  type Dock,
+  type Drop,
+  type Edge,
+  type LayoutNode,
+  type SplitNode,
+  type StackNode,
+  type TabState,
+} from './tree.ts'
+import { NEW_TAB, type FloatState } from '../workspace.ts'
 
 /** The data type a dragged tab carries: its id. */
 export const TAB_MIME = 'application/x-topos-tab'
@@ -21,16 +32,16 @@ const dragging = new Observable<string | null>(null)
 const draggedTab = (event: DragEvent) => (event.dataTransfer.types.includes(TAB_MIME) ? dragging.getSnapshot() : null)
 
 /**
- * The whole window below the title bar: the left and right docks running
- * full height, the stage in the middle with the bottom dock under it, and
- * the floats above everything.
+ * The whole window, title bar included: a desk with the left and right docks
+ * running full height, the stage's sheets of paper in the middle with the
+ * bottom dock under them, and the floats above everything.
  */
 export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode }) {
   const stage = useSelector(ctx.workspace.layout, (layout) => layout.stage)
-  // whether each dock shows its panel or its rail: the workbench renders when one
+  // whether each dock shows its panel: the workbench renders when one
   // opens or closes, so the motion below sees it (resizing a dock does not render it)
   const docks = useSelector(ctx.workspace.layout, (layout) =>
-    EDGES.map((edge) => (railOnly(layout.docks[edge]) ? 'rail' : 'panel')).join(' '),
+    EDGES.map((edge) => (dockShown(layout.docks[edge]) ? 'panel' : 'hidden')).join(' '),
   )
   const drag = useObservable(dragging)
   const ref = useRef<HTMLDivElement>(null)
@@ -41,7 +52,7 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       <DockArea ctx={ctx} edge="left" footer={footer} />
       <div className="topos-workbench-center" data-flip="center">
         <div className="topos-stage">
-          <NodeView ctx={ctx} area="stage" node={stage} />
+          <NodeView ctx={ctx} area="stage" node={stage} corners="both" />
         </div>
         <DockArea ctx={ctx} edge="bottom" />
         <StatusBar ctx={ctx} />
@@ -91,8 +102,9 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
   // the size while its border is dragged; the layout changes once, on release
   const [live, setLive] = useState<number | null>(null)
   const tabs = stacksOf(dock.root).flatMap((stack) => stack.tabs)
-  if (railOnly(dock)) {
-    if (tabs.length === 0 && edge === 'bottom') return null
+  if (!dockShown(dock)) {
+    // the side docks go entirely, and the stage holds the button that brings them back
+    if (tabs.length === 0 || edge !== 'bottom') return null
     return (
       <div className="topos-dock-rail" data-edge={edge} data-flip={`rail-${edge}`} data-flip-from="fade">
         {tabs.map((tab) => (
@@ -100,12 +112,11 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
         ))}
         <span className="topos-dock-rail-spacer" />
         <IconButton
-          icon={edge === 'left' ? 'sidebarLeft' : edge === 'right' ? 'sidebarRight' : 'sidebarBottom'}
+          icon="sidebarBottom"
           size="sm"
-          label={t(`core.layout.expand.${edge}`)}
+          label={t('core.layout.expand.bottom')}
           onClick={() => ctx.workspace.setDock(edge, { collapsed: false })}
         />
-        {edge === 'left' && footer}
       </div>
     )
   }
@@ -132,9 +143,39 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
   )
 }
 
-/** A dock shows only its rail when collapsed or empty. */
-function railOnly(dock: { collapsed: boolean; root: LayoutNode }): boolean {
-  return dock.collapsed || stacksOf(dock.root).every((stack) => stack.tabs.length === 0)
+/** A dock shows its panel unless it is collapsed or has no tabs. */
+function dockShown(dock: Dock): boolean {
+  return !dock.collapsed && hasTabs(dock)
+}
+
+function hasTabs(dock: Dock): boolean {
+  return stacksOf(dock.root).some((stack) => stack.tabs.length > 0)
+}
+
+/** Which of the stage's top corners a part of it touches: the buttons of hidden docks sit there. */
+type Corners = 'none' | 'left' | 'right' | 'both'
+
+/** The corners child `index` of a split keeps of the split's own. */
+function cornersOf(corners: Corners, split: SplitNode, index: number): Corners {
+  if (split.direction === 'column') return index === 0 ? corners : 'none'
+  const left = index === 0 && (corners === 'left' || corners === 'both')
+  const right = index === split.children.length - 1 && (corners === 'right' || corners === 'both')
+  return left && right ? 'both' : left ? 'left' : right ? 'right' : 'none'
+}
+
+/** Brings a hidden side dock back; nothing while it shows or has nothing to show. */
+function ExpandDock({ ctx, edge }: { ctx: Context; edge: 'left' | 'right' }) {
+  const t = useT(ctx)
+  const hidden = useSelector(ctx.workspace.layout, (layout) => layout.docks[edge].collapsed && hasTabs(layout.docks[edge]))
+  if (!hidden) return null
+  return (
+    <IconButton
+      icon={edge === 'left' ? 'sidebarLeft' : 'sidebarRight'}
+      size="sm"
+      label={t(`core.layout.expand.${edge}`)}
+      onClick={() => ctx.workspace.setDock(edge, { collapsed: false })}
+    />
+  )
 }
 
 function RailTab({ ctx, tab }: { ctx: Context; tab: TabState }) {
@@ -189,11 +230,17 @@ function DockResizer({
  * is memoized on its node: a change re-renders only the path down to it, and
  * the views of other tabs are left alone.
  */
-const NodeView = memo(function NodeView({ ctx, area, node }: { ctx: Context; area: Area; node: LayoutNode }) {
-  return node.kind === 'stack' ? <StackView ctx={ctx} area={area} stack={node} /> : <SplitView ctx={ctx} area={area} split={node} />
+interface NodeProps {
+  ctx: Context
+  area: Area
+  corners?: Corners
+}
+
+const NodeView = memo(function NodeView({ node, ...rest }: NodeProps & { node: LayoutNode }) {
+  return node.kind === 'stack' ? <StackView {...rest} stack={node} /> : <SplitView {...rest} split={node} />
 })
 
-const SplitView = memo(function SplitView({ ctx, area, split }: { ctx: Context; area: Area; split: SplitNode }) {
+const SplitView = memo(function SplitView({ ctx, area, corners = 'none', split }: NodeProps & { split: SplitNode }) {
   const container = useRef<HTMLDivElement>(null)
   // the sizes while a border is dragged; the layout changes once, on release
   const [live, setLive] = useState<number[] | null>(null)
@@ -215,7 +262,7 @@ const SplitView = memo(function SplitView({ ctx, area, split }: { ctx: Context; 
               }}
             />
           )}
-          <NodeView ctx={ctx} area={area} node={child} />
+          <NodeView ctx={ctx} area={area} node={child} corners={cornersOf(corners, split, i)} />
         </div>
       ))}
     </div>
@@ -292,13 +339,18 @@ function zoneAt(event: DragEvent<HTMLElement>): Zone {
   return distance < 0.25 ? zone : 'center'
 }
 
-const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; area: Area; stack: StackNode }) {
+const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }: NodeProps & { stack: StackNode }) {
   const t = useT(ctx)
   const focused = useSelector(ctx.workspace.layout, (layout) => layout.focused === stack.id)
   const firstOfDock = useSelector(
     ctx.workspace.layout,
     (layout) => area !== 'stage' && stacksOf(layout.docks[area].root)[0]?.id === stack.id,
   )
+  // the stack in the window's top left corner leaves room for macOS's window buttons
+  const leftShown = useSelector(ctx.workspace.layout, (layout) => dockShown(layout.docks.left))
+  const touchesLeft = corners === 'left' || corners === 'both'
+  const windowStart = area === 'left' ? firstOfDock : touchesLeft && !leftShown
+  const front = stack.tabs.find((tab) => tab.id === stack.active)
   const [zone, setZone] = useState<Zone | null>(null)
   // a new tab grows in, a closed one fades, the others slide over; switching tabs does not move
   const tabbar = useRef<HTMLDivElement>(null)
@@ -337,6 +389,7 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
         className="topos-tabbar"
         role="tablist"
         data-area={area}
+        data-window-start={windowStart || undefined}
         onDragEnter={acceptTab}
         onDragOver={acceptTab}
         onDrop={(event) => {
@@ -344,10 +397,25 @@ const StackView = memo(function StackView({ ctx, area, stack }: { ctx: Context; 
           drop(event, { kind: 'stack', stack: stack.id, index: over ? Number(over.dataset.tabIndex) : undefined })
         }}
       >
+        {touchesLeft && <ExpandDock ctx={ctx} edge="left" />}
         {stack.tabs.map((tab, index) => (
           <TabHandle key={tab.id} ctx={ctx} area={area} tab={tab} index={index} selected={tab.id === stack.active} />
         ))}
+        {area === 'stage' && (
+          <IconButton
+            icon="plus"
+            size="sm"
+            label={t('core.tabs.new')}
+            onClick={() => {
+              // it opens beside the current tab, so this stack's comes first
+              if (stack.active) ctx.workspace.activate(stack.active)
+              ctx.workspace.open(NEW_TAB, { newTab: true })
+            }}
+          />
+        )}
         <span className="topos-tabbar-spacer" />
+        {(corners === 'right' || corners === 'both') && <ExpandDock ctx={ctx} edge="right" />}
+        {area !== 'stage' && front && <DockFollowButton ctx={ctx} tab={front} />}
         {firstOfDock && area !== 'stage' && (
           <IconButton
             icon={area === 'left' ? 'sidebarLeft' : area === 'right' ? 'sidebarRight' : 'sidebarBottom'}
@@ -412,6 +480,7 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
             onClick={() => ctx.workspace.activate(tab.id)}
           >
             <Icon icon={icon} />
+            {selected && area !== 'left' && <span className="topos-dock-tab-label">{title}</span>}
           </button>
         </Tooltip>
       </span>
