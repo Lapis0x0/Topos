@@ -21,6 +21,7 @@ export { Menu, type MenuEntry, type MenuProps } from './Menu.tsx'
 export {
   liftDragImage,
   motion,
+  slideFrom,
   springAt,
   useExitAnimation,
   useFlip,

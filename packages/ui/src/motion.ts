@@ -253,6 +253,20 @@ function slide(node: HTMLElement, from: Springs, omega: number, size?: { width: 
   run.finished.then(done, done)
 }
 
+/** Let `node` slide to its place from the viewport point `from`. Resolves when it is there. */
+export async function slideFrom(node: HTMLElement, from: { left: number; top: number }, size: MotionSize): Promise<void> {
+  const m = motion(size)
+  if (m.rise === 0 || m.omega <= 0 || !canAnimate(node)) return
+  const rest = node.getBoundingClientRect()
+  const still = { offset: 0, velocity: 0 }
+  slide(
+    node,
+    { x: { offset: from.left - rest.left, velocity: 0 }, y: { offset: from.top - rest.top, velocity: 0 }, w: still, h: still },
+    m.omega,
+  )
+  await slides.get(node)!.run.finished
+}
+
 interface Placed {
   node: HTMLElement
   /** Viewport box, where an exit plays. */

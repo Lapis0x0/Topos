@@ -398,6 +398,35 @@
     margin-inline-start: 0;
   }
 
+  /* the tab in the hand, and the room it leaves */
+  .topos-tabbar [data-held] {
+    visibility: hidden;
+  }
+
+  .topos-tabbar [data-tab-index] {
+    user-select: none;
+  }
+
+  .topos-held-tab {
+    position: fixed;
+    z-index: 40;
+    display: flex;
+    pointer-events: none;
+  }
+
+  .topos-held-tab > * {
+    flex: 1;
+    align-self: stretch;
+    max-width: none;
+    height: auto;
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-lift);
+    clip-path: none;
+    color: var(--topos-text);
+    font-weight: 600;
+  }
+
   /* Where a dragged tab would land */
   /* drop points fade in; moving between zones jumps, it follows the pointer */
   .topos-drop-indicator {

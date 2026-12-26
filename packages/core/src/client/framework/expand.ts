@@ -43,7 +43,7 @@ let finish: (() => void) | undefined
 
 /**
  * Open an address out of `source`, an element that already shows part of it (a
- * backlink, a hover preview): the element's box grows into the sheet the page
+ * backlink, a hover preview, a tab in the hand): the element's box grows into the sheet the page
  * opens on, and its title into the page's title. `open` changes the layout
  * and returns the tab's id. For what shows nothing yet, such as a row of the
  * file tree, just open: there is nothing to grow.
@@ -54,7 +54,7 @@ export function expandInto(source: Element, open: () => string): void {
   const from = boxOf(source)
   // reduced motion zeroes the rise token
   if (m.rise === 0 || m.omega <= 0 || from.width === 0 || from.height === 0) return void open()
-  const label = source.querySelector<HTMLElement>('.topos-card-title, .topos-row-title')
+  const label = source.querySelector<HTMLElement>('.topos-card-title, .topos-row-title, .topos-tab-title')
   const labelBox = label && boxOf(label)
   const labelSize = label ? parseFloat(getComputedStyle(label).fontSize) : 0
   const pages = new Map(
@@ -71,20 +71,22 @@ export function expandInto(source: Element, open: () => string): void {
   const pane = document.querySelector<HTMLElement>(`.topos-stage .topos-pane[data-tab="${CSS.escape(tab)}"]:not([hidden])`)
   const body = pane?.parentElement
   const stack = pane?.closest<HTMLElement>('.topos-stack')
-  if (!pane || !body || !stack || shownBefore.get(tab) === pane.dataset.shown) return
-
+  if (!pane || !body || !stack) return
   const fresh = !stacks.has(stack)
+  // the page was already there
+  if (!fresh && shownBefore.get(tab) === pane.dataset.shown) return
+
   const sheet = body.querySelector<HTMLElement>(':scope > .topos-sheet')
   const added: HTMLElement[] = []
-  const under = pictures.get(tab)
+  const under = fresh ? undefined : pictures.get(tab)
   if (under) {
     sheet!.after(under.picture)
     under.settle()
     added.push(under.picture)
   }
   if (fresh) {
-    // the source itself becomes the new sheet, so the stack does not make an entrance of its own
-    for (const entrance of stack.getAnimations()) entrance.cancel()
+    // the source itself becomes the new sheet, so nothing in the stack makes an entrance or a slide of its own
+    for (const own of stack.getAnimations({ subtree: true })) own.cancel()
     sheet!.style.opacity = '0'
   }
   // over the docks while it grows: the source may be in one

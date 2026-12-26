@@ -283,7 +283,7 @@ test('draws Obsidian callouts with their titles', async ({ app }) => {
 
 /** Drag a tab with the mouse onto a point inside `target`, which may only appear once the drag started. */
 async function dragTab(page: Page, address: string, target: () => Locator, at: 'center' | 'right' = 'center') {
-  await page.locator(`.topos-tabbar [draggable="true"][data-address="${address}"]`).hover()
+  await page.locator(`.topos-tabbar [data-tab-index][data-address="${address}"]`).hover()
   await page.mouse.down()
   await page.mouse.move(400, 400, { steps: 4 })
   const box = (await target().boundingBox())!
@@ -603,4 +603,34 @@ test('turns a hover preview into a sheet beside the note', async ({ app }) => {
   await expect(page.locator('.topos-stage .topos-stack')).toHaveCount(2)
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
   await expect(stagePane(page, 'Target.md')).toHaveCSS('opacity', '1')
+})
+
+test('sorts tabs while one is dragged, and puts it back on Escape', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await app.open('Welcome.md', { newTab: true })
+  await app.open('notes/Second.md', { newTab: true })
+  const order = () =>
+    page.locator('.topos-tabbar[data-area="stage"] .topos-tab').evaluateAll((tabs) => tabs.map((tab) => tab.getAttribute('data-address')))
+  expect(await order()).toEqual(['Target.md', 'Welcome.md', 'notes/Second.md'])
+  const tab = page.locator('.topos-tab[data-address="notes/Second.md"]')
+  const first = (await page.locator('.topos-tab[data-address="Target.md"]').boundingBox())!
+  const grab = async () => {
+    const box = (await tab.boundingBox())!
+    await page.mouse.move(box.x + 20, box.y + 15)
+    await page.mouse.down()
+    await page.mouse.move(first.x + 10, box.y + 18, { steps: 8 })
+  }
+  await grab()
+  // the others give way before it is let go
+  expect(await order()).toEqual(['notes/Second.md', 'Target.md', 'Welcome.md'])
+  await page.keyboard.press('Escape')
+  await page.mouse.up()
+  expect(await order()).toEqual(['Target.md', 'Welcome.md', 'notes/Second.md'])
+  await expect(page.locator('.topos-held-tab')).toHaveCount(0)
+  await grab()
+  await page.mouse.up()
+  expect(await order()).toEqual(['notes/Second.md', 'Target.md', 'Welcome.md'])
+  await expect(page.locator('.topos-held-tab')).toHaveCount(0)
+  await expect(tab).toBeVisible()
 })

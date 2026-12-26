@@ -5,42 +5,22 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type DragEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, liftDragImage, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
+import { Icon, IconButton, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { expandInto } from '../framework/expand.ts'
 import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
-import { Observable } from '../store.ts'
+import { pressTab, tabDrag } from './tab-drag.ts'
 import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { Welcome } from '../views/Welcome.tsx'
-import {
-  EDGES,
-  stacksOf,
-  type Area,
-  type Dock,
-  type Drop,
-  type Edge,
-  type LayoutNode,
-  type SplitNode,
-  type StackNode,
-  type TabState,
-} from './tree.ts'
+import { EDGES, stacksOf, type Area, type Dock, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
 import { NEW_TAB, type FloatState } from '../workspace.ts'
-
-/** The data type a dragged tab carries: its id. */
-export const TAB_MIME = 'application/x-topos-tab'
-
-/** The tab being dragged, if any; edges show where it can be docked while it is set. */
-const dragging = new Observable<string | null>(null)
-
-const draggedTab = (event: DragEvent) => (event.dataTransfer.types.includes(TAB_MIME) ? dragging.getSnapshot() : null)
 
 /**
  * The whole window, title bar included: a desk with the left and right docks
@@ -54,7 +34,7 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
   const docks = useSelector(ctx.workspace.layout, (layout) =>
     EDGES.map((edge) => (dockShown(layout.docks[edge]) ? 'panel' : 'hidden')).join(' '),
   )
-  const drag = useObservable(dragging)
+  const drag = useSelector(tabDrag, (held) => held !== null && !held.landing)
   // the hidden left dock, floating over the stage while the pointer is at the window's edge
   const [peek, setPeek] = useState(false)
   if (peek && !docks.startsWith('hidden')) setPeek(false)
@@ -86,32 +66,8 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
 /** While a tab is dragged: a strip along an edge that docks the tab there. */
 function EdgeTarget({ ctx, edge }: { ctx: Context; edge: Edge }) {
   const t = useT(ctx)
-  const [over, setOver] = useState(false)
-  // accepted on enter as well as over: a drop needs one of them accepted, and a browser need not send an over after an enter
-  const accept = (event: DragEvent) => {
-    if (!draggedTab(event)) return
-    event.preventDefault()
-    setOver(true)
-  }
-  return (
-    <div
-      className="topos-edge-target"
-      data-edge={edge}
-      data-over={over || undefined}
-      aria-label={t(`core.layout.dock.${edge}`)}
-      onDragEnter={accept}
-      onDragOver={accept}
-      onDragLeave={() => setOver(false)}
-      onDrop={(event) => {
-        const tabId = draggedTab(event)
-        setOver(false)
-        if (!tabId) return
-        event.preventDefault()
-        ctx.workspace.move(tabId, { kind: 'edge', edge })
-        dragging.set(null)
-      }}
-    />
-  )
+  const over = useSelector(tabDrag, (held) => held?.over?.kind === 'edge' && held.over.edge === edge)
+  return <div className="topos-edge-target" data-edge={edge} data-over={over || undefined} aria-label={t(`core.layout.dock.${edge}`)} />
 }
 
 /** Where the pointer may go beyond a peeking dock before it leaves. */
@@ -413,22 +369,6 @@ function SplitResizer({
   )
 }
 
-type Zone = 'center' | 'left' | 'right' | 'top' | 'bottom'
-
-function zoneAt(event: DragEvent<HTMLElement>): Zone {
-  const box = event.currentTarget.getBoundingClientRect()
-  const x = (event.clientX - box.left) / box.width
-  const y = (event.clientY - box.top) / box.height
-  const edges: [Zone, number][] = [
-    ['left', x],
-    ['right', 1 - x],
-    ['top', y],
-    ['bottom', 1 - y],
-  ]
-  const [zone, distance] = edges.reduce((best, entry) => (entry[1] < best[1] ? entry : best))
-  return distance < 0.25 ? zone : 'center'
-}
-
 const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }: NodeProps & { stack: StackNode }) {
   const t = useT(ctx)
   const focused = useSelector(ctx.workspace.layout, (layout) => layout.focused === stack.id)
@@ -445,30 +385,18 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
   const touchesRight = corners === 'right' || corners === 'both'
   const toggleRoom = (area === 'left' || area === 'right') && firstOfDock ? 'end' : touchesRight && !rightShown ? 'end' : undefined
   const front = stack.tabs.find((tab) => tab.id === stack.active)
-  const [zone, setZone] = useState<Zone | null>(null)
+  // where a dragged tab would land on this stack's page
+  const zone = useSelector(tabDrag, (held) => {
+    const over = held?.over
+    if (over?.kind === 'split' && over.stack === stack.id) return over.side
+    return over?.kind === 'stack' && over.stack === stack.id && over.index === undefined ? 'center' : undefined
+  })
   // a new tab grows in, a closed one fades, the others slide over; switching tabs does not move
   const tabbar = useRef<HTMLDivElement>(null)
   useFlip(tabbar)
   // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
   if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
-  const drop = (event: DragEvent<HTMLElement>, target: Drop) => {
-    const tabId = draggedTab(event)
-    setZone(null)
-    if (!tabId) return
-    event.preventDefault()
-    ctx.workspace.move(tabId, target)
-    dragging.set(null)
-  }
-  // accepted on enter as well as over: a drop needs one of them accepted, and a browser need not send an over after an enter
-  const acceptTab = (event: DragEvent<HTMLElement>) => {
-    if (draggedTab(event)) event.preventDefault()
-  }
-  const acceptZone = (event: DragEvent<HTMLElement>) => {
-    if (!draggedTab(event)) return
-    event.preventDefault()
-    setZone(zoneAt(event))
-  }
   return (
     <div
       className="topos-stack"
@@ -485,12 +413,6 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         data-area={area}
         data-window-start={windowStart || undefined}
         data-toggle-room={toggleRoom}
-        onDragEnter={acceptTab}
-        onDragOver={acceptTab}
-        onDrop={(event) => {
-          const over = (event.target as Element).closest<HTMLElement>('[data-tab-index]')
-          drop(event, { kind: 'stack', stack: stack.id, index: over ? Number(over.dataset.tabIndex) : undefined })
-        }}
       >
         {stack.tabs.map((tab, index) => (
           <TabHandle key={tab.id} ctx={ctx} area={area} tab={tab} index={index} selected={tab.id === stack.active} />
@@ -518,18 +440,7 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
           />
         )}
       </div>
-      <div
-        className="topos-stack-body"
-        onDragEnter={acceptZone}
-        onDragOver={acceptZone}
-        onDragLeave={(event) => {
-          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setZone(null)
-        }}
-        onDrop={(event) => {
-          const at = zoneAt(event)
-          drop(event, at === 'center' ? { kind: 'stack', stack: stack.id } : { kind: 'split', stack: stack.id, side: at })
-        }}
-      >
+      <div className="topos-stack-body">
         {area === 'stage' && <div className="topos-sheet" data-flip={`sheet-${stack.id}`} data-flip-by="box" data-flip-from="none" />}
         {stack.tabs.map((tab) =>
           shown.has(tab.id) ? <PageShell key={tab.id} ctx={ctx} tab={tab} area={area} active={tab.id === stack.active} /> : null,
@@ -546,20 +457,15 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
   const state = useDescriptor(ctx, tab.address)
   const title = titleOf(state, tab.address)
   const icon = state.status === 'ready' ? state.descriptor.icon : 'file'
+  const held = useSelector(tabDrag, (drag) => drag?.tab === tab.id)
   const common = {
-    draggable: true,
+    'data-held': held || undefined,
     'data-flip': tab.id,
     'data-flip-from': 'grow',
     'data-tab-index': index,
     'data-address': tab.address,
     'data-active': selected || undefined,
-    onDragStart: (event: DragEvent<HTMLElement>) => {
-      liftDragImage(event, event.currentTarget)
-      event.dataTransfer.setData(TAB_MIME, tab.id)
-      event.dataTransfer.effectAllowed = 'move'
-      dragging.set(tab.id)
-    },
-    onDragEnd: () => dragging.set(null),
+    onPointerDown: (event: ReactPointerEvent<HTMLElement>) => pressTab(ctx, event, tab.id),
   }
   if (area !== 'stage') {
     return (
@@ -596,6 +502,7 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
         type="button"
         className="topos-tab-close"
         aria-label={t('core.tabs.close', { name: title })}
+        onPointerDown={(event) => event.stopPropagation()}
         onClick={() => ctx.workspace.close(tab.id)}
       >
         <Icon icon="close" size={12} />
