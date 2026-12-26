@@ -1,7 +1,9 @@
 import type { Context } from '@topos/cordis'
 import {
   FileSystem,
+  TRASH,
   ToposError,
+  basename,
   dirname,
   isHiddenPath,
   isWithin,
@@ -69,6 +71,25 @@ export class MemoryFileSystem extends FileSystem {
     if (!entry) throw new ToposError('NOT_FOUND', `not found: ${rel}`)
     this.drop(rel)
     this.emit({ kind: 'delete', path: rel, entryKind: entry.kind, origin: 'internal' })
+  }
+
+  async trash(path: string): Promise<string> {
+    const rel = normalizeVaultPath(path)
+    const entry = await this.stat(rel)
+    if (!entry) throw new ToposError('NOT_FOUND', `not found: ${rel}`)
+    let trashed = `${TRASH}/${basename(rel)}`
+    for (let n = 1; await this.stat(trashed); n++) trashed = `${TRASH}/${n} ${basename(rel)}`
+    this.move(rel, trashed)
+    this.emit({ kind: 'delete', path: rel, entryKind: entry.kind, origin: 'internal' })
+    return trashed
+  }
+
+  async restore(trashed: string, path: string): Promise<void> {
+    const entry = await this.stat(trashed)
+    if (!entry) throw new ToposError('NOT_FOUND', `not found: ${trashed}`)
+    if (await this.stat(path)) throw new ToposError('ALREADY_EXISTS', `already exists: ${path}`)
+    this.move(trashed, path)
+    this.emit({ kind: 'create', path, entryKind: entry.kind, origin: 'internal' })
   }
 
   async mkdir(path: string): Promise<void> {

@@ -5,6 +5,7 @@ import { MarkdownView } from './MarkdownView.tsx'
 import { MarkdownCard } from './MarkdownCard.tsx'
 import { linkPostProcessor } from './render.ts'
 import { summarizeNote } from './summary.ts'
+import { markdownFormats } from './format.ts'
 
 export { MarkdownService, type MarkdownSyntax } from './service.ts'
 export { MarkdownDocument, type MarkdownViewState } from './document.ts'
@@ -24,6 +25,11 @@ const messages = {
     'markdown.title.exists': 'There is already a note called “{name}” in this folder.',
     'markdown.title.failed': 'The note could not be renamed to “{name}”.',
     'markdown.words': '{count} words',
+    'markdown.format.bold': 'Bold',
+    'markdown.format.italic': 'Italic',
+    'markdown.format.strikethrough': 'Strikethrough',
+    'markdown.format.code': 'Inline code',
+    'markdown.format.link': 'Insert link',
     'markdown.view.page': 'Markdown editor',
     'markdown.view.card': 'Markdown note',
     'markdown.card.noSection': 'This note has no “{name}”.',
@@ -36,6 +42,11 @@ const messages = {
     'markdown.title.exists': '这个文件夹里已经有一篇「{name}」。',
     'markdown.title.failed': '没能改名为「{name}」。',
     'markdown.words': '{count} 字',
+    'markdown.format.bold': '加粗',
+    'markdown.format.italic': '斜体',
+    'markdown.format.strikethrough': '删除线',
+    'markdown.format.code': '行内代码',
+    'markdown.format.link': '插入链接',
     'markdown.view.page': 'Markdown 编辑器',
     'markdown.view.card': 'Markdown 笔记',
     'markdown.card.noSection': '这篇笔记里没有「{name}」',
@@ -62,7 +73,7 @@ export function markdownView(ctx: Context) {
   })
   ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
-markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'vaultOps', 'workspace', 'remote']
+markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'vaultOps', 'workspace', 'remote', 'actions']
 
 /**
  * How notes are described wherever they show: the note icon, no `.md` in
@@ -108,4 +119,5 @@ export function markdownClient(ctx: Context) {
   ctx.use(MarkdownFiles)
   ctx.use(markdownView)
   ctx.use(markdownFileType)
+  ctx.use(markdownFormats)
 }

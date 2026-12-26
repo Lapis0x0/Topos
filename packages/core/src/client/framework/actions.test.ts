@@ -5,6 +5,8 @@ import { Vault } from '../vault.ts'
 import { Workspace } from '../workspace.ts'
 import { Dialogs } from '../dialogs.ts'
 import { coreActions } from '../file-actions.ts'
+import { FileUndo } from '../file-undo.ts'
+import { Notifications } from '../notifications.ts'
 import { Config, Settings } from '../config.ts'
 import { PluginManager } from '../plugins.ts'
 import { coreSettings } from '../index.ts'
@@ -196,6 +198,8 @@ describe('first-party actions', () => {
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
       ctx.use(Dialogs)
+      ctx.use(Notifications)
+      ctx.use(FileUndo)
       ctx.use(Actions)
       ctx.use(TestVaultOps)
       ctx.use(Addresses)

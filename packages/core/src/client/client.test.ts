@@ -5,7 +5,7 @@ import { Views, type ViewDefinition } from './framework/views.ts'
 import { Vault } from './vault.ts'
 import { Workspace } from './workspace.ts'
 import { Addresses } from './framework/addresses.ts'
-import { Actions, Dialogs, coreActions, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
+import { Actions, Dialogs, FileUndo, Notifications, coreActions, coreContributions, matchesHotkey, hotkeyLabel } from './index.ts'
 import { VaultOps } from '../shared/index.ts'
 
 /** Stands in for the RPC client, which these registrations only need at render time. */
@@ -72,6 +72,8 @@ describe('core contributions', () => {
       ctx.use(Vault)
       ctx.use(Workspace, { clientKind: 'test' })
       ctx.use(Dialogs)
+      ctx.use(Notifications)
+      ctx.use(FileUndo)
       ctx.use(Actions)
       ctx.use(TestVaultOps)
       ctx.use(StubRemote)

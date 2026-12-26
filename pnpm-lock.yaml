@@ -179,6 +179,9 @@ importers:
 
   packages/markdown:
     dependencies:
+      '@codemirror/autocomplete':
+        specifier: 6.20.3
+        version: 6.20.3
       '@codemirror/state':
         specifier: 6.7.0
         version: 6.7.0

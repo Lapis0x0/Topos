@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { IconButton, useFlip } from '@topos/ui'
 import type { Context } from '@topos/cordis'
+import { matchesHotkey } from '../hotkeys.ts'
 import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import { addressDragProps, DropLabel, useAddressDrop, usePublishedTargets } from '../framework/ActionMenu.tsx'
@@ -136,6 +137,12 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   const targetsFor = (address: string) => (selected.has(address) && selected.size > 1 ? [...selected] : [address])
 
   const onKeyDown = (event: KeyboardEvent) => {
+    // here the undo key takes back what was done to the files, such as a move
+    if (matchesHotkey(event, 'Mod+Z')) {
+      event.preventDefault()
+      ctx.actions.run('file.undo')
+      return
+    }
     byKeyboard.current = true
     const index = lines.findIndex((line) => line.address === focus)
     const line = lines[index]

@@ -5,8 +5,11 @@ import { watch } from 'chokidar'
 import type { Context } from '@topos/cordis'
 import {
   FileSystem,
+  TRASH,
   ToposError,
+  basename,
   dirname,
+  extname,
   isHiddenPath,
   isWithin,
   normalizeVaultPath,
@@ -163,6 +166,36 @@ export class NodeFileSystem extends FileSystem {
     this.remember(rel, null)
     await rm(this.resolve(rel), { recursive: true, force: true })
     this.emit([{ kind: 'delete', path: rel, entryKind: info.kind, origin: 'internal' }])
+  }
+
+  async trash(path: string): Promise<string> {
+    const rel = normalizeVaultPath(path)
+    if (rel === '') throw new ToposError('INVALID_PATH', 'cannot remove the vault root')
+    const info = await this.stat(rel)
+    if (!info) throw new ToposError('NOT_FOUND', `not found: ${rel}`)
+    await mkdir(this.resolve(TRASH), { recursive: true })
+    const name = basename(rel)
+    const ext = info.kind === 'file' ? extname(rel) : ''
+    const base = ext ? name.slice(0, -ext.length - 1) : name
+    let trashed = `${TRASH}/${name}`
+    for (let n = 1; await this.exists(this.resolve(trashed)); n++) trashed = `${TRASH}/${base} ${n}${ext && name.slice(base.length)}`
+    this.remember(rel, null)
+    await rename(this.resolve(rel), this.resolve(trashed))
+    this.emit([{ kind: 'delete', path: rel, entryKind: info.kind, origin: 'internal' }])
+    return trashed
+  }
+
+  async restore(trashed: string, path: string): Promise<void> {
+    const source = normalizeVaultPath(trashed)
+    const target = normalizeVaultPath(path)
+    if (source === TRASH || !isWithin(source, TRASH)) throw new ToposError('INVALID_PATH', `not in the trash: ${source}`)
+    const info = await this.stat(source)
+    if (!info) throw new ToposError('NOT_FOUND', `not found: ${source}`)
+    if (await this.exists(this.resolve(target))) throw new ToposError('ALREADY_EXISTS', `already exists: ${target}`)
+    const parents = await this.ensureParents(target)
+    this.remember(target, info.kind === 'file' ? hashOf(await this.read(source)) : null)
+    await rename(this.resolve(source), this.resolve(target))
+    this.emit([...parents, { kind: 'create', path: target, entryKind: info.kind, origin: 'internal' }])
   }
 
   async mkdir(path: string): Promise<void> {

@@ -9,6 +9,8 @@ export function fsRemote(ctx: Context) {
     stat: (path) => ctx.fs.stat(path),
     rename: (from, to) => ctx.fs.rename(from, to),
     remove: (path) => ctx.fs.remove(path),
+    trash: (path) => ctx.fs.trash(path),
+    restore: (trashed, path) => ctx.fs.restore(trashed, path),
     mkdir: (path) => ctx.fs.mkdir(path),
   })
   ctx.on('fs/changed', (changes) => ctx.rpc.publish('fs/changed', changes))

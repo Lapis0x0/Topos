@@ -6,6 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import {
   BrowserWindow,
+  Menu,
   app,
   clipboard,
   dialog,
@@ -16,6 +17,7 @@ import {
   shell,
   utilityProcess,
   type IpcMainInvokeEvent,
+  type MenuItemConstructorOptions,
   type UtilityProcess,
 } from 'electron'
 import {
@@ -198,6 +200,13 @@ function showManager(): void {
     if (manager === window) manager = undefined
   })
   keepInside(window, 'topos://app/')
+  // it has no tabs for the key to close
+  window.webContents.on('before-input-event', (event, input) => {
+    const mod = mac ? input.meta : input.control
+    if (input.type !== 'keyDown' || !mod || input.shift || input.key.toLowerCase() !== 'w') return
+    event.preventDefault()
+    window.close()
+  })
   void window.loadURL('topos://app/launcher.html')
 }
 
@@ -275,6 +284,79 @@ function handleRequests(): void {
   })
 }
 
+/**
+ * The application menu. The keys of the app's own actions are left to the
+ * page: closing a tab is ⌘W there, so closing the window is ⇧⌘W here.
+ */
+function setMenu(): void {
+  const zh = app.getLocale().startsWith('zh')
+  const say = (en: string, cn: string) => (zh ? cn : en)
+  const mac = process.platform === 'darwin'
+  const separator = { type: 'separator' } as const
+  Menu.setApplicationMenu(
+    Menu.buildFromTemplate([
+      ...(mac
+        ? [
+            {
+              label: 'Topos',
+              submenu: [
+                { role: 'about', label: say('About Topos', '关于 Topos') },
+                separator,
+                { role: 'hide', label: say('Hide Topos', '隐藏 Topos') },
+                { role: 'hideOthers', label: say('Hide Others', '隐藏其他') },
+                { role: 'unhide', label: say('Show All', '全部显示') },
+                separator,
+                { role: 'quit', label: say('Quit Topos', '退出 Topos') },
+              ],
+            } satisfies MenuItemConstructorOptions,
+          ]
+        : []),
+      {
+        label: say('File', '文件'),
+        submenu: [
+          { label: say('Open Another Vault…', '打开其他库…'), click: () => showManager() },
+          separator,
+          { role: 'close', label: say('Close Window', '关闭窗口'), accelerator: 'Shift+CmdOrCtrl+W' },
+          ...(mac ? [] : [{ role: 'quit', label: say('Quit', '退出') } satisfies MenuItemConstructorOptions]),
+        ],
+      },
+      {
+        label: say('Edit', '编辑'),
+        submenu: [
+          { role: 'undo', label: say('Undo', '撤销') },
+          { role: 'redo', label: say('Redo', '重做') },
+          separator,
+          { role: 'cut', label: say('Cut', '剪切') },
+          { role: 'copy', label: say('Copy', '复制') },
+          { role: 'paste', label: say('Paste', '粘贴') },
+          { role: 'pasteAndMatchStyle', label: say('Paste as Plain Text', '粘贴为纯文本') },
+          { role: 'selectAll', label: say('Select All', '全选') },
+        ],
+      },
+      {
+        label: say('View', '显示'),
+        submenu: [
+          { role: 'reload', label: say('Reload', '重新载入') },
+          { role: 'toggleDevTools', label: say('Developer Tools', '开发者工具') },
+          separator,
+          { role: 'resetZoom', label: say('Actual Size', '实际大小') },
+          { role: 'zoomIn', label: say('Zoom In', '放大') },
+          { role: 'zoomOut', label: say('Zoom Out', '缩小') },
+          separator,
+          { role: 'togglefullscreen', label: say('Full Screen', '全屏') },
+        ],
+      },
+      {
+        label: say('Window', '窗口'),
+        submenu: [
+          { role: 'minimize', label: say('Minimize', '最小化') },
+          { role: 'zoom', label: say('Zoom', '缩放') },
+        ],
+      },
+    ]),
+  )
+}
+
 app.on('window-all-closed', () => app.quit())
 app.on('will-quit', () => current?.host.kill())
 
@@ -282,6 +364,7 @@ async function main(): Promise<void> {
   await app.whenReady()
   serveClient()
   handleRequests()
+  setMenu()
   // `--vault` opens that one; else the last one opened, if it is still there; else the manager asks
   const asked = typeof values.vault === 'string' ? resolve(values.vault) : undefined
   const last = (await readSettings(settingsFile())).vault

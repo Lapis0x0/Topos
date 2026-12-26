@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
+import { Icon, IconButton, Menu, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { expandInto } from '../framework/expand.ts'
@@ -418,6 +418,18 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
   // a new tab grows in, a closed one fades, the others slide over; switching tabs does not move
   const tabbar = useRef<HTMLDivElement>(null)
   useFlip(tabbar)
+  // the tab in front is in sight, however many there are
+  useLayoutEffect(() => {
+    const bar = tabbar.current!
+    const handle = [...bar.querySelectorAll<HTMLElement>('[data-tab-index]')].find((other) => other.dataset.flip === stack.active)
+    if (!handle) return
+    const start = handle.offsetLeft - bar.offsetLeft
+    const end = start + handle.offsetWidth
+    const room = area === 'stage' ? 40 : 8
+    if (start - 8 < bar.scrollLeft) bar.scrollLeft = start - 18
+    else if (end + room > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end + room - bar.clientWidth
+  }, [stack.active, stack.tabs.length, area])
+  const [menu, setMenu] = useState<{ tab: string; x: number; y: number } | null>(null)
   // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
   if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
@@ -437,6 +449,10 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         data-area={area}
         data-window-start={windowStart || undefined}
         data-toggle-room={toggleRoom}
+        onWheel={(event) => {
+          // a mouse's wheel only turns one way
+          if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY
+        }}
       >
         {stack.tabs.map((tab, index) => (
           <TabHandle
@@ -447,19 +463,22 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
             index={index}
             selected={tab.id === stack.active}
             only={stack.tabs.length === 1}
+            onMenu={(at) => setMenu({ tab: tab.id, ...at })}
           />
         ))}
         {area === 'stage' && (
-          <IconButton
-            icon="plus"
-            size="sm"
-            label={t('core.tabs.new')}
-            onClick={() => {
-              // it opens beside the current tab, so this stack's comes first
-              if (stack.active) ctx.workspace.activate(stack.active)
-              ctx.workspace.open(NEW_TAB, { newTab: true })
-            }}
-          />
+          <span className="topos-tabbar-new">
+            <IconButton
+              icon="plus"
+              size="sm"
+              label={t('core.tabs.new')}
+              onClick={() => {
+                // it opens beside the current tab, so this stack's comes first
+                if (stack.active) ctx.workspace.activate(stack.active)
+                ctx.workspace.open(NEW_TAB, { newTab: true })
+              }}
+            />
+          </span>
         )}
         <span className="topos-tabbar-spacer" />
         {area !== 'stage' && front && <DockFollowButton ctx={ctx} tab={front} />}
@@ -479,9 +498,47 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         )}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
+      {menu && <TabMenu ctx={ctx} stack={stack} tab={menu.tab} at={menu} onClose={() => setMenu(null)} />}
     </div>
   )
 })
+
+/** What can be done with a stage tab and its neighbours. */
+function TabMenu({
+  ctx,
+  stack,
+  tab,
+  at,
+  onClose,
+}: {
+  ctx: Context
+  stack: StackNode
+  tab: string
+  at: { x: number; y: number }
+  onClose: () => void
+}) {
+  const t = useT(ctx)
+  const ids = stack.tabs.map((other) => other.id)
+  const others = ids.filter((id) => id !== tab)
+  const right = ids.slice(ids.indexOf(tab) + 1)
+  const close = (which: readonly string[]) => {
+    // the tab the menu is of stays, so it comes to the front
+    if (!which.includes(tab)) ctx.workspace.activate(tab)
+    which.forEach((id) => ctx.workspace.close(id))
+  }
+  return (
+    <Menu
+      label={t('core.tabs.menu')}
+      at={at}
+      onClose={onClose}
+      entries={[
+        { id: 'close', label: t('core.tabs.closeThis'), icon: 'close', run: () => close([tab]) },
+        { id: 'others', label: t('core.tabs.closeOthers'), disabled: others.length === 0, run: () => close(others) },
+        { id: 'right', label: t('core.tabs.closeRight'), disabled: right.length === 0, run: () => close(right) },
+      ]}
+    />
+  )
+}
 
 function TabHandle({
   ctx,
@@ -490,6 +547,7 @@ function TabHandle({
   index,
   selected,
   only,
+  onMenu,
 }: {
   ctx: Context
   area: Area
@@ -497,6 +555,7 @@ function TabHandle({
   index: number
   selected: boolean
   only: boolean
+  onMenu: (at: { x: number; y: number }) => void
 }) {
   const t = useT(ctx)
   const state = useDescriptor(ctx, tab.address)
@@ -532,7 +591,17 @@ function TabHandle({
     )
   }
   return (
-    <span className="topos-tab" {...common}>
+    <span
+      className="topos-tab"
+      {...common}
+      onAuxClick={(event) => {
+        if (event.button === 1) ctx.workspace.close(tab.id)
+      }}
+      onContextMenu={(event) => {
+        event.preventDefault()
+        onMenu({ x: event.clientX, y: event.clientY })
+      }}
+    >
       <button
         type="button"
         role="tab"

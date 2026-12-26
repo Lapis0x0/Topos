@@ -1,4 +1,5 @@
 import { Service, type Context } from '@topos/cordis'
+import type { EditorView } from '@codemirror/view'
 import { Observable, inspectRegistrations } from '@topos/core/client'
 import type { MarkdownSyntax } from '@topos/markdown-editor'
 import type { PostProcessor } from './render.ts'
@@ -19,6 +20,8 @@ declare module '@topos/cordis' {
  */
 export class MarkdownService extends Service {
   readonly syntaxes = new Observable<readonly MarkdownSyntax[]>([])
+  /** The editor that had the focus last, for commands run from outside it. */
+  activeEditor?: EditorView
   private processors: { id: string; process: PostProcessor }[] = []
 
   constructor(ctx: Context) {

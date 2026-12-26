@@ -10,6 +10,7 @@ import {
   type MarkdownEditor,
 } from '@topos/markdown-editor'
 import type { MarkdownFileModel } from './files.ts'
+import { handleFormatKey } from './format.ts'
 
 /** What a Markdown tab remembers between sessions. */
 export interface MarkdownViewState {
@@ -93,7 +94,7 @@ export class MarkdownDocument {
       docPath: '/' + this.path,
       selection: state && state.head <= text.length && state.anchor <= text.length ? { anchor: state.anchor, head: state.head } : undefined,
       syntax: ctx.markdown.syntaxes.getSnapshot(),
-      environment: {} satisfies EditorOwnEnvironment,
+      environment: { handleKey: (view, event) => handleFormatKey(ctx, view, event) } satisfies EditorOwnEnvironment,
       host: {
         onChange: (doc, isUserEdit) => {
           // Only transactions carrying a `userEvent` count as edits; anything that changes
@@ -118,6 +119,7 @@ export class MarkdownDocument {
     const { scrollDOM } = editor.view
     const onScroll = () => this.reportState()
     scrollDOM.addEventListener('scroll', onScroll, { passive: true })
+    editor.view.dom.addEventListener('focusin', () => (ctx.markdown.activeEditor = editor.view))
     this.cleanups.push(() => scrollDOM.removeEventListener('scroll', onScroll))
     if (state?.top && this.pendingReveal === undefined) this.restoreTop(state.top)
     if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
@@ -201,6 +203,8 @@ export class MarkdownDocument {
   async dispose(): Promise<void> {
     if (this.disposed) return
     this.disposed = true
+    const { markdown } = this.options.ctx
+    if (this.editor && markdown.activeEditor === this.editor.view) markdown.activeEditor = undefined
     for (const cleanup of this.cleanups.splice(0)) cleanup()
     try {
       await this.options.ctx.markdownFiles.release(this.model)

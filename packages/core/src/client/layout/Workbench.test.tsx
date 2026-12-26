@@ -155,7 +155,7 @@ describe('workbench', () => {
     // the sheet at the window's left leaves room for the button, the other does not
     const bars = [...host.querySelectorAll('.topos-tabbar[data-area="stage"]')]
     expect(bars.map((bar) => bar.hasAttribute('data-window-start'))).toEqual([true, false])
-    const buttons = host.querySelectorAll<HTMLElement>('button[aria-label="Expand the left dock"]')
+    const buttons = host.querySelectorAll<HTMLElement>('button[aria-label="Expand the left sidebar"]')
     expect(buttons).toHaveLength(1)
     act(() => buttons[0]!.click())
     expect(host.querySelector('.topos-dock[data-edge="left"]')).toBe(dock)

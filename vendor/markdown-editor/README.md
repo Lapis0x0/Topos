@@ -23,6 +23,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **P4 · Obsidian callout**：`src/editor/callout.ts` 的标记改为 Obsidian 写法：任意关键字都是 callout，`CALLOUT_FAMILY` 把 Obsidian 的关键字和别名映射到原有五种类型（颜色和图标仍只登记一处），未知关键字按 note 画；标记后空白再跟的文字是标题（`> [!info]- 标题`），头部显示标题，没有标题时显示首字母大写的关键字。`calloutOf` 的 `markerTo` 在有标题时延到行尾；`CalloutHeaderWidget` 接收标题。上游测试里依赖「未知类型和带尾随文字不是 callout」的用例改成仍不是 callout 的写法（`[!note]--`、`[!note]-x`）。
 - **P5 · 字号与行高**：`src/editor/tokens.ts` 的 `TYPE_SCALE` 改为 Topos 设计稿的排版：正文行高 1.8，h1、h2、h3 分别为 30、21、17 px（相对 16 px 正文为 1.875、1.3125、1.0625 em），h2、h3 字重 650。编辑器主题和静态渲染器都读这一张表，所以两边同时变化。
 - **P6 · 在纯 Node 里加载**：`src/lib/perfProbe.ts` 和 `src/editor/listIndent.ts` 读取 `import.meta.env` 时改用 `?.`。`pnpm dev` 直接从源码运行主机，没有 Vite 提供的 env，原写法在加载模块时就会抛错。
+- **P7 · 导出格式命令**：入口 `src/index.ts` 导出 `toggleBold`、`toggleItalic`、`toggleStrikethrough`、`toggleInlineCode`，供宿主登记为动作和快捷键。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---

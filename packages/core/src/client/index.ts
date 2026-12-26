@@ -10,6 +10,7 @@ import { Dialogs } from './dialogs.ts'
 import { Notifications } from './notifications.ts'
 import { Previews } from './framework/previews.ts'
 import { coreActions } from './file-actions.ts'
+import { FileUndo } from './file-undo.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import { GeneralSettings, HotkeySettings, PluginSettings, settingsAddress, SettingsView } from './views/SettingsView.tsx'
@@ -52,6 +53,7 @@ export {
 } from './framework/ActionMenu.tsx'
 export * from './dialogs.ts'
 export * from './notifications.ts'
+export { FileUndo } from './file-undo.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
 export * from './plugins.ts'
@@ -255,6 +257,7 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Actions)
   ctx.use(Dialogs)
   ctx.use(Notifications)
+  ctx.use(FileUndo)
   ctx.use(Previews)
   ctx.use(Vault)
   ctx.use(I18n, config.i18n ?? {})

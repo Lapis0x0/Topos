@@ -33,7 +33,14 @@ export async function newFolder(ctx: Context, dir: string): Promise<void> {
 /** Give a file or folder another name in the same folder, updating links to it. */
 export async function renameTo(ctx: Context, path: string, name: string): Promise<'done' | 'exists' | 'failed'> {
   try {
-    await ctx.vaultOps.rename(path, joinVaultPath(dirname(path), name))
+    const to = joinVaultPath(dirname(path), name)
+    const { updated } = await ctx.vaultOps.rename(path, to)
+    // other files were changed too, which cannot be seen from here
+    if (updated.length > 0)
+      ctx.fileUndo.done(
+        ctx.i18n.t('core.file.linksUpdated', { count: updated.length }),
+        async () => void (await ctx.vaultOps.rename(to, path)),
+      )
     return 'done'
   } catch (error) {
     return isToposError(error, 'ALREADY_EXISTS') ? 'exists' : 'failed'
@@ -57,15 +64,42 @@ export async function renamePath(ctx: Context, path: string): Promise<void> {
   await ctx.dialogs.confirm({ title: ctx.i18n.t(key, { name: value }), confirmLabel: ctx.i18n.t('core.dialog.ok') })
 }
 
-/** Ask, then delete the file or folder. */
-export async function deletePath(ctx: Context, path: string): Promise<void> {
-  const ok = await ctx.dialogs.confirm({
-    title: ctx.i18n.t('core.file.deleteTitle', { name: basename(path) }),
-    message: ctx.i18n.t('core.file.deleteMessage'),
-    confirmLabel: ctx.i18n.t('core.file.delete'),
-    danger: true,
-  })
-  if (ok) await ctx.fs.remove(path)
+/** What a notice calls one path by its name, and several by their number. */
+const named = (ctx: Context, key: string, paths: readonly string[]) =>
+  paths.length === 1
+    ? ctx.i18n.t(`core.file.${key}`, { name: basename(paths[0]!).replace(/\.md$/i, '') })
+    : ctx.i18n.t(`core.file.${key}Many`, { count: paths.length })
+
+/** Move files and folders to the vault's trash, offering to undo. Asks first for more than a single file. */
+export async function deletePaths(ctx: Context, paths: readonly string[]): Promise<void> {
+  // what is inside a folder that goes, goes with it
+  const going = paths.filter((path) => !paths.some((other) => other !== path && isWithin(path, other)))
+  const isFolder = going.some((path) => ctx.vault.entry(path)?.kind === 'directory')
+  if (going.length > 1 || isFolder) {
+    const ok = await ctx.dialogs.confirm({
+      title: named(ctx, 'deleteTitle', going),
+      message: ctx.i18n.t('core.file.deleteMessage'),
+      confirmLabel: ctx.i18n.t('core.file.delete'),
+      danger: true,
+    })
+    if (!ok) return
+  }
+  const gone: { path: string; trashed: string }[] = []
+  try {
+    for (const path of going) gone.push({ path, trashed: await ctx.fs.trash(path) })
+  } finally {
+    if (gone.length > 0)
+      ctx.fileUndo.done(
+        named(
+          ctx,
+          'deleted',
+          gone.map(({ path }) => path),
+        ),
+        async () => {
+          for (const { path, trashed } of gone) await ctx.fs.restore(trashed, path)
+        },
+      )
+  }
 }
 
 /** Fuzzy-ish match: every word of the query appears in the text, in any order, ignoring case. */
@@ -87,16 +121,23 @@ function pathOf(address: string): { path: string; folder: boolean } | undefined 
 
 /** Move files and folders into a folder, keeping their names and updating links. */
 export async function movePaths(ctx: Context, paths: readonly string[], folder: string): Promise<void> {
+  const moved: { from: string; to: string }[] = []
   for (const path of paths) {
     const to = joinVaultPath(folder, basename(path))
     if (to === path || isWithin(folder, path)) continue
     try {
       await ctx.vaultOps.rename(path, to)
+      moved.push({ from: path, to })
     } catch (error) {
       const key = isToposError(error, 'ALREADY_EXISTS') ? 'core.file.exists' : 'core.file.failed'
       await ctx.dialogs.confirm({ title: ctx.i18n.t(key, { name: basename(path) }), confirmLabel: ctx.i18n.t('core.dialog.ok') })
     }
   }
+  if (moved.length === 0) return
+  const froms = moved.map(({ from }) => from)
+  ctx.fileUndo.done(named(ctx, 'moved', froms), async () => {
+    for (const { from, to } of [...moved].reverse()) await ctx.vaultOps.rename(to, from)
+  })
 }
 
 const FILES = [{ file: '*' }] as const
@@ -282,9 +323,14 @@ export function coreActions(ctx: Context) {
     patterns: FILES_AND_FOLDERS,
     multiple: true,
     available: ({ targets }) => targets.every((address) => pathOf(address)?.path !== ''),
-    run: async ({ targets }) => {
-      for (const path of paths(targets)) await deletePath(ctx, path)
-    },
+    run: ({ targets }) => deletePaths(ctx, paths(targets)),
+  })
+  register({
+    id: 'file.undo',
+    title: () => t('core.command.undoFiles'),
+    group: 'organize',
+    available: () => ctx.fileUndo.available,
+    run: () => ctx.fileUndo.undo(),
   })
   register({
     id: 'tab.new',
@@ -299,9 +345,29 @@ export function coreActions(ctx: Context) {
     title: () => t('core.command.closeTab'),
     icon: 'close',
     group: 'open',
+    // a browser keeps these keys for its own tabs
+    hotkey: desktop && 'Mod+W',
     available: () => ctx.workspace.current() !== undefined,
     run: () => ctx.workspace.close(ctx.workspace.current()!.id),
   })
+  for (const [id, step] of [
+    ['tab.next', 1],
+    ['tab.previous', -1],
+  ] as const) {
+    register({
+      id,
+      title: () => t(`core.command.${id}`),
+      group: 'open',
+      hotkey: desktop && (step === 1 ? 'Ctrl+Tab' : 'Ctrl+Shift+Tab'),
+      run: () => {
+        const current = ctx.workspace.current()
+        const tabs = current && locateTab(ctx.workspace.layout.getSnapshot(), current.id)?.stack.tabs
+        if (!tabs) return
+        const at = tabs.findIndex((tab) => tab.id === current.id)
+        ctx.workspace.activate(tabs[(at + step + tabs.length) % tabs.length]!.id)
+      },
+    })
+  }
   register({
     id: 'tab.reopen',
     title: () => t('core.command.reopenTab'),
@@ -336,4 +402,4 @@ export function coreActions(ctx: Context) {
     })
   }
 }
-coreActions.inject = ['actions', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps']
+coreActions.inject = ['actions', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps', 'fileUndo']

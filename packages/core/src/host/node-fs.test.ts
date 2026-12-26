@@ -74,6 +74,24 @@ describe('NodeFileSystem', () => {
     expect(await root.fs.stat('c/d.md')).toBeNull()
   })
 
+  it('moves things to the trash and back, keeping both of one name', async () => {
+    await root.fs.write('a/b.md', enc('first'))
+    const first = await root.fs.trash('a/b.md')
+    await root.fs.write('a/b.md', enc('second'))
+    const second = await root.fs.trash('a/b.md')
+    expect([first, second]).toEqual(['.trash/b.md', '.trash/b 1.md'])
+    expect((await root.fs.list()).map((e) => e.path)).toEqual(['a'])
+    await root.fs.restore(first, 'a/b.md')
+    expect(dec(await root.fs.read('a/b.md'))).toBe('first')
+    await expect(root.fs.restore(second, 'a/b.md')).rejects.toSatisfy((e) => isToposError(e, 'ALREADY_EXISTS'))
+    await expect(root.fs.restore('a/b.md', 'c.md')).rejects.toSatisfy((e) => isToposError(e, 'INVALID_PATH'))
+    // a folder goes and comes back with what is in it
+    const folder = await root.fs.trash('a')
+    expect(await root.fs.stat('a')).toBeNull()
+    await root.fs.restore(folder, 'a')
+    expect(dec(await root.fs.read('a/b.md'))).toBe('first')
+  })
+
   it('fails with typed errors', async () => {
     await expect(root.fs.read('missing.md')).rejects.toSatisfy((e) => isToposError(e, 'NOT_FOUND'))
     await expect(root.fs.read('../outside')).rejects.toSatisfy((e) => isToposError(e, 'INVALID_PATH'))

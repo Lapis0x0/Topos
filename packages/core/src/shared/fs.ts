@@ -29,6 +29,9 @@ export interface FsChange {
   origin: ChangeOrigin
 }
 
+/** Where `trash` moves things, in the vault's root. */
+export const TRASH = '.trash'
+
 /** The operations of the vault file system, the same on the host and the client. */
 export interface FileSystemApi {
   /** Read a file's bytes. Fails with `NOT_FOUND` or `IS_DIRECTORY`. */
@@ -43,6 +46,10 @@ export interface FileSystemApi {
   rename(from: string, to: string): Promise<void>
   /** Delete a file, or a directory with everything in it. */
   remove(path: string): Promise<void>
+  /** Move a file or directory to the vault's trash (`.trash/`, as Obsidian does). Returns where it is now, for `restore`. */
+  trash(path: string): Promise<string>
+  /** Put back at `path` what `trash` moved to `trashed`. Fails with `ALREADY_EXISTS` when `path` is taken. */
+  restore(trashed: string, path: string): Promise<void>
   /** Create a directory and its parents; an existing directory is fine. */
   mkdir(path: string): Promise<void>
 }
@@ -64,6 +71,8 @@ export abstract class FileSystem extends Service implements FileSystemApi {
   abstract stat(path: string): Promise<FileEntry | null>
   abstract rename(from: string, to: string): Promise<void>
   abstract remove(path: string): Promise<void>
+  abstract trash(path: string): Promise<string>
+  abstract restore(trashed: string, path: string): Promise<void>
   abstract mkdir(path: string): Promise<void>
 }
 

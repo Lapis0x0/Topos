@@ -41,6 +41,14 @@ export class RemoteFileSystem extends FileSystem {
     return this.host.remove(path)
   }
 
+  trash(path: string): Promise<string> {
+    return this.host.trash(path)
+  }
+
+  restore(trashed: string, path: string): Promise<void> {
+    return this.host.restore(trashed, path)
+  }
+
   mkdir(path: string): Promise<void> {
     return this.host.mkdir(path)
   }

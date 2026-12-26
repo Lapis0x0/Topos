@@ -140,11 +140,10 @@ test('finds files with the quick switcher and runs commands from the palette', a
   await expect(stagePane(page)).toHaveAttribute('data-address', /^notes\/(Untitled|未命名)\.md$/)
 })
 
-test('deletes a file after confirmation', async ({ app }) => {
+test('deletes a file into the trash of the vault', async ({ app }) => {
   const { page } = app
   await page.locator('.topos-files .topos-row[data-path="data.xyz"]').click({ button: 'right' })
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: /Delete|删除/ }).click()
-  await page.locator('.topos-dialog:not([data-exiting]) button[data-variant="danger"]').click()
   await expect(page.locator('.topos-files .topos-row[data-path="data.xyz"]')).toHaveCount(0)
   await expect
     .poll(() =>
@@ -154,6 +153,7 @@ test('deletes a file after confirmation', async ({ app }) => {
       ),
     )
     .toBe('gone')
+  await app.read('.trash/data.xyz')
 })
 
 test('switches plugins and the language in the settings, saved with the vault', async ({ app }) => {
@@ -373,7 +373,7 @@ test('selects several files in the tree and deletes them together', async ({ app
   await row('data.xyz').click({ button: 'right' })
   await expect(page.locator('.topos-menu:not([data-exiting]) [role="menuitem"]', { hasText: 'Open to the right' })).toHaveCount(0)
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Delete 2 items' }).click()
-  for (let i = 0; i < 2; i++) await page.locator('.topos-dialog:not([data-exiting]) button[data-variant="danger"]').click()
+  await page.locator('.topos-dialog:not([data-exiting]) button[data-variant="danger"]').click()
   await expect(row('CRLF.md')).toHaveCount(0)
   await expect(row('data.xyz')).toHaveCount(0)
 })
@@ -538,16 +538,16 @@ test('sorts the file tree by last change, and folds every folder', async ({ app 
 test('hides a side dock whole and brings it back', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
-  await page.getByRole('button', { name: 'Collapse the left dock' }).click()
+  await page.getByRole('button', { name: 'Collapse the left sidebar' }).click()
   await expect(page.locator('.topos-files')).not.toBeInViewport()
-  await page.getByRole('button', { name: 'Expand the left dock' }).click()
+  await page.getByRole('button', { name: 'Expand the left sidebar' }).click()
   await expect(page.locator('.topos-files')).toBeInViewport()
 })
 
 test('shows a hidden dock while the pointer is at the edge of the window', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
-  await page.getByRole('button', { name: 'Collapse the left dock' }).click()
+  await page.getByRole('button', { name: 'Collapse the left sidebar' }).click()
   const dock = page.locator('.topos-dock[data-edge="left"]')
   await expect(dock).not.toBeInViewport()
   await page.mouse.move(300, 300)
@@ -665,12 +665,12 @@ test('puts the docks away in a narrow window, and brings them out over the page'
   await expect(dock('right')).toHaveAttribute('data-state', 'hidden')
   await page.setViewportSize({ width: 640, height: 700 })
   await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
-  await page.getByRole('button', { name: 'Expand the left dock' }).click()
+  await page.getByRole('button', { name: 'Expand the left sidebar' }).click()
   await expect(dock('left')).toHaveAttribute('data-state', 'float')
   await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click()
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
   await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
-  await page.getByRole('button', { name: 'Expand the right dock' }).click()
+  await page.getByRole('button', { name: 'Expand the right sidebar' }).click()
   await expect(dock('right')).toHaveAttribute('data-state', 'float')
   await page.keyboard.press('Escape')
   await expect(dock('right')).toHaveAttribute('data-state', 'hidden')
@@ -798,4 +798,61 @@ test('has the caret in the text of a note opened by name or by a link', async ({
   await expect(editor(page)).toBeFocused()
   await page.keyboard.type('written')
   await expect.poll(() => app.read('Nowhere yet.md')).toBe('written')
+})
+
+test('takes back a deletion and a move', async ({ app }) => {
+  const { page } = app
+  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  await app.write('Folder/Inside.md', 'inside')
+  await row('Target.md').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Delete' }).click()
+  await expect(row('Target.md')).toHaveCount(0)
+  await page.locator('.topos-notice').getByRole('button', { name: 'Undo' }).click()
+  await expect(row('Target.md')).toBeVisible()
+  await row('Target.md').dragTo(row('Folder'))
+  await expect(row('Folder/Target.md')).toBeVisible()
+  await row('Folder').focus()
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect(row('Target.md')).toBeVisible()
+  await expect(row('Folder/Target.md')).toHaveCount(0)
+})
+
+test('formats the selection by key, pairs brackets, and lists the formats in the palette', async ({ app }) => {
+  const { page } = app
+  await app.write('Plain.md', 'word')
+  await app.open('Plain.md')
+  await editor(page).click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('ControlOrMeta+b')
+  await expect.poll(() => app.read('Plain.md')).toBe('**word**')
+  await page.keyboard.press('ControlOrMeta+b')
+  await page.keyboard.press('ControlOrMeta+i')
+  await expect.poll(() => app.read('Plain.md')).toBe('*word*')
+  await page.keyboard.press('ControlOrMeta+i')
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('url')
+  await expect.poll(() => app.read('Plain.md')).toBe('[word](url)')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('(')
+  await expect.poll(() => app.read('Plain.md')).toBe('([word](url))')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('ControlOrMeta+p')
+  await page.keyboard.type('Strikethrough')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => app.read('Plain.md')).toBe('~~([word](url))~~')
+})
+
+test('keeps the tab in front in sight among many, and closes the others from its menu', async ({ app }) => {
+  const { page } = app
+  for (let i = 0; i < 14; i++) await app.write(`Note ${i}.md`, `note ${i}`)
+  for (let i = 0; i < 14; i++) await app.open(`Note ${i}.md`, { newTab: true })
+  const bar = page.locator('.topos-tabbar[data-area="stage"]')
+  const front = bar.locator('.topos-tab[data-active]')
+  await expect(front).toContainText('Note 13')
+  await expect(front).toBeInViewport({ ratio: 0.95 })
+  await expect(bar.getByRole('button', { name: 'New tab' })).toBeInViewport({ ratio: 0.95 })
+  await front.click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Close others' }).click()
+  await expect(bar.locator('.topos-tab')).toHaveCount(1)
+  await expect(front).toContainText('Note 13')
 })
