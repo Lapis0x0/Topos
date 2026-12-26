@@ -104,6 +104,19 @@
     border-top: 1px solid var(--topos-line);
   }
 
+  /* the window's parts are told apart by lines: each side dock from the stage, and its views from what the view offers */
+  .topos-dock[data-edge='left'] {
+    border-inline-end: 1px solid var(--topos-line);
+  }
+
+  .topos-dock[data-edge='right'] {
+    border-inline-start: 1px solid var(--topos-line);
+  }
+
+  .topos-dock[data-state='float'] {
+    border: 0;
+  }
+
   .topos-dock > .topos-stack,
   .topos-dock > .topos-split {
     flex: 1;
@@ -272,6 +285,11 @@
     padding: 0 var(--topos-space-2);
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  .topos-tabbar:is([data-area='left'], [data-area='right']) {
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--topos-line);
   }
 
   /* the tabs stand on the sheet: the one in front is part of it */
@@ -447,11 +465,7 @@
     pointer-events: none;
   }
 
-  /* beside a dock or another sheet the gap is already there */
-  .topos-workbench[data-left='open'] .topos-stage .topos-stack-body {
-    margin-inline-start: 0;
-  }
-
+  /* beside another sheet the gap is already there */
   .topos-stage .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child .topos-stack-body {
     margin-inline-start: 0;
   }
@@ -952,6 +966,25 @@
     padding: 2px var(--topos-space-1) var(--topos-space-3);
   }
 
+  .topos-files {
+    /* how deep a row is; each row sets its own */
+    --topos-depth: 0;
+  }
+
+  /* one line under the arrow of every folder a row is in */
+  .topos-files .topos-row {
+    position: relative;
+  }
+
+  .topos-files .topos-row::before {
+    content: '';
+    position: absolute;
+    inset: 0 auto 0 14px;
+    width: calc(var(--topos-depth) * 16px);
+    background: repeating-linear-gradient(to right, var(--topos-line-strong) 0 1px, transparent 1px 16px);
+    pointer-events: none;
+  }
+
   /* a note is what a file usually is, so only other files show what they are; folders have their arrow */
   .topos-files .topos-row[data-path$='.md'] .topos-row-leading {
     width: 12px;
@@ -1194,8 +1227,6 @@
 
   /* The welcome page of an empty stage */
   .topos-welcome {
-    /* over the sheet it is on */
-    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--topos-space-4);

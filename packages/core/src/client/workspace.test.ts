@@ -22,13 +22,13 @@ const stage = (ws: Workspace) => stacksOf(ws.layout.getSnapshot().stage).map((st
 const area = (ws: Workspace, id: string) => locateTab(ws.layout.getSnapshot(), id)?.area
 
 describe('workspace', () => {
-  it('starts with the file tree and search on the left, the current note on the right, and an empty stage', async () => {
+  it('starts with the file tree and search on the left, the current note on the right, and a new tab in the stage', async () => {
     const { ws } = await setup()
     const layout = ws.layout.getSnapshot()
     expect(stacksOf(layout.docks.left.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['/', 'topos:search']])
     expect(stacksOf(layout.docks.right.root).map((s) => s.tabs.map((t) => t.address))).toEqual([['topos:note']])
     expect(layout.docks.bottom.collapsed).toBe(true)
-    expect(stage(ws)).toEqual([[]])
+    expect(stage(ws)).toEqual([['topos:new']])
   })
 
   it('shows an address in the current tab, and in a new tab when asked', async () => {
@@ -72,6 +72,20 @@ describe('workspace', () => {
     expect(ws.layout.getSnapshot().docks.left.collapsed).toBe(false)
     ws.setRoom({ left: true, right: true })
     expect(ws.docks.getSnapshot()).toEqual({ left: 'open', right: 'open' })
+  })
+
+  it('keeps a new tab in a stage with nothing else, and lets what is opened take it over', async () => {
+    const { ws } = await setup()
+    const id = ws.open('a.md', { newTab: true })
+    expect(stage(ws)).toEqual([['a.md']])
+    expect(ws.current()?.back).toEqual([])
+    ws.close(id)
+    expect(stage(ws)).toEqual([['topos:new']])
+    // the new tab itself is nothing to reopen
+    ws.close(ws.current()!.id)
+    ws.reopenClosed()
+    expect(stage(ws)).toEqual([['a.md']])
+    expect(ws.reopenClosed()).toBe(false)
   })
 
   it('goes back and forward with the view state of each address', async () => {
@@ -170,8 +184,8 @@ describe('workspace', () => {
   it('starts from the default layout when the saved one is from an older version or malformed', async () => {
     for (const saved of ['{"version":1,"tabs":[],"active":null}', '{"version":2,"stage":{"kind":"stack"}}', 'not json']) {
       const { ws } = await setup({ '.topos/workspace/test.json': saved })
-      expect(stage(ws)).toEqual([[]])
-      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(3)
+      expect(stage(ws)).toEqual([['topos:new']])
+      expect(allTabs(ws.layout.getSnapshot())).toHaveLength(4)
     }
   })
 

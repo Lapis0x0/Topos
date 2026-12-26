@@ -10,6 +10,7 @@ import { PlaceholderPage } from '../framework/Placeholder.tsx'
 import { HeaderActions, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import { ViewBoundary } from '../framework/ViewBoundary.tsx'
 import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
+import { NEW_TAB } from '../workspace.ts'
 import { currentAddress, type Area, type TabState } from './tree.ts'
 
 interface Slots {
@@ -151,7 +152,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
       <PageStatus
         status="empty"
         icon="follow"
-        title={t(current === undefined ? 'core.follow.none' : 'core.follow.notFile')}
+        title={t(current === undefined || current === NEW_TAB ? 'core.follow.none' : 'core.follow.notFile')}
         description={t('core.follow.hint')}
       />
     )

@@ -682,3 +682,17 @@ test('names the vault and says whether the host is there', async ({ app }) => {
   await expect(page.locator('.topos-vault-title')).toHaveText(app.vault.split('/').at(-1)!)
   await expect(page.locator('.topos-vault-status[data-online]')).toBeVisible()
 })
+
+test('has a new tab when nothing is open, which what is opened takes over', async ({ app }) => {
+  const { page } = app
+  const tabs = page.locator('.topos-tabbar[data-area="stage"] .topos-tab')
+  await expect(tabs).toHaveText(['New tab'])
+  await expect(tabs.getByRole('button')).toHaveCount(0)
+  await app.open('Target.md', { newTab: true })
+  await expect(tabs).toHaveText(['Target'])
+  await expect(stagePane(page).getByRole('button', { name: 'Back' })).toBeDisabled()
+  await page.getByRole('button', { name: 'Close Target' }).click()
+  await expect(tabs).toHaveText(['New tab'])
+  await page.keyboard.press('ControlOrMeta+Shift+t')
+  await expect(tabs).toHaveText(['Target'])
+})

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type MouseEvent } from 'react'
 import { IconButton, useFlip } from '@topos/ui'
 import type { Context } from '@topos/cordis'
 import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
@@ -288,6 +288,8 @@ function FileRow({
       aria-level={line.depth + 1}
       tabIndex={focused ? 0 : -1}
       depth={line.depth}
+      // the lines that lead up to the folders it is in
+      style={{ '--topos-depth': line.depth } as CSSProperties}
       disclosure={line.folder ? (open ? 'open' : 'closed') : undefined}
       current={current}
       selected={selected}

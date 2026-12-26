@@ -67,20 +67,21 @@ export const NEW_TAB = 'topos:new'
 
 /**
  * The first layout of a vault: the file tree and search docked left, the
- * current note's outline and backlinks docked right on one page, an empty
- * stage, and the bottom dock collapsed.
+ * current note's outline and backlinks docked right on one page, a new tab
+ * in the stage, and the bottom dock collapsed.
  */
 export function defaultLayout(ids: () => string): LayoutState {
   const dock = (root: tree.LayoutNode, size: number, collapsed = false): Dock => ({ root, size, collapsed })
+  const fresh = tree.tab(ids(), NEW_TAB)
   return {
     version: 3,
-    stage: tree.stack(ids()),
+    stage: tree.stack(ids(), [fresh]),
     docks: {
       left: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.files), tree.tab(ids(), DEFAULT_DOCKED.search)]), 260),
       right: dock(tree.stack(ids(), [tree.tab(ids(), DEFAULT_DOCKED.note)]), 280),
       bottom: dock(tree.stack(ids()), 220, true),
     },
-    current: null,
+    current: fresh.id,
     focused: null,
   }
 }
@@ -165,8 +166,8 @@ export class Workspace extends Service {
 
   /**
    * Show an address. By default the current tab navigates to it, keeping
-   * where it was in its history; with `newTab`, or when the stage is empty,
-   * it opens in a new tab after the current one. Returns the tab's id.
+   * where it was in its history; with `newTab` it opens in a new tab after the
+   * current one. A tab with nothing in it yet is taken over either way. Returns the tab's id.
    */
   open(address: string, options: OpenOptions = {}): string {
     // going somewhere in the stage leaves the page shown in a dialog, and a dock floating over it
@@ -176,7 +177,12 @@ export class Workspace extends Service {
     let layout = this.layout.getSnapshot()
     const current = this.current()
     let id: string
-    if (current && !options.newTab) {
+    if (current?.address === NEW_TAB && target !== NEW_TAB) {
+      id = current.id
+      // nothing was there to go back to
+      layout = tree.updateTab(layout, id, (tab) => ({ ...tree.navigateTab(tab, target, undefined), back: tab.back }))
+      layout = tree.activateTab(layout, id)
+    } else if (current && !options.newTab) {
       id = current.id
       if (current.address !== target) {
         const saved = this.viewStates.get(id)
@@ -207,7 +213,7 @@ export class Workspace extends Service {
     const stacks = tree.stacksOf(layout.stage)
     const current = this.current()
     const here = current && tree.locateTab(layout, current.id)!.stack
-    if (!here) return this.open(address)
+    if (!here || current.address === NEW_TAB) return this.open(address)
     const other = stacks[stacks.findIndex((stack) => stack.id === here.id) + 1] ?? stacks.find((stack) => stack.id !== here.id)
     if (other?.active) {
       this.activate(other.active)
@@ -246,7 +252,11 @@ export class Workspace extends Service {
     const found = tree.locateTab(layout, tabId)
     if (!found) return
     const index = found.stack.tabs.findIndex((tab) => tab.id === tabId)
-    this.closed = [...this.closed.slice(-(MAX_CLOSED - 1)), { address: found.tab.address, stack: found.stack.id, area: found.area, index }]
+    if (found.tab.address !== NEW_TAB)
+      this.closed = [
+        ...this.closed.slice(-(MAX_CLOSED - 1)),
+        { address: found.tab.address, stack: found.stack.id, area: found.area, index },
+      ]
     this.forget(tabId)
     this.update(tree.removeTab(layout, tabId, this.ids))
   }
@@ -259,6 +269,9 @@ export class Workspace extends Service {
     const fresh = tree.tab(this.ids(), last.address)
     const stack = tree.locateStack(layout, last.stack)?.stack ?? tree.stacksOf(tree.rootOf(layout, last.area))[0]!
     layout = tree.insertTab(layout, stack.id, fresh, Math.min(last.index, stack.tabs.length))
+    // it takes the place of a new tab that was only there because nothing else was
+    const [only] = stack.tabs
+    if (stack.tabs.length === 1 && only!.address === NEW_TAB) layout = tree.removeTab(layout, only!.id, this.ids)
     this.bringOut(layout, last.area)
     return true
   }
@@ -453,7 +466,7 @@ export class Workspace extends Service {
       return
     }
     this.viewStates = new Map(Object.entries(parsed.states))
-    this.layout.set(parsed.layout)
+    this.layout.set(this.fillStage(parsed.layout))
   }
 
   /** Write the layout now instead of after the delay. */
@@ -535,9 +548,17 @@ export class Workspace extends Service {
     }
   }
 
+  /** The stage is never bare: with no tab left it has a new one. */
+  private fillStage(layout: LayoutState): LayoutState {
+    const stacks = tree.stacksOf(layout.stage)
+    if (stacks.some((stack) => stack.tabs.length > 0)) return layout
+    // where the focus is stays as it was
+    return { ...tree.insertTab(layout, stacks[0]!.id, tree.tab(this.ids(), NEW_TAB)), focused: layout.focused }
+  }
+
   private update(layout: LayoutState): void {
     if (layout === this.layout.getSnapshot()) return
-    this.layout.set(layout)
+    this.layout.set(this.fillStage(layout))
     this.scheduleSave()
   }
 

@@ -9,7 +9,6 @@ import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { pressTab, tabDrag } from './tab-drag.ts'
 import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
-import { Welcome } from '../views/Welcome.tsx'
 import { EDGES, stacksOf, type Area, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
 import { NEW_TAB, type FloatState, type Side } from '../workspace.ts'
 
@@ -439,7 +438,15 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         data-toggle-room={toggleRoom}
       >
         {stack.tabs.map((tab, index) => (
-          <TabHandle key={tab.id} ctx={ctx} area={area} tab={tab} index={index} selected={tab.id === stack.active} />
+          <TabHandle
+            key={tab.id}
+            ctx={ctx}
+            area={area}
+            tab={tab}
+            index={index}
+            selected={tab.id === stack.active}
+            only={stack.tabs.length === 1}
+          />
         ))}
         {area === 'stage' && (
           <IconButton
@@ -469,14 +476,27 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         {stack.tabs.map((tab) =>
           shown.has(tab.id) ? <PageShell key={tab.id} ctx={ctx} tab={tab} area={area} active={tab.id === stack.active} /> : null,
         )}
-        {stack.tabs.length === 0 && area === 'stage' && <Welcome />}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
     </div>
   )
 })
 
-function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Area; tab: TabState; index: number; selected: boolean }) {
+function TabHandle({
+  ctx,
+  area,
+  tab,
+  index,
+  selected,
+  only,
+}: {
+  ctx: Context
+  area: Area
+  tab: TabState
+  index: number
+  selected: boolean
+  only: boolean
+}) {
   const t = useT(ctx)
   const state = useDescriptor(ctx, tab.address)
   const title = titleOf(state, tab.address)
@@ -522,15 +542,18 @@ function TabHandle({ ctx, area, tab, index, selected }: { ctx: Context; area: Ar
       >
         {title}
       </button>
-      <button
-        type="button"
-        className="topos-tab-close"
-        aria-label={t('core.tabs.close', { name: title })}
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={() => ctx.workspace.close(tab.id)}
-      >
-        <Icon icon="close" size={12} />
-      </button>
+      {/* closing the only new tab would just bring another */}
+      {!(only && tab.address === NEW_TAB) && (
+        <button
+          type="button"
+          className="topos-tab-close"
+          aria-label={t('core.tabs.close', { name: title })}
+          onPointerDown={(event) => event.stopPropagation()}
+          onClick={() => ctx.workspace.close(tab.id)}
+        >
+          <Icon icon="close" size={12} />
+        </button>
+      )}
     </span>
   )
 }
