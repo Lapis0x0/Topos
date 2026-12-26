@@ -1,7 +1,7 @@
 import type { Context } from '@topos/cordis'
 import { EditorView } from '@codemirror/view'
 import { imageUrl } from './render.ts'
-import { dirname, joinVaultPath, normalizeVaultPath } from '@topos/core/client'
+import { dirname, joinVaultPath, normalizeVaultPath, pageScheme } from '@topos/core/client'
 import {
   configureEditorEnvironment,
   createEditorState,
@@ -41,19 +41,9 @@ let environmentConfigured = false
 function configureEnvironment(ctx: Context): void {
   if (environmentConfigured) return
   environmentConfigured = true
-  const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)')
   configureEditorEnvironment({
     language: ctx.i18n.locale.getSnapshot(),
-    colorScheme: media
-      ? {
-          current: () => (media.matches ? 'dark' : 'light'),
-          subscribe: (cb) => {
-            const on = () => cb(media.matches ? 'dark' : 'light')
-            media.addEventListener('change', on)
-            return () => media.removeEventListener('change', on)
-          },
-        }
-      : 'light',
+    colorScheme: pageScheme,
     copyText: (text) => void navigator.clipboard?.writeText(text),
     openExternal: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
   })

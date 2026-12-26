@@ -45,8 +45,8 @@ describe('design tokens', () => {
   })
 
   it('overrides in the dark scheme only tokens the light scheme defines', () => {
-    const dark = tokensCss.slice(tokensCss.indexOf('prefers-color-scheme: dark'))
-    const light = declared(tokensCss.slice(0, tokensCss.indexOf('prefers-color-scheme: dark')))
+    const dark = tokensCss.slice(tokensCss.indexOf(":root[data-scheme='dark']"))
+    const light = declared(tokensCss.slice(0, tokensCss.indexOf(":root[data-scheme='dark']")))
     expect([...declared(dark)].filter((name) => !light.has(name))).toEqual([])
   })
 })

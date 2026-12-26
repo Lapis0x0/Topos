@@ -54,7 +54,12 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
       fit()
     })
     observer.observe(element)
-    return () => observer.disconnect()
+    // the size of the text may have changed without the width
+    window.addEventListener('resize', fit)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', fit)
+    }
   }, [text, error, onHeight])
 
   useEffect(() => {

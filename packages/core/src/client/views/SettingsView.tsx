@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Button, Kbd, Row, SegmentedControl, Switch } from '@topos/ui'
 import { toposAddress } from '../../shared/index.ts'
+import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
 import type { PageViewProps } from '../framework/views.ts'
 import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
 import type { Locale } from '../i18n.ts'
@@ -81,6 +82,43 @@ export function GeneralSettings({ ctx }: { ctx: Context }) {
         onChange={(value) => void ctx.config.update('general', { language: value })}
       />
     </SettingRow>
+  )
+}
+
+/** How the app looks: light or dark, and the size and width of a note's text. */
+export function AppearanceSettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const { scheme, noteSize, noteWidth } = readAppearance(useObservable(ctx.config.values(APPEARANCE_CONFIG)))
+  const update = (patch: Partial<Appearance>) => void ctx.config.update(APPEARANCE_CONFIG, patch)
+  return (
+    <>
+      <SettingRow label={t('core.appearance.scheme')}>
+        <SegmentedControl
+          label={t('core.appearance.scheme')}
+          value={scheme}
+          options={SCHEMES.map((value) => ({ value, label: t(`core.appearance.scheme.${value}`) }))}
+          onChange={(value) => update({ scheme: value })}
+        />
+      </SettingRow>
+      <SettingRow label={t('core.appearance.noteSize')}>
+        <SegmentedControl
+          label={t('core.appearance.noteSize')}
+          value={String(noteSize)}
+          options={NOTE_SIZES.map((value) => ({ value: String(value), label: String(value) }))}
+          onChange={(value) => update({ noteSize: Number(value) as Appearance['noteSize'] })}
+        />
+      </SettingRow>
+      {/* the notes are behind this page: show here what the size does */}
+      <p className="topos-note-sample">{t('core.appearance.sample')}</p>
+      <SettingRow label={t('core.appearance.noteWidth')}>
+        <SegmentedControl
+          label={t('core.appearance.noteWidth')}
+          value={noteWidth}
+          options={NOTE_WIDTHS.map((value) => ({ value, label: t(`core.appearance.noteWidth.${value}`) }))}
+          onChange={(value) => update({ noteWidth: value })}
+        />
+      </SettingRow>
+    </>
   )
 }
 

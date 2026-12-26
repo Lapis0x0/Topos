@@ -22,6 +22,8 @@ export interface DesktopSettings {
   /** The vault opened last, opened again at start when it still exists. */
   vault?: string
   vaults?: VaultRecord[]
+  /** Light or dark, as the vault opened last asked; absent follows the system. */
+  scheme?: 'light' | 'dark'
 }
 
 /** A vault as the manager shows it. */

@@ -251,6 +251,13 @@ function handleRequests(): void {
       return run(...args)
     })
   ipcMain.handle('manager:open', () => showManager())
+  ipcMain.handle('scheme:set', async (event, asked: unknown) => {
+    // only the open vault's window: the manager has no choice of its own
+    if (event.sender !== current?.window.webContents) return
+    const scheme = asked === 'light' || asked === 'dark' ? asked : undefined
+    nativeTheme.themeSource = scheme ?? 'system'
+    await update((settings) => (settings.scheme === scheme ? settings : { ...settings, scheme }))
+  })
   handle('vaults:list', async () => ({
     vaults: entries(await readSettings(settingsFile())),
     current: current?.vault,
@@ -368,7 +375,8 @@ async function main(): Promise<void> {
   setMenu()
   // `--vault` opens that one; else the last one opened, if it is still there; else the manager asks
   const asked = typeof values.vault === 'string' ? resolve(values.vault) : undefined
-  const last = (await readSettings(settingsFile())).vault
+  const { vault: last, scheme } = await readSettings(settingsFile())
+  nativeTheme.themeSource = scheme ?? 'system'
   const start = asked ?? (last && existsSync(last) ? last : undefined)
   if (!start) return showManager()
   try {

@@ -41,6 +41,8 @@
   --ome-state-hover: var(--topos-hover);
   --ome-state-selected: var(--topos-active);
   --ome-radius: var(--topos-radius-sm);
+  --ome-font-size: var(--topos-note-size);
+  --ome-content-width: var(--topos-note-width);
   --ome-font: var(--topos-font-sans);
   --ome-font-mono: var(--topos-font-mono);
 }
@@ -64,6 +66,8 @@
   inset: var(--topos-space-4) var(--ome-padding-x) auto;
   max-width: var(--ome-content-width);
   margin: 0 auto;
+  /* its width is in the text's ems */
+  font-size: var(--topos-note-size);
 }
 
 .topos-note-title textarea {
@@ -79,7 +83,7 @@
   /* text on the page, not a field: the caret shows the focus, as in the text below */
   box-shadow: none;
   color: var(--topos-text);
-  font: 700 var(--topos-text-h1) / 1.3 var(--topos-font-sans);
+  font: 700 1.875em / 1.3 var(--topos-font-sans);
   resize: none;
 }
 

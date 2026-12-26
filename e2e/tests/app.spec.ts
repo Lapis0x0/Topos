@@ -966,3 +966,35 @@ test('goes from the title to the text below the properties, and stays in a title
   await page.keyboard.press('Escape')
   await expect(title).toHaveValue('Props')
 })
+
+test('looks as the appearance settings say, at once and after a restart @smoke', async ({ app }) => {
+  await app.open('Welcome.md')
+  const look = () =>
+    app.page.evaluate(() => {
+      const text = document.querySelector<HTMLElement>('.topos-stage .cm-content')!
+      return {
+        dark: getComputedStyle(document.body).colorScheme === 'dark',
+        size: getComputedStyle(text).fontSize,
+        width: getComputedStyle(text).maxWidth,
+      }
+    })
+  const before = await look()
+  expect(before).toMatchObject({ size: '16px', width: '656px' })
+  await app.page.locator('.topos-settings-button').click()
+  await app.page.locator('.topos-settings-nav [data-section="appearance"]').click()
+  // by place, not name: the desktop app speaks the system's language
+  const choose = (setting: number, option: number) =>
+    app.page.locator('.topos-settings-body .topos-setting').nth(setting).getByRole('radio').nth(option).click()
+  await choose(0, before.dark ? 1 : 2)
+  await choose(1, 4)
+  await choose(2, 2)
+  await app.page.locator('.topos-tabbar[data-area="stage"] [data-address="Welcome.md"]').click()
+  const after = { dark: !before.dark, size: '18px', width: 'none' }
+  await expect.poll(look).toEqual(after)
+  await expect.poll(() => app.read('.topos/config/appearance.json')).toContain('"noteWidth": "full"')
+  // the layout is saved a moment after it changes
+  await app.page.waitForTimeout(800)
+  await app.restart()
+  await expect(stagePane(app.page, 'Welcome.md')).toBeVisible()
+  await expect.poll(look).toEqual(after)
+})

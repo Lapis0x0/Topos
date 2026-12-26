@@ -4,7 +4,7 @@ import type { DesktopBridge } from '../../../packages/core/src/shared/desktop.ts
 /**
  * Given to every window as `window.toposDesktop`. Each call is a message to
  * the main process, which decides what the window may do: a vault's window
- * may only open the vault manager.
+ * may only open the vault manager and set the scheme.
  */
 
 const argument = (name: string) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? ''
@@ -18,6 +18,7 @@ const bridge: DesktopBridge = {
   platform: process.platform as DesktopBridge['platform'],
   version: argument('topos-version'),
   openManager: call('manager:open'),
+  setScheme: call('scheme:set'),
   vaults: call('vaults:list'),
   open: call('vaults:open'),
   create: call('vaults:create'),

@@ -1243,6 +1243,23 @@
     min-width: 0;
   }
 
+  /* in a narrow page the control goes below its name instead of squeezing it */
+  .topos-setting {
+    flex-wrap: wrap;
+  }
+
+  .topos-setting > .topos-setting-text {
+    flex: 1 1 150px;
+  }
+
+  .topos-note-sample {
+    margin: 0;
+    padding: var(--topos-space-3) 0;
+    border-bottom: 1px solid var(--topos-line-soft);
+    font-size: var(--topos-note-size);
+    line-height: var(--topos-leading-body);
+  }
+
   .topos-setting-label {
     font-weight: 500;
   }

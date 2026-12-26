@@ -11,9 +11,17 @@ import { Notifications } from './notifications.ts'
 import { Previews } from './framework/previews.ts'
 import { coreActions } from './file-actions.ts'
 import { FileUndo } from './file-undo.ts'
+import { APPEARANCE_CONFIG, applyAppearance, readAppearance } from './appearance.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
-import { GeneralSettings, HotkeySettings, PluginSettings, settingsAddress, SettingsView } from './views/SettingsView.tsx'
+import {
+  AppearanceSettings,
+  GeneralSettings,
+  HotkeySettings,
+  PluginSettings,
+  settingsAddress,
+  SettingsView,
+} from './views/SettingsView.tsx'
 import { detectLocale, type Locale } from './i18n.ts'
 import { Vault } from './vault.ts'
 import { Addresses, type AddressProvider, type Descriptor } from './framework/addresses.ts'
@@ -54,6 +62,7 @@ export {
 export * from './dialogs.ts'
 export * from './notifications.ts'
 export { FileUndo } from './file-undo.ts'
+export { pageScheme } from './appearance.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
 export * from './plugins.ts'
@@ -140,6 +149,12 @@ coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'w
 /** The settings dialog, its core sections, and the interface language following the `general` configuration. */
 export function coreSettings(ctx: Context) {
   ctx.settings.register({ id: 'general', title: () => ctx.i18n.t('core.settings.general'), component: GeneralSettings, order: -100 })
+  ctx.settings.register({
+    id: 'appearance',
+    title: () => ctx.i18n.t('core.settings.appearance'),
+    component: AppearanceSettings,
+    order: -90,
+  })
   ctx.settings.register({ id: 'plugins', title: () => ctx.i18n.t('core.settings.plugins'), component: PluginSettings, order: 100 })
   ctx.settings.register({ id: 'hotkeys', title: () => ctx.i18n.t('core.settings.hotkeys'), component: HotkeySettings, order: 200 })
   ctx.addresses.register({
@@ -184,6 +199,17 @@ export function coreSettings(ctx: Context) {
   }
   applyLanguage()
   ctx.effect(() => ctx.config.values('general').subscribe(applyLanguage), 'language follows the configuration')
+  const appearance = ctx.config.values(APPEARANCE_CONFIG)
+  // not before it is read: until then the page looks as it did last time
+  let read = false
+  const applyLook = () => {
+    if (read && typeof document !== 'undefined') applyAppearance(readAppearance(appearance.getSnapshot()))
+  }
+  ctx.effect(() => appearance.subscribe(applyLook), 'the look follows the configuration')
+  void ctx.config.ready(APPEARANCE_CONFIG).then(() => {
+    read = true
+    applyLook()
+  })
   // The person's own hotkeys: `{ [actionId]: hotkey | null }` in the `hotkeys` configuration.
   const applyHotkeys = () => ctx.actions.overrides.set(ctx.config.values(HOTKEYS_CONFIG).getSnapshot() as Record<string, string | null>)
   applyHotkeys()

@@ -1,7 +1,7 @@
 /**
  * What the desktop app's preload script gives its windows as
  * `window.toposDesktop`. The web version has none of it. The vault manager
- * window gets all of it; a vault's window may only open the manager (the
+ * window gets all of it; a vault's window may only open the manager and set the scheme (the
  * desktop main process refuses the rest from anywhere else).
  */
 
@@ -35,6 +35,8 @@ export interface DesktopBridge {
   version: string
   /** Show the vault manager (from a vault's window). */
   openManager(): Promise<void>
+  /** Draw the app's own parts light or dark, now and at the next start (from a vault's window). */
+  setScheme(scheme: 'auto' | 'light' | 'dark'): Promise<void>
   vaults(): Promise<DesktopVaults>
   /** Open a folder as the vault, in place of the one open now. */
   open(path: string): Promise<void>

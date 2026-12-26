@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { dirname, joinVaultPath, normalizeVaultPath } from '@topos/core/client'
+import { dirname, joinVaultPath, normalizeVaultPath, pageScheme } from '@topos/core/client'
 import { DOC_CLASS, ensureMath, importTemml, isMathReady, renderHTML, renderStylesheet } from '@topos/markdown-editor'
 
 /** Where a rendered fragment came from, for the post-processors. */
@@ -55,7 +55,9 @@ function ensureStylesheet(doc: Document): void {
   if (doc.getElementById(STYLE_ID)) return
   const style = doc.createElement('style')
   style.id = STYLE_ID
-  style.textContent = renderStylesheet('auto')
+  const fill = () => (style.textContent = renderStylesheet(pageScheme.current()))
+  fill()
+  pageScheme.subscribe(fill)
   doc.head.append(style)
 }
 
