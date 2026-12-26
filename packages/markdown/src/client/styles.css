@@ -84,9 +84,8 @@
 }
 
 .topos-note-title-error {
-  position: absolute;
-  z-index: 1;
-  margin: 0;
+  width: fit-content;
+  margin: var(--topos-space-1) 0 0;
   padding: var(--topos-space-1) var(--topos-space-2);
   border-radius: var(--topos-radius-sm);
   background: var(--topos-danger-soft);
@@ -111,4 +110,56 @@
 
 .topos-markdown-card > :last-child {
   margin-bottom: 0;
+}
+
+/* A rendered note sits inside an editor line when embedded, where white space between its elements would show */
+.topos-rendered {
+  white-space: normal;
+}
+
+.topos-rendered.om-doc a.topos-wikilink,
+.topos-rendered.om-doc a[href] {
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--ome-accent) 40%, transparent);
+  text-underline-offset: 0.18em;
+}
+
+/* A table uses the width there is before it scrolls: long cells wrap at punctuation, short ones stay whole */
+.topos-markdown-editor .ome-root .om-table {
+  width: auto;
+  word-break: keep-all;
+}
+
+/* The part of the properties being edited is marked by itself, not the whole block */
+.topos-markdown-editor .om-select-host[data-om-landing]:has(.om-props) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.topos-markdown-editor .om-select-host[data-om-landing]:has(.om-props)::after {
+  display: none;
+}
+
+.topos-markdown-editor .om-find-input:focus {
+  border-color: var(--topos-line-strong);
+  box-shadow: 0 0 0 3px var(--topos-line);
+}
+
+/* The completion list reads like the menus and the quick switcher */
+.topos-markdown-editor .cm-tooltip.cm-tooltip-autocomplete {
+  padding: var(--topos-space-1);
+  border-radius: var(--topos-radius-lg);
+  box-shadow: var(--topos-shadow-float);
+}
+
+.topos-markdown-editor .cm-tooltip.cm-tooltip-autocomplete > ul {
+  max-height: 18em;
+  font-family: var(--topos-font-sans);
+  font-size: var(--topos-text-sm);
+}
+
+.topos-markdown-editor .cm-tooltip.cm-tooltip-autocomplete > ul > li {
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: var(--topos-radius-sm);
 }

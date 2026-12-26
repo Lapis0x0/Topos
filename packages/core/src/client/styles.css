@@ -1140,11 +1140,10 @@
     overflow: hidden;
     border: 0;
     border-radius: var(--topos-radius-sm);
-    background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-flat);
-    color: var(--topos-text-soft);
+    background: transparent;
+    color: var(--topos-text-faint);
     font: inherit;
-    font-size: var(--topos-text-xs);
+    font-size: var(--topos-text-sm);
     line-height: var(--topos-leading-ui);
     text-align: start;
     cursor: pointer;
@@ -1195,16 +1194,10 @@
     font-size: var(--topos-text-sm);
   }
 
-  .topos-backlinks .topos-snippet mark {
+  .topos-snippet mark {
     border-radius: 3px;
     background: var(--topos-pressed);
     color: var(--topos-text);
-  }
-
-  .topos-snippet mark {
-    border-radius: 2px;
-    background: var(--topos-highlight);
-    color: inherit;
   }
 
   /* Settings: sections on the left, the chosen one on the right */

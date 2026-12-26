@@ -3,6 +3,7 @@ import type { EditorState } from '@codemirror/state'
 import type { Context } from '@topos/cordis'
 import { extname, formatAddress, splitLinktext } from '@topos/core/client'
 import type { PostProcessor } from '@topos/markdown/client'
+import { missingLink } from './missing.ts'
 
 const IMAGE = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'avif', 'bmp']
 
@@ -65,6 +66,12 @@ export function embedPostProcessor(ctx: Context, follow: (target: string, source
     const cleanups = [...root.querySelectorAll<HTMLElement>('.topos-embed[data-embed]')].map((el) =>
       startFill(ctx, el, el.dataset.embed ?? '', el.dataset.alias ?? '', sourcePath, embedChain),
     )
+    for (const link of root.querySelectorAll<HTMLElement>('.topos-wikilink[data-wikilink]')) {
+      const missing = missingLink(ctx, link.dataset.wikilink!, sourcePath)
+      if (missing === undefined) continue
+      link.classList.add('topos-wikilink-new')
+      link.title = missing
+    }
     const onClick = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.('.topos-wikilink[data-wikilink]')
       // a link inside a nested embed belongs to that embed's note

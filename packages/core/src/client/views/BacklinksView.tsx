@@ -60,7 +60,6 @@ export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Back
             <Snippet
               key={line.line}
               line={line}
-              plainLinks
               onOpen={(newTab, element) => open(element, backlink.source, { reveal: { line: line.line }, newTab })}
             />
           ))}

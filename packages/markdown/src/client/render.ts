@@ -1,6 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { dirname, joinVaultPath, normalizeVaultPath } from '@topos/core/client'
-import { DOC_CLASS, renderHTML, renderStylesheet } from '@topos/markdown-editor'
+import { DOC_CLASS, ensureMath, importTemml, isMathReady, renderHTML, renderStylesheet } from '@topos/markdown-editor'
 
 /** Where a rendered fragment came from, for the post-processors. */
 export interface RenderInfo {
@@ -66,17 +66,31 @@ function ensureStylesheet(doc: Document): void {
 export function mountRendered(ctx: Context, root: HTMLElement, text: string, info: RenderInfo): () => void {
   ensureStylesheet(root.ownerDocument)
   root.classList.add(DOC_CLASS, 'topos-rendered')
-  root.innerHTML = renderMarkdown(ctx, text, info.sourcePath)
-  const cleanups: (() => void)[] = []
-  for (const process of ctx.markdown.postProcessors()) {
-    try {
-      const cleanup = process(root, info)
-      if (cleanup) cleanups.push(cleanup)
-    } catch (error) {
-      ctx.logger('markdown').warn(error)
+  let cleanups: (() => void)[] = []
+  const clean = () => {
+    for (const cleanup of cleanups) cleanup()
+    cleanups = []
+  }
+  const draw = () => {
+    clean()
+    root.innerHTML = renderMarkdown(ctx, text, info.sourcePath)
+    for (const process of ctx.markdown.postProcessors()) {
+      try {
+        const cleanup = process(root, info)
+        if (cleanup) cleanups.push(cleanup)
+      } catch (error) {
+        ctx.logger('markdown').warn(error)
+      }
     }
   }
-  return () => cleanups.forEach((cleanup) => cleanup())
+  draw()
+  let gone = false
+  // formulas show their source until the library that draws them is there; it loads with the first one
+  if (!isMathReady() && root.querySelector('.om-math-source')) ensureMath(importTemml, () => gone || draw())
+  return () => {
+    gone = true
+    clean()
+  }
 }
 
 /**

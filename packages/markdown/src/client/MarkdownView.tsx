@@ -109,7 +109,7 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
             path={path}
             focusRequest={reveal?.title ? reveal.seq : undefined}
             flush={async () => document.current?.flush()}
-            onLeave={() => document.current?.view?.view.focus()}
+            onLeave={() => document.current?.focus()}
             onHeight={onTitleHeight}
           />,
           scroller,

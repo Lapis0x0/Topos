@@ -920,3 +920,49 @@ test('goes through search results by key, and shows the rest of them', async ({ 
   await page.keyboard.type('X')
   await expect.poll(() => app.read('Many.md')).toContain('Xneedle 1')
 })
+
+test('folds a callout written folded, and opens it by its title', async ({ app }) => {
+  await app.write('Fold.md', 'Top\n\n> [!note]- Closed\n> hidden words\n\n> [!note]+ Open\n> shown words\n')
+  await app.open('Fold.md')
+  const text = editor(app.page)
+  await expect(text).toContainText('shown words')
+  await expect(text).not.toContainText('hidden words')
+  await text.locator('.om-callout-h', { hasText: 'Closed' }).click()
+  await expect(text).toContainText('hidden words')
+  await text.locator('.om-callout-h', { hasText: 'Open' }).click()
+  await expect(text).not.toContainText('shown words')
+  expect(await app.read('Fold.md')).toContain('> [!note]- Closed\n> hidden words')
+})
+
+test('tells a link to a note that does not exist, until it does', async ({ app }) => {
+  await app.write('Links.md', 'Top\n\n[[Target]] and [[Later]]')
+  await app.open('Links.md')
+  const fresh = editor(app.page).locator('.topos-wikilink-new')
+  await expect(fresh).toHaveText('Later')
+  await app.write('Later.md', '')
+  await expect(fresh).toHaveCount(0)
+})
+
+test('draws the formulas of an embedded note', async ({ app }) => {
+  await app.write('Formula.md', 'Euler: $e^{i\\pi}$')
+  await app.write('Host.md', 'Top\n\n![[Formula]]')
+  await app.open('Host.md')
+  await expect(editor(app.page).locator('.topos-embed math')).toHaveCount(1)
+})
+
+test('goes from the title to the text below the properties, and stays in a title that is taken', async ({ app }) => {
+  const { page } = app
+  await app.write('Props.md', '---\nstatus: ok\n---\nBody')
+  await app.open('Props.md')
+  const title = stagePane(page, 'Props.md').locator('.topos-note-title textarea')
+  await title.click()
+  await page.keyboard.press('Enter')
+  await page.keyboard.type('New ')
+  await expect.poll(() => app.read('Props.md')).toBe('---\nstatus: ok\n---\nNew Body')
+  await title.fill('Target')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('.topos-note-title-error')).toBeVisible()
+  await expect(title).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(title).toHaveValue('Props')
+})

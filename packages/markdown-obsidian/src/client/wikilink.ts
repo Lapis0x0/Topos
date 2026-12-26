@@ -17,6 +17,7 @@ import { editorConfigOf } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
 import { wikilinkParser } from '../shared/wikilink-parser.ts'
 import { EmbedWidget } from './embed.ts'
+import { missingLink } from './missing.ts'
 
 export { wikilinkParser }
 
@@ -62,7 +63,11 @@ export function findWikilinks(state: EditorState, from = 0, to = state.doc.lengt
   return found
 }
 
-const linkMark = (target: string) => Decoration.mark({ class: 'topos-wikilink', attributes: { 'data-wikilink': target } })
+const linkMark = (target: string, missing?: string) =>
+  Decoration.mark({
+    class: missing === undefined ? 'topos-wikilink' : 'topos-wikilink topos-wikilink-new',
+    attributes: { 'data-wikilink': target, ...(missing === undefined ? {} : { title: missing }) },
+  })
 const hidden = Decoration.replace({})
 
 /**
@@ -75,6 +80,8 @@ export function wikilinkDecorations(
   state: EditorState,
   ranges: readonly { from: number; to: number }[],
   embed?: (link: WikilinkNode) => WidgetType,
+  /** What to say of a link to a note that does not exist; undefined for one that does. */
+  missing?: (target: string) => string | undefined,
 ): DecorationSet {
   const builder = new RangeSetBuilder<Decoration>()
   const reveal = editorConfigOf(state).mode === 'source'
@@ -83,7 +90,7 @@ export function wikilinkDecorations(
     for (const link of findWikilinks(state, range.from, range.to)) {
       const editing = reveal || selection.some((s) => s.from <= link.to && s.to >= link.from)
       if (editing) {
-        builder.add(link.from, link.to, linkMark(link.target))
+        builder.add(link.from, link.to, linkMark(link.target, missing?.(link.target)))
         continue
       }
       if (link.embed) {
@@ -93,7 +100,7 @@ export function wikilinkDecorations(
       const shownFrom = link.aliasFrom >= 0 ? link.aliasFrom : link.targetFrom
       const shownTo = link.to - 2
       builder.add(link.from, shownFrom, hidden)
-      if (shownTo > shownFrom) builder.add(shownFrom, shownTo, linkMark(link.target))
+      if (shownTo > shownFrom) builder.add(shownFrom, shownTo, linkMark(link.target, missing?.(link.target)))
       builder.add(shownTo, link.to, hidden)
     }
   }
@@ -105,20 +112,36 @@ function preview(ctx: Context) {
   return ViewPlugin.fromClass(
     class {
       decorations: DecorationSet
+      private files = ctx.vault.entries.getSnapshot()
+      private stop: () => void
 
       constructor(view: EditorView) {
-        this.decorations = wikilinkDecorations(view.state, view.visibleRanges, embed)
+        this.decorations = this.draw(view)
+        // a note created or deleted changes what the links to it look like
+        this.stop = ctx.vault.entries.subscribe(() => view.dispatch({}))
+      }
+
+      destroy() {
+        this.stop()
+      }
+
+      private draw({ state, visibleRanges }: EditorView) {
+        return wikilinkDecorations(state, visibleRanges, embed, (target) => missingLink(ctx, target, sourcePathOf(state)))
       }
 
       update(update: ViewUpdate) {
+        const files = ctx.vault.entries.getSnapshot()
+        const listed = files !== this.files
+        this.files = files
         if (
+          listed ||
           update.docChanged ||
           update.viewportChanged ||
           update.selectionSet ||
           syntaxTree(update.startState) !== syntaxTree(update.state) ||
           editorConfigOf(update.startState).mode !== editorConfigOf(update.state).mode
         ) {
-          this.decorations = wikilinkDecorations(update.state, update.view.visibleRanges, embed)
+          this.decorations = this.draw(update.view)
         }
       }
     },

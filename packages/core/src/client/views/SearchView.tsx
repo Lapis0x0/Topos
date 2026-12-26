@@ -134,7 +134,6 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
                 <Snippet
                   key={line.line}
                   line={line}
-                  plainLinks
                   onOpen={(newTab) => ctx.workspace.open(result.path, { reveal: { line: line.line }, newTab })}
                 />
               ))}

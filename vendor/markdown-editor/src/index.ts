@@ -28,6 +28,8 @@ export { configureEditorEnvironment } from "./editor/environment";
 export type { EditorEnvironment, EditorOwnEnvironment, ColorScheme, ColorSchemeSource, SpellService, SpellMiss, MathRenderer, DiagramRenderer } from "./editor/environment";
 export type { EditorHost, EditorMode } from "./editor/host";
 export type { OutlineItem } from "./editor/outline";
+export { ensureMath, isMathReady } from "./editor/math";
+export { importTemml } from "./editor/mathImport";
 export { toggleBold, toggleItalic, toggleStrikethrough, toggleInlineCode } from "./editor/commands";
 export type { EditorLang } from "./editor/strings";
 export { openMarkdownFile, saveMarkdownFile, openMarkdownText, saveMarkdownText, InvalidUtf8Error } from "./editor/fileBytes";

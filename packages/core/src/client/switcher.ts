@@ -73,29 +73,36 @@ const CREATE = 'create'
 
 /** The quick switcher: files by name or alias, and a new note when there is none. */
 export function switcherOptions(ctx: Context): PickerOptions {
-  let aliases: SwitcherSource['aliases'] = []
-  // it opens at once; aliases join as soon as the host has answered
-  void ctx.remote
-    .service('metadata')
-    .aliases()
-    .then(
-      (list) => (aliases = list),
-      (error: unknown) => ctx.logger('switcher').warn(error),
-    )
+  // undefined while they are on their way: until then a note may be there under another name
+  let aliases: SwitcherSource['aliases'] | undefined
   const current = ctx.workspace.current()?.address
   const recent = ctx.workspace.recent().filter((address) => address !== current)
   const open = (path: string) => void ctx.workspace.open(path, { reveal: { focus: true } })
   return {
     placeholder: ctx.i18n.t('core.command.switcherPlaceholder'),
+    shown: (refresh) => {
+      void ctx.remote
+        .service('metadata')
+        .aliases()
+        .catch((error: unknown) => {
+          ctx.logger('switcher').warn(error)
+          return []
+        })
+        .then((list) => {
+          aliases = list
+          refresh()
+        })
+    },
     items: (query) => {
       const files = ctx.vault.entries.getSnapshot().filter((entry) => entry.kind === 'file')
-      const items = matchFiles({ files, recent, aliases }, query).map(({ path, alias }): PickerItem => ({
+      const items = matchFiles({ files, recent, aliases: aliases ?? [] }, query).map(({ path, alias }): PickerItem => ({
         id: path,
         label: alias ?? nameOf(path),
         detail: alias ? nameOf(path) : dirname(path) || undefined,
       }))
       const name = query.trim()
-      if (items.length === 0 && pathFor(name)) items.push({ id: CREATE, label: ctx.i18n.t('core.switcher.create', { name }), detail: name })
+      if (aliases && items.length === 0 && pathFor(name))
+        items.push({ id: CREATE, label: ctx.i18n.t('core.switcher.create', { name }), detail: name })
       return items
     },
     empty: ctx.i18n.t('core.switcher.none'),

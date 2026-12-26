@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react'
 import type { Context } from '@topos/cordis'
 import { Button, Dialog, Row, TextField } from '@topos/ui'
 import type { OpenDialog, PickerOptions } from '../dialogs.ts'
@@ -73,7 +73,10 @@ function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptio
   const t = useT(ctx)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
-  const items = useMemo(() => dialog.options.items(query).slice(0, 50), [dialog, query])
+  const [version, refresh] = useReducer((n: number) => n + 1, 0)
+  useEffect(() => dialog.options.shown?.(refresh), [dialog])
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- a refresh asks again for the same query
+  const items = useMemo(() => dialog.options.items(query).slice(0, 50), [dialog, query, version])
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const element = ref.current!

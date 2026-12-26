@@ -33,6 +33,8 @@ export interface PickerOptions {
   placeholder: string
   /** The items for the current query, best first. */
   items(query: string): PickerItem[]
+  /** Called once shown, with a function that asks `items` again: for items that arrive later. */
+  shown?(refresh: () => void): void
   /** What to say when nothing matches. */
   empty?: string
   choose(item: PickerItem): void

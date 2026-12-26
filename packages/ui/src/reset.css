@@ -35,6 +35,11 @@
     font-family: var(--topos-font-mono);
   }
 
+  /* text selected in a field looks as it does in a note */
+  ::selection {
+    background: color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  }
+
   /* thin, over whatever is behind: the system's own light bars do not suit the sidebar */
   * {
     scrollbar-color: var(--topos-line-strong) transparent;

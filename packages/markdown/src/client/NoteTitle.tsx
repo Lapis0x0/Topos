@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { renameTo, stem, useT } from '@topos/core/client'
+import { dirname, joinVaultPath, renameTo, stem, useT } from '@topos/core/client'
 
 /** Characters a note's name cannot have: they separate folders, or end the name inside a `[[link]]`. */
 const FORBIDDEN = /[/\\#^[\]|]/
@@ -43,7 +43,8 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
     const fit = () => {
       element.style.height = '0'
       element.style.height = `${element.scrollHeight}px`
-      onHeight(element.scrollHeight)
+      // with the reason a name cannot be used, which takes a line of its own
+      onHeight(element.parentElement!.offsetHeight)
     }
     fit()
     let width = element.clientWidth
@@ -54,13 +55,19 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
     })
     observer.observe(element)
     return () => observer.disconnect()
-  }, [text, onHeight])
+  }, [text, error, onHeight])
 
   useEffect(() => {
     if (focusRequest === undefined) return
     field.current!.focus()
     field.current!.select()
   }, [focusRequest])
+
+  /** Whether another file has this name. One that only differs in case may be this very file. */
+  const taken = (next: string) => {
+    const to = joinVaultPath(dirname(path), `${next}.md`)
+    return to.toLowerCase() !== path.toLowerCase() && ctx.vault.entry(to) !== undefined
+  }
 
   const commit = async () => {
     const typed = draft.current
@@ -73,6 +80,7 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
       return
     }
     if (!allowed(next)) return setError(t('markdown.title.invalid'))
+    if (taken(next)) return setError(t('markdown.title.exists', { name: next }))
     draft.current = null
     await flush()
     const result = await renameTo(ctx, path, `${next}.md`)
@@ -111,7 +119,7 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
           if (event.key === 'Enter') {
             event.preventDefault()
             // a name that cannot be used is put right here; leaving applies one that can
-            if (allowed(text.trim())) onLeave()
+            if (allowed(text.trim()) && !taken(text.trim())) onLeave()
             else void commit()
           } else if ((event.key === 'Home' || event.key === 'End') && !event.shiftKey) {
             // as in the text; macOS would scroll the page

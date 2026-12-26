@@ -2,6 +2,7 @@ import type { Context } from '@topos/cordis'
 import { linkPreviews } from './preview.ts'
 import { followWikilink, wikilinkSyntax } from './wikilink.ts'
 import { embedPostProcessor } from './embed.ts'
+import { calloutFoldSyntax } from './callout.ts'
 import { blockIdSyntax, commentSyntax, footnoteSyntax, highlightSyntax, tagSyntax } from './marks.ts'
 
 export {
@@ -27,8 +28,11 @@ export {
 } from './marks.ts'
 
 const messages = {
-  en: { 'obsidian.embed.missing': '"{name}" could not be found.' },
-  zh: { 'obsidian.embed.missing': '找不到「{name}」。' },
+  en: {
+    'obsidian.embed.missing': '"{name}" could not be found.',
+    'obsidian.link.create': 'There is no such note yet. Click to create it.',
+  },
+  zh: { 'obsidian.embed.missing': '找不到「{name}」。', 'obsidian.link.create': '还没有这篇笔记，点击新建' },
 }
 
 /** `[[wikilinks]]` and `![[embeds]]`: parsing, live preview, rendering, following, completion and hover previews. */
@@ -52,6 +56,7 @@ export function obsidianMarks(ctx: Context) {
   ctx.markdown.registerSyntax(blockIdSyntax)
   ctx.markdown.registerSyntax(footnoteSyntax)
   ctx.markdown.registerSyntax(commentSyntax)
+  ctx.markdown.registerSyntax(calloutFoldSyntax)
 }
 obsidianMarks.inject = ['markdown', 'workspace']
 

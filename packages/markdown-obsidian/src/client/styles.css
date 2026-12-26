@@ -11,6 +11,34 @@
   cursor: pointer;
 }
 
+/* a note that is not there yet */
+.topos-wikilink.topos-wikilink-new,
+.topos-rendered.om-doc a.topos-wikilink-new {
+  color: var(--topos-text-faint);
+  text-decoration-style: dashed;
+}
+
+/* a callout that folds: its title is the handle */
+.topos-callout-foldable .om-callout-h {
+  cursor: pointer;
+}
+
+.topos-callout-foldable .om-callout-title::after {
+  content: '';
+  display: inline-block;
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: 0.6em;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0.6;
+  transform: translateY(-0.2em) rotate(45deg);
+}
+
+.topos-callout-foldable[data-folded] .om-callout-title::after {
+  transform: translateY(-0.05em) rotate(-45deg);
+}
+
 .topos-highlight,
 .topos-rendered mark {
   border-radius: 2px;

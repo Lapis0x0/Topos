@@ -123,7 +123,7 @@ export class MarkdownDocument {
     this.cleanups.push(() => scrollDOM.removeEventListener('scroll', onScroll))
     if (state?.top && this.pendingReveal === undefined) this.restoreTop(state.top)
     if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
-    if (this.pendingFocus) editor.view.focus()
+    if (this.pendingFocus) this.focus()
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
   }
 
@@ -170,8 +170,15 @@ export class MarkdownDocument {
 
   /** Put the caret in the text (once the file is open), where it was last. */
   focus(): void {
-    if (this.editor) this.editor.view.focus()
-    else this.pendingFocus = true
+    const view = this.editor?.view
+    if (!view) {
+      this.pendingFocus = true
+      return
+    }
+    // the properties are fields of their own: the text starts after them
+    const properties = /^---\r?\n(?:[\s\S]*?\r?\n)?---[ \t]*\r?\n/.exec(view.state.doc.sliceString(0, 20_000))?.[0].length ?? 0
+    if (view.state.selection.main.head < properties) view.dispatch({ selection: { anchor: Math.min(properties, view.state.doc.length) } })
+    view.focus()
   }
 
   /**
