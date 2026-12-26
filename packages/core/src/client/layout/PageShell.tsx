@@ -176,6 +176,9 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
   // a dock's tab already names the vault's files, a search or a view that follows; anything else says what it is about
   const docked = area !== 'stage' && area !== 'modal'
   const named = tab.address === '/' || (target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params))
+  // on the stage, the parts of a page slide by themselves while its sheet stretches, so text keeps its shape
+  const flip = (part: string, by?: 'center' | 'end') =>
+    area === 'stage' ? { 'data-flip': `${part}-${tab.id}`, 'data-flip-by': by, 'data-flip-from': 'none' } : undefined
   const focus = () => ctx.workspace.activate(tab.id)
   const pane = useRef<HTMLElement>(null)
   // actions pressed inside the page act on what it shows
@@ -216,17 +219,21 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
           )}
           {takesSubject && <FollowButton ctx={ctx} tab={tab} following={following} />}
           <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} titleShown={titleShown} />
-          {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
+          {shown !== undefined && (
+            <span {...flip('actions')}>
+              <HeaderActions ctx={ctx} address={shown} />
+            </span>
+          )}
           {headerEnd}
         </header>
       )}
       <div ref={setToolbar} className="topos-pane-toolbar" />
-      <div className="topos-pane-body">
+      <div className="topos-pane-body" {...flip('body', 'center')}>
         <SlotsContext.Provider value={slots}>
           <EmbedChain chain={shown === undefined ? [] : [shown]}>{body}</EmbedChain>
         </SlotsContext.Provider>
       </div>
-      <div ref={setFooter} className="topos-pane-footer" />
+      <div ref={setFooter} className="topos-pane-footer" {...flip('footer', 'end')} />
     </section>
   )
 })

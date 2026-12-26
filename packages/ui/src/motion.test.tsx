@@ -2,7 +2,7 @@
 import { act, useRef, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { motion, useExitAnimation, useFlip } from './motion.ts'
+import { motion, springAt, useExitAnimation, useFlip } from './motion.ts'
 
 declare global {
   var IS_REACT_ACT_ENVIRONMENT: boolean
@@ -16,6 +16,8 @@ const TOKENS: Record<string, string> = {
   '--topos-duration-exit': '160ms',
   '--topos-ease-out': 'cubic-bezier(0.22, 1, 0.36, 1)',
   '--topos-ease-in': 'cubic-bezier(0.4, 0, 1, 1)',
+  '--topos-spring-pop': '32',
+  '--topos-spring-panel': '24',
   '--topos-motion-rise': '4px',
   '--topos-motion-scale': '0.97',
 }
@@ -26,16 +28,19 @@ interface Played {
   options: KeyframeAnimationOptions
 }
 let played: Played[] = []
+/** Whether animations are still running when the test goes on. */
+let running = false
 let root: Root | undefined
 let host: HTMLElement | undefined
 
 beforeEach(() => {
   for (const [name, value] of Object.entries(TOKENS)) document.documentElement.style.setProperty(name, value)
   played = []
+  running = false
   // happy-dom has no Web Animations; record what would play, finished at once
   HTMLElement.prototype.animate = function (this: HTMLElement, frames: Keyframe[], options: KeyframeAnimationOptions) {
     played.push({ node: this, frames, options })
-    return { finished: Promise.resolve() } as unknown as Animation
+    return { finished: running ? new Promise(() => {}) : Promise.resolve(), cancel() {} } as unknown as Animation
   } as HTMLElement['animate']
   vi.spyOn(performance, 'now').mockReturnValue(0)
 })
@@ -57,7 +62,7 @@ function render(element: ReactElement) {
 
 describe('motion', () => {
   it('reads the tokens for each size', () => {
-    expect(motion('pop')).toMatchObject({ enter: 150, exit: 100, follow: 220, rise: 4, scale: 0.97 })
+    expect(motion('pop')).toMatchObject({ enter: 150, exit: 100, omega: 32, rise: 4, scale: 0.97 })
     expect(motion('panel')).toMatchObject({ enter: 220, exit: 160, easeIn: 'cubic-bezier(0.4, 0, 1, 1)' })
   })
 })
@@ -134,6 +139,21 @@ function List({ items }: { items: string[] }) {
   )
 }
 
+describe('springAt', () => {
+  it('comes to rest without overshooting', () => {
+    for (let t = 0; t < 1; t += 0.01) expect(springAt({ offset: 100, velocity: 0 }, 24, t).offset).toBeGreaterThanOrEqual(0)
+    expect(springAt({ offset: 100, velocity: 0 }, 24, 0.28).offset).toBeLessThan(1)
+  })
+
+  it('is the same spring whether watched in one step or two', () => {
+    const start = { offset: 100, velocity: -300 }
+    const once = springAt(start, 24, 0.1)
+    const twice = springAt(springAt(start, 24, 0.04), 24, 0.06)
+    expect(twice.offset).toBeCloseTo(once.offset, 6)
+    expect(twice.velocity).toBeCloseTo(once.velocity, 6)
+  })
+})
+
 describe('useFlip', () => {
   // happy-dom does no layout: give each row a box by its index, and the list a box filling the window
   beforeEach(() => {
@@ -158,8 +178,8 @@ describe('useFlip', () => {
     expect(added.frames[0]).toEqual({ opacity: 0, transform: 'translateY(-4px)' })
     expect(added.options.duration).toBe(150)
     const moved = played.find((p) => p.node.dataset.flip === 'a')!
-    expect(moved.frames).toEqual([{ transform: 'translate(0px, -28px)' }, { transform: 'none' }])
-    expect(moved.options).toMatchObject({ duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' })
+    expect(moved.frames[0]).toEqual({ transform: 'translate(0px, -28px)' })
+    expect(moved.frames.at(-1)).toEqual({ transform: 'none' })
   })
 
   it('fades a removed item out where it was', () => {
@@ -169,6 +189,32 @@ describe('useFlip', () => {
     expect(gone.frames[1]).toEqual({ opacity: 0 })
     expect(gone.node.hasAttribute('data-flip')).toBe(false)
     expect(played.find((p) => p.node.dataset.flip === 'c')?.frames[0]).toEqual({ transform: 'translate(0px, 28px)' })
+  })
+
+  it('goes on from its place and speed when moved again halfway', () => {
+    running = true
+    render(<List items={['a', 'b']} />)
+    render(<List items={['b', 'a']} />)
+    // 40 ms later b, on its way up from the second row, is sent back down
+    const halfway = springAt({ offset: 28, velocity: 0 }, 32, 0.04)
+    vi.spyOn(performance, 'now').mockReturnValue(40)
+    const layout = vi.mocked(HTMLElement.prototype.getBoundingClientRect).getMockImplementation()!
+    let first = true
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const rect = layout.call(this)
+      // only the measure before the change sees the slide
+      if (this.dataset.flip !== 'b' || !first) return rect
+      first = false
+      return { ...rect, top: rect.top + halfway.offset } as DOMRect
+    })
+    played = []
+    render(<List items={['a', 'b']} />)
+    const back = played.find((p) => p.node.dataset.flip === 'b')!
+    const y = (frame: Keyframe) => Number(/, (-?[\d.]+)px/.exec(String(frame.transform))?.[1] ?? 0)
+    expect(y(back.frames[0]!)).toBeCloseTo(halfway.offset - 28, 1)
+    // still moving up at first: it slows down before it turns
+    expect(halfway.velocity).toBeLessThan(0)
+    expect(y(back.frames[1]!)).toBeLessThan(y(back.frames[0]!) + 1)
   })
 
   it('does not slide under reduced motion, where the rise token is 0', () => {

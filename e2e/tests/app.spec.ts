@@ -537,7 +537,48 @@ test('hides a side dock whole and brings it back', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
   await page.getByRole('button', { name: 'Collapse the left dock' }).click()
-  await expect(page.locator('.topos-dock[data-edge="left"]:not([data-exiting])')).toHaveCount(0)
+  await expect(page.locator('.topos-files')).not.toBeInViewport()
   await page.getByRole('button', { name: 'Expand the left dock' }).click()
-  await expect(page.locator('.topos-files')).toBeVisible()
+  await expect(page.locator('.topos-files')).toBeInViewport()
+})
+
+test('shows a hidden dock while the pointer is at the edge of the window', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.getByRole('button', { name: 'Collapse the left dock' }).click()
+  const dock = page.locator('.topos-dock[data-edge="left"]')
+  await expect(dock).not.toBeInViewport()
+  await page.mouse.move(300, 300)
+  await page.mouse.move(2, 300)
+  await expect(dock).toHaveAttribute('data-state', 'peek')
+  await dock.locator('.topos-row[data-path="Welcome.md"]').click()
+  await expect(stagePane(page, 'Welcome.md')).toBeVisible()
+  await page.mouse.move(600, 300)
+  await expect(dock).toHaveAttribute('data-state', 'hidden')
+})
+
+test('turns a dock back from where it is when toggled halfway', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  // positions of the dock's inner edge on every frame: closed, then opened again on the way out
+  const edges = await page.evaluate(async () => {
+    const dock = document.querySelector('.topos-dock[data-edge="left"]')!
+    const toggle = document.querySelector<HTMLElement>('.topos-dock-toggle[data-edge="left"] button')!
+    const seen: number[] = []
+    const frame = () => new Promise((done) => requestAnimationFrame(done))
+    toggle.click()
+    for (let i = 0; i < 60; i++) {
+      await frame()
+      seen.push(dock.getBoundingClientRect().right)
+      if (i === 4) toggle.click()
+    }
+    return seen
+  })
+  const turned = Math.min(...edges)
+  expect(turned).toBeGreaterThan(0)
+  expect(turned).toBeLessThan(250)
+  expect(edges.at(-1)).toBeCloseTo(260, 0)
+  // no frame jumps further than the spring's top speed allows
+  const steps = edges.slice(1).map((edge, i) => Math.abs(edge - edges[i]!))
+  expect(Math.max(...steps)).toBeLessThan(120)
 })

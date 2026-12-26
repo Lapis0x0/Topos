@@ -37,6 +37,59 @@
     background: var(--topos-bg-side);
   }
 
+  /* hidden, it waits just outside the window */
+  .topos-dock[data-state='hidden'] {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+  }
+
+  .topos-dock[data-state='hidden'][data-edge='left'] {
+    right: 100%;
+    margin-inline-end: var(--topos-space-4);
+  }
+
+  .topos-dock[data-state='hidden'][data-edge='right'] {
+    left: 100%;
+    margin-inline-start: var(--topos-space-4);
+  }
+
+  /* out over the stage while the pointer is there */
+  .topos-dock[data-state='peek'] {
+    position: absolute;
+    z-index: 5;
+    inset: var(--topos-space-1) auto var(--topos-space-2) var(--topos-space-2);
+    overflow: hidden;
+    border-radius: var(--topos-radius-lg);
+    box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-peek-edge {
+    position: absolute;
+    z-index: 4;
+    inset: var(--topos-header-height) auto 0 0;
+    width: 6px;
+  }
+
+  .topos-dock-toggle {
+    position: absolute;
+    z-index: 6;
+    top: 6px;
+    display: flex;
+  }
+
+  .topos-dock-toggle[data-edge='right'] {
+    right: var(--topos-space-2);
+  }
+
+  .topos-dock-toggle[data-edge='left']:not([data-open]) {
+    left: var(--topos-space-2);
+  }
+
+  [data-platform='darwin'] .topos-dock-toggle[data-edge='left']:not([data-open]) {
+    left: 80px;
+  }
+
   .topos-dock[data-edge='bottom'] {
     border-top: 1px solid var(--topos-line);
   }
@@ -163,9 +216,22 @@
     padding-inline-start: 18px;
   }
 
+  .topos-tabbar[data-toggle-room='end'] {
+    padding-inline-end: 44px;
+  }
+
+  /* the left dock is hidden: its button rests in this corner */
+  .topos-tabbar[data-area='stage'][data-window-start] {
+    padding-inline-start: 44px;
+  }
+
   /* macOS: the window buttons sit in this corner, and the bar's empty part moves the window */
   [data-platform='darwin'] .topos-tabbar[data-window-start] {
     padding-inline-start: 80px;
+  }
+
+  [data-platform='darwin'] .topos-tabbar[data-area='stage'][data-window-start] {
+    padding-inline-start: 116px;
   }
 
   [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar-spacer {
@@ -285,8 +351,16 @@
   .topos-stage .topos-stack-body {
     margin: 0 var(--topos-space-2) var(--topos-space-2);
     border-radius: var(--topos-radius-lg);
+  }
+
+  /* its surface is a layer of its own, so it can stretch without the text on it */
+  .topos-sheet {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-sheet);
+    transform-origin: 0 0;
   }
 
   /* beside a dock or another sheet the gap is already there */
@@ -366,8 +440,12 @@
   }
 
   .topos-stage .topos-pane {
-    overflow: hidden;
     border-radius: inherit;
+    background: transparent;
+  }
+
+  .topos-stage .topos-pane-body {
+    border-radius: 0 0 var(--topos-radius-lg) var(--topos-radius-lg);
   }
 
   .topos-dock .topos-pane {
@@ -908,6 +986,8 @@
 
   /* The welcome page of an empty stage */
   .topos-welcome {
+    /* over the sheet it is on */
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--topos-space-4);

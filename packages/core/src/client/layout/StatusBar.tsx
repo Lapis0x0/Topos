@@ -25,7 +25,7 @@ export function StatusBar({ ctx }: { ctx: Context }) {
   const vault = fewPerProvider(useMarks(ctx, '/'))
   if (!meta && own.length === 0 && vault.length === 0) return null
   return (
-    <footer className="topos-statusbar">
+    <footer className="topos-statusbar" data-flip="statusbar" data-flip-by="end" data-flip-from="none">
       {own.map((mark) => (
         <Decoration key={`own:${mark.id}`} decoration={mark} />
       ))}

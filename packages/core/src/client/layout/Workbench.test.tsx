@@ -141,7 +141,7 @@ describe('workbench', () => {
     expect(views()).toEqual(['a.md', 'b.md', 'c.md'])
   })
 
-  it('takes a collapsed side dock away entirely, and brings it back from the stage’s corner', async () => {
+  it('hides a collapsed side dock whole, keeping its views, and brings it back', async () => {
     const { root, host } = await setup()
     act(() => {
       root.workspace.open('a.md')
@@ -149,13 +149,38 @@ describe('workbench', () => {
     })
     act(() => root.workspace.move(root.workspace.current()!.id, { kind: 'split', stack: firstStageStack(root), side: 'right' }))
     act(() => root.workspace.setDock('left', { collapsed: true }))
-    expect(host.querySelector('.topos-dock[data-edge="left"]')).toBeNull()
-    // one button, in the bar of the sheet at the window's left
+    const dock = host.querySelector<HTMLElement>('.topos-dock[data-edge="left"]')!
+    expect(dock.dataset.state).toBe('hidden')
+    expect(dock.inert).toBe(true)
+    // the sheet at the window's left leaves room for the button, the other does not
+    const bars = [...host.querySelectorAll('.topos-tabbar[data-area="stage"]')]
+    expect(bars.map((bar) => bar.hasAttribute('data-window-start'))).toEqual([true, false])
     const buttons = host.querySelectorAll<HTMLElement>('button[aria-label="Expand the left dock"]')
     expect(buttons).toHaveLength(1)
-    expect(buttons[0]!.closest('.topos-tabbar')!.querySelector('.topos-tab')?.getAttribute('data-address')).toBe('a.md')
     act(() => buttons[0]!.click())
-    expect(host.querySelector('.topos-dock[data-edge="left"]')).not.toBeNull()
+    expect(host.querySelector('.topos-dock[data-edge="left"]')).toBe(dock)
+    expect(dock.dataset.state).toBe('open')
+  })
+
+  it('hides a side dock dragged far past its smallest size, keeping the size it had', async () => {
+    const { root, host } = await setup()
+    act(() => {
+      root.workspace.open('a.md')
+    })
+    const size = root.workspace.layout.getSnapshot().docks.left.size
+    const resizer = host.querySelector<HTMLElement>('.topos-dock[data-edge="left"] .topos-resizer')!
+    resizer.setPointerCapture = () => {}
+    const pointer = (type: string, clientX: number) => resizer.dispatchEvent(new MouseEvent(type, { bubbles: true, clientX }))
+    act(() => {
+      pointer('pointerdown', size)
+      pointer('pointermove', 140)
+    })
+    expect(root.workspace.layout.getSnapshot().docks.left.collapsed).toBe(false)
+    act(() => {
+      pointer('pointermove', 60)
+      pointer('pointerup', 60)
+    })
+    expect(root.workspace.layout.getSnapshot().docks.left).toMatchObject({ collapsed: true, size })
   })
 
   it('leaves other tabs’ views alone when the layout changes elsewhere, and resizes a dock once on release', async () => {

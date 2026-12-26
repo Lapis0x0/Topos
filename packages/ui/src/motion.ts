@@ -15,8 +15,8 @@ export type MotionSize = 'pop' | 'panel'
 export interface Motion {
   enter: number
   exit: number
-  /** Things pushed aside by something entering or leaving. */
-  follow: number
+  /** How stiff the spring is that slides things to their new place, per second. */
+  omega: number
   easeOut: string
   easeIn: string
   /** Distance and scale an entering or leaving thing travels; 0 and 1 under reduced motion. */
@@ -39,7 +39,7 @@ export function motion(size: MotionSize, root: Element = document.documentElemen
   return {
     enter: duration(read(style, pop ? '--topos-duration-pop-in' : '--topos-duration-enter')),
     exit: duration(read(style, pop ? '--topos-duration-pop-out' : '--topos-duration-exit')),
-    follow: duration(read(style, '--topos-duration-enter')),
+    omega: parseFloat(read(style, pop ? '--topos-spring-pop' : '--topos-spring-panel')) || 0,
     easeOut: read(style, '--topos-ease-out') || 'ease-out',
     easeIn: read(style, '--topos-ease-in') || 'ease-in',
     rise: parseFloat(read(style, '--topos-motion-rise')) || 0,
@@ -193,6 +193,66 @@ function offset(node: HTMLElement, m: Motion, leaving = false): string | undefin
   }
 }
 
+/** One axis of a critically damped spring: how far from rest it is, and how fast it moves (px, px/s). */
+export interface SpringState {
+  offset: number
+  velocity: number
+}
+
+/** The spring `seconds` later. It never overshoots from rest, and a new spring may start from any state. */
+export function springAt({ offset, velocity }: SpringState, omega: number, seconds: number): SpringState {
+  const c = velocity + omega * offset
+  const e = Math.exp(-omega * seconds)
+  return { offset: (offset + c * seconds) * e, velocity: (velocity - omega * c * seconds) * e }
+}
+
+/** After this many time constants a spring is within a pixel of rest even across a whole window. */
+const SETTLE = 9
+const FRAME = 1 / 60
+
+const AXES = ['x', 'y', 'w', 'h'] as const
+type Axis = (typeof AXES)[number]
+type Springs = Record<Axis, SpringState>
+
+/** A slide in progress, kept so the next one can take over from where it is and how fast it goes. */
+interface Slide {
+  run: Animation
+  started: number
+  omega: number
+  from: Springs
+}
+const slides = new WeakMap<HTMLElement, Slide>()
+
+function velocities(node: HTMLElement): Record<Axis, number> {
+  const slide = slides.get(node)
+  const seconds = slide ? (performance.now() - slide.started) / 1000 : 0
+  const at = (axis: Axis) => (slide && seconds < SETTLE / slide.omega ? springAt(slide.from[axis], slide.omega, seconds).velocity : 0)
+  return { x: at('x'), y: at('y'), w: at('w'), h: at('h') }
+}
+
+/** Slide `node` from `from` to its own place. `size` (its resting width and height) makes it stretch as well. */
+function slide(node: HTMLElement, from: Springs, omega: number, size?: { width: number; height: number }): void {
+  const duration = SETTLE / omega
+  const steps = Math.ceil(duration / FRAME)
+  const frames: Keyframe[] = []
+  for (let step = 0; step <= steps; step++) {
+    const at = (axis: Axis) => springAt(from[axis], omega, (step / steps) * duration).offset
+    const px = (value: number) => `${Math.round(value * 100) / 100}px`
+    const move = `translate(${px(at('x'))}, ${px(at('y'))})`
+    const stretch = (rest: number, extra: number) => (Math.max(1, rest + extra) / rest).toFixed(4)
+    frames.push({
+      transform: step === steps ? 'none' : size ? `${move} scale(${stretch(size.width, at('w'))}, ${stretch(size.height, at('h'))})` : move,
+    })
+  }
+  const run = node.animate(frames, { duration: duration * 1000 })
+  const entry: Slide = { run, started: performance.now(), omega, from }
+  slides.set(node, entry)
+  const done = () => {
+    if (slides.get(node) === entry) slides.delete(node)
+  }
+  run.finished.then(done, done)
+}
+
 interface Placed {
   node: HTMLElement
   /** Viewport box, where an exit plays. */
@@ -200,16 +260,29 @@ interface Placed {
   /** Offset from the container, scroll included, so scrolling is not a move. */
   x: number
   y: number
+  /** How fast it was sliding. */
+  velocity: Record<Axis, number>
 }
 
 /**
- * Animate a list whose items carry `data-flip="<stable key>"`: after each
- * render, an item that moved slides from its old place, a new one fades in
- * (after the first render), and a removed one fades out where it was while
- * the rest close the gap. `size` sets the enter and exit timing; an item's
- * `data-flip-from` (`left`, `right`, `up`, `down`, `shrink`, `grow`, `fade`) sets where it
- * comes from and goes. Run it in a component that renders when the items
- * change, and not while something is dragged by hand.
+ * Animate items that carry `data-flip="<stable key>"`: after each render, an
+ * item that moved slides from where it was on screen, on a spring that does
+ * not overshoot; a new one fades in (after the first render), and a removed
+ * one fades out where it was. A change in the middle of a slide goes on from
+ * the item's place and speed at that moment, so nothing jumps. `size` sets the
+ * timing. Attributes of an item say more:
+ *
+ * - `data-flip-from` (`left`, `right`, `up`, `down`, `shrink`, `grow`, `fade`):
+ *   where it comes from and goes to; `none` only slides, without a fade when it
+ *   is new or gone.
+ * - `data-flip-by`: which point of a box that changes size is followed. The top
+ *   left corner by default; `center`, for text centered in it; `end`, for what
+ *   sits at its end; `box` stretches the item from its old box, for a plain
+ *   surface with nothing in it.
+ *
+ * An item inside another moves only by what the outer one does not already
+ * move it. Run it in a component that renders when the items change, and not
+ * while something is dragged by hand.
  */
 export interface FlipOptions {
   size?: MotionSize
@@ -232,11 +305,12 @@ export interface FlipOptions {
  */
 const FLIP_LIMIT = 5000
 
+/** The items of `root`: one inside a nested list belongs to that list's own useFlip. */
+const itemsOf = (root: HTMLElement) =>
+  [...root.querySelectorAll<HTMLElement>('[data-flip]')].filter((node) => node.parentElement?.closest('[data-flip-root]') === root)
+
 function measure(root: HTMLElement): Map<string, Placed> | null {
-  // an item inside a nested list belongs to that list's own useFlip, and does not count here
-  const nodes = [...root.querySelectorAll<HTMLElement>('[data-flip]')].filter(
-    (node) => node.parentElement?.closest('[data-flip-root]') === root,
-  )
+  const nodes = itemsOf(root)
   if (nodes.length > FLIP_LIMIT) return null
   const base = root.getBoundingClientRect()
   const placed = new Map<string, Placed>()
@@ -247,10 +321,28 @@ function measure(root: HTMLElement): Map<string, Placed> | null {
       rect,
       x: rect.left - base.left + root.scrollLeft,
       y: rect.top - base.top + root.scrollTop,
+      velocity: velocities(node),
     })
   }
   return placed
 }
+
+/** How far the item's followed point is from where it was. */
+function shift(node: HTMLElement, old: Placed, item: Placed): { x: number; y: number } {
+  const x = old.x - item.x
+  const y = old.y - item.y
+  const grown = old.rect.width - item.rect.width
+  switch (node.dataset.flipBy) {
+    case 'center':
+      return { x: x + grown / 2, y }
+    case 'end':
+      return { x: x + grown, y }
+    default:
+      return { x, y }
+  }
+}
+
+const shown = (rect: DOMRect) => rect.width > 0 && rect.height > 0
 
 export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop', enter = true, watch, when }: FlipOptions = {}): void {
   // Measured while rendering, before React changes the page: what is on screen
@@ -267,7 +359,15 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     before.current = null
     watched.current = { value: watch }
     root?.setAttribute('data-flip-root', '')
-    if (!root || !was || (when && !when())) return
+    if (!root || !was) return
+    // where things rest, without the slides still running; those that go on start again below
+    for (const node of itemsOf(root)) {
+      const running = slides.get(node)
+      if (!running) continue
+      slides.delete(node)
+      running.run.cancel()
+    }
+    if (when && !when()) return
     const now = measure(root)
     if (!now) return
     const m = motion(size)
@@ -278,19 +378,20 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
     const left = Math.max(box.left, 0)
     const right = Math.min(box.right, innerWidth)
     const seen = (rect: DOMRect) => rect.bottom > top && rect.top < bottom && rect.right > left && rect.left < right
-    const moves = new Map<HTMLElement, string>()
+    const shifts = new Map<HTMLElement, { x: number; y: number }>()
     for (const [key, item] of now) {
       const old = was.get(key)
-      if (old && (old.x !== item.x || old.y !== item.y)) moves.set(item.node, `${old.x - item.x},${old.y - item.y}`)
+      if (old && shown(old.rect) && shown(item.rect)) shifts.set(item.node, shift(item.node, old, item))
     }
     for (const [key, item] of now) {
       const old = was.get(key)
-      if (!canAnimate(item.node) || !(seen(item.rect) || (old && seen(old.rect)))) continue
+      const { node } = item
+      if (!canAnimate(node) || !(seen(item.rect) || (old && seen(old.rect)))) continue
       if (!old) {
-        if (enter && m.enter > 0) {
-          item.node.animate(
+        if (enter && m.enter > 0 && node.dataset.flipFrom !== 'none') {
+          node.animate(
             [
-              { opacity: 0, transform: offset(item.node, m) ?? `translateY(${-m.rise}px)` },
+              { opacity: 0, transform: offset(node, m) ?? `translateY(${-m.rise}px)` },
               { opacity: 1, transform: 'none' },
             ],
             { duration: m.enter, easing: m.easeOut },
@@ -298,27 +399,34 @@ export function useFlip(container: RefObject<HTMLElement | null>, { size = 'pop'
         }
         continue
       }
-      const delta = moves.get(item.node)
+      const own = shifts.get(node)
       // reduced motion zeroes the rise token: then nothing slides, it is simply there
-      if (!delta || m.rise === 0 || m.follow <= 0 || carried(item.node, root, moves, delta)) continue
-      const [dx, dy] = delta.split(',')
-      item.node.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], {
-        duration: m.follow,
-        easing: m.easeOut,
-      })
+      if (!own || m.rise === 0 || m.omega <= 0) continue
+      const outer = outerShift(node, root, shifts)
+      const stretches = node.dataset.flipBy === 'box'
+      const rest = { width: item.rect.width, height: item.rect.height }
+      const from: Springs = {
+        x: { offset: own.x - outer.x, velocity: old.velocity.x },
+        y: { offset: own.y - outer.y, velocity: old.velocity.y },
+        w: { offset: stretches ? old.rect.width - rest.width : 0, velocity: old.velocity.w },
+        h: { offset: stretches ? old.rect.height - rest.height : 0, velocity: old.velocity.h },
+      }
+      if (AXES.every((axis) => Math.abs(from[axis].offset) < 0.5 && Math.abs(from[axis].velocity) < 4)) continue
+      slide(node, from, m.omega, stretches ? rest : undefined)
     }
     for (const [key, gone] of was) {
       // React has detached the node and will not touch it again; it plays its own exit.
-      if (!now.has(key) && !gone.node.isConnected && seen(gone.rect))
+      if (!now.has(key) && !gone.node.isConnected && seen(gone.rect) && gone.node.dataset.flipFrom !== 'none')
         playExit(gone.node, gone.rect, size, root, undefined, offset(gone.node, m, true))
     }
   })
 }
 
-/** Whether an enclosing item moved by the same amount, and so already carries `node` along. */
-function carried(node: HTMLElement, root: HTMLElement, moves: Map<HTMLElement, string>, delta: string): boolean {
+/** How far the nearest enclosing item that slides carries `node` along. */
+function outerShift(node: HTMLElement, root: HTMLElement, shifts: Map<HTMLElement, { x: number; y: number }>): { x: number; y: number } {
   for (let up = node.parentElement; up && up !== root; up = up.parentElement) {
-    if (moves.get(up) === delta) return true
+    const outer = shifts.get(up)
+    if (outer) return outer
   }
-  return false
+  return { x: 0, y: 0 }
 }

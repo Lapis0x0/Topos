@@ -132,6 +132,8 @@
      * - things that appear and leave: enter unhurried with ease-out, exit
      *   quicker with ease-in; small overlays (menus, tooltips) are quicker
      *   than panels and dialogs;
+     * - things that move to a new place: a critically damped spring, which
+     *   never overshoots and goes on from where it is when interrupted;
      * - colour feedback on hover and focus.
      * Only opacity and transform move. Keyboard-driven and very frequent
      * actions (palette, quick switch, arrow keys, tab shortcuts) do not
@@ -145,6 +147,9 @@
     --topos-duration-pop-out: 100ms;
     --topos-duration-enter: 220ms;
     --topos-duration-exit: 160ms;
+    /* springs, per second: panels settle in about 280ms, rows and tabs in about 210ms */
+    --topos-spring-panel: 24;
+    --topos-spring-pop: 32;
     /* how far things travel; reduced motion sets them to nothing */
     --topos-motion-rise: 4px;
     --topos-motion-scale: 0.97;

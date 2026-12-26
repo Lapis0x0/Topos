@@ -21,12 +21,14 @@ export { Menu, type MenuEntry, type MenuProps } from './Menu.tsx'
 export {
   liftDragImage,
   motion,
+  springAt,
   useExitAnimation,
   useFlip,
   type ExitOptions,
   type FlipOptions,
   type Motion,
   type MotionSize,
+  type SpringState,
 } from './motion.ts'
 export { Ref, type RefProps } from './Ref.tsx'
 export { Decoration, Row, type DotColor, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from './Row.tsx'
