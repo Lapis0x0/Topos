@@ -45,16 +45,16 @@ export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Back
   return (
     <div className="topos-results topos-backlinks" role="list">
       {list.map((backlink) => (
-        <div key={backlink.source} className="topos-result" role="listitem" data-path={backlink.source}>
+        <div key={backlink.source} className="topos-result" role="listitem" title={backlink.source} data-path={backlink.source}>
           <AddressRow
             address={backlink.source}
-            trailing="location"
             onClick={(event) => open(event.currentTarget, backlink.source, { newTab: event.metaKey || event.ctrlKey })}
           />
           {backlink.lines.map((line) => (
             <Snippet
               key={line.line}
               line={line}
+              plainLinks
               onOpen={(newTab, element) => open(element, backlink.source, { reveal: { line: line.line }, newTab })}
             />
           ))}

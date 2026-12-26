@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type SyntheticEvent } from 'react'
 import type { DesktopBridge, DesktopVault, DesktopVaults } from '@topos/core/shared'
-import { Button, Icon, IconButton, Menu, useFlip, type MenuEntry } from '@topos/ui'
+import { Button, Icon, IconButton, Logo, LOGO_CARDS, Menu, useFlip, type MenuEntry } from '@topos/ui'
 import type { Text } from './text.ts'
 
 /**
@@ -210,7 +210,7 @@ function Footer({ desktop, text }: { desktop: DesktopBridge; text: Text }) {
       </Button>
       <span className="topos-launcher-hint">{text.dropHint}</span>
       <span className="topos-launcher-space" />
-      <Logo size={18} />
+      <Logo size={18} label="Topos" />
       <span className="topos-launcher-version">
         <strong>Topos</strong> {desktop.version}
       </span>
@@ -315,29 +315,11 @@ function Welcome({ desktop, text, onCreate }: Props & { onCreate(): void }) {
   )
 }
 
-// The icon's three cards: the bar, the stem, and the small new card.
-const BAR = 'M14.12 21.05 L44.12 13.25 L42.17 19.75 L12.18 27.55 Z'
-const STEM = 'M21.62 31.75 L31.62 29.15 L25.93 48.15 L15.93 50.75 Z'
-const NEW = 'M44.33 23.25 L51.83 21.30 L49.58 28.80 L42.08 30.75 Z'
-
-function Logo({ size }: { size: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="Topos">
-      <rect width="64" height="64" rx="15" fill="#5b3cc4" />
-      <g strokeLinejoin="round" strokeWidth="1.8">
-        <path d={BAR} fill="#ffffff" stroke="#ffffff" />
-        <path d={STEM} fill="#ffffff" stroke="#ffffff" />
-        <path d={NEW} fill="#ffd75e" stroke="#ffd75e" />
-      </g>
-    </svg>
-  )
-}
-
 function NewCardGlyph() {
   return (
     <svg width="20" height="20" viewBox="40.5 19.5 13 13" aria-hidden="true">
-      <path d={NEW} fill="#ebc443" stroke="#ebc443" strokeWidth="2.2" strokeLinejoin="round" />
-      <path d={NEW} fill="#ffd75e" stroke="#ffd75e" strokeWidth="1.8" strokeLinejoin="round" />
+      <path d={LOGO_CARDS.new} fill="#ebc443" stroke="#ebc443" strokeWidth="2.2" strokeLinejoin="round" />
+      <path d={LOGO_CARDS.new} fill="#ffd75e" stroke="#ffd75e" strokeWidth="1.8" strokeLinejoin="round" />
     </svg>
   )
 }
@@ -347,17 +329,17 @@ function DeskCards() {
   return (
     <svg className="topos-launcher-desk-cards" width="200" height="186" viewBox="4 6 56 52" aria-hidden="true">
       <g className="topos-launcher-desk-shadow" strokeWidth="1.8" strokeLinejoin="round" transform="translate(1.3 2)">
-        <path d={BAR} />
-        <path d={STEM} />
-        <path d={NEW} />
+        <path d={LOGO_CARDS.bar} />
+        <path d={LOGO_CARDS.stem} />
+        <path d={LOGO_CARDS.new} />
       </g>
       <g strokeLinejoin="round">
-        <path className="topos-launcher-desk-edge" d={BAR} strokeWidth="2.3" />
-        <path className="topos-launcher-desk-paper" d={BAR} strokeWidth="1.8" />
-        <path className="topos-launcher-desk-edge" d={STEM} strokeWidth="2.3" />
-        <path className="topos-launcher-desk-paper" d={STEM} strokeWidth="1.8" />
-        <path d={NEW} fill="#ebc443" stroke="#ebc443" strokeWidth="2.3" />
-        <path d={NEW} fill="#ffd75e" stroke="#ffd75e" strokeWidth="1.8" />
+        <path className="topos-launcher-desk-edge" d={LOGO_CARDS.bar} strokeWidth="2.3" />
+        <path className="topos-launcher-desk-paper" d={LOGO_CARDS.bar} strokeWidth="1.8" />
+        <path className="topos-launcher-desk-edge" d={LOGO_CARDS.stem} strokeWidth="2.3" />
+        <path className="topos-launcher-desk-paper" d={LOGO_CARDS.stem} strokeWidth="1.8" />
+        <path d={LOGO_CARDS.new} fill="#ebc443" stroke="#ebc443" strokeWidth="2.3" />
+        <path d={LOGO_CARDS.new} fill="#ffd75e" stroke="#ffd75e" strokeWidth="1.8" />
       </g>
       <g className="topos-launcher-desk-lines" fill="none" strokeWidth=".8" strokeLinecap="round">
         <path d="M15.94 22.38 L31.54 18.32" />

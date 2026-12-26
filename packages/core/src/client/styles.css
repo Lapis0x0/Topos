@@ -59,14 +59,19 @@
     margin-inline-start: var(--topos-space-4);
   }
 
-  /* out over the stage while the pointer is there */
-  .topos-dock[data-state='peek'] {
+  /* out over the stage for a while: from the window's edge, or in a window too narrow for it */
+  .topos-dock[data-state='float'] {
     position: absolute;
     z-index: 5;
     inset: var(--topos-space-1) auto var(--topos-space-2) var(--topos-space-2);
+    max-width: calc(100% - 2 * var(--topos-space-2));
     overflow: hidden;
     border-radius: var(--topos-radius-lg);
     box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-dock[data-state='float'][data-edge='right'] {
+    inset: var(--topos-space-1) var(--topos-space-2) var(--topos-space-2) auto;
   }
 
   .topos-peek-edge {
@@ -107,8 +112,61 @@
 
   .topos-dock-footer {
     display: flex;
-    padding: var(--topos-space-1) var(--topos-space-2);
-    border-top: 1px solid var(--topos-line-soft);
+    flex-shrink: 0;
+    align-items: center;
+    gap: 2px;
+    height: 44px;
+    padding: 0 var(--topos-space-2);
+    border-top: 1px solid var(--topos-line);
+  }
+
+  .topos-vault-name {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--topos-space-2);
+    min-width: 0;
+    height: 30px;
+    padding: 0 6px 0 5px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: transparent;
+    color: var(--topos-text);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+    text-align: start;
+  }
+
+  button.topos-vault-name {
+    cursor: pointer;
+  }
+
+  button.topos-vault-name:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-vault-name > svg {
+    flex: none;
+  }
+
+  .topos-vault-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-vault-status {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--topos-radius-sm);
+    color: var(--topos-icon);
+  }
+
+  .topos-vault-status:not([data-online]) {
+    color: var(--topos-warning);
   }
 
   /* The bottom dock while collapsed: a strip of its tabs' icons. The side docks leave nothing behind. */
@@ -390,7 +448,7 @@
   }
 
   /* beside a dock or another sheet the gap is already there */
-  .topos-workbench[data-docks^='panel'] .topos-stage .topos-stack-body {
+  .topos-workbench[data-left='open'] .topos-stage .topos-stack-body {
     margin-inline-start: 0;
   }
 
@@ -910,10 +968,65 @@
 
   /* What there is to know about the current note */
   .topos-note-info {
+    /* how many headings the outline has; the view sets it */
+    --topos-outline-rows: 1;
+
     display: flex;
     flex-direction: column;
     gap: 14px;
-    padding: var(--topos-space-1) var(--topos-space-1) var(--topos-space-3);
+    box-sizing: border-box;
+    height: 100%;
+    padding: var(--topos-space-1) var(--topos-space-2) 0;
+  }
+
+  /* each part scrolls by itself, so following the outline does not move the backlinks */
+  .topos-note-info-part {
+    flex: 0 1 auto;
+    min-height: 0;
+    overflow: auto;
+    scrollbar-width: none;
+  }
+
+  .topos-note-info-part[data-part='outline']:not(:has([aria-expanded='false'])) {
+    flex-shrink: 1000;
+    min-height: min(45%, calc(var(--topos-outline-rows) * var(--topos-row-height) + 26px));
+  }
+
+  /* the outline hangs on a line, with a mark at the heading being read */
+  .topos-outline {
+    position: relative;
+  }
+
+  .topos-outline::before {
+    content: '';
+    position: absolute;
+    inset: 4px auto 4px 8px;
+    width: 1px;
+    background: var(--topos-line-strong);
+  }
+
+  .topos-outline > .topos-row {
+    margin-inline-start: 14px;
+  }
+
+  .topos-outline > .topos-row[aria-current] {
+    color: var(--topos-text);
+    font-weight: 500;
+  }
+
+  .topos-outline-mark {
+    position: absolute;
+    left: 7px;
+    width: 3px;
+    height: 16px;
+    border-radius: 2px;
+    background: var(--topos-ink);
+    opacity: 0;
+    transition: opacity var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  .topos-outline-mark[data-shown] {
+    opacity: 1;
   }
 
   .topos-note-info .topos-outline,
@@ -968,6 +1081,46 @@
   }
 
   button.topos-snippet:hover {
+    color: var(--topos-text);
+  }
+
+  /* backlinks read as text: the note's name, then where it mentions this one */
+  .topos-backlinks .topos-result {
+    padding: 4px 0 6px;
+    border-radius: var(--topos-radius-sm);
+  }
+
+  .topos-backlinks .topos-result:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-backlinks .topos-result + .topos-result {
+    margin-top: 0;
+  }
+
+  .topos-backlinks .topos-row {
+    height: 22px;
+    background: transparent;
+    font-weight: 500;
+  }
+
+  .topos-backlinks .topos-row-leading {
+    display: none;
+  }
+
+  .topos-backlinks button.topos-snippet {
+    width: 100%;
+    margin: 0;
+    padding: 0 var(--topos-space-2);
+    background: transparent;
+    box-shadow: none;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-backlinks .topos-snippet mark {
+    border-radius: 3px;
+    background: var(--topos-pressed);
     color: var(--topos-text);
   }
 

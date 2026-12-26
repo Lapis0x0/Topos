@@ -26,6 +26,9 @@ export interface MarkdownDocumentOptions {
   onStateChange(state: MarkdownViewState): void
 }
 
+/** How far below the top of the view, in pixels, reading is taken to happen. */
+const READING_OFFSET = 120
+
 let environmentConfigured = false
 
 /** The page-wide editor environment: language, color scheme, clipboard and external links. */
@@ -113,6 +116,20 @@ export class MarkdownDocument {
   /** The editor, once open. */
   get view(): MarkdownEditor | undefined {
     return this.editor
+  }
+
+  /**
+   * The 0-based line being read: the one a little below the top of the view,
+   * or the last once the end is in sight. Undefined until the file is open.
+   */
+  readingLine(): number | undefined {
+    const view = this.editor?.view
+    if (!view) return undefined
+    const { scrollTop, scrollHeight, clientHeight } = view.scrollDOM
+    const { doc } = view.state
+    if (scrollTop > 0 && scrollTop + clientHeight > scrollHeight - 2) return doc.lines - 1
+    const height = view.scrollDOM.getBoundingClientRect().top + READING_OFFSET - view.documentTop
+    return doc.lineAt(view.lineBlockAtHeight(Math.max(0, height)).from).number - 1
   }
 
   /** The view became visible again: let CodeMirror measure itself. */

@@ -8,7 +8,7 @@ import { coreHost } from './index.ts'
 import { RemoteClient } from '../client/rpc-client.ts'
 import { RemoteFileSystem, RemoteLinkResolver } from '../client/remote-services.ts'
 import { loadAndUnload } from '../testing/lifecycle.ts'
-import { fsRemote, linksRemote, metadataRemote, vaultRemote } from './remote-services.ts'
+import { fsRemote, linksRemote, metadataRemote, vaultInfoRemote, vaultRemote } from './remote-services.ts'
 import { MetadataIndex } from './metadata.ts'
 import { VaultOperations } from './vault-ops.ts'
 import { RpcServer } from './rpc-server.ts'
@@ -120,7 +120,13 @@ describe('host and client over a real WebSocket', () => {
   })
 
   it('leaves no registrations behind when the remote plugins unload', async () => {
-    for (const plugin of [fsRemote, linksRemote, metadataRemote, vaultRemote]) {
+    for (const plugin of [
+      fsRemote,
+      linksRemote,
+      metadataRemote,
+      vaultRemote,
+      (ctx: Context) => void ctx.use(vaultInfoRemote, { name: 'v' }),
+    ]) {
       const isolated = new Context()
       const base = isolated.use((ctx) => {
         ctx.use(RpcServer)

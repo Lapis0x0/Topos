@@ -550,7 +550,7 @@ test('shows a hidden dock while the pointer is at the edge of the window', async
   await expect(dock).not.toBeInViewport()
   await page.mouse.move(300, 300)
   await page.mouse.move(2, 300)
-  await expect(dock).toHaveAttribute('data-state', 'peek')
+  await expect(dock).toHaveAttribute('data-state', 'float')
   await dock.locator('.topos-row[data-path="Welcome.md"]').click()
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
   await page.mouse.move(600, 300)
@@ -633,4 +633,52 @@ test('sorts tabs while one is dragged, and puts it back on Escape', async ({ app
   expect(await order()).toEqual(['notes/Second.md', 'Target.md', 'Welcome.md'])
   await expect(page.locator('.topos-held-tab')).toHaveCount(0)
   await expect(tab).toBeVisible()
+})
+
+test('marks the heading being read in the outline', async ({ app }) => {
+  const { page } = app
+  const part = (name: string) => `## ${name}\n\n${Array.from({ length: 40 }, (_, i) => `${name} ${i}`).join('\n\n')}\n\n`
+  await app.write('Long.md', ['One', 'Two', 'Three'].map(part).join(''))
+  await app.open('Long.md')
+  const current = page.locator('.topos-outline .topos-row[aria-current]')
+  const scroller = stagePane(page).locator('.cm-scroller').first()
+  await scroller.hover()
+  await page.mouse.wheel(0, 400)
+  await expect(current).toHaveText('One')
+  // a heading clicked is the one being read, though it lands in the middle of the page
+  await page.locator('.topos-outline .topos-row', { hasText: 'Three' }).click()
+  await expect(current).toHaveText('Three')
+  await scroller.evaluate((element) => element.dispatchEvent(new WheelEvent('wheel')))
+  await scroller.evaluate((element) => (element.scrollTop = 300))
+  await expect(current).toHaveText('One')
+})
+
+test('puts the docks away in a narrow window, and brings them out over the page', async ({ app }) => {
+  const { page } = app
+  test.skip(app.kind === 'desktop', 'resizes the browser page')
+  await app.open('Target.md')
+  const dock = (edge: string) => page.locator(`.topos-dock[data-edge="${edge}"]`)
+  await page.setViewportSize({ width: 900, height: 700 })
+  await expect(dock('left')).toHaveAttribute('data-state', 'open')
+  await expect(dock('right')).toHaveAttribute('data-state', 'hidden')
+  await page.setViewportSize({ width: 640, height: 700 })
+  await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
+  await page.getByRole('button', { name: 'Expand the left dock' }).click()
+  await expect(dock('left')).toHaveAttribute('data-state', 'float')
+  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click()
+  await expect(stagePane(page, 'Welcome.md')).toBeVisible()
+  await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
+  await page.getByRole('button', { name: 'Expand the right dock' }).click()
+  await expect(dock('right')).toHaveAttribute('data-state', 'float')
+  await page.keyboard.press('Escape')
+  await expect(dock('right')).toHaveAttribute('data-state', 'hidden')
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await expect(dock('left')).toHaveAttribute('data-state', 'open')
+  await expect(dock('right')).toHaveAttribute('data-state', 'open')
+})
+
+test('names the vault and says whether the host is there', async ({ app }) => {
+  const { page } = app
+  await expect(page.locator('.topos-vault-title')).toHaveText(app.vault.split('/').at(-1)!)
+  await expect(page.locator('.topos-vault-status[data-online]')).toBeVisible()
 })

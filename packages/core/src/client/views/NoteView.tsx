@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react'
 import { Section } from '@topos/ui'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
@@ -20,17 +21,22 @@ export function NoteView({ ctx, target }: PageViewProps) {
   return (
     <div className="topos-note-info">
       {headings.length > 0 && (
-        <Section title={t('core.outline.title')}>
-          <OutlineList ctx={ctx} path={path} headings={headings} />
-        </Section>
+        // it gives way to the backlinks when both are long, but not below nearly half the page
+        <div className="topos-note-info-part" data-part="outline" style={{ '--topos-outline-rows': headings.length } as CSSProperties}>
+          <Section title={t('core.outline.title')}>
+            <OutlineList key={path} ctx={ctx} path={path} headings={headings} />
+          </Section>
+        </div>
       )}
-      <Section title={t('core.backlinks.title')} count={countLinks(backlinks)}>
-        {backlinks.length > 0 ? (
-          <BacklinksList ctx={ctx} list={backlinks} />
-        ) : (
-          <p className="topos-note-info-none">{t('core.backlinks.none')}</p>
-        )}
-      </Section>
+      <div className="topos-note-info-part">
+        <Section title={t('core.backlinks.title')} count={countLinks(backlinks)}>
+          {backlinks.length > 0 ? (
+            <BacklinksList ctx={ctx} list={backlinks} />
+          ) : (
+            <p className="topos-note-info-none">{t('core.backlinks.none')}</p>
+          )}
+        </Section>
+      </div>
     </div>
   )
 }

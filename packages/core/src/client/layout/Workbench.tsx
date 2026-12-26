@@ -1,13 +1,4 @@
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type PointerEvent as ReactPointerEvent,
-  type ReactNode,
-} from 'react'
+import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
@@ -19,8 +10,11 @@ import { pressTab, tabDrag } from './tab-drag.ts'
 import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { Welcome } from '../views/Welcome.tsx'
-import { EDGES, stacksOf, type Area, type Dock, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
-import { NEW_TAB, type FloatState } from '../workspace.ts'
+import { EDGES, stacksOf, type Area, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
+import { NEW_TAB, type FloatState, type Side } from '../workspace.ts'
+
+/** The narrowest window, in pixels, with each side dock beside the stage. */
+const ROOM = { left: 720, right: 1080 }
 
 /**
  * The whole window, title bar included: a desk with the left and right docks
@@ -29,23 +23,45 @@ import { NEW_TAB, type FloatState } from '../workspace.ts'
  */
 export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode }) {
   const stage = useSelector(ctx.workspace.layout, (layout) => layout.stage)
-  // whether each dock shows its panel: the workbench renders when one
-  // opens or closes, so the motion below sees it (resizing a dock does not render it)
-  const docks = useSelector(ctx.workspace.layout, (layout) =>
-    EDGES.map((edge) => (dockShown(layout.docks[edge]) ? 'panel' : 'hidden')).join(' '),
-  )
+  // the workbench renders when a dock comes or goes, so the motion below sees it (resizing one does not render it)
+  const docks = useObservable(ctx.workspace.docks)
+  const bottom = useSelector(ctx.workspace.layout, (layout) => layout.docks.bottom.collapsed)
   const drag = useSelector(tabDrag, (held) => held !== null && !held.landing)
-  // the hidden left dock, floating over the stage while the pointer is at the window's edge
-  const [peek, setPeek] = useState(false)
-  if (peek && !docks.startsWith('hidden')) setPeek(false)
-  const endPeek = useCallback(() => setPeek(false), [])
   const ref = useRef<HTMLDivElement>(null)
   // docks slide in from their edge, the stage's sheets give way, new sheets grow in
   useFlip(ref, { size: 'panel' })
+  // a narrow window has no room for the docks beside the stage
+  useLayoutEffect(() => {
+    const workbench = ref.current!
+    const fit = () => {
+      const width = workbench.offsetWidth
+      if (width > 0) ctx.workspace.setRoom({ left: width >= ROOM.left, right: width >= ROOM.right })
+    }
+    fit()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(fit)
+    observer.observe(workbench)
+    return () => observer.disconnect()
+  }, [ctx])
+  const floating = docks.left === 'float' || docks.right === 'float'
+  useEffect(() => {
+    if (!floating) return
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) ctx.workspace.floatDock(null)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [ctx, floating])
   return (
-    <div ref={ref} className="topos-workbench" data-docks={docks} data-dragging={drag ? 'true' : undefined}>
-      <DockArea ctx={ctx} edge="left" footer={footer} peek={peek} />
-      <div className="topos-workbench-center">
+    <div
+      ref={ref}
+      className="topos-workbench"
+      data-left={docks.left}
+      data-bottom={bottom ? 'collapsed' : undefined}
+      data-dragging={drag ? 'true' : undefined}
+    >
+      <DockArea ctx={ctx} edge="left" footer={footer} />
+      <div className="topos-workbench-center" onPointerDownCapture={() => ctx.workspace.floatDock(null)}>
         <div className="topos-stage">
           <NodeView ctx={ctx} area="stage" node={stage} corners="both" />
         </div>
@@ -53,9 +69,9 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
         <StatusBar ctx={ctx} />
       </div>
       <DockArea ctx={ctx} edge="right" />
-      <DockToggle ctx={ctx} edge="left" peek={peek} />
+      <DockToggle ctx={ctx} edge="left" />
       <DockToggle ctx={ctx} edge="right" />
-      <PeekEdge ctx={ctx} peek={peek} onStart={() => setPeek(true)} onEnd={endPeek} />
+      <PeekEdge ctx={ctx} />
       {drag && EDGES.map((edge) => <EdgeTarget key={edge} ctx={ctx} edge={edge} />)}
       <Floats ctx={ctx} />
       <ActionMenuHost />
@@ -78,46 +94,61 @@ const PEEK_SLACK = 28
  * the stage; it goes when the pointer moves away over the stage. Pointers over
  * its menus and dialogs, which are outside the workbench, keep it.
  */
-function PeekEdge({ ctx, peek, onStart, onEnd }: { ctx: Context; peek: boolean; onStart: () => void; onEnd: () => void }) {
-  const hidden = useSelector(ctx.workspace.layout, (layout) => layout.docks.left.collapsed && hasTabs(layout.docks.left))
+function PeekEdge({ ctx }: { ctx: Context }) {
+  const state = useSelector(ctx.workspace.docks, (docks) => docks.left)
   const size = useSelector(ctx.workspace.layout, (layout) => layout.docks.left.size)
   const edge = useRef<HTMLDivElement>(null)
+  // brought out by its button it stays until the stage is pressed; from the edge it goes with the pointer
+  const [peeking, setPeeking] = useState(false)
+  if (peeking && state !== 'float') setPeeking(false)
   useEffect(() => {
-    if (!peek) return
+    if (!peeking) return
     const workbench = edge.current!.parentElement!
     const away = (event: PointerEvent) => {
-      if (event.buttons === 0 && event.clientX - workbench.getBoundingClientRect().left > size + PEEK_SLACK) onEnd()
+      if (event.buttons === 0 && event.clientX - workbench.getBoundingClientRect().left > size + PEEK_SLACK) ctx.workspace.floatDock(null)
     }
     workbench.addEventListener('pointermove', away)
     return () => workbench.removeEventListener('pointermove', away)
-  }, [peek, size, onEnd])
-  if (!hidden) return null
-  return <div ref={edge} className="topos-peek-edge" onPointerEnter={(event) => event.buttons === 0 && onStart()} />
+  }, [ctx, peeking, size])
+  if (state !== 'hidden' && state !== 'float') return null
+  return (
+    <div
+      ref={edge}
+      className="topos-peek-edge"
+      onPointerEnter={(event) => {
+        if (event.buttons !== 0 || state === 'float') return
+        ctx.workspace.floatDock('left')
+        setPeeking(true)
+      }}
+    />
+  )
 }
 
 /**
  * Shows and hides a side dock. One button for both states: the left one rides
  * on the dock's inner edge and rests in the window's corner while it is hidden.
  */
-function DockToggle({ ctx, edge, peek = false }: { ctx: Context; edge: 'left' | 'right'; peek?: boolean }) {
+function DockToggle({ ctx, edge }: { ctx: Context; edge: Side }) {
   const t = useT(ctx)
-  const any = useSelector(ctx.workspace.layout, (layout) => hasTabs(layout.docks[edge]))
-  const open = useSelector(ctx.workspace.layout, (layout) => dockShown(layout.docks[edge]))
+  const state = useSelector(ctx.workspace.docks, (docks) => docks[edge])
+  const shown = state === 'open' || state === 'float'
   const size = useSelector(ctx.workspace.layout, (layout) => layout.docks[edge].size)
-  if (!any) return null
+  if (state === 'none') return null
   return (
     <div
       className="topos-dock-toggle"
       data-edge={edge}
-      data-open={open || peek || undefined}
+      data-open={shown || undefined}
       data-flip={`toggle-${edge}`}
-      // a peeking dock floats 8 px in from the window's edge
-      style={edge === 'left' && (open || peek) ? { left: `calc(var(--topos-dock-live, ${size + (peek ? 8 : 0)}px) - 36px)` } : undefined}
+      // a floating dock is 8 px in from the window's edge
+      style={
+        edge === 'left' && shown ? { left: `calc(var(--topos-dock-live, ${size + (state === 'float' ? 8 : 0)}px) - 36px)` } : undefined
+      }
     >
       <IconButton
         icon={edge === 'left' ? 'sidebarLeft' : 'sidebarRight'}
         size="sm"
-        label={t(`core.layout.${open ? 'collapse' : 'expand'}.${edge}`)}
+        label={t(`core.layout.${state === 'open' ? 'collapse' : 'expand'}.${edge}`)}
         onClick={() => ctx.workspace.toggleDock(edge)}
       />
     </div>
@@ -127,9 +158,11 @@ function DockToggle({ ctx, edge, peek = false }: { ctx: Context; edge: 'left' | 
 /** Dragged narrower than this, a side dock hides. */
 const HIDE_BELOW = 110
 
-function DockArea({ ctx, edge, footer, peek = false }: { ctx: Context; edge: Edge; footer?: ReactNode; peek?: boolean }) {
+function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: ReactNode }) {
   const t = useT(ctx)
   const dock = useSelector(ctx.workspace.layout, (layout) => layout.docks[edge])
+  // a hidden side dock waits outside the window, so it can turn back halfway and keeps its views
+  const state = useSelector(ctx.workspace.docks, (docks) => (edge === 'bottom' ? 'open' : docks[edge]))
   // the size while its border is dragged; the layout changes once, on release
   const [live, setLive] = useState<number | null>(null)
   const tabs = stacksOf(dock.root).flatMap((stack) => stack.tabs)
@@ -165,9 +198,8 @@ function DockArea({ ctx, edge, footer, peek = false }: { ctx: Context; edge: Edg
       ref={panel}
       className="topos-dock"
       data-edge={edge}
-      // a hidden side dock waits outside the window, so it can turn back halfway and keeps its views
-      data-state={dock.collapsed ? (peek ? 'peek' : 'hidden') : 'open'}
-      inert={dock.collapsed && !peek}
+      data-state={state}
+      inert={state === 'hidden'}
       data-flip={`dock-${edge}`}
       data-flip-from={edge === 'bottom' ? 'down' : edge}
       style={edge === 'bottom' ? { height: live ?? dock.size } : { width: live ?? dock.size }}
@@ -186,22 +218,14 @@ function DockArea({ ctx, edge, footer, peek = false }: { ctx: Context; edge: Edg
           side
             ? () => {
                 resize(null)
-                ctx.workspace.setDock(edge, { collapsed: true })
+                if (state === 'float') ctx.workspace.floatDock(null)
+                else ctx.workspace.setDock(edge, { collapsed: true })
               }
             : undefined
         }
       />
     </aside>
   )
-}
-
-/** A dock shows its panel unless it is collapsed or has no tabs. */
-function dockShown(dock: Dock): boolean {
-  return !dock.collapsed && hasTabs(dock)
-}
-
-function hasTabs(dock: Dock): boolean {
-  return stacksOf(dock.root).some((stack) => stack.tabs.length > 0)
 }
 
 /** Which of the stage's top corners a part of it touches: the buttons of hidden docks sit there. */
@@ -377,11 +401,11 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
     (layout) => area !== 'stage' && stacksOf(layout.docks[area].root)[0]?.id === stack.id,
   )
   // the stack in the window's top left corner leaves room for macOS's window buttons
-  const leftShown = useSelector(ctx.workspace.layout, (layout) => dockShown(layout.docks.left))
+  const leftShown = useSelector(ctx.workspace.docks, (docks) => docks.left === 'open')
   const touchesLeft = corners === 'left' || corners === 'both'
   const windowStart = area === 'left' ? firstOfDock : touchesLeft && !leftShown
   // and the one in either top corner for the dock's button
-  const rightShown = useSelector(ctx.workspace.layout, (layout) => dockShown(layout.docks.right))
+  const rightShown = useSelector(ctx.workspace.docks, (docks) => docks.right === 'open')
   const touchesRight = corners === 'right' || corners === 'both'
   const toggleRoom = (area === 'left' || area === 'right') && firstOfDock ? 'end' : touchesRight && !rightShown ? 'end' : undefined
   const front = stack.tabs.find((tab) => tab.id === stack.active)

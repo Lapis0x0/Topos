@@ -16,9 +16,10 @@ interface Slots {
   toolbar: HTMLElement | null
   footer: HTMLElement | null
   setTitleShown(shown: boolean): void
+  setReading(line: number): void
 }
 
-const SlotsContext = createContext<Slots>({ toolbar: null, footer: null, setTitleShown: () => {} })
+const SlotsContext = createContext<Slots>({ toolbar: null, footer: null, setTitleShown: () => {}, setReading: () => {} })
 
 /**
  * A page view's toolbar: one row under the view's header, built from shared
@@ -45,6 +46,11 @@ export function usePageTitleShown(shown: boolean): void {
     setTitleShown(shown)
     return () => setTitleShown(false)
   }, [setTitleShown, shown])
+}
+
+/** For a page view of text: reports the 0-based line at the top of what is being read, for outlines to mark. */
+export function useReportReading(): (line: number) => void {
+  return useContext(SlotsContext).setReading
 }
 
 export interface PageStatusProps {
@@ -133,7 +139,8 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const [footer, setFooter] = useState<HTMLElement | null>(null)
   const [titleShown, setTitleShown] = useState(false)
-  const slots = useMemo(() => ({ toolbar, footer, setTitleShown }), [toolbar, footer])
+  const setReading = useCallback((line: number) => ctx.workspace.setReading(tab.id, line), [ctx, tab.id])
+  const slots = useMemo(() => ({ toolbar, footer, setTitleShown, setReading }), [toolbar, footer, setReading])
   const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
   const shownTarget = shown === undefined ? undefined : parseAddress(shown)
   const view = shownTarget && ctx.views.resolve(shownTarget, 'page', settings.openWith?.[openWithKey(shownTarget)])

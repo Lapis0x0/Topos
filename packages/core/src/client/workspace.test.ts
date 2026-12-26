@@ -55,6 +55,25 @@ describe('workspace', () => {
     expect(stage(ws)).toEqual([['a.md'], ['b.md']])
   })
 
+  it('hides side docks a narrow window has no room for, and floats them on request, without changing the layout', async () => {
+    const { ws } = await setup()
+    ws.setRoom({ left: false, right: false })
+    expect(ws.docks.getSnapshot()).toEqual({ left: 'hidden', right: 'hidden' })
+    ws.toggleDock('left')
+    expect(ws.docks.getSnapshot().left).toBe('float')
+    // opening something in the stage puts it away
+    ws.open('a.md')
+    expect(ws.docks.getSnapshot().left).toBe('hidden')
+    // asking for a view in a dock brings that dock out
+    ws.show('topos:search')
+    expect(ws.docks.getSnapshot().left).toBe('float')
+    ws.toggleDock('right')
+    expect(ws.docks.getSnapshot()).toEqual({ left: 'hidden', right: 'float' })
+    expect(ws.layout.getSnapshot().docks.left.collapsed).toBe(false)
+    ws.setRoom({ left: true, right: true })
+    expect(ws.docks.getSnapshot()).toEqual({ left: 'open', right: 'open' })
+  })
+
   it('goes back and forward with the view state of each address', async () => {
     const { ws } = await setup()
     const id = ws.open('a.md')

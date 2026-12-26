@@ -87,6 +87,18 @@ export function defaultLayout(ids: () => string): LayoutState {
 
 const MAX_CLOSED = 20
 
+export type Side = 'left' | 'right'
+
+/**
+ * Where a side dock is now: beside the stage, floating over it for a while,
+ * out of sight, or without any tabs. `collapsed` in the layout is what the
+ * person chose; a window too narrow for the dock hides it without changing that.
+ */
+export type DockState = 'open' | 'float' | 'hidden' | 'none'
+export type DockStates = Readonly<Record<Side, DockState>>
+
+const isSide = (area: Area): area is Side => area === 'left' || area === 'right'
+
 /**
  * The window's layout (`ctx.workspace`): the stage and the three docks as
  * trees of stacks of tabs, the floats above them, and what each tab's view
@@ -109,6 +121,15 @@ export class Workspace extends Service {
   readonly modal = new Observable<TabState | null>(null)
   /** The latest place each tab was asked to show (see `PageViewProps.reveal`). */
   readonly reveals = new Observable<ReadonlyMap<string, RevealRequest>>(new Map())
+  readonly docks = new Observable<DockStates>({ left: 'open', right: 'open' })
+  /**
+   * The 0-based line each tab's view has at the top of what is being read,
+   * by tab id. Views report it while scrolling; an outline marks it.
+   */
+  readonly reading = new Observable<ReadonlyMap<string, number>>(new Map())
+  /** Which side docks the window has room for beside the stage. */
+  private room: Readonly<Record<Side, boolean>> = { left: true, right: true }
+  private floating: Side | null = null
   private viewStates = new Map<string, unknown>()
   private closed: ClosedTab[] = []
   private saveTimer?: ReturnType<typeof setTimeout>
@@ -121,6 +142,9 @@ export class Workspace extends Service {
   ) {
     super(ctx, 'workspace')
     this.layout = new Observable(defaultLayout(this.ids))
+    // first in line, so whoever reads both on a change finds them in step
+    this.layout.subscribe(() => this.placeDocks())
+    this.placeDocks()
     ctx.on('fs/changed', (changes) => this.followChanges(changes))
   }
 
@@ -145,8 +169,9 @@ export class Workspace extends Service {
    * it opens in a new tab after the current one. Returns the tab's id.
    */
   open(address: string, options: OpenOptions = {}): string {
-    // going somewhere in the stage leaves the page shown in a dialog
+    // going somewhere in the stage leaves the page shown in a dialog, and a dock floating over it
     this.closeModal()
+    this.floatDock(null)
     const target = normalizeAddress(address)
     let layout = this.layout.getSnapshot()
     const current = this.current()
@@ -206,9 +231,8 @@ export class Workspace extends Service {
     const layout = this.layout.getSnapshot()
     const found = tree.allTabs(layout).find((entry) => entry.tab.address === target)
     if (!found) return this.open(target, { newTab: true })
-    let next = tree.activateTab(layout, found.tab.id)
-    if (found.area !== 'stage') next = tree.updateDock(next, found.area, { collapsed: false })
-    this.update(next)
+    const next = tree.activateTab(layout, found.tab.id)
+    this.bringOut(next, found.area)
     return found.tab.id
   }
 
@@ -235,8 +259,7 @@ export class Workspace extends Service {
     const fresh = tree.tab(this.ids(), last.address)
     const stack = tree.locateStack(layout, last.stack)?.stack ?? tree.stacksOf(tree.rootOf(layout, last.area))[0]!
     layout = tree.insertTab(layout, stack.id, fresh, Math.min(last.index, stack.tabs.length))
-    if (last.area !== 'stage') layout = tree.updateDock(layout, last.area, { collapsed: false })
-    this.update(layout)
+    this.bringOut(layout, last.area)
     return true
   }
 
@@ -250,7 +273,9 @@ export class Workspace extends Service {
 
   /** Move a tab to where it was dropped: into a stack, beside one, or onto an edge. */
   move(tabId: string, drop: Drop): void {
-    this.update(tree.moveTab(this.layout.getSnapshot(), tabId, drop, this.ids))
+    const next = tree.moveTab(this.layout.getSnapshot(), tabId, drop, this.ids)
+    if (drop.kind === 'edge') this.bringOut(next, drop.edge)
+    else this.update(next)
   }
 
   resize(splitId: string, sizes: number[]): void {
@@ -261,8 +286,49 @@ export class Workspace extends Service {
     this.update(tree.updateDock(this.layout.getSnapshot(), edge, patch))
   }
 
+  /** Show or hide a dock. A side dock the window has no room for comes out over the stage instead. */
   toggleDock(edge: Edge): void {
+    if (isSide(edge) && !this.room[edge]) return this.floatDock(this.floating === edge ? null : edge)
+    this.floatDock(null)
     this.setDock(edge, { collapsed: !this.layout.getSnapshot().docks[edge].collapsed })
+  }
+
+  /** Let a hidden side dock float over the stage, or none. */
+  floatDock(side: Side | null): void {
+    if (side === this.floating) return
+    this.floating = side
+    this.placeDocks()
+  }
+
+  /** Which side docks fit beside the stage at the window's width. */
+  setRoom(room: Readonly<Record<Side, boolean>>): void {
+    if (room.left === this.room.left && room.right === this.room.right) return
+    this.room = room
+    this.placeDocks()
+  }
+
+  /** Report the line a tab's view has at the top of what is being read. */
+  setReading(tabId: string, line: number): void {
+    const reading = this.reading.getSnapshot()
+    if (reading.get(tabId) !== line) this.reading.set(new Map(reading).set(tabId, line))
+  }
+
+  /** Change the layout and have the dock of `area` in sight. */
+  private bringOut(layout: LayoutState, area: Area): void {
+    this.update(area === 'stage' ? layout : tree.updateDock(layout, area, { collapsed: false }))
+    if (isSide(area) && !this.room[area]) this.floatDock(area)
+  }
+
+  private placeDocks(): void {
+    const { docks } = this.layout.getSnapshot()
+    const stateOf = (side: Side): DockState => {
+      if (tree.stacksOf(docks[side].root).every((stack) => stack.tabs.length === 0)) return 'none'
+      if (!docks[side].collapsed && this.room[side]) return 'open'
+      return this.floating === side ? 'float' : 'hidden'
+    }
+    const next = { left: stateOf('left'), right: stateOf('right') }
+    const now = this.docks.getSnapshot()
+    if (next.left !== now.left || next.right !== now.right) this.docks.set(next)
   }
 
   /** Show a different address in a tab without a step in its history; its view stays (see `PageViewProps.setAddress`). */
@@ -281,9 +347,8 @@ export class Workspace extends Service {
     const layout = this.layout.getSnapshot()
     const found = tree.locateTab(layout, tabId)
     if (!found) return
-    let next = tree.activateTab(layout, tabId)
-    if (found.area !== 'stage') next = tree.updateDock(next, found.area, { collapsed: false })
-    this.update(next)
+    const next = tree.activateTab(layout, tabId)
+    this.bringOut(next, found.area)
   }
 
   /** Pin a following tab to the current tab's address, by writing it into `of`. */
@@ -354,11 +419,10 @@ export class Workspace extends Service {
     const float = this.floats.getSnapshot().find((candidate) => candidate.id === id)
     if (!float) return undefined
     this.closeFloat(id)
-    let layout = this.layout.getSnapshot()
+    const layout = this.layout.getSnapshot()
     const fresh = tree.tab(this.ids(), float.address)
     const into = tree.stacksOf(layout.docks.right.root)[0]!
-    layout = tree.updateDock(tree.insertTab(layout, into.id, fresh), 'right', { collapsed: false })
-    this.update(layout)
+    this.bringOut(tree.insertTab(layout, into.id, fresh), 'right')
     return fresh.id
   }
 
@@ -445,6 +509,11 @@ export class Workspace extends Service {
       const reveals = new Map(this.reveals.getSnapshot())
       reveals.delete(tabId)
       this.reveals.set(reveals)
+    }
+    if (this.reading.getSnapshot().has(tabId)) {
+      const reading = new Map(this.reading.getSnapshot())
+      reading.delete(tabId)
+      this.reading.set(reading)
     }
   }
 

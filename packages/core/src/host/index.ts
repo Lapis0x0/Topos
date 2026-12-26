@@ -1,9 +1,10 @@
+import { basename, resolve } from 'node:path'
 import type { Context } from '@topos/cordis'
 import { NodeFileSystem } from './node-fs.ts'
 import { RpcServer } from './rpc-server.ts'
 import { HostServer, type HostServerConfig } from './server.ts'
 import { HostLinkResolver } from './links.ts'
-import { fsRemote, linksRemote, metadataRemote, vaultRemote } from './remote-services.ts'
+import { fsRemote, linksRemote, metadataRemote, vaultInfoRemote, vaultRemote } from './remote-services.ts'
 import { MetadataIndex, type MetadataIndexConfig } from './metadata.ts'
 import { VaultOperations } from './vault-ops.ts'
 
@@ -12,7 +13,7 @@ export { NodeFileSystem, type NodeFileSystemConfig } from './node-fs.ts'
 export { RpcServer } from './rpc-server.ts'
 export { HostServer, type HostServerConfig } from './server.ts'
 export { HostLinkResolver } from './links.ts'
-export { fsRemote, linksRemote, metadataRemote, vaultRemote } from './remote-services.ts'
+export { fsRemote, linksRemote, metadataRemote, vaultInfoRemote, vaultRemote } from './remote-services.ts'
 export { MetadataIndex, type MetadataExtractor, type MetadataIndexConfig } from './metadata.ts'
 export { VaultOperations, type VaultOperationsApi } from './vault-ops.ts'
 
@@ -33,5 +34,6 @@ export function coreHost(ctx: Context, config: CoreHostConfig) {
   ctx.use(linksRemote)
   ctx.use(metadataRemote)
   ctx.use(vaultRemote)
+  ctx.use(vaultInfoRemote, { name: basename(resolve(config.vault)) })
   ctx.use(HostServer, config)
 }

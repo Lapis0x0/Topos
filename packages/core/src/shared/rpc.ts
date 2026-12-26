@@ -5,6 +5,12 @@ import type { MetadataApi } from './metadata.ts'
 import type { VaultOperationsApi } from './vault-ops.ts'
 import type { ToposErrorCode } from './errors.ts'
 
+/** What the client shows about the vault itself. */
+export interface VaultInfoApi {
+  /** The vault's name: its folder's. */
+  name(): string | Promise<string>
+}
+
 /**
  * Services the host exposes to clients, by name. Packages add their own with
  * declaration merging; the host registers an implementation with
@@ -16,6 +22,7 @@ export interface RemoteServices {
   links: LinkResolverApi
   metadata: MetadataApi
   vault: VaultOperationsApi
+  vaultInfo: VaultInfoApi
 }
 
 /** Events the host pushes to subscribed clients, by topic. Extended the same way. */

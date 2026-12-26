@@ -43,3 +43,9 @@ export function linksRemote(ctx: Context) {
   })
 }
 linksRemote.inject = ['rpc', 'links']
+
+/** Tell clients what the vault is called; where it is stays on the host. */
+export function vaultInfoRemote(ctx: Context, config: { name: string }) {
+  ctx.rpc.expose('vaultInfo', { name: () => config.name })
+}
+vaultInfoRemote.inject = ['rpc']
