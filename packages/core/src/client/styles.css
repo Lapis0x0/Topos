@@ -2,7 +2,8 @@
 @layer views {
   .topos-app {
     height: 100%;
-    overflow: hidden;
+    /* clip, not hidden: bringing something into view inside must never scroll the window itself */
+    overflow: clip;
   }
 
   /* The workbench: left and right docks full height, the stage with the bottom dock under it */
@@ -10,7 +11,7 @@
     position: relative;
     display: flex;
     height: 100%;
-    overflow: hidden;
+    overflow: clip;
     background: var(--topos-bg-side);
   }
 

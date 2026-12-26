@@ -113,6 +113,11 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
             // a name that cannot be used is put right here; leaving applies one that can
             if (allowed(text.trim())) onLeave()
             else void commit()
+          } else if ((event.key === 'Home' || event.key === 'End') && !event.shiftKey) {
+            // as in the text; macOS would scroll the page
+            event.preventDefault()
+            const at = event.key === 'Home' ? 0 : text.length
+            event.currentTarget.setSelectionRange(at, at)
           } else if (event.key === 'Escape') {
             event.preventDefault()
             draft.current = null

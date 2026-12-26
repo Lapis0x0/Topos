@@ -98,7 +98,7 @@ export function linkPostProcessor(ctx: Context): PostProcessor {
       try {
         const decoded = decodeURI(href.split('#')[0]!)
         const path = decoded.startsWith('/') ? normalizeVaultPath(decoded.slice(1)) : joinVaultPath(dirname(sourcePath), decoded)
-        ctx.workspace.open(path)
+        ctx.workspace.open(path, { reveal: { focus: true } })
       } catch (error) {
         ctx.logger('markdown').warn(error)
       }

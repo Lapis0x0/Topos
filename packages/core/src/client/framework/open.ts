@@ -11,11 +11,11 @@ import { locateSubpath, parseAddress } from '../../shared/index.ts'
 export async function openAddress(ctx: Context, address: string): Promise<void> {
   const target = parseAddress(address)
   if (target.scheme !== 'path' || target.fragment === undefined) {
-    ctx.workspace.open(address)
+    ctx.workspace.open(address, { reveal: { focus: true } })
     return
   }
   const { fragment } = target
   const meta = await ctx.remote.service('metadata').get(target.path)
   const section = meta ? locateSubpath(meta, fragment) : null
-  ctx.workspace.open(target.path, { reveal: section ? { fragment, line: section.line } : { fragment } })
+  ctx.workspace.open(target.path, { reveal: section ? { fragment, line: section.line } : { fragment, focus: true } })
 }

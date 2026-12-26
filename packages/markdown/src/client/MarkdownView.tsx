@@ -60,6 +60,9 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
     document.current?.reveal(reveal.line)
     report()
   }, [reveal, report])
+  useEffect(() => {
+    if (reveal?.focus) document.current?.focus()
+  }, [reveal])
   // the breadcrumb names the note once its title has scrolled away
   const [titleShown, setTitleShown] = useState(true)
   useEffect(() => {

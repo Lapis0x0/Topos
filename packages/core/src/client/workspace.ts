@@ -173,6 +173,7 @@ export class Workspace extends Service {
     // going somewhere in the stage leaves the page shown in a dialog, and a dock floating over it
     this.closeModal()
     this.floatDock(null)
+    const asked = this.current()
     const target = normalizeAddress(address)
     let layout = this.layout.getSnapshot()
     const current = this.current()
@@ -198,6 +199,8 @@ export class Workspace extends Service {
       const index = place ? place.stack.tabs.findIndex((tab) => tab.id === current!.id) + 1 : undefined
       layout = tree.insertTab(layout, stack.id, fresh, index)
     }
+    // what was asked of the page the tab leaves is not asked of the next
+    if (asked?.id === id && asked.address !== target) this.forgetReveal(id)
     this.update(layout)
     if (options.reveal) this.reveal(id, options.reveal)
     return id
@@ -286,6 +289,8 @@ export class Workspace extends Service {
 
   /** Move a tab to where it was dropped: into a stack, beside one, or onto an edge. */
   move(tabId: string, drop: Drop): void {
+    // its view may be mounted anew, and is not to be sent there again
+    this.forgetReveal(tabId)
     const next = tree.moveTab(this.layout.getSnapshot(), tabId, drop, this.ids)
     if (drop.kind === 'edge') this.bringOut(next, drop.edge)
     else this.update(next)
@@ -488,6 +493,7 @@ export class Workspace extends Service {
     const found = this.tabById(layout, tabId)
     const moved = found && tree.stepHistory(found, direction, this.viewStates.get(tabId))
     if (!moved) return
+    this.forgetReveal(tabId)
     if (moved.state === undefined) this.viewStates.delete(tabId)
     else this.viewStates.set(tabId, moved.state)
     this.update(
@@ -514,6 +520,13 @@ export class Workspace extends Service {
   /** Ask a tab's view to show something (see `Location`). */
   reveal(tabId: string, location: Location): void {
     this.reveals.set(new Map(this.reveals.getSnapshot()).set(tabId, { ...location, seq: ++this.revealSeq }))
+  }
+
+  private forgetReveal(tabId: string): void {
+    if (!this.reveals.getSnapshot().has(tabId)) return
+    const reveals = new Map(this.reveals.getSnapshot())
+    reveals.delete(tabId)
+    this.reveals.set(reveals)
   }
 
   private forget(tabId: string): void {

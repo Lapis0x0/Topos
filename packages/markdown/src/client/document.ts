@@ -15,7 +15,12 @@ import type { MarkdownFileModel } from './files.ts'
 export interface MarkdownViewState {
   anchor: number
   head: number
-  scrollTop: number
+  /**
+   * What is at the top of the view: a position in the text, and how many
+   * pixels past the top of its block. Not the scroll offset itself, which
+   * means another place once the lines above are measured. Absent at the very top.
+   */
+  top?: { pos: number; offset: number }
 }
 
 export interface MarkdownDocumentOptions {
@@ -67,6 +72,7 @@ export class MarkdownDocument {
   private cleanups: (() => void)[] = []
   /** A line asked to be revealed before the editor existed. */
   private pendingReveal?: number
+  private pendingFocus = false
 
   constructor(private options: MarkdownDocumentOptions) {
     this.model = options.ctx.markdownFiles.acquire(options.path)
@@ -108,8 +114,14 @@ export class MarkdownDocument {
     // another editor may have changed the text while this one was being built
     editor.setDoc(this.model.text)
     this.cleanups.push(this.model.attach(editor))
-    if (state) editor.view.scrollDOM.scrollTop = state.scrollTop
+    // the editor tells of a move only when it draws other lines; where a scroll came to rest counts too
+    const { scrollDOM } = editor.view
+    const onScroll = () => this.reportState()
+    scrollDOM.addEventListener('scroll', onScroll, { passive: true })
+    this.cleanups.push(() => scrollDOM.removeEventListener('scroll', onScroll))
+    if (state?.top && this.pendingReveal === undefined) this.restoreTop(state.top)
     if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
+    if (this.pendingFocus) editor.view.focus()
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
   }
 
@@ -154,6 +166,37 @@ export class MarkdownDocument {
     view.focus()
   }
 
+  /** Put the caret in the text (once the file is open), where it was last. */
+  focus(): void {
+    if (this.editor) this.editor.view.focus()
+    else this.pendingFocus = true
+  }
+
+  /**
+   * Scroll `top` back to the top. Heights off screen are estimates until they
+   * are drawn, so the place is looked up again for a few frames, or until the
+   * person scrolls.
+   */
+  private restoreTop({ pos, offset }: NonNullable<MarkdownViewState['top']>): void {
+    const { view } = this.editor!
+    const scroller = view.scrollDOM
+    let frames = 8
+    const stop = () => {
+      frames = 0
+    }
+    const place = () => {
+      if (this.disposed || frames-- <= 0) return end()
+      const block = view.lineBlockAt(Math.min(pos, view.state.doc.length))
+      const wanted = view.documentPadding.top + block.top + offset
+      if (Math.abs(scroller.scrollTop - wanted) > 1) scroller.scrollTop = wanted
+      requestAnimationFrame(place)
+    }
+    const events = ['wheel', 'pointerdown', 'keydown'] as const
+    const end = () => events.forEach((type) => scroller.removeEventListener(type, stop))
+    events.forEach((type) => scroller.addEventListener(type, stop, { passive: true }))
+    place()
+  }
+
   /** Tear the editor down and let go of the file, which saves if this was its last view. */
   async dispose(): Promise<void> {
     if (this.disposed) return
@@ -170,7 +213,14 @@ export class MarkdownDocument {
     const view = this.editor?.view
     if (!view) return
     const { anchor, head } = view.state.selection.main
-    this.options.onStateChange({ anchor, head, scrollTop: view.scrollDOM.scrollTop })
+    const { scrollTop } = view.scrollDOM
+    if (scrollTop <= 0) return this.options.onStateChange({ anchor, head })
+    const block = view.lineBlockAtHeight(Math.max(0, scrollTop - view.documentPadding.top))
+    this.options.onStateChange({
+      anchor,
+      head,
+      top: { pos: block.from, offset: scrollTop - view.documentPadding.top - block.top },
+    })
   }
 
   private resolveImage(src: string): string | null {
@@ -179,7 +229,7 @@ export class MarkdownDocument {
 
   private openLocal(absPath: string): void {
     try {
-      this.options.ctx.workspace.open(normalizeVaultPath(absPath.replace(/^\/+/, '')))
+      this.options.ctx.workspace.open(normalizeVaultPath(absPath.replace(/^\/+/, '')), { reveal: { focus: true } })
     } catch (error) {
       this.options.ctx.logger('markdown').warn(error)
     }

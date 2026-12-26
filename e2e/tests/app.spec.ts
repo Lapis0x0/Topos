@@ -698,3 +698,104 @@ test('has a new tab when nothing is open, which what is opened takes over', asyn
   await page.keyboard.press('ControlOrMeta+Shift+t')
   await expect(tabs).toHaveText(['Target'])
 })
+
+/** A note of many sections, each long enough that what is off screen is measured only when reached. */
+const longNote = (sections: number) =>
+  Array.from({ length: sections }, (_, i) => `## Part ${i}\n\n${`Sentence of part ${i}. `.repeat(60)}\n\n- one\n- two\n`).join('\n')
+
+test('comes back to where a long note was left, after going back and after a restart', async ({ app }) => {
+  await app.write('Long.md', longNote(40))
+  await app.open('Long.md')
+  const scroller = () => stagePane(app.page, 'Long.md').locator('.cm-scroller').first()
+  for (const top of [1200, 2400, 3600]) {
+    await scroller().evaluate((element, to) => (element.scrollTop = to), top)
+    await app.page.waitForTimeout(120)
+  }
+  /** The first line in sight, and how far it is from the top. */
+  const reading = () =>
+    scroller().evaluate((element) => {
+      const edge = element.getBoundingClientRect().top
+      const line = [...element.querySelectorAll('.cm-line')].find(
+        (candidate) => candidate.textContent!.trim() && candidate.getBoundingClientRect().bottom > edge + 1,
+      )!
+      return `${line.textContent!.slice(0, 24)} @${Math.round((line.getBoundingClientRect().top - edge) / 6)}`
+    })
+  const left = await reading()
+  await app.open('Target.md')
+  await expect
+    .poll(() =>
+      stagePane(app.page, 'Target.md')
+        .locator('.cm-scroller')
+        .first()
+        .evaluate((element) => element.scrollTop),
+    )
+    .toBe(0)
+  await app.page.keyboard.press('ControlOrMeta+[')
+  await expect(stagePane(app.page, 'Long.md')).toBeVisible()
+  await expect.poll(reading).toBe(left)
+  await app.page.waitForTimeout(800)
+  await app.restart()
+  await expect(stagePane(app.page, 'Long.md')).toBeVisible()
+  await expect.poll(reading).toBe(left)
+})
+
+test('opens the next note at its start after a jump from the outline', async ({ app }) => {
+  const { page } = app
+  await app.write('Long.md', longNote(30))
+  await app.write('Other.md', longNote(20))
+  await app.open('Long.md')
+  await page.locator('.topos-outline .topos-row', { hasText: 'Part 12' }).click()
+  await expect
+    .poll(() =>
+      stagePane(page)
+        .locator('.cm-scroller')
+        .first()
+        .evaluate((element) => element.scrollTop),
+    )
+    .toBeGreaterThan(500)
+  await app.open('Other.md')
+  await page.waitForTimeout(400)
+  expect(
+    await stagePane(page, 'Other.md')
+      .locator('.cm-scroller')
+      .first()
+      .evaluate((element) => element.scrollTop),
+  ).toBe(0)
+})
+
+test('opens no preview of a link that was followed, and keeps one that is hovered', async ({ app }) => {
+  const { page } = app
+  await app.write('Long.md', longNote(30))
+  await app.write('Links.md', `${'Line\n\n'.repeat(9)}See [[Long]].\n`)
+  await app.open('Links.md')
+  const link = stagePane(page).locator('.topos-wikilink')
+  const float = page.locator('.topos-float:not([data-exiting])')
+  await link.hover()
+  await expect(float).toContainText('Part 0')
+  await page.waitForTimeout(900)
+  await expect(float).toHaveCount(1)
+  await page.mouse.move(700, 5)
+  await expect(float).toHaveCount(0)
+  await link.click()
+  await expect(stagePane(page, 'Long.md')).toBeVisible()
+  await page.waitForTimeout(1000)
+  await expect(float).toHaveCount(0)
+})
+
+test('has the caret in the text of a note opened by name or by a link', async ({ app }) => {
+  const { page } = app
+  await app.write('Empty.md', '')
+  await expect(page.locator('.topos-files .topos-row[data-path="Empty.md"]')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+o')
+  await page.locator('.topos-palette-input').fill('Empty')
+  await page.keyboard.press('Enter')
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('Go to [[Nowhere yet]] ')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Enter')
+  await stagePane(page).locator('.topos-wikilink').click()
+  await expect(stagePane(page, 'Nowhere yet.md')).toBeVisible()
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('written')
+  await expect.poll(() => app.read('Nowhere yet.md')).toBe('written')
+})

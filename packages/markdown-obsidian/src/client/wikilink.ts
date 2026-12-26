@@ -132,7 +132,7 @@ export async function followWikilink(ctx: Context, target: string, sourcePath: s
   if (resolved) {
     const meta = resolved.subpath ? await ctx.remote.service('metadata').get(resolved.path) : null
     const section = meta ? locateSubpath(meta, resolved.subpath) : null
-    ctx.workspace.open(resolved.path, section ? { reveal: { line: section.line } } : {})
+    ctx.workspace.open(resolved.path, { reveal: section ? { line: section.line } : { focus: true } })
     return
   }
   const { linkpath } = splitLinktext(target)
@@ -144,7 +144,7 @@ export async function followWikilink(ctx: Context, target: string, sourcePath: s
     return
   }
   if (!(await ctx.fs.stat(path))) await ctx.fs.write(path, new Uint8Array())
-  ctx.workspace.open(path)
+  ctx.workspace.open(path, { reveal: { focus: true } })
 }
 
 function clickHandler(ctx: Context) {

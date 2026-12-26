@@ -158,7 +158,7 @@ export function coreActions(ctx: Context) {
             .filter((path) => matchesQuery(path, query))
             .sort((a, b) => basename(a).length - basename(b).length || a.localeCompare(b))
             .map((path) => ({ id: path, label: basename(path).replace(/\.md$/i, ''), detail: dirname(path) || undefined })),
-        choose: (item) => ctx.workspace.open(item.id),
+        choose: (item) => ctx.workspace.open(item.id, { reveal: { focus: true } }),
       }),
   })
   // only the desktop app has other vaults to switch to (window.toposDesktop, see shared/desktop.ts)

@@ -89,12 +89,14 @@ export interface CardViewProps extends ViewPropsBase {
  * What a page is asked to show once, when it opens or later: a place in it,
  * or a part of it to focus. Each view reads the keys it knows and ignores the
  * rest. Text views read `line` (0-based), and `title` to name a new note;
- * search reads `focus`. Positions
+ * and `focus` for the caret to be in the text; search reads `focus` for its box. Positions
  * that move as a file is edited go here, never into the address.
  */
 export interface Location {
   /** 0-based line, for views of text. */
   line?: number
+  /** Put the focus where one goes on: the text of a note, the box of a search. */
+  focus?: boolean
   /** Put the focus on the title, for views whose title is the file's name. */
   title?: boolean
   [key: string]: unknown

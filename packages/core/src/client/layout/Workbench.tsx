@@ -570,6 +570,9 @@ function Floats({ ctx }: { ctx: Context }) {
   )
 }
 
+/** The most of the window's height a preview takes, as in its stylesheet. */
+const FLOAT_HEIGHT = 0.6
+
 /** A preview floating above the layout. It goes when the pointer leaves, unless the person clicked, scrolled or dragged in it. */
 function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
   const t = useT(ctx)
@@ -586,32 +589,22 @@ function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
     })
     document.querySelectorAll(`.topos-float[data-exiting][data-float="${float.id}"]`).forEach((copy) => copy.remove())
   }
-  const [top, setTop] = useState(float.y)
-  // open above the anchor when the float would run off the bottom of the window
-  useLayoutEffect(() => {
-    const element = ref.current
-    if (!element) return
-    const place = () => {
-      const height = element.offsetHeight
-      if (float.y + height <= innerHeight - 8) setTop(float.y)
-      else setTop(Math.max(8, float.above !== undefined ? float.above - 6 - height : innerHeight - 8 - height))
-    }
-    place()
-    // the card's content arrives after the first layout
-    const observer = new ResizeObserver(place)
-    observer.observe(element)
-    return () => observer.disconnect()
-  }, [float.y, float.above])
+  // on the side of its anchor with the room for it, decided once: its content comes later and must not move it
+  const [place] = useState(() => {
+    const below = window.innerHeight - 8 - float.y
+    const above = float.above === undefined ? 0 : float.above - 14
+    const upward = below < window.innerHeight * FLOAT_HEIGHT && above > below
+    return upward
+      ? { bottom: window.innerHeight - float.above! + 6, maxHeight: Math.min(above, window.innerHeight * FLOAT_HEIGHT) }
+      : { top: float.y, maxHeight: Math.min(Math.max(below, 160), window.innerHeight * FLOAT_HEIGHT) }
+  })
   return (
     <div
       ref={ref}
       className="topos-float"
       data-float={float.id}
       data-kept={float.kept || undefined}
-      style={{ left: float.x, top }}
-      onPointerLeave={() => {
-        if (!ctx.workspace.floats.getSnapshot().find((f) => f.id === float.id)?.kept) ctx.workspace.closeFloat(float.id)
-      }}
+      style={{ left: float.x, ...place }}
       onPointerDownCapture={keep}
       onWheelCapture={keep}
     >

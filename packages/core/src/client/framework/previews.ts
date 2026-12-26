@@ -75,6 +75,8 @@ export class Previews extends Service {
       const float = workspace.floats.getSnapshot().find((candidate) => candidate.id === id)
       if (!float || float.kept) return
       if (doc.querySelector(`[data-float="${id}"]:hover`)) return
+      // a preview that covered what opened it for a moment did not take the pointer away
+      if (shown?.id === id && shown.trigger.isConnected && shown.trigger.matches(':hover')) return
       workspace.closeFloat(id)
     }
     /** The element under the pointer that has a preview, and how to find its address. */
@@ -106,7 +108,7 @@ export class Previews extends Service {
         const around = addressAround(element)
         void Promise.resolve(source ? source.resolve(element, around) : (element.getAttribute('data-preview') ?? undefined)).then(
           (address) => {
-            if (!address || hovered !== element) return
+            if (!address || hovered !== element || !element.isConnected) return
             const box = element.getBoundingClientRect()
             if (shown) closeUnlessHeld(shown.id)
             const x = Math.max(8, Math.min(box.left, view.innerWidth - 396))
@@ -117,7 +119,18 @@ export class Previews extends Service {
       }, PREVIEW_DELAY)
     }
 
+    // pressing a key or a button is doing something else, such as following the link
+    const onPress = () => {
+      hovered = null
+      clearTimeout(timer)
+    }
+
     const onOut = (event: MouseEvent) => {
+      const float = (event.target as Element | null)?.closest?.<HTMLElement>('[data-float]')
+      if (float && !float.contains(event.relatedTarget as Node | null)) {
+        const id = float.dataset.float!
+        setTimeout(() => closeUnlessHeld(id), LEAVE_GRACE)
+      }
       const trigger = triggerOf(event.target as Element | null)
       if (!trigger || trigger.element.contains(event.relatedTarget as Node | null)) return
       hovered = null
@@ -129,11 +142,15 @@ export class Previews extends Service {
     doc.addEventListener('mouseover', onOver)
     doc.addEventListener('mouseout', onOut)
     doc.addEventListener('mousemove', onMove)
+    doc.addEventListener('pointerdown', onPress, true)
+    doc.addEventListener('keydown', onPress, true)
     return () => {
       clearTimeout(timer)
       doc.removeEventListener('mouseover', onOver)
       doc.removeEventListener('mouseout', onOut)
       doc.removeEventListener('mousemove', onMove)
+      doc.removeEventListener('pointerdown', onPress, true)
+      doc.removeEventListener('keydown', onPress, true)
     }
   }
 }
