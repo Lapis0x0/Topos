@@ -20,6 +20,7 @@ import {
   type MenuItemConstructorOptions,
   type UtilityProcess,
 } from 'electron'
+import { hostArguments } from './host-arguments.ts'
 import {
   entries,
   forget,
@@ -80,7 +81,7 @@ async function remember(vault: string): Promise<void> {
 
 function startHost(vault: string, token: string): Promise<{ child: UtilityProcess; url: string }> {
   return new Promise((done, fail) => {
-    const child = utilityProcess.fork(serverEntry, ['--vault', vault, '--port', '0', '--token', token, '--static', clientDir], {
+    const child = utilityProcess.fork(serverEntry, hostArguments(vault, token, clientDir), {
       serviceName: 'Topos host',
       stdio: 'inherit',
     })
