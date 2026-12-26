@@ -147,7 +147,13 @@ export function Row({
       ) : (
         <>
           {error ? <RowLeadingPart leading={{ kind: 'icon', icon: 'warning' }} /> : leading && <RowLeadingPart leading={leading} />}
-          {editing ? <RowEditor title={title} editing={editing} /> : <span className="topos-row-title">{title}</span>}
+          {editing ? (
+            <RowEditor title={title} editing={editing} />
+          ) : (
+            <span className="topos-row-title" title={title}>
+              {title}
+            </span>
+          )}
           {decorations?.map((decoration) => (
             <Decoration key={decoration.id} decoration={decoration} />
           ))}

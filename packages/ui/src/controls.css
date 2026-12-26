@@ -163,7 +163,7 @@
 
   .topos-input:focus,
   .topos-input:focus-visible {
-    border-color: var(--topos-ink);
+    border-color: var(--topos-line-strong);
     box-shadow: 0 0 0 3px var(--topos-line);
   }
 
@@ -453,8 +453,7 @@
   }
 
   .topos-row[data-drop-target] {
-    background: color-mix(in srgb, var(--topos-ink) 6%, transparent);
-    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+    background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
     color: var(--topos-text);
   }
 

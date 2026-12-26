@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { Context } from '@topos/cordis'
+import { Context, Service } from '@topos/cordis'
 import { I18n } from '../i18n.ts'
 import { Vault } from '../vault.ts'
 import { Workspace } from '../workspace.ts'
@@ -189,6 +189,13 @@ class TestVaultOps extends VaultOps {
   }
 }
 
+/** Stands in for the RPC client, which these actions only need when run. */
+class StubRemote extends Service {
+  constructor(ctx: Context) {
+    super(ctx, 'remote')
+  }
+}
+
 describe('first-party actions', () => {
   it('bind no hotkey twice where both could apply', async () => {
     const root = new Context()
@@ -200,6 +207,7 @@ describe('first-party actions', () => {
       ctx.use(Dialogs)
       ctx.use(Notifications)
       ctx.use(FileUndo)
+      ctx.use(StubRemote)
       ctx.use(Actions)
       ctx.use(TestVaultOps)
       ctx.use(Addresses)

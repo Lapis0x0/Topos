@@ -33,6 +33,8 @@ export interface PickerOptions {
   placeholder: string
   /** The items for the current query, best first. */
   items(query: string): PickerItem[]
+  /** What to say when nothing matches. */
+  empty?: string
   choose(item: PickerItem): void
 }
 

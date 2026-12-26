@@ -23,13 +23,26 @@ class MemoryLinks extends LinkResolver {
   }
 }
 
-/** The RPC client, as far as these tests reach it: the host has no metadata for any file. */
+/** The RPC client, as far as these tests reach it: one note has an alias and two headings. */
 class StubRemote extends Service {
   constructor(ctx: Context) {
     super(ctx, 'remote')
   }
+
   service() {
-    return { get: async () => null }
+    return {
+      get: async (path: string) =>
+        path === 'b/Beta.md'
+          ? {
+              headings: [
+                { text: 'One', level: 1, from: 0 },
+                { text: 'C# | more', level: 2, from: 9 },
+              ],
+              blocks: [],
+            }
+          : null,
+      aliases: async () => [{ path: 'b/Beta.md', aliases: ['Second letter'] }],
+    }
   }
 }
 
@@ -132,10 +145,18 @@ describe('following and completing wikilinks', () => {
   it('completes after [[', async () => {
     const root = await app({ 'a/Alpha.md': '', 'b/Beta.md': '', 'note.md': '' })
     const state = stateWith(root, 'go [[Al', 7)
-    const result = wikilinkCompletion(root)(new CompletionContext(state, 7, true))
+    const result = await wikilinkCompletion(root)(new CompletionContext(state, 7, true))
     expect(result?.from).toBe(5)
-    expect(result?.options.map((o) => o.label)).toEqual(['Alpha', 'Beta'])
-    expect(wikilinkCompletion(root)(new CompletionContext(stateWith(root, 'no link', 7), 7, true))).toBeNull()
+    expect(result?.options.map((o) => o.label)).toEqual(['Alpha', 'Beta', 'Second letter'])
+    expect(await wikilinkCompletion(root)(new CompletionContext(stateWith(root, 'no link', 7), 7, true))).toBeNull()
+  })
+
+  it('completes the headings of a note after its name and #', async () => {
+    const root = await app({ 'a/Alpha.md': '', 'b/Beta.md': '', 'note.md': '' })
+    const result = await wikilinkCompletion(root)(new CompletionContext(stateWith(root, 'go [[Beta#', 10), 10, true))
+    expect(result?.from).toBe(10)
+    expect(result?.options.map((o) => o.label)).toEqual(['One', 'C# | more'])
+    expect(await wikilinkCompletion(root)(new CompletionContext(stateWith(root, 'go [[Alpha#', 11), 11, true))).toBeNull()
   })
 })
 

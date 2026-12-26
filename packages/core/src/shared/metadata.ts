@@ -150,6 +150,13 @@ export function searchFile(path: string, text: string, terms: readonly string[],
   return { path, nameMatch, lines, count }
 }
 
+/** The aliases in a file's frontmatter: a list, or names separated by commas. */
+export function aliasesOf(meta: Pick<FileMetadata, 'frontmatter'>): string[] {
+  const value = meta.frontmatter?.aliases ?? meta.frontmatter?.alias
+  const list = Array.isArray(value) ? value : (value ?? '').replace(/^\[|\]$/g, '').split(',')
+  return list.map((alias) => alias.trim().replace(/^(["'])(.*)\1$/, '$2')).filter(Boolean)
+}
+
 /** The metadata operations, the same on the host and the client. */
 export interface MetadataApi {
   /** The metadata of one file, or null when no extractor handles it (or it does not exist). */
@@ -160,6 +167,8 @@ export interface MetadataApi {
   backlinks(path: string): Promise<Backlink[]>
   /** Every tag in the vault with the number of files that have it. */
   tags(): Promise<{ tag: string; count: number }[]>
-  /** Files whose text or path contains every term of `query`, best first. */
-  search(query: string, options?: { limit?: number }): Promise<SearchResult[]>
+  /** The other names files give themselves in their frontmatter (`aliases` or `alias`); only files that have some. */
+  aliases(): Promise<{ path: string; aliases: string[] }[]>
+  /** Files whose text or path contains every term of `query`, best first, each with up to `lines` matching lines (default 5). */
+  search(query: string, options?: { limit?: number; lines?: number }): Promise<SearchResult[]>
 }

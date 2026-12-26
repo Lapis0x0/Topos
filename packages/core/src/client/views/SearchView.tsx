@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Context } from '@topos/cordis'
 import { TextField } from '@topos/ui'
 import { parseAddress, toposAddress, type SearchResult } from '../../shared/index.ts'
@@ -7,6 +7,12 @@ import type { PageViewProps } from '../framework/views.ts'
 import { PageFooter, PageStatus, PageToolbar } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
 import { Snippet } from './Snippet.tsx'
+
+/** The most lines of one file shown when all are asked for. */
+const ALL = 1000
+
+/** How many matches the lines sent of a file hold. */
+const shownIn = (result: SearchResult) => result.lines.reduce((sum, line) => sum + line.ranges.length, 0)
 
 /** The address of a search: `topos:search?q=<query>`. */
 export const searchAddress = (query = '') => toposAddress('search', '', query ? { q: query } : {})
@@ -44,8 +50,11 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
     setSeen(committed)
     setQuery(committed)
   }
-  const [found, setFound] = useState<{ query: string; results: SearchResult[]; ms: number } | null>(null)
+  const [found, setFound] = useState<{ query: string; results: SearchResult[] } | null>(null)
   const [version, setVersion] = useState(0)
+  // the query whose results are shown with every line
+  const [whole, setWhole] = useState<string | null>(null)
+  const list = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -64,24 +73,36 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
     let stale = false
     const timer = setTimeout(() => {
       if (query !== committed) setAddress(searchAddress(query))
-      const started = performance.now()
       void ctx.remote
         .service('metadata')
-        .search(query)
+        .search(query, { lines: whole === query ? ALL : undefined })
         .then((results) => {
-          if (!stale) setFound({ query, results, ms: Math.round(performance.now() - started) })
+          if (!stale) setFound({ query, results })
         })
     }, 150)
     return () => {
       stale = true
       clearTimeout(timer)
     }
-  }, [ctx, query, version, committed, setAddress])
+  }, [ctx, query, version, committed, setAddress, whole])
 
   const shown = query.trim() === '' ? null : found
   const total = shown?.results.reduce((sum, result) => sum + result.count, 0) ?? 0
+  /** ↓ and ↑ go from the box through the results and back; Enter in the box opens the first. */
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.nativeEvent.isComposing) return
+    const stops = [...(list.current?.querySelectorAll<HTMLElement>('.topos-row, .topos-snippet, .topos-results-more') ?? [])]
+    const at = stops.indexOf(document.activeElement as HTMLElement)
+    if (event.key === 'ArrowDown') stops[Math.min(at + 1, stops.length - 1)]?.focus()
+    else if (event.key === 'ArrowUp' && at > 0) stops[at - 1]!.focus()
+    else if (event.key === 'ArrowUp' && at === 0) field.current?.querySelector('input')?.focus()
+    else if (event.key === 'Enter' && at < 0) (stops.find((stop) => stop.matches('.topos-snippet')) ?? stops[0])?.click()
+    else if (event.key === 'Enter' && stops[at]!.matches('.topos-row')) stops[at]!.click()
+    else return
+    event.preventDefault()
+  }
   return (
-    <div className="topos-search">
+    <div className="topos-search" onKeyDown={onKeyDown}>
       <PageToolbar>
         <div ref={field} className="topos-search-field">
           <TextField
@@ -100,11 +121,12 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
       ) : shown.results.length === 0 ? (
         <PageStatus status="empty" title={t('core.search.none', { query: shown.query })} description={t('core.search.noneHint')} />
       ) : (
-        <div className="topos-results" role="list">
+        <div ref={list} className="topos-results" role="list">
           {shown.results.map((result) => (
             <div key={result.path} className="topos-result" role="listitem" data-path={result.path}>
               <AddressRow
                 address={result.path}
+                tabIndex={-1}
                 trailing={{ kind: 'count', value: result.count }}
                 onClick={(event) => ctx.workspace.open(result.path, { newTab: event.metaKey || event.ctrlKey })}
               />
@@ -112,17 +134,26 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
                 <Snippet
                   key={line.line}
                   line={line}
+                  plainLinks
                   onOpen={(newTab) => ctx.workspace.open(result.path, { reveal: { line: line.line }, newTab })}
                 />
               ))}
+              {result.count > shownIn(result) && (
+                <button type="button" className="topos-results-more" onClick={() => setWhole(query)}>
+                  {t('core.search.more', { count: result.count - shownIn(result) })}
+                </button>
+              )}
             </div>
           ))}
         </div>
       )}
       {shown && shown.results.length > 0 && (
         <PageFooter>
-          <span>{t('core.search.count', { files: shown.results.length, count: total })}</span>
-          <span>{shown.ms} ms</span>
+          <span>
+            {total > 0
+              ? t('core.search.count', { files: shown.results.length, count: total })
+              : t('core.search.countNames', { files: shown.results.length })}
+          </span>
         </PageFooter>
       )}
     </div>

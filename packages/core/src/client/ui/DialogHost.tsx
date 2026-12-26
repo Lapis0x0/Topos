@@ -70,6 +70,7 @@ function Confirm({ ctx, dialog }: { ctx: Context; dialog: Extract<OpenDialog, { 
  * rows. Arrow keys move, Enter chooses, Escape or a click outside closes.
  */
 function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptions; done(): void } }) {
+  const t = useT(ctx)
   const [query, setQuery] = useState('')
   const [index, setIndex] = useState(0)
   const items = useMemo(() => dialog.options.items(query).slice(0, 50), [dialog, query])
@@ -125,6 +126,7 @@ function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptio
         aria-activedescendant={items[index] ? `topos-palette-${index}` : undefined}
       />
       <div id="topos-palette-list" className="topos-palette-list" role="listbox">
+        {items.length === 0 && <p className="topos-palette-empty">{dialog.options.empty ?? t('core.palette.none')}</p>}
         {items.map((item, i) => (
           <Row
             key={item.id}

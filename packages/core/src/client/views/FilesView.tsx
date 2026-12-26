@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type Keyboard
 import { IconButton, useFlip } from '@topos/ui'
 import type { Context } from '@topos/cordis'
 import { matchesHotkey } from '../hotkeys.ts'
-import { dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
+import { basename, dirname, folderAddress, type FileEntry } from '../../shared/index.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import { addressDragProps, DropLabel, useAddressDrop, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import type { PageViewProps } from '../framework/views.ts'
@@ -24,6 +24,12 @@ interface TreeNode {
   children: TreeNode[]
 }
 
+/** Names as people order them: chapter 2 before chapter 10. */
+const byName = new Intl.Collator(undefined, { numeric: true })
+
+/** A vault with more than this many folders and files opens folded the first time. */
+const MANY = 60
+
 function buildTree(entries: readonly FileEntry[], order: Sort): TreeNode[] {
   const byDir = new Map<string, TreeNode[]>()
   const nodes = entries.map((entry) => ({ entry, children: [] as TreeNode[] }))
@@ -36,7 +42,7 @@ function buildTree(entries: readonly FileEntry[], order: Sort): TreeNode[] {
     list.sort((a, b) => {
       if (a.entry.kind !== b.entry.kind) return a.entry.kind === 'directory' ? -1 : 1
       const recent = order === 'recent' && a.entry.kind === 'file' ? b.entry.mtime - a.entry.mtime : 0
-      return recent || a.entry.path.localeCompare(b.entry.path)
+      return recent || byName.compare(basename(a.entry.path), basename(b.entry.path))
     })
     list.forEach((node) => sort(node.children))
     return list
@@ -72,7 +78,10 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   const current = useSelector(ctx.workspace.layout, currentAddress)
   const [sort, setSort] = useState<Sort>(state?.sort ?? 'name')
   const tree = useMemo(() => buildTree(entries, sort), [entries, sort])
-  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(state?.collapsed ?? []))
+  const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => {
+    if (state?.collapsed) return new Set(state.collapsed)
+    return new Set(entries.length > MANY ? entries.filter((entry) => entry.kind === 'directory').map((entry) => entry.path) : [])
+  })
   const [chosen, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [focus, setFocus] = useState<string | undefined>(undefined)
   const anchor = useRef<string | undefined>(undefined)
@@ -96,6 +105,18 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
   }, [chosen, lines])
   // actions pressed in the tree (F2 and the like) act on the selection, else on the focused row
   usePublishedTargets(list, () => (selected.size > 0 ? [...selected] : focus !== undefined ? [focus] : []))
+
+  // the note that comes to the front is shown in the tree, its folders opened; folding them after that stays
+  const [followed, setFollowed] = useState(current)
+  if (current !== followed) {
+    setFollowed(current)
+    const folded = [...collapsed].filter((path) => current !== undefined && current.startsWith(`${path}/`))
+    if (folded.length > 0) setCollapsed(new Set([...collapsed].filter((path) => !folded.includes(path))))
+  }
+  useEffect(() => {
+    if (followed === undefined) return
+    list.current?.querySelector(`[data-address="${CSS.escape(followed)}"]`)?.scrollIntoView({ block: 'nearest' })
+  }, [followed])
 
   useEffect(() => onStateChange({ collapsed: [...collapsed], sort }), [collapsed, sort, onStateChange])
 
@@ -240,6 +261,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
             drag={targetsFor(line.address)}
             onClick={(event) => onRowClick(event, line)}
             onFocus={() => setFocus(line.address)}
+            onSpring={() => toggle(line.path)}
             onAuxClick={(event) => {
               // a middle click opens a file in a new tab
               if (event.button === 1 && !line.folder) ctx.workspace.open(line.path, { newTab: true })
@@ -268,6 +290,7 @@ function FileRow({
   drag,
   onClick,
   onFocus,
+  onSpring,
   onAuxClick,
   onContextMenu,
 }: {
@@ -280,11 +303,23 @@ function FileRow({
   drag: string[]
   onClick: (event: MouseEvent) => void
   onFocus: () => void
+  /** Something is held over this folded folder: open it. */
+  onSpring: () => void
   onAuxClick: (event: MouseEvent) => void
   onContextMenu: (event: MouseEvent) => void
 }) {
   const drop = useAddressDrop(ctx, line.address)
   const folderDrop = line.folder ? drop : undefined
+  const waiting = folderDrop?.offer !== undefined && !open
+  const spring = useRef(onSpring)
+  useEffect(() => {
+    spring.current = onSpring
+  })
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setTimeout(() => spring.current(), 700)
+    return () => clearTimeout(timer)
+  }, [waiting])
   return (
     <AddressRow
       address={line.address}

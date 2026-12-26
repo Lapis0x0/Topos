@@ -626,6 +626,12 @@
     text-overflow: ellipsis;
   }
 
+  /* cut at its start: the nearest folder says the most */
+  .topos-pane-crumb[data-lead] {
+    flex-shrink: 8;
+    direction: rtl;
+  }
+
   .topos-pane-crumb[data-own] {
     color: var(--topos-text);
     font-weight: 500;
@@ -704,7 +710,6 @@
 
   .topos-tree-row[data-drop-target] {
     background: var(--topos-selected);
-    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
   }
 
   .topos-page-status {
@@ -966,6 +971,14 @@
     font: inherit;
     font-size: var(--topos-text-lg);
     outline: none;
+    /* the only field here, and always focused: the caret is enough */
+    box-shadow: none;
+  }
+
+  .topos-palette-empty {
+    margin: 0;
+    padding: var(--topos-space-3);
+    color: var(--topos-text-faint);
   }
 
   .topos-palette-list {
@@ -1008,8 +1021,26 @@
     display: none;
   }
 
-  .topos-files[data-drop-target] {
-    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+  /* the vault itself takes the drop, not a folder in it */
+  .topos-files[data-drop-target]:not(:has([data-drop-target])) {
+    background: color-mix(in srgb, var(--topos-ink) 5%, transparent);
+  }
+
+  button.topos-results-more {
+    margin: 2px var(--topos-space-2) var(--topos-space-1);
+    padding: 2px var(--topos-space-1);
+    border: 0;
+    border-radius: var(--topos-radius-xs);
+    background: transparent;
+    color: var(--topos-text-faint);
+    font: inherit;
+    font-size: var(--topos-text-xs);
+    cursor: pointer;
+  }
+
+  button.topos-results-more:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
   }
 
   /* What there is to know about the current note */

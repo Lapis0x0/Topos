@@ -153,7 +153,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
         status="empty"
         icon="follow"
         title={t(current === undefined || current === NEW_TAB ? 'core.follow.none' : 'core.follow.notFile')}
-        description={t('core.follow.hint')}
+        description={current === undefined || current === NEW_TAB ? t('core.follow.hint') : undefined}
       />
     )
   } else if (view?.scale === 'page' && shownTarget) {
@@ -294,13 +294,17 @@ function Breadcrumb({
     lead = titleOf(before, subject)
     separator = '›'
   } else if (location !== undefined && before.status === 'ready') {
-    lead = before.descriptor.title
+    const folder = parseAddress(location)
+    // every folder on the way; the first ones give way when there is no room
+    lead = folder.scheme === 'path' && folder.path ? folder.path.split('/').join(' / ') : before.descriptor.title
   }
   return (
     <div className="topos-pane-breadcrumb" data-title-shown={titleShown || undefined}>
       {lead !== undefined && (
         <>
-          <span className="topos-pane-crumb">{lead}</span>
+          <span className="topos-pane-crumb" data-lead title={lead}>
+            <bdi>{lead}</bdi>
+          </span>
           <span className="topos-pane-crumb-separator" aria-hidden="true">
             {separator}
           </span>

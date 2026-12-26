@@ -3,7 +3,16 @@ import { RangeSetBuilder, type EditorState } from '@codemirror/state'
 import { Decoration, EditorView, ViewPlugin, type DecorationSet, type ViewUpdate, type WidgetType } from '@codemirror/view'
 import type { Completion, CompletionContext, CompletionResult } from '@codemirror/autocomplete'
 import type { Context } from '@topos/cordis'
-import { dirname, extname, linkDisplayName, linktextFor, locateSubpath, normalizeVaultPath, splitLinktext } from '@topos/core/client'
+import {
+  ADDRESSES_MIME,
+  dirname,
+  extname,
+  linkDisplayName,
+  linktextFor,
+  locateSubpath,
+  normalizeVaultPath,
+  splitLinktext,
+} from '@topos/core/client'
 import { editorConfigOf } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
 import { wikilinkParser } from '../shared/wikilink-parser.ts'
@@ -149,6 +158,28 @@ export async function followWikilink(ctx: Context, target: string, sourcePath: s
 
 function clickHandler(ctx: Context) {
   return EditorView.domEventHandlers({
+    // a file dragged from the tree becomes a link to it where it is let go
+    dragover(event) {
+      if (!event.dataTransfer?.types.includes(ADDRESSES_MIME)) return false
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'move'
+      return false
+    },
+    drop(event, view) {
+      const data = event.dataTransfer?.getData(ADDRESSES_MIME)
+      if (!data || view.state.readOnly) return false
+      event.preventDefault()
+      const files = ctx.vault.files()
+      const links = (JSON.parse(data) as string[])
+        .filter((address) => files.includes(address))
+        .map((path) => `[[${linktextFor(path, files)}]]`)
+      const at = view.posAtCoords({ x: event.clientX, y: event.clientY }) ?? view.state.selection.main.head
+      if (links.length === 0) return true
+      const insert = links.join(' ')
+      view.dispatch({ changes: { from: at, insert }, selection: { anchor: at + insert.length }, userEvent: 'input.drop' })
+      view.focus()
+      return true
+    },
     mousedown(event, view) {
       if (event.button !== 0) return false
       const element = (event.target as HTMLElement | null)?.closest?.('.topos-wikilink')
@@ -168,15 +199,57 @@ function clickHandler(ctx: Context) {
 
 export { linktextFor }
 
-/** Completion after `[[`: the vault's files, inserted as the shortest link text that resolves to them. */
+/** Accept a completion inside `[[`: write the link's text and leave the caret after its brackets. */
+const finishLink =
+  (text: string): Exclude<Completion['apply'], string | undefined> =>
+  (view, _completion, from, to) => {
+    const closed = view.state.sliceDoc(to, to + 2) === ']]'
+    const insert = closed ? text : `${text}]]`
+    view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + text.length + 2 }, userEvent: 'input.complete' })
+  }
+
+/** Completion after `[[note#`: the note's headings, or this note's own after `[[#`. */
+async function headingCompletion(
+  ctx: Context,
+  context: CompletionContext,
+  target: string,
+  typed: string,
+  sourcePath: string,
+): Promise<CompletionResult | null> {
+  const path = target.trim() === '' ? sourcePath : (await ctx.links.resolve(target, sourcePath))?.path
+  const meta = path === undefined ? null : await ctx.remote.service('metadata').get(path)
+  if (!meta || context.aborted) return null
+  return {
+    from: context.pos - typed.length,
+    options: meta.headings.map(({ text, level }, i) => ({
+      label: text,
+      detail: `H${level}`,
+      // in the order they are written
+      boost: -i,
+      // these would end the link or start another part of it
+      apply: finishLink(text.replace(/[#|^[\]]+/g, ' ').trim()),
+    })),
+    validFor: /^[^[\]|#^\n]*$/,
+  }
+}
+
+/** Completion after `[[`: the vault's files and their aliases, inserted as the shortest link text that resolves to them. */
 export function wikilinkCompletion(ctx: Context) {
-  return (context: CompletionContext): CompletionResult | null => {
+  return async (context: CompletionContext): Promise<CompletionResult | null> => {
     const line = context.state.doc.lineAt(context.pos)
     const before = line.text.slice(0, context.pos - line.from)
+    const sourcePath = sourcePathOf(context.state)
+    const heading = /\[\[([^[\]|#\n]*)#([^[\]|#^\n]*)$/.exec(before)
+    if (heading) return headingCompletion(ctx, context, heading[1]!, heading[2]!, sourcePath)
     const match = /\[\[([^[\]|#\n]*)$/.exec(before)
     if (!match) return null
     const files = ctx.vault.files()
-    const sourcePath = sourcePathOf(context.state)
+    const named = await ctx.remote
+      .service('metadata')
+      .aliases()
+      // the files can be offered without them
+      .catch(() => [])
+    if (context.aborted) return null
     const options: Completion[] = files
       .filter((path) => path !== sourcePath)
       .map((path) => {
@@ -185,13 +258,14 @@ export function wikilinkCompletion(ctx: Context) {
           label: text,
           detail: dirname(path) || undefined,
           type: 'file',
-          apply: (view, _completion, from, to) => {
-            const closed = view.state.sliceDoc(to, to + 2) === ']]'
-            const insert = closed ? text : `${text}]]`
-            view.dispatch({ changes: { from, to, insert }, selection: { anchor: from + text.length + 2 }, userEvent: 'input.complete' })
-          },
+          apply: finishLink(text),
         }
       })
+    for (const { path, aliases } of named) {
+      if (path === sourcePath) continue
+      const text = linktextFor(path, files)
+      for (const alias of aliases) options.push({ label: alias, detail: text, type: 'file', apply: finishLink(`${text}|${alias}`) })
+    }
     return { from: context.pos - match[1]!.length, options, validFor: /^[^[\]|#\n]*$/ }
   }
 }

@@ -35,6 +35,12 @@
     font-family: var(--topos-font-mono);
   }
 
+  /* thin, over whatever is behind: the system's own light bars do not suit the sidebar */
+  * {
+    scrollbar-color: var(--topos-line-strong) transparent;
+    scrollbar-width: thin;
+  }
+
   /* The focus ring shows for keyboard focus only; pointer focus stays quiet. */
   :focus-visible {
     outline: none;

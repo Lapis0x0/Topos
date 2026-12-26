@@ -87,6 +87,7 @@ export function defaultLayout(ids: () => string): LayoutState {
 }
 
 const MAX_CLOSED = 20
+const MAX_RECENT = 50
 
 export type Side = 'left' | 'right'
 
@@ -133,6 +134,7 @@ export class Workspace extends Service {
   private floating: Side | null = null
   private viewStates = new Map<string, unknown>()
   private closed: ClosedTab[] = []
+  private visited: string[] = []
   private saveTimer?: ReturnType<typeof setTimeout>
   private nextId = 1
   private revealSeq = 0
@@ -444,6 +446,11 @@ export class Workspace extends Service {
     return fresh.id
   }
 
+  /** What was current in the stage, the latest first; kept between sessions. */
+  recent(): readonly string[] {
+    return this.visited
+  }
+
   /** The view state last saved for a tab's current address. */
   viewState(tabId: string): unknown {
     return this.viewStates.get(tabId)
@@ -456,10 +463,10 @@ export class Workspace extends Service {
   }
 
   /** The layout with every view state: what `restore` takes back. */
-  serialize(): LayoutState & { states: Record<string, unknown> } {
+  serialize(): LayoutState & { states: Record<string, unknown>; recent: string[] } {
     const layout = this.layout.getSnapshot()
     const live = new Set(tree.allTabs(layout).map(({ tab }) => tab.id))
-    return { ...layout, states: Object.fromEntries([...this.viewStates].filter(([id]) => live.has(id))) }
+    return { ...layout, states: Object.fromEntries([...this.viewStates].filter(([id]) => live.has(id))), recent: this.visited }
   }
 
   /** Replace the layout with a serialized one. A malformed one gives the default layout. */
@@ -471,6 +478,8 @@ export class Workspace extends Service {
       return
     }
     this.viewStates = new Map(Object.entries(parsed.states))
+    const { recent } = value as { recent?: unknown }
+    this.visited = Array.isArray(recent) ? recent.filter((address) => typeof address === 'string').slice(0, MAX_RECENT) : []
     this.layout.set(this.fillStage(parsed.layout))
   }
 
@@ -572,6 +581,9 @@ export class Workspace extends Service {
   private update(layout: LayoutState): void {
     if (layout === this.layout.getSnapshot()) return
     this.layout.set(this.fillStage(layout))
+    const address = this.current()?.address
+    if (address !== undefined && address !== NEW_TAB && address !== this.visited[0])
+      this.visited = [address, ...this.visited.filter((other) => other !== address)].slice(0, MAX_RECENT)
     this.scheduleSave()
   }
 
@@ -628,6 +640,7 @@ export class Workspace extends Service {
           }
         }
         this.floats.set(this.floats.getSnapshot().map((float) => ({ ...float, address: rename(float.address) })))
+        this.visited = this.visited.map(rename)
         const modal = this.modal.getSnapshot()
         if (modal && rename(modal.address) !== modal.address) this.modal.set({ ...modal, address: rename(modal.address) })
       } else if (change.kind === 'delete') {

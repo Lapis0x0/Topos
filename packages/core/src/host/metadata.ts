@@ -11,6 +11,7 @@ import {
   type FileMetadata,
   type FsChange,
   type LinkRef,
+  aliasesOf,
   type MetadataApi,
   type ResolvedLink,
   type SearchResult,
@@ -197,13 +198,21 @@ export class MetadataIndex extends Service implements MetadataApi {
     return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
   }
 
-  async search(query: string, options: { limit?: number } = {}): Promise<SearchResult[]> {
+  async aliases(): Promise<{ path: string; aliases: string[] }[]> {
+    await this.settled()
+    return [...this.entries].flatMap(([path, { meta }]) => {
+      const aliases = aliasesOf(meta)
+      return aliases.length > 0 ? [{ path, aliases }] : []
+    })
+  }
+
+  async search(query: string, options: { limit?: number; lines?: number } = {}): Promise<SearchResult[]> {
     await this.settled()
     const terms = searchTerms(query)
     if (terms.length === 0) return []
     const results: SearchResult[] = []
     for (const path of this.files) {
-      const result = searchFile(path, this.entries.get(path)?.meta.text ?? '', terms)
+      const result = searchFile(path, this.entries.get(path)?.meta.text ?? '', terms, options.lines)
       if (result) results.push(result)
     }
     results.sort((a, b) => Number(b.nameMatch) - Number(a.nameMatch) || b.count - a.count || (a.path < b.path ? -1 : 1))

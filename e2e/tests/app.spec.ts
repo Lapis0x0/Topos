@@ -856,3 +856,67 @@ test('keeps the tab in front in sight among many, and closes the others from its
   await expect(bar.locator('.topos-tab')).toHaveCount(1)
   await expect(front).toContainText('Note 13')
 })
+
+test('switches to a note by its alias, lists the ones looked at last, and creates one that is missing', async ({ app }) => {
+  const { page } = app
+  await app.write('Spaced repetition.md', '---\naliases: [SRS, spacing]\n---\n')
+  await app.open('Target.md')
+  await app.open('Welcome.md')
+  const options = page.locator('.topos-palette [role="option"]')
+  await page.keyboard.press('ControlOrMeta+o')
+  await expect(options.first()).toContainText('Target')
+  await page.keyboard.type('srs')
+  await expect(options).toHaveCount(1)
+  await expect(options).toContainText('Spaced repetition')
+  await page.keyboard.press('Enter')
+  await expect(stagePane(page, 'Spaced repetition.md')).toBeVisible()
+  await page.keyboard.press('ControlOrMeta+o')
+  await page.keyboard.type('Not here yet')
+  await expect(options).toContainText('New note')
+  await page.keyboard.press('Enter')
+  await expect(stagePane(page, 'Not here yet.md')).toBeVisible()
+  await expect(editor(page)).toBeFocused()
+})
+
+test('writes a link to a file dropped on the text', async ({ app }) => {
+  const { page } = app
+  await app.write('Empty.md', '')
+  await app.open('Empty.md')
+  await page.locator('.topos-files .topos-row[data-path="Target.md"]').dragTo(editor(page))
+  await expect.poll(() => app.read('Empty.md')).toBe('[[Target]]')
+})
+
+test('shows the note in front in a long tree, opening its folder', async ({ app }) => {
+  const { page } = app
+  for (let i = 0; i < 40; i++) await app.write(`A/Note ${i}.md`, '')
+  await app.write('Z/Deep/Last.md', '')
+  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  // numbers sort as numbers
+  await expect(row('A/Note 2.md').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-path', 'A/Note 3.md')
+  await row('Z').click()
+  await expect(row('Z/Deep/Last.md')).toHaveCount(0)
+  await page.keyboard.press('ControlOrMeta+o')
+  await page.keyboard.type('Last')
+  await page.keyboard.press('Enter')
+  await expect(row('Z/Deep/Last.md')).toBeInViewport()
+})
+
+test('goes through search results by key, and shows the rest of them', async ({ app }) => {
+  const { page } = app
+  await app.write('Many.md', Array.from({ length: 9 }, (_, i) => `needle ${i}`).join('\n\n'))
+  await page.keyboard.press('ControlOrMeta+Shift+f')
+  await page.keyboard.type('needle')
+  const snippets = page.locator('.topos-search .topos-snippet')
+  await expect(snippets).toHaveCount(5)
+  await page.locator('.topos-search').getByRole('button', { name: '4 more' }).click()
+  await expect(snippets).toHaveCount(9)
+  await page.locator('.topos-search-field input').focus()
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('ArrowDown')
+  await expect(snippets.nth(1)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(editor(page)).toBeFocused()
+  await page.keyboard.type('X')
+  await expect.poll(() => app.read('Many.md')).toContain('Xneedle 1')
+})

@@ -35,8 +35,14 @@ export function useBacklinks(ctx: Context, path: string | undefined): Backlink[]
 /** How many links a list of backlinks holds; one note may link several times. */
 export const countLinks = (list: readonly Backlink[]) => list.reduce((sum, backlink) => sum + backlink.links.length, 0)
 
+/** How many lines of one linking note show at first. */
+const FEW = 3
+
 /** The linking notes, each with the lines its links are on. */
 export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Backlink[] }) {
+  const t = useT(ctx)
+  // notes shown with every line; the others leave room for the notes after them
+  const [whole, setWhole] = useState<ReadonlySet<string>>(new Set())
   // a backlink already shows part of its note, so the note grows out of it
   const open = (element: Element, source: string, options: OpenOptions) => {
     if (options.newTab) return void ctx.workspace.open(source, options)
@@ -50,7 +56,7 @@ export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Back
             address={backlink.source}
             onClick={(event) => open(event.currentTarget, backlink.source, { newTab: event.metaKey || event.ctrlKey })}
           />
-          {backlink.lines.map((line) => (
+          {(whole.has(backlink.source) ? backlink.lines : backlink.lines.slice(0, FEW)).map((line) => (
             <Snippet
               key={line.line}
               line={line}
@@ -58,6 +64,11 @@ export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Back
               onOpen={(newTab, element) => open(element, backlink.source, { reveal: { line: line.line }, newTab })}
             />
           ))}
+          {backlink.lines.length > FEW && !whole.has(backlink.source) && (
+            <button type="button" className="topos-results-more" onClick={() => setWhole(new Set(whole).add(backlink.source))}>
+              {t('core.backlinks.more', { count: backlink.lines.length - FEW })}
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -77,7 +88,7 @@ export function BacklinksView({ ctx, target }: PageViewProps) {
     <>
       <BacklinksList ctx={ctx} list={list} />
       <PageFooter>
-        <span>{t('core.backlinks.count', { count: countLinks(list) })}</span>
+        <span>{t('core.backlinks.count', { files: list.length, count: countLinks(list) })}</span>
       </PageFooter>
     </>
   )

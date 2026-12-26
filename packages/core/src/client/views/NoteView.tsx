@@ -3,7 +3,7 @@ import { Section } from '@topos/ui'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
-import { BacklinksList, countLinks, useBacklinks } from './BacklinksView.tsx'
+import { BacklinksList, useBacklinks } from './BacklinksView.tsx'
 import { OutlineList, useOutline } from './OutlineView.tsx'
 
 /**
@@ -29,7 +29,7 @@ export function NoteView({ ctx, target }: PageViewProps) {
         </div>
       )}
       <div className="topos-note-info-part">
-        <Section title={t('core.backlinks.title')} count={countLinks(backlinks)}>
+        <Section title={t('core.backlinks.title')} count={backlinks.length}>
           {backlinks.length > 0 ? (
             <BacklinksList ctx={ctx} list={backlinks} />
           ) : (

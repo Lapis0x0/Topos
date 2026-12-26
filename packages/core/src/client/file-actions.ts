@@ -4,6 +4,7 @@ import type { Action } from './framework/actions.ts'
 import { EDGES, locateTab } from './layout/tree.ts'
 import { hotkeyLabel } from './hotkeys.ts'
 import { NEW_TAB } from './workspace.ts'
+import { switcherOptions } from './switcher.ts'
 import { openSearch } from './views/SearchView.tsx'
 
 /** A path in `dir` named `base` (plus ` 1`, ` 2`, … when taken) with `ext`. */
@@ -190,17 +191,7 @@ export function coreActions(ctx: Context) {
     group: 'open',
     hotkey: 'Mod+O',
     preempt: true,
-    run: () =>
-      ctx.dialogs.picker({
-        placeholder: t('core.command.switcherPlaceholder'),
-        items: (query) =>
-          ctx.vault
-            .files()
-            .filter((path) => matchesQuery(path, query))
-            .sort((a, b) => basename(a).length - basename(b).length || a.localeCompare(b))
-            .map((path) => ({ id: path, label: basename(path).replace(/\.md$/i, ''), detail: dirname(path) || undefined })),
-        choose: (item) => ctx.workspace.open(item.id, { reveal: { focus: true } }),
-      }),
+    run: () => ctx.dialogs.picker(switcherOptions(ctx)),
   })
   // only the desktop app has other vaults to switch to (window.toposDesktop, see shared/desktop.ts)
   const desktop = typeof window === 'undefined' ? undefined : window.toposDesktop
@@ -254,7 +245,7 @@ export function coreActions(ctx: Context) {
   })
   register({
     id: 'folder.newNote',
-    title: () => t('core.file.newNote'),
+    title: () => t('core.file.newNoteHere'),
     icon: 'new',
     group: 'edit',
     patterns: FOLDERS,
@@ -262,7 +253,7 @@ export function coreActions(ctx: Context) {
   })
   register({
     id: 'folder.newFolder',
-    title: () => t('core.file.newFolder'),
+    title: () => t('core.file.newFolderHere'),
     icon: 'folder',
     group: 'edit',
     patterns: FOLDERS,
@@ -402,4 +393,4 @@ export function coreActions(ctx: Context) {
     })
   }
 }
-coreActions.inject = ['actions', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps', 'fileUndo']
+coreActions.inject = ['actions', 'dialogs', 'i18n', 'workspace', 'vault', 'fs', 'vaultOps', 'fileUndo', 'remote']
