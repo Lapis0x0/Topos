@@ -56,6 +56,7 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       ref={ref}
       className="topos-workbench"
       data-left={docks.left}
+      data-right={docks.right}
       data-bottom={bottom ? 'collapsed' : undefined}
       data-dragging={drag ? 'true' : undefined}
     >

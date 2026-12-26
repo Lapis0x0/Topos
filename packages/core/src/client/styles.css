@@ -104,19 +104,6 @@
     border-top: 1px solid var(--topos-line);
   }
 
-  /* the window's parts are told apart by lines: each side dock from the stage, and its views from what the view offers */
-  .topos-dock[data-edge='left'] {
-    border-inline-end: 1px solid var(--topos-line);
-  }
-
-  .topos-dock[data-edge='right'] {
-    border-inline-start: 1px solid var(--topos-line);
-  }
-
-  .topos-dock[data-state='float'] {
-    border: 0;
-  }
-
   .topos-dock > .topos-stack,
   .topos-dock > .topos-split {
     flex: 1;
@@ -287,6 +274,7 @@
     scrollbar-width: none;
   }
 
+  /* a dock's views are set apart from what the view offers, on a line that goes on as the top of the sheet */
   .topos-tabbar:is([data-area='left'], [data-area='right']) {
     box-sizing: border-box;
     border-bottom: 1px solid var(--topos-line);
@@ -463,6 +451,15 @@
     font-weight: 600;
     transform-origin: 0 0;
     pointer-events: none;
+  }
+
+  /* the sheet reaches up to an open dock: its edge is what divides them */
+  .topos-workbench[data-left='open'] .topos-stage {
+    margin-inline-start: calc(-1 * var(--topos-space-2));
+  }
+
+  .topos-workbench[data-right='open'] .topos-stage {
+    margin-inline-end: calc(-1 * var(--topos-space-2));
   }
 
   /* beside another sheet the gap is already there */
