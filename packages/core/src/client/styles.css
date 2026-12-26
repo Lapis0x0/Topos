@@ -417,6 +417,17 @@
     opacity: 0.6;
   }
 
+  /* the page shows its own title: the breadcrumb takes over once that scrolls away */
+  .topos-pane-crumb[data-own],
+  .topos-pane-crumb-separator {
+    transition: opacity var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  .topos-pane-breadcrumb[data-title-shown] > .topos-pane-crumb[data-own],
+  .topos-pane-breadcrumb[data-title-shown] > .topos-pane-crumb-separator {
+    opacity: 0;
+  }
+
   .topos-pane-toolbar {
     display: flex;
     flex-shrink: 0;

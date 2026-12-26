@@ -38,7 +38,7 @@ export * from './store.ts'
 export * from './vault.ts'
 export * from './workspace.ts'
 export * from './layout/tree.ts'
-export { PageFooter, PageStatus, PageToolbar, type PageStatusProps } from './layout/PageShell.tsx'
+export { PageFooter, PageStatus, PageToolbar, usePageTitleShown, type PageStatusProps } from './layout/PageShell.tsx'
 export * from './hotkeys.ts'
 export * from './framework/actions.ts'
 export {

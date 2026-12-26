@@ -14,12 +14,12 @@ async function freePath(ctx: Context, dir: string, base: string, ext: string): P
   }
 }
 
-/** Create an empty note in `dir` and open it. */
+/** Create an empty note in `dir` and open it, ready to be named. */
 export async function newNote(ctx: Context, dir: string): Promise<string> {
   const path = await freePath(ctx, dir, ctx.i18n.t('core.file.untitled'), '.md')
   await ctx.fs.write(path, new Uint8Array())
   // a new tab still empty is where the note goes
-  ctx.workspace.open(path, { newTab: ctx.workspace.current()?.address !== NEW_TAB })
+  ctx.workspace.open(path, { newTab: ctx.workspace.current()?.address !== NEW_TAB, reveal: { title: true } })
   return path
 }
 
@@ -28,6 +28,16 @@ export async function newFolder(ctx: Context, dir: string): Promise<void> {
   const name = await ctx.dialogs.prompt({ title: ctx.i18n.t('core.file.newFolder'), value: ctx.i18n.t('core.file.untitledFolder') })
   if (name === null) return
   await ctx.fs.mkdir(joinVaultPath(dir, name))
+}
+
+/** Give a file or folder another name in the same folder, updating links to it. */
+export async function renameTo(ctx: Context, path: string, name: string): Promise<'done' | 'exists' | 'failed'> {
+  try {
+    await ctx.vaultOps.rename(path, joinVaultPath(dirname(path), name))
+    return 'done'
+  } catch (error) {
+    return isToposError(error, 'ALREADY_EXISTS') ? 'exists' : 'failed'
+  }
 }
 
 /** Ask for a new name and rename the file or folder, updating links to it. */
@@ -41,12 +51,10 @@ export async function renamePath(ctx: Context, path: string): Promise<void> {
     confirmLabel: ctx.i18n.t('core.file.renameConfirm'),
   })
   if (value === null || value === name) return
-  try {
-    await ctx.vaultOps.rename(path, joinVaultPath(dirname(path), value))
-  } catch (error) {
-    const key = isToposError(error, 'ALREADY_EXISTS') ? 'core.file.exists' : 'core.file.failed'
-    await ctx.dialogs.confirm({ title: ctx.i18n.t(key, { name: value }), confirmLabel: ctx.i18n.t('core.dialog.ok') })
-  }
+  const result = await renameTo(ctx, path, value)
+  if (result === 'done') return
+  const key = result === 'exists' ? 'core.file.exists' : 'core.file.failed'
+  await ctx.dialogs.confirm({ title: ctx.i18n.t(key, { name: value }), confirmLabel: ctx.i18n.t('core.dialog.ok') })
 }
 
 /** Ask, then delete the file or folder. */

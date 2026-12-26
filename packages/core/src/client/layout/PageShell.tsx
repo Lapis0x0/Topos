@@ -1,4 +1,4 @@
-import { createContext, memo, useCallback, useContext, useRef, useState, type ReactNode } from 'react'
+import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
@@ -15,9 +15,10 @@ import { currentAddress, type Area, type TabState } from './tree.ts'
 interface Slots {
   toolbar: HTMLElement | null
   footer: HTMLElement | null
+  setTitleShown(shown: boolean): void
 }
 
-const SlotsContext = createContext<Slots>({ toolbar: null, footer: null })
+const SlotsContext = createContext<Slots>({ toolbar: null, footer: null, setTitleShown: () => {} })
 
 /**
  * A page view's toolbar: one row under the view's header, built from shared
@@ -32,6 +33,18 @@ export function PageToolbar({ children }: { children: ReactNode }) {
 export function PageFooter({ children }: { children: ReactNode }) {
   const { footer } = useContext(SlotsContext)
   return footer ? createPortal(children, footer) : null
+}
+
+/**
+ * For a page view that draws its own title: whether the title is in sight.
+ * While it is, the header's breadcrumb leaves it out instead of saying it twice.
+ */
+export function usePageTitleShown(shown: boolean): void {
+  const { setTitleShown } = useContext(SlotsContext)
+  useEffect(() => {
+    setTitleShown(shown)
+    return () => setTitleShown(false)
+  }, [setTitleShown, shown])
 }
 
 export interface PageStatusProps {
@@ -119,6 +132,8 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
   const setAddress = useCallback((address: string) => ctx.workspace.replaceAddress(tab.id, address), [ctx, tab.id])
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const [footer, setFooter] = useState<HTMLElement | null>(null)
+  const [titleShown, setTitleShown] = useState(false)
+  const slots = useMemo(() => ({ toolbar, footer, setTitleShown }), [toolbar, footer])
   const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
   const shownTarget = shown === undefined ? undefined : parseAddress(shown)
   const view = shownTarget && ctx.views.resolve(shownTarget, 'page', settings.openWith?.[openWithKey(shownTarget)])
@@ -200,14 +215,14 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
             </>
           )}
           {takesSubject && <FollowButton ctx={ctx} tab={tab} following={following} />}
-          <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} />
+          <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} titleShown={titleShown} />
           {shown !== undefined && <HeaderActions ctx={ctx} address={shown} />}
           {headerEnd}
         </header>
       )}
       <div ref={setToolbar} className="topos-pane-toolbar" />
       <div className="topos-pane-body">
-        <SlotsContext.Provider value={{ toolbar, footer }}>
+        <SlotsContext.Provider value={slots}>
           <EmbedChain chain={shown === undefined ? [] : [shown]}>{body}</EmbedChain>
         </SlotsContext.Provider>
       </div>
@@ -237,7 +252,19 @@ export function DockFollowButton({ ctx, tab }: { ctx: Context; tab: TabState }) 
 }
 
 /** Where the address is, then what it is: `认知科学 / 间隔重复`, `当前笔记 › 反向链接`, `间隔重复 › 反向链接`. */
-function Breadcrumb({ ctx, address, target, following }: { ctx: Context; address: string; target?: ParsedAddress; following: boolean }) {
+function Breadcrumb({
+  ctx,
+  address,
+  target,
+  following,
+  titleShown,
+}: {
+  ctx: Context
+  address: string
+  target?: ParsedAddress
+  following: boolean
+  titleShown: boolean
+}) {
   const t = useT(ctx)
   const own = useDescriptor(ctx, address)
   const subject = target?.scheme === 'topos' ? target.params[SUBJECT_PARAM] : undefined
@@ -255,7 +282,7 @@ function Breadcrumb({ ctx, address, target, following }: { ctx: Context; address
     lead = before.descriptor.title
   }
   return (
-    <div className="topos-pane-breadcrumb">
+    <div className="topos-pane-breadcrumb" data-title-shown={titleShown || undefined}>
       {lead !== undefined && (
         <>
           <span className="topos-pane-crumb">{lead}</span>

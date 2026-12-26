@@ -45,6 +45,47 @@
   --ome-font-mono: var(--topos-font-mono);
 }
 
+/* The title sits in the editor's scrolling layer, over the padding above the text, in the same column */
+.topos-markdown-editor {
+  --topos-note-title-height: 39px;
+}
+
+.topos-markdown-editor .ome-root {
+  --ome-padding-y: calc(var(--topos-space-4) + var(--topos-note-title-height) + var(--topos-space-3));
+}
+
+.topos-note-title {
+  position: absolute;
+  inset: var(--topos-space-4) var(--ome-padding-x) auto;
+  max-width: var(--ome-content-width);
+  margin: 0 auto;
+}
+
+.topos-note-title textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--topos-text);
+  font: 700 var(--topos-text-h1) / 1.3 var(--topos-font-sans);
+  resize: none;
+}
+
+.topos-note-title-error {
+  position: absolute;
+  z-index: 1;
+  margin: 0;
+  padding: var(--topos-space-1) var(--topos-space-2);
+  border-radius: var(--topos-radius-sm);
+  background: var(--topos-danger-soft);
+  color: var(--topos-danger-text);
+  font-size: var(--topos-text-xs);
+}
+
 .topos-markdown-error {
   margin: 2rem;
   color: var(--topos-text-faint);

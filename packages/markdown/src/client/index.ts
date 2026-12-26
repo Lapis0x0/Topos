@@ -19,6 +19,10 @@ const messages = {
   en: {
     'markdown.error.missing': 'This file no longer exists.',
     'markdown.error.open': 'This file could not be opened: {message}',
+    'markdown.title.label': 'Note title',
+    'markdown.title.invalid': 'A name cannot start with a dot or contain / \\ # ^ [ ] |',
+    'markdown.title.exists': 'There is already a note called “{name}” in this folder.',
+    'markdown.title.failed': 'The note could not be renamed to “{name}”.',
     'markdown.words': '{count} words',
     'markdown.view.page': 'Markdown editor',
     'markdown.view.card': 'Markdown note',
@@ -27,6 +31,10 @@ const messages = {
   zh: {
     'markdown.error.missing': '这个文件已经不存在了。',
     'markdown.error.open': '无法打开这个文件：{message}',
+    'markdown.title.label': '笔记标题',
+    'markdown.title.invalid': '名字不能以点开头，也不能包含 / \\ # ^ [ ] |',
+    'markdown.title.exists': '这个文件夹里已经有一篇「{name}」。',
+    'markdown.title.failed': '没能改名为「{name}」。',
     'markdown.words': '{count} 字',
     'markdown.view.page': 'Markdown 编辑器',
     'markdown.view.card': 'Markdown 笔记',
@@ -54,7 +62,7 @@ export function markdownView(ctx: Context) {
   })
   ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
-markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'workspace', 'remote']
+markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'vaultOps', 'workspace', 'remote']
 
 /**
  * How notes are described wherever they show: the note icon, no `.md` in

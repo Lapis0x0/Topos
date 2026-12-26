@@ -472,6 +472,56 @@ test('opens an empty tab that the new note takes the place of', async ({ app }) 
   await expect(page.locator('.topos-tabbar[data-area="stage"] .topos-tab')).toHaveCount(2)
 })
 
+test('names a new note by its title, and goes on to the text', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.keyboard.press('ControlOrMeta+n')
+  const title = stagePane(page).getByRole('textbox', { name: 'Note title' })
+  await expect(title).toBeFocused()
+  await page.keyboard.type('Fresh')
+  await page.keyboard.press('Enter')
+  await expect(editor(page)).toBeFocused()
+  await expect(stagePane(page, 'Fresh.md')).toBeVisible()
+  await page.keyboard.type('First words')
+  await expect.poll(() => app.read('Fresh.md').catch(() => '')).toBe('First words')
+  await expect(app.read('Untitled.md')).rejects.toThrow()
+})
+
+test('renames a note by its title with the links to it, and keeps a name it cannot use', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  const title = stagePane(page).getByRole('textbox', { name: 'Note title' })
+  await expect(title).toHaveValue('Target')
+  await title.fill('Welcome')
+  await title.press('Enter')
+  await expect(stagePane(page).getByRole('alert')).toContainText('already a note')
+  await expect(title).toHaveValue('Welcome')
+  await title.fill('a/b')
+  await title.press('Enter')
+  await expect(stagePane(page).getByRole('alert')).toContainText('cannot')
+  await expect(title).toBeFocused()
+  await title.press('Escape')
+  await expect(title).toHaveValue('Target')
+  await title.fill('Goal')
+  await title.press('Enter')
+  await expect.poll(() => app.read('Welcome.md')).toContain('[[Goal]]')
+  // the file's own text is not touched
+  expect(await app.read('Goal.md')).toBe(VAULT['Target.md'])
+})
+
+test('names the note in the breadcrumb once its title has scrolled away', async ({ app }) => {
+  const { page } = app
+  await app.write('notes/Long.md', Array.from({ length: 120 }, (_, i) => `Line ${i}`).join('\n\n'))
+  await app.open('notes/Long.md')
+  const crumb = stagePane(page).locator('.topos-pane-crumb[data-own]')
+  await expect(crumb).toHaveCSS('opacity', '0')
+  await stagePane(page)
+    .locator('.cm-scroller')
+    .first()
+    .evaluate((el) => el.scrollTo(0, 600))
+  await expect(crumb).toHaveCSS('opacity', '1')
+})
+
 test('sorts the file tree by last change, and folds every folder', async ({ app }) => {
   const { page } = app
   const files = page.locator('.topos-files .topos-row[data-kind="file"]')
