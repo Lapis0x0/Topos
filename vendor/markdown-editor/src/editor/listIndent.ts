@@ -296,7 +296,7 @@ function isAncestor(a: ListItemNode, b: ListItemNode): boolean {
 
 function toSpec(state: EditorState, changes: ChangeSpec[]): TransactionSpec {
   changes.sort((a, b) => (a as { from: number }).from - (b as { from: number }).from);
-  if (import.meta.env.DEV) assertDisjoint(changes);
+  if (import.meta.env?.DEV) assertDisjoint(changes);
   const changeSet = state.changes(changes);
   return {
     changes: changeSet,

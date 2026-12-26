@@ -34,7 +34,8 @@ export function shouldEnable(isDev: boolean, flag: string | null): boolean {
 function readEnabled(): boolean {
   // A production build folds this to `return false`: no storage read at all —
   // the published editor package must not touch an embedder's localStorage.
-  if (!import.meta.env.DEV) return false;
+  // Topos local change: `?.`, because the host runs this module in plain Node, without Vite's env.
+  if (!import.meta.env?.DEV) return false;
   try {
     // Convenience enable for a driven measurement session (WKWebView has no
     // agent-reachable devtools to set the localStorage flag): `VITE_PERF=1
