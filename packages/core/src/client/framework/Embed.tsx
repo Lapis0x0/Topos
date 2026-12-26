@@ -79,6 +79,8 @@ export interface AddressCardProps {
   address: string
   /** Buttons at the right of the card's header. */
   actions?: ReactNode
+  /** What clicking the title does, in place of opening the address. */
+  onOpen?: () => void
   className?: string
   /** The framework's frame, or none (see `EmbedProps.chrome`). Default `'frame'`. */
   chrome?: 'frame' | 'none'
@@ -91,7 +93,7 @@ export interface AddressCardProps {
  * framework's frame around the best card view, or around the descriptor's
  * preview when no card view claims the address. Floats use it directly.
  */
-export function AddressCard({ address, actions, className, chrome = 'frame', editable = false }: AddressCardProps) {
+export function AddressCard({ address, actions, onOpen, className, chrome = 'frame', editable = false }: AddressCardProps) {
   const ctx = useFramework()
   const chain = useEmbedChain()
   const target = parseAddress(address)
@@ -134,7 +136,7 @@ export function AddressCard({ address, actions, className, chrome = 'frame', edi
       <Card
         icon={icon}
         title={titleOf(state, address)}
-        onOpen={open}
+        onOpen={onOpen ?? open}
         expandLabel={t('core.card.expand')}
         collapseLabel={t('core.card.collapse')}
         actions={actions}

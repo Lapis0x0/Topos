@@ -13,6 +13,7 @@ import type { Context } from '@topos/cordis'
 import { Icon, IconButton, liftDragImage, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
+import { expandInto } from '../framework/expand.ts'
 import { AddressCard } from '../framework/Embed.tsx'
 import { ActionMenuHost } from '../framework/ActionMenu.tsx'
 import { Observable } from '../store.ts'
@@ -620,6 +621,16 @@ function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
   const keep = () => ctx.workspace.keepFloat(float.id)
   const ref = useRef<HTMLDivElement>(null)
   useExitAnimation(ref, { size: 'pop' })
+  // the preview becomes the page: it goes, without an exit of its own, as the page grows out of it
+  const become = (open: () => string) => {
+    const element = ref.current!
+    expandInto(element, () => {
+      const tab = open()
+      ctx.workspace.closeFloat(float.id)
+      return tab
+    })
+    document.querySelectorAll(`.topos-float[data-exiting][data-float="${float.id}"]`).forEach((copy) => copy.remove())
+  }
   const [top, setTop] = useState(float.y)
   // open above the anchor when the float would run off the bottom of the window
   useLayoutEffect(() => {
@@ -651,8 +662,15 @@ function FloatView({ ctx, float }: { ctx: Context; float: FloatState }) {
     >
       <AddressCard
         address={float.address}
+        onOpen={() => become(() => ctx.workspace.open(float.address))}
         actions={
           <>
+            <IconButton
+              icon="split"
+              size="sm"
+              label={t('core.float.beside')}
+              onClick={() => become(() => ctx.workspace.openBeside(float.address))}
+            />
             <IconButton icon="pin" size="sm" label={t('core.float.pin')} onClick={() => ctx.workspace.pinFloat(float.id)} />
             <IconButton icon="close" size="sm" label={t('core.float.close')} onClick={() => ctx.workspace.closeFloat(float.id)} />
           </>

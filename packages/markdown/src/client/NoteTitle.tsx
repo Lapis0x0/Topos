@@ -93,6 +93,7 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
     <div className="topos-note-title">
       <textarea
         ref={field}
+        data-page-title=""
         rows={1}
         spellCheck={false}
         aria-label={t('markdown.title.label')}

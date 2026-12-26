@@ -172,6 +172,34 @@ export class Workspace extends Service {
     return id
   }
 
+  /**
+   * Show an address beside the current tab: in the stage's next stack if there
+   * is one, in its front tab, else in a new stack to the right. Returns the
+   * tab's id.
+   */
+  openBeside(address: string): string {
+    const layout = this.layout.getSnapshot()
+    const stacks = tree.stacksOf(layout.stage)
+    const current = this.current()
+    const here = current && tree.locateTab(layout, current.id)!.stack
+    if (!here) return this.open(address)
+    const other = stacks[stacks.findIndex((stack) => stack.id === here.id) + 1] ?? stacks.find((stack) => stack.id !== here.id)
+    if (other?.active) {
+      this.activate(other.active)
+      return this.open(address)
+    }
+    const tab = tree.tab(this.ids(), normalizeAddress(address))
+    this.closeModal()
+    this.update(
+      tree.activateTab(
+        tree.moveTab(tree.insertTab(layout, here.id, tab), tab.id, { kind: 'split', stack: here.id, side: 'right' }, this.ids),
+        tab.id,
+      ),
+    )
+    // the note left behind stays in front of its own stack
+    return tab.id
+  }
+
   /** Show the tab holding exactly `address` wherever it is, opening its dock; else open it in a new tab. */
   show(address: string): string {
     const target = normalizeAddress(address)

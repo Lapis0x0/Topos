@@ -88,7 +88,14 @@ export class Previews extends Service {
       return element ? { element } : undefined
     }
 
+    // where the pointer last moved to: a page changing under a resting pointer is not a hover
+    let at: { x: number; y: number } | undefined
+    const onMove = (event: MouseEvent) => {
+      at = { x: event.clientX, y: event.clientY }
+    }
+
     const onOver = (event: MouseEvent) => {
+      if (at && at.x === event.clientX && at.y === event.clientY) return
       const trigger = triggerOf(event.target as Element | null)
       if ((trigger?.element ?? null) === hovered) return
       hovered = trigger?.element ?? null
@@ -121,10 +128,12 @@ export class Previews extends Service {
 
     doc.addEventListener('mouseover', onOver)
     doc.addEventListener('mouseout', onOut)
+    doc.addEventListener('mousemove', onMove)
     return () => {
       clearTimeout(timer)
       doc.removeEventListener('mouseover', onOver)
       doc.removeEventListener('mouseout', onOut)
+      doc.removeEventListener('mousemove', onMove)
     }
   }
 }

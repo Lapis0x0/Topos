@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import type { Backlink } from '../../shared/index.ts'
+import { expandInto } from '../framework/expand.ts'
 import { AddressRow } from '../framework/AddressViews.tsx'
 import type { PageViewProps } from '../framework/views.ts'
 import { PageFooter, PageStatus } from '../layout/PageShell.tsx'
 import { useT } from '../ui/hooks.ts'
+import type { OpenOptions } from '../workspace.ts'
 import { Snippet } from './Snippet.tsx'
 
 /** The notes linking to a file, kept up to date; undefined while they are on their way. */
@@ -35,6 +37,11 @@ export const countLinks = (list: readonly Backlink[]) => list.reduce((sum, backl
 
 /** The linking notes, each with the lines its links are on. */
 export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Backlink[] }) {
+  // a backlink already shows part of its note, so the note grows out of it
+  const open = (element: Element, source: string, options: OpenOptions) => {
+    if (options.newTab) return void ctx.workspace.open(source, options)
+    expandInto(element.closest('.topos-result')!, () => ctx.workspace.open(source, options))
+  }
   return (
     <div className="topos-results topos-backlinks" role="list">
       {list.map((backlink) => (
@@ -42,13 +49,13 @@ export function BacklinksList({ ctx, list }: { ctx: Context; list: readonly Back
           <AddressRow
             address={backlink.source}
             trailing="location"
-            onClick={(event) => ctx.workspace.open(backlink.source, { newTab: event.metaKey || event.ctrlKey })}
+            onClick={(event) => open(event.currentTarget, backlink.source, { newTab: event.metaKey || event.ctrlKey })}
           />
           {backlink.lines.map((line) => (
             <Snippet
               key={line.line}
               line={line}
-              onOpen={(newTab) => ctx.workspace.open(backlink.source, { reveal: { line: line.line }, newTab })}
+              onOpen={(newTab, element) => open(element, backlink.source, { reveal: { line: line.line }, newTab })}
             />
           ))}
         </div>

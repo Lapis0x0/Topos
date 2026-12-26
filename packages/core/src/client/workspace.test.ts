@@ -41,6 +41,20 @@ describe('workspace', () => {
     expect(ws.current()?.id).toBe(second)
   })
 
+  it('opens beside the current tab: in a new stack, then in the one already there', async () => {
+    const { ws } = await setup()
+    ws.open('a.md')
+    const first = ws.openBeside('b.md')
+    expect(stage(ws)).toEqual([['a.md'], ['b.md']])
+    expect(ws.current()?.id).toBe(first)
+    const [left] = stacksOf(ws.layout.getSnapshot().stage)
+    ws.activate(left!.tabs[0]!.id)
+    expect(ws.openBeside('c.md')).toBe(first)
+    expect(stage(ws)).toEqual([['a.md'], ['c.md']])
+    ws.back(first)
+    expect(stage(ws)).toEqual([['a.md'], ['b.md']])
+  })
+
   it('goes back and forward with the view state of each address', async () => {
     const { ws } = await setup()
     const id = ws.open('a.md')

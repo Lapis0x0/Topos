@@ -47,4 +47,21 @@ describe('hover previews', () => {
     expect(seen).toEqual(['学习/笔记.md'])
     stop()
   })
+
+  it('do not open for what a changing page puts under a resting pointer', async () => {
+    const root = await setup()
+    document.body.innerHTML = '<span data-preview="a.md">ref</span>'
+    const stop = root.previews.attach(document)
+    vi.useFakeTimers()
+    const ref = document.querySelector('[data-preview]')!
+    const at = { bubbles: true, clientX: 40, clientY: 20 }
+    document.body.dispatchEvent(new MouseEvent('mousemove', at))
+    ref.dispatchEvent(new MouseEvent('mouseover', at))
+    await vi.advanceTimersByTimeAsync(PREVIEW_DELAY * 2)
+    expect(root.workspace.floats.getSnapshot()).toEqual([])
+    ref.dispatchEvent(new MouseEvent('mouseover', { ...at, clientX: 41 }))
+    await vi.advanceTimersByTimeAsync(PREVIEW_DELAY)
+    expect(root.workspace.floats.getSnapshot()).toHaveLength(1)
+    stop()
+  })
 })

@@ -582,3 +582,25 @@ test('turns a dock back from where it is when toggled halfway', async ({ app }) 
   const steps = edges.slice(1).map((edge, i) => Math.abs(edge - edges[i]!))
   expect(Math.max(...steps)).toBeLessThan(120)
 })
+
+test('grows a page out of a backlink, and leaves nothing behind', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  await page.locator('.topos-backlinks .topos-result[data-path="Welcome.md"] .topos-row').click()
+  await expect(page.locator('.topos-expand-paper')).toHaveCount(1)
+  await expect(stagePane(page, 'Welcome.md')).toHaveCSS('opacity', '1')
+  await expect(page.locator('.topos-expand-paper, .topos-expand-title, .topos-stage .topos-pane[data-exiting]')).toHaveCount(0)
+  await expect(editor(page)).toContainText('Last line.')
+})
+
+test('turns a hover preview into a sheet beside the note', async ({ app }) => {
+  const { page } = app
+  await app.open('Welcome.md')
+  await stagePane(page).locator('.topos-wikilink', { hasText: 'Target' }).hover()
+  const float = page.locator('.topos-float:not([data-exiting])')
+  await float.getByRole('button', { name: 'Open beside' }).click()
+  await expect(float).toHaveCount(0)
+  await expect(page.locator('.topos-stage .topos-stack')).toHaveCount(2)
+  await expect(stagePane(page, 'Welcome.md')).toBeVisible()
+  await expect(stagePane(page, 'Target.md')).toHaveCSS('opacity', '1')
+})

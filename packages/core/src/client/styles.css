@@ -21,6 +21,11 @@
     min-width: 0;
   }
 
+  .topos-workbench[data-expanding] > .topos-workbench-center {
+    position: relative;
+    z-index: 3;
+  }
+
   .topos-stage {
     display: flex;
     flex: 1;
@@ -363,6 +368,27 @@
     transform-origin: 0 0;
   }
 
+  /* a page growing out of the backlink or preview that opened it (framework/expand.ts) */
+  .topos-expand-paper {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-lift);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .topos-expand-title {
+    position: absolute;
+    top: 0;
+    left: 0;
+    color: var(--topos-text);
+    font-weight: 600;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
   /* beside a dock or another sheet the gap is already there */
   .topos-workbench[data-docks^='panel'] .topos-stage .topos-stack-body {
     margin-inline-start: 0;
@@ -467,7 +493,7 @@
     font-size: var(--topos-text-sm);
   }
 
-  .topos-pane[data-area='stage'] .topos-pane-header {
+  .topos-stage .topos-pane-header {
     padding-inline-start: var(--topos-space-1);
   }
 
