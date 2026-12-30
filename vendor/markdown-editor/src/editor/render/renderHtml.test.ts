@@ -193,3 +193,43 @@ describe("URL safety reads the URL as a browser does (security review 2026-11-07
     expect(renderHTML("[x](jav&#x61;script:alert(1))")).not.toMatch(/href="javascript:/i);
   });
 });
+
+describe("renderHTML: laid out on an editor's lines (Topos local change)", () => {
+  const lines = (md: string) => renderHTML(md, { math: () => null, sections: true, breaks: true });
+
+  it("each block is in a section that says its line and the blank lines after it", () => {
+    const html = lines("---\na: 1\n---\n# Title\nbody\n\n\nlast\n");
+    const sections = [...html.matchAll(/<div class="om-section" data-line="(\d+)" style="--om-blank-lines-after:(\d+)">/g)];
+    expect(sections.map((m) => [Number(m[1]), Number(m[2])])).toEqual([
+      [3, 0],
+      [4, 2],
+      [7, 0],
+    ]);
+  });
+
+  it("a line break in a paragraph is one, only when asked for", () => {
+    expect(renderHTML("a\nb", { breaks: true })).toBe("<p>a<br>\nb</p>\n");
+    expect(renderHTML("a\nb")).toBe("<p>a\nb</p>\n");
+  });
+
+  it("items, and blocks inside a container, say the blank lines after them", () => {
+    const html = lines("- a\n\n  b\n- c\n\n> d\n>\n>\n> e\n> > f");
+    const after = (text: string) => new RegExp(`<(?:p|li|blockquote) style="--om-blank-lines-after:(\\d)"[^>]*>\\s*(?:<p[^>]*>)?${text}`).exec(html)?.[1];
+    expect(["b", "c", "d", "e"].map(after)).toEqual(["0", "0", "2", "0"]);
+    expect(html).toContain('<li style="--om-blank-lines-after:0"><p style="--om-blank-lines-after:1">a</p>');
+  });
+
+  it("a list carries the editor's marker box: its widest number, a task's checkbox", () => {
+    expect(lines("- a")).toContain('<ul style="--om-marker-box:2ch">');
+    expect(lines("9) a\n10) b")).toContain(`<ol start="9" style="--om-marker-box:4ch;--om-marker-end:')'">`);
+    expect(lines("- [x] a")).toContain('<ul style="--om-marker-box:calc(0.8125em + 1ch)">');
+    expect(lines("- [x] a")).toContain('checked><span class="om-task-text">a</span></li>');
+  });
+
+  it("a callout has its icon and how it folds; indented code keeps its indentation", () => {
+    const callout = lines("> [!tip]- T\n> body");
+    expect(callout).toContain('<div class="om-callout om-callout-tip" data-fold="-">');
+    expect(callout).toMatch(/<p class="om-callout-title"><svg .*<\/svg>T<\/p>/);
+    expect(lines("a\n\n    b\n      c")).toContain('<pre class="om-code-indented"><code>    b\n      c</code></pre>');
+  });
+});

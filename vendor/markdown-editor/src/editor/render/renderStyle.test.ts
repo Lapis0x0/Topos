@@ -39,7 +39,8 @@ describe("render stylesheet", () => {
       "var(--ome-font-size)",
       "var(--ome-line-height)",
       TYPE_SCALE.code.fontSize,
-      ...TYPE_SCALE.headings.flatMap((h): string[] => [h.fontSize, h.lineHeight].filter((x): x is NonNullable<typeof x> => x !== null)),
+      // Topos local change: the headings' are tokens too
+      ...TYPE_SCALE.headings.flatMap((h, i): string[] => [`var(--ome-h${i + 1}-size)`, ...(h.lineHeight ? [`var(--ome-h${i + 1}-line-height)`] : [])]),
     ]);
     for (const m of rulesText.matchAll(/(?:font-size|line-height):\s*([^;]+);/g)) expect(scale.has(m[1]), m[1]).toBe(true);
   });

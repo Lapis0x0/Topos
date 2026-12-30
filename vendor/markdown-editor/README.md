@@ -25,6 +25,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **P6 · 在纯 Node 里加载**：`src/lib/perfProbe.ts` 和 `src/editor/listIndent.ts` 读取 `import.meta.env` 时改用 `?.`。`pnpm dev` 直接从源码运行主机，没有 Vite 提供的 env，原写法在加载模块时就会抛错。
 - **P7 · 导出格式命令**：入口 `src/index.ts` 导出 `toggleBold`、`toggleItalic`、`toggleStrikethrough`、`toggleInlineCode`，供宿主登记为动作和快捷键；导出 `ensureMath`、`isMathReady`、`importTemml`，供宿主在静态渲染前加载公式库。
 - **P8 · 属性区的显示**：新增 `src/editor/propValue.ts`。不在编辑时，属性名前有类型图标（`controls.ts` 多了六个 `prop*` 图形），列表（`- 项` 或 `[a, b]`）按项显示，网址是可点的链接。宿主语法通过新导出的 `propertyText` facet 接管某个值的显示，例如双链。只影响显示，写回的字节和编辑方式不变。`theme.ts` 的 `.om-prop-*` 多了图标一列，文字左边和正文对齐；删除按钮浮在行尾，不占宽度，编辑和阅读时换行位置相同。测试在 `propValue.test.ts`。
+- **P9 · 白板卡片用的排版**：标题的字号和 h1、h2 的行高改为令牌（`--ome-h1-size` 等，默认值仍取自 `TYPE_SCALE`），卡片可以有自己的字号。`renderHTML` 新增两个选项。`sections` 让输出带上按编辑器的行来排版所需的信息：每个顶层块放进 `div.om-section`，写明它从源码第几行开始；块、列表项写明后面有几个空行；列表带上编辑器给标记留的宽度（`insets/metrics.ts`）；标注带图标和折叠标记；缩进代码保留缩进。`breaks` 把段落里的换行显示为换行，与编辑器一致。`callout.ts` 作为 `./callout` 单独导出，供不能加载编辑器的地方（排版用的 worker）识别标注。测试在 `render/renderHtml.test.ts`。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---
@@ -404,6 +405,8 @@ class name inside the editor may change between versions.
 | `--ome-radius` | The corner radius of controls. |
 | `--ome-font`, `--ome-font-mono` | The prose and code font stacks. No font files are shipped. |
 | `--ome-font-size`, `--ome-line-height` | The body text size (`16px`) and line height (`1.7`). Everything in the document is sized relative to the text size. |
+| `--ome-h1-size` … `--ome-h6-size` | Heading sizes, in em of the body. |
+| `--ome-h1-line-height`, `--ome-h2-line-height` | The line heights of the two largest headings. |
 | `--ome-content-width` | The text column's maximum width (`41rem`; `100%` fills the editor). |
 | `--ome-padding-x`, `--ome-padding-y` | The space beside the text column (`2.5rem`) and above the first line (`2rem`). |
 | `--ome-syntax-keyword`, `--ome-syntax-string`, `--ome-syntax-number`, `--ome-syntax-function`, `--ome-syntax-type`, `--ome-syntax-property` | Code highlighting. One value is used for both schemes. |

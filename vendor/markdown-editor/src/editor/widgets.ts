@@ -675,7 +675,8 @@ export class CopyButtonWidget extends WidgetType {
 // The callout types' header marks: icon roles from the one glyph table,
 // content marks at the `control` tier scaled with the text (change:
 // editor-controls, D4). stroke=currentColor so theme.ts owns the per-type colour.
-const CALLOUT_GLYPH: Record<CalloutType, EditorGlyph> = {
+/** Exported for the renderer (Topos local change). */
+export const CALLOUT_GLYPH: Record<CalloutType, EditorGlyph> = {
   note: "calloutNote",
   tip: "calloutTip",
   important: "calloutImportant",

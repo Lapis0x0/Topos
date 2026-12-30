@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./callout": "./src/editor/callout.ts",
     "./no-diagrams": "./src/no-diagrams.ts",
     "./no-renderers": "./src/no-renderers.ts"
   },

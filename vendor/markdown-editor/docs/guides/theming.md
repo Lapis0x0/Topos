@@ -67,6 +67,8 @@ and dark classes are generated names that change between builds, so do not selec
 | `--ome-font`, `--ome-font-mono` | The prose and code font stacks. No font files are shipped. |
 | `--ome-font-size` | The body text size (default `16px`). Headings, code and everything else in the document are sized relative to it. |
 | `--ome-line-height` | The body line height (default `1.7`). |
+| `--ome-h1-size` … `--ome-h6-size` | Heading sizes, in em of the body. |
+| `--ome-h1-line-height`, `--ome-h2-line-height` | The line heights of the two largest headings. |
 | `--ome-content-width` | The text column's maximum width (default `41rem`). `100%` makes it as wide as the editor. |
 | `--ome-padding-x` | The space between the editor's left and right edges and the text column (default `2.5rem`). Fold toggles for headings and list items sit in it. |
 | `--ome-padding-y` | The space above the first line (default `2rem`), and below the last one when the editor grows with its content. |

@@ -8,6 +8,9 @@ import { mathBody, renderMath } from "../math";
 import { MERMAID_INFO } from "../mermaid";
 import { parseProps } from "../frontmatterProps";
 import { isRemoteSrc } from "../imageResolve";
+import { CALLOUT_GLYPH } from "../widgets";
+import { contentMarkSvg } from "../controls";
+import { BULLET_CHARS, css, listBox } from "../insets/metrics";
 import { standaloneMarkup, type SafeMarkup } from "../markup";
 import { hasDestination, referenceDefinitions, referenceLabelOf } from "../linkRefs";
 import { createMarkdownParser, type MarkdownSyntax, type RenderHelpers, type SyntaxRenderer } from "../syntaxExtension";
@@ -63,6 +66,24 @@ export interface RenderOptions {
    * and their `render` functions write their nodes.
    */
   syntax?: readonly MarkdownSyntax[];
+  /**
+   * Say in the HTML what it takes to lay it out on the lines of an editor
+   * showing the same source (Topos local change):
+   *   - each top-level block is in an element of its own, `div.om-section`,
+   *     whose `data-line` is the 0-based line it starts on;
+   *   - a section, a list item and a block inside a quote or an item say how
+   *     many blank lines follow them, `--om-blank-lines-after`: the HTML alone
+   *     cannot tell one blank line from three, or from none;
+   *   - a list carries the editor's own marker box, `--om-marker-box`
+   *     (`insets/metrics.ts`), and `--om-marker-end` for `1)`;
+   *   - a task's own line is in `span.om-task-text`, a callout's title starts
+   *     with its icon, `data-fold` is the callout's fold suffix, and indented
+   *     code is `pre.om-code-indented`, with its indentation.
+   * Frontmatter is left out.
+   */
+  sections?: boolean;
+  /** Show a line break in a paragraph as one, as the editor does, instead of as a space (Topos local change). */
+  breaks?: boolean;
 }
 
 /** Everything a caller may want to prepare before rendering (local images, diagrams). */
@@ -201,8 +222,7 @@ class Renderer {
   }
 
   render(): string {
-    let out = "";
-    for (let c = this.tree.topNode.firstChild; c; c = c.nextSibling) out += this.block(c, false);
+    let out = this.opts.sections ? this.sections() : this.children(this.tree.topNode, false);
     const slugs = githubSlugs(this.headings.map((h) => h.text));
     this.headings.forEach((h, i) => {
       out = out.replace(h.placeholder, esc(slugs[i]));
@@ -210,11 +230,81 @@ class Renderer {
     return out;
   }
 
+  /** How many blank lines lie between a block and the next (Topos local change). */
+  private blankAfter(node: SyntaxNode, next: SyntaxNode | null): number {
+    if (!next) return 0;
+    let to = node.to;
+    while (to > node.from && /[\s>]/.test(this.src[to - 1])) to--;
+    const breaks = this.src.slice(to, next.from).split("\n").length - 1;
+    return Math.max(0, breaks - 1);
+  }
+
+  /** `html` with the blank lines after its block said on its element (Topos local change). */
+  private spaced(html: string, node: SyntaxNode, next: SyntaxNode | null): string {
+    if (!this.opts.sections || !html) return html;
+    const blank = this.blankAfter(node, next);
+    const styled = html.replace(/^(<[a-z][\w-]*)([^>]*?) style="/, `$1$2 style="--om-blank-lines-after:${blank};`);
+    return styled !== html ? styled : html.replace(/^<[a-z][\w-]*/, `$& style="--om-blank-lines-after:${blank}"`);
+  }
+
+  /** The next sibling that is a block of its own. */
+  private nextBlock(node: SyntaxNode): SyntaxNode | null {
+    let next = node.nextSibling;
+    while (next && MARKS.has(next.name)) next = next.nextSibling;
+    return next;
+  }
+
+  /** A list's marker box and delimiter, as attributes (Topos local change). */
+  private listStyle(list: SyntaxNode): string {
+    if (!this.opts.sections) return "";
+    const ordered = list.name === "OrderedList";
+    let chars = BULLET_CHARS;
+    let task = false;
+    let end = "";
+    for (const item of list.getChildren("ListItem")) {
+      if (item.getChild("Task")) task = true;
+      const mark = ordered ? item.getChild("ListMark") : null;
+      if (!mark) continue;
+      chars = Math.max(chars, mark.to - mark.from);
+      if (this.src[mark.to - 1] === ")") end = ";--om-marker-end:')'";
+    }
+    return ` style="--om-marker-box:${css(listBox({ ordered, chars, task }))}${end}"`;
+  }
+
+  /** The top-level blocks, each in its section (Topos local change; see `RenderOptions.sections`). */
+  private sections(): string {
+    let out = "";
+    let line = 0;
+    let counted = 0;
+    const lineAt = (pos: number): number => {
+      for (; counted < pos; counted++) if (this.src.charCodeAt(counted) === 10) line++;
+      return line;
+    };
+    let open: { line: number; end: number; html: string } | null = null;
+    const close = (next: number | null) => {
+      if (!open) return;
+      const blank = next === null ? 0 : Math.max(0, next - open.end - 1);
+      out += `<div class="om-section" data-line="${open.line}" style="--om-blank-lines-after:${blank}">\n${open.html}</div>\n`;
+      open = null;
+    };
+    for (let c = this.tree.topNode.firstChild; c; c = c.nextSibling) {
+      if (c.name === "Frontmatter") continue;
+      const start = lineAt(c.from);
+      close(start);
+      const html = this.block(c, false);
+      // a block can end with its last line break
+      const to = this.src[c.to - 1] === "\n" ? c.to - 1 : c.to;
+      open = { line: start, end: lineAt(Math.max(c.from, to)), html };
+    }
+    close(null);
+    return out;
+  }
+
   // --- blocks ---------------------------------------------------------------
 
   private children(node: SyntaxNode, tight: boolean): string {
     let out = "";
-    for (let c = node.firstChild; c; c = c.nextSibling) out += this.block(c, tight);
+    for (let c = node.firstChild; c; c = c.nextSibling) out += this.spaced(this.block(c, tight), c, this.nextBlock(c));
     return out;
   }
 
@@ -235,15 +325,16 @@ class Renderer {
       case "Blockquote":
         return this.blockquote(node);
       case "BulletList":
-        return `<ul>\n${this.listItems(node)}</ul>\n`;
+        return `<ul${this.listStyle(node)}>\n${this.listItems(node)}</ul>\n`;
       case "OrderedList": {
         const mark = node.firstChild?.getChild("ListMark");
         const start = mark ? parseInt(this.text(mark), 10) : 1;
-        return `<ol${start !== 1 && Number.isFinite(start) ? ` start="${start}"` : ""}>\n${this.listItems(node)}</ol>\n`;
+        return `<ol${start !== 1 && Number.isFinite(start) ? ` start="${start}"` : ""}${this.listStyle(node)}>\n${this.listItems(node)}</ol>\n`;
       }
       case "FencedCode":
         return this.fenced(node);
       case "CodeBlock":
+        if (this.opts.sections) return `<pre class="om-code-indented"><code>${esc(this.indentedLines(node))}</code></pre>\n`;
         return this.codeBlock(this.indented(node), null);
       case "BlockMath":
         return this.blockMath(node);
@@ -303,12 +394,14 @@ class Renderer {
         let body = "";
         if (lineEnd !== -1 && lineEnd < first.to) {
           const rest = this.inline(first, lineEnd + 1, first.to).trim();
-          if (rest) body += `<p>${rest}</p>\n`;
+          if (rest) body += this.spaced(`<p>${rest}</p>\n`, first, this.nextBlock(first));
         }
-        for (let c = first.nextSibling; c; c = c.nextSibling) body += this.block(c, false);
+        for (let c = first.nextSibling; c; c = c.nextSibling) body += this.spaced(this.block(c, false), c, this.nextBlock(c));
+        const icon = this.opts.sections ? standaloneMarkup(contentMarkSvg(CALLOUT_GLYPH[callout.type], "control")) : "";
+        const fold = this.opts.sections && callout.suffix ? ` data-fold="${callout.suffix}"` : "";
         return (
-          `<div class="om-callout om-callout-${callout.type}">\n` +
-          `<p class="om-callout-title">${esc(calloutTitle(callout))}</p>\n${body}</div>\n`
+          `<div class="om-callout om-callout-${callout.type}"${fold}>\n` +
+          `<p class="om-callout-title">${icon}${esc(calloutTitle(callout))}</p>\n${body}</div>\n`
         );
       }
     }
@@ -337,20 +430,22 @@ class Renderer {
       if (task) {
         const marker = task.getChild("TaskMarker");
         const checked = marker ? /x/i.test(this.text(marker)) : false;
-        const inner = this.inline(task, marker ? marker.to : task.from, task.to).trim();
+        const text = this.inline(task, marker ? marker.to : task.from, task.to).trim();
+        const inner = this.opts.sections ? `<span class="om-task-text">${text}</span>` : text;
         const rest = this.restOfItem(task, tight);
-        const box = `<input type="checkbox" disabled${checked ? " checked" : ""}> `;
-        out += `<li class="om-task${checked ? " om-task-done" : ""}">${tight ? box + inner : `<p>${box}${inner}</p>`}${rest}</li>\n`;
+        const box = `<input type="checkbox" disabled${checked ? " checked" : ""}>${this.opts.sections ? "" : " "}`;
+        const own = tight ? box + inner : this.spaced(`<p>${box}${inner}</p>`, task, this.nextBlock(task));
+        out += this.spaced(`<li class="om-task${checked ? " om-task-done" : ""}">${own}${rest}</li>\n`, item, item.nextSibling);
         continue;
       }
-      out += `<li>${this.children(item, tight)}</li>\n`;
+      out += this.spaced(`<li>${this.children(item, tight)}</li>\n`, item, item.nextSibling);
     }
     return out;
   }
 
   private restOfItem(after: SyntaxNode, tight: boolean): string {
     let out = "";
-    for (let c = after.nextSibling; c; c = c.nextSibling) out += this.block(c, tight);
+    for (let c = after.nextSibling; c; c = c.nextSibling) out += this.spaced(this.block(c, tight), c, this.nextBlock(c));
     return out ? `\n${out}` : "";
   }
 
@@ -363,6 +458,11 @@ class Renderer {
       if (drawn) return `<figure class="om-mermaid">${drawn}</figure>\n`;
     }
     return this.codeBlock(body, lang || null);
+  }
+
+  /** Indented code as written, its first line's indentation included (Topos local change). */
+  private indentedLines(node: SyntaxNode): string {
+    return this.src.slice(this.src.lastIndexOf("\n", node.from) + 1, node.to).replace(/\n$/, "");
   }
 
   private indented(node: SyntaxNode): string {
@@ -460,7 +560,7 @@ class Renderer {
         pos = tok.to;
       }
       out += esc(line.slice(pos));
-      if (i < lines.length - 1) out += "\n";
+      if (i < lines.length - 1) out += this.opts.breaks ? "<br>\n" : "\n";
     });
     return out;
   }

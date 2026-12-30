@@ -138,6 +138,15 @@ export const EDITOR_TOKENS = {
   "font-size": TYPE_SCALE.body.fontSize,
   /** The body line height. */
   "line-height": TYPE_SCALE.body.lineHeight,
+  /** Heading sizes, in em of the body, and the two that set their own line height (Topos local change). */
+  "h1-size": TYPE_SCALE.headings[0].fontSize,
+  "h1-line-height": TYPE_SCALE.headings[0].lineHeight,
+  "h2-size": TYPE_SCALE.headings[1].fontSize,
+  "h2-line-height": TYPE_SCALE.headings[1].lineHeight,
+  "h3-size": TYPE_SCALE.headings[2].fontSize,
+  "h4-size": "1em",
+  "h5-size": TYPE_SCALE.headings[4].fontSize,
+  "h6-size": TYPE_SCALE.headings[5].fontSize,
   /** The text column's maximum width (`100%`: as wide as the editor). */
   "content-width": TYPE_SCALE.measure,
   /** Space between the editor's left / right edge and the text column. */
@@ -169,9 +178,8 @@ export const TABLE_CELL_BOX = {
 /** One heading level's CSS declarations (camelCase keys), from TYPE_SCALE. */
 export function headingType(level: 1 | 2 | 3 | 4 | 5 | 6): Record<string, string> {
   const h = TYPE_SCALE.headings[level - 1];
-  const out: Record<string, string> = { fontWeight: h.fontWeight };
-  if (h.fontSize) out.fontSize = h.fontSize;
-  if (h.lineHeight) out.lineHeight = h.lineHeight;
+  const out: Record<string, string> = { fontWeight: h.fontWeight, fontSize: `var(--ome-h${level}-size)` };
+  if (h.lineHeight) out.lineHeight = `var(--ome-h${level}-line-height)`;
   if (h.muted) out.color = "var(--ome-muted-fg)";
   return out;
 }
