@@ -49,7 +49,9 @@ export const test = base.extend<{ app: ToposApp }>({
     let electronApp: ElectronApplication | undefined
     const userData = join(vault, '..', `${testInfo.testId}-electron-user`)
     const browser = desktop ? undefined : await playwright[browserName].launch()
-    const context = await browser?.newContext()
+    // still pages: on a slow machine a press meant for a row lands where it was before it slid. The desktop
+    // runs keep the motion, and a test about motion asks for it (`page.emulateMedia`)
+    const context = await browser?.newContext({ reducedMotion: 'reduce' })
 
     const launch = async () => {
       if (desktop) {

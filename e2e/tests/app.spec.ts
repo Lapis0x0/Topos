@@ -563,6 +563,7 @@ test('shows a hidden dock while the pointer is at the edge of the window', async
 
 test('turns a dock back from where it is when toggled halfway', async ({ app }) => {
   const { page } = app
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await app.open('Target.md')
   // positions of the dock's inner edge on every frame: closed, then opened again on the way out
   const edges = await page.evaluate(async () => {
@@ -598,6 +599,7 @@ test('turns a dock back from where it is when toggled halfway', async ({ app }) 
 
 test('grows a page out of a backlink, and leaves nothing behind', async ({ app }) => {
   const { page } = app
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
   await app.open('Target.md')
   await page.locator('.topos-backlinks .topos-result[data-path="Welcome.md"] .topos-row').click()
   await expect(page.locator('.topos-expand-paper')).toHaveCount(1)
