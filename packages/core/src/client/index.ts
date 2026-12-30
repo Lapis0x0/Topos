@@ -11,6 +11,7 @@ import { Notifications } from './notifications.ts'
 import { Previews } from './framework/previews.ts'
 import { coreActions } from './file-actions.ts'
 import { FileUndo } from './file-undo.ts'
+import { desktopUpdates } from './desktop-updates.ts'
 import { APPEARANCE_CONFIG, applyAppearance, readAppearance } from './appearance.ts'
 import { Config, Settings } from './config.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
@@ -62,6 +63,7 @@ export {
 export * from './dialogs.ts'
 export * from './notifications.ts'
 export { FileUndo } from './file-undo.ts'
+export { desktopUpdates } from './desktop-updates.ts'
 export { pageScheme } from './appearance.ts'
 export * from './file-actions.ts'
 export * from './config.ts'
@@ -298,4 +300,5 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(coreContributions)
   ctx.use(coreActions)
   ctx.use(coreSettings)
+  if (typeof window !== 'undefined' && window.toposDesktop) ctx.use(desktopUpdates, { bridge: window.toposDesktop })
 }

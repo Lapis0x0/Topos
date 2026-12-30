@@ -11,6 +11,8 @@
     "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter @topos/client build && pnpm --filter @topos/server build && pnpm --filter @topos/desktop build",
     "start": "node apps/server/dist/main.mjs",
+    "app:install": "node scripts/app.mjs install",
+    "app:publish": "node scripts/app.mjs publish",
     "icons": "tsx --tsconfig apps/client/scripts/tsconfig.json apps/client/scripts/icons.tsx",
     "typecheck": "pnpm -r --workspace-concurrency=4 exec tsc --noEmit -p tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
     "test": "vitest run",

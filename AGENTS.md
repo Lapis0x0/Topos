@@ -16,6 +16,7 @@ Topos is a notes and whiteboard app where every feature is a plugin. Notes are p
 - `pnpm dev` — the host (from source, restarted on change) plus Vite's dev server; open `http://localhost:5173/?token=dev`. The vault is `./dev-vault` unless `TOPOS_VAULT` says otherwise.
 - `pnpm build` — build the web client, the server and the desktop app.
 - `pnpm start -- --vault <dir>` — run the built server; `pnpm --filter @topos/desktop start -- --vault <dir>` runs the built desktop app.
+- `pnpm app:install` — make `Topos.app` in `/Applications` (macOS; needed again only for another Electron or icon). `pnpm app:publish` — build and hand the build to that app, which changes to it by itself, also while running (`scripts/app.mjs`, `apps/desktop/src/builds.ts`, `packages/core/src/client/desktop-updates.ts`). Publish only what is verified: it is the copy used every day.
 - `pnpm typecheck` / `pnpm lint` / `pnpm lint:fix`
 - `pnpm test` — every Vitest suite: the vendored packages' upstream tests, unit tests and host/client integration tests.
 - `pnpm test:e2e` — Playwright against the built client in Chromium (`pnpm build` first). `pnpm test:e2e:electron` runs the `@smoke` scenarios against the desktop app; `pnpm test:e2e:cross` runs everything in WebKit and Firefox.

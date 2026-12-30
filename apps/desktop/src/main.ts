@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto'
 import { existsSync } from 'node:fs'
-import { mkdir } from 'node:fs/promises'
-import { join, resolve, sep } from 'node:path'
+import { mkdir, readFile } from 'node:fs/promises'
+import { basename, join, resolve, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import {
@@ -20,6 +20,7 @@ import {
   type MenuItemConstructorOptions,
   type UtilityProcess,
 } from 'electron'
+import { partsOf, watchBuilds, type Build } from './builds.ts'
 import { hostArguments } from './host-arguments.ts'
 import {
   entries,
@@ -42,12 +43,19 @@ import {
  * One vault is open at a time. Without one to open at start, the vault
  * manager shows: a small window of its own, a page of the built client served
  * over `topos://app/`, with no host behind it.
+ *
+ * The installed app (scripts/app.mjs) runs builds kept outside its bundle.
+ * When a new one arrives, the open vault's page picks the moment, and a host
+ * and page of the new build take the old ones' place in the same window.
  */
 
 // Built as CommonJS (Playwright's Electron driver needs a CommonJS main), so `__dirname` is this file's folder.
 const here = __dirname
-const serverEntry = resolve(here, '../../server/dist/main.mjs')
-const clientDir = resolve(here, '../../client/dist')
+const ownDir = resolve(here, '../../..')
+/** The client and host in use: those built with this file, until a newer build takes over. */
+let parts = partsOf(ownDir)
+/** Where the installed app's builds are; absent when run from the repository. */
+const buildsDir = process.env.TOPOS_BUILDS
 const preload = resolve(here, 'preload.cjs')
 const icon = resolve(here, '../assets/icon.png')
 const hidden = process.env.TOPOS_HIDE_WINDOW === '1'
@@ -82,9 +90,16 @@ async function remember(vault: string): Promise<void> {
   await update((settings) => recordSummary(settings, vault, summary))
 }
 
-function startHost(vault: string, token: string): Promise<{ child: UtilityProcess; url: string }> {
+interface Host {
+  child: UtilityProcess
+  url: string
+  token: string
+}
+
+function startHost(vault: string, parts: ReturnType<typeof partsOf>): Promise<Host> {
+  const token = randomBytes(32).toString('base64url')
   return new Promise((done, fail) => {
-    const child = utilityProcess.fork(serverEntry, hostArguments(vault, token, clientDir), {
+    const child = utilityProcess.fork(parts.server, hostArguments(vault, token, parts.client), {
       serviceName: 'Topos host',
       stdio: 'inherit',
     })
@@ -92,7 +107,7 @@ function startHost(vault: string, token: string): Promise<{ child: UtilityProces
     child.on('message', (message: { type?: string; url?: string }) => {
       if (message.type !== 'ready' || !message.url) return
       clearTimeout(timer)
-      done({ child, url: message.url })
+      done({ child, url: message.url, token })
     })
     child.once('exit', (code) => {
       clearTimeout(timer)
@@ -110,17 +125,19 @@ const webPreferences = {
 }
 
 /** Web links open in the system browser; a window never leaves the pages it was given. */
-function keepInside(window: BrowserWindow, origin: string): void {
+function keepInside(window: BrowserWindow, origin: () => string): void {
   window.webContents.setWindowOpenHandler(({ url: target }) => {
     if (/^https?:\/\//i.test(target)) void shell.openExternal(target)
     return { action: 'deny' }
   })
   window.webContents.on('will-navigate', (event, target) => {
-    if (!target.startsWith(origin)) event.preventDefault()
+    if (!target.startsWith(origin())) event.preventDefault()
   })
 }
 
-function openWindow(url: string, token: string): BrowserWindow {
+const pageOf = ({ url, token }: Host) => `${url}/?token=${encodeURIComponent(token)}`
+
+function openWindow(host: Host): BrowserWindow {
   const mac = process.platform === 'darwin'
   const window = new BrowserWindow({
     width: 1280,
@@ -134,14 +151,14 @@ function openWindow(url: string, token: string): BrowserWindow {
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#141312' : '#f4f2ee',
     webPreferences,
   })
-  keepInside(window, url)
-  void window.loadURL(`${url}/?token=${encodeURIComponent(token)}`)
+  keepInside(window, () => (current?.window === window ? current.host.url : host.url))
+  void window.loadURL(pageOf(host))
   return window
 }
 
 interface OpenVault {
   vault: string
-  host: UtilityProcess
+  host: Host
   window: BrowserWindow
 }
 
@@ -161,24 +178,97 @@ async function openVault(vault: string): Promise<void> {
   }
   await mkdir(vault, { recursive: true })
   await update((settings) => recordOpened(settings, vault, new Date()))
-  const token = randomBytes(32).toString('base64url')
-  const started = await startHost(vault, token)
-  const window = openWindow(started.url, token)
+  // a window opened now needs no one to pick the moment for it
+  if (waiting) parts = partsOf(join(buildsDir!, waiting.id))
+  waiting = undefined
+  const started = await startHost(vault, parts)
+  dropPrepared()
+  const window = openWindow(started)
   const previous = current
-  current = { vault, host: started.child, window }
+  current = { vault, host: started, window }
   window.on('closed', () => {
     if (current?.window !== window) return
+    const { host } = current
     current = undefined
-    started.child.kill()
+    host.child.kill()
+    dropPrepared()
     void remember(vault)
   })
   if (previous) {
     previous.window.destroy()
-    previous.host.kill()
+    previous.host.child.kill()
     void remember(previous.vault)
   }
   manager?.close()
   void remember(vault)
+}
+
+/** A newer build than the one in the window. */
+let waiting: Build | undefined
+/** Its host, started and waiting for the page to say when. */
+let prepared: { build: Build; vault: string; host: Host } | undefined
+/** The desktop part itself changed: that takes a new start of the app. */
+let restartNeeded = false
+
+function dropPrepared(): void {
+  prepared?.host.child.kill()
+  prepared = undefined
+}
+
+async function followBuilds(root: string): Promise<void> {
+  const own = basename(ownDir)
+  const ownDesktop = await readFile(join(ownDir, 'build.json'), 'utf8').then(
+    (text) => (JSON.parse(text) as Build).desktop,
+    () => undefined,
+  )
+  await watchBuilds(root, own, (build) => {
+    waiting = build
+    restartNeeded = ownDesktop !== undefined && build.desktop !== ownDesktop
+    current?.window.webContents.send('update:ready', false)
+  })
+}
+
+/** Start the new build's host beside the old one. False when there is nothing to change to, or it does not start. */
+async function prepareUpdate(): Promise<boolean> {
+  if (!waiting || !current) return false
+  const { vault } = current
+  if (prepared?.build === waiting && prepared.vault === vault) return true
+  dropPrepared()
+  const build = waiting
+  try {
+    const host = await startHost(vault, partsOf(join(buildsDir!, build.id)))
+    if (current?.vault !== vault) {
+      host.child.kill()
+      return false
+    }
+    prepared = { build, vault, host }
+    return true
+  } catch (error) {
+    // the old build goes on; the next one is tried when it comes
+    console.error(`build ${build.id} did not start:`, error)
+    if (waiting === build) waiting = undefined
+    return false
+  }
+}
+
+/** Put the prepared host and its page in the place of the old ones. The page has saved. */
+async function applyUpdate(focus: boolean): Promise<void> {
+  if (!prepared || !current || prepared.vault !== current.vault) return
+  const { build, host } = prepared
+  const old = current.host
+  prepared = undefined
+  parts = partsOf(join(buildsDir!, build.id))
+  if (waiting === build) waiting = undefined
+  current.host = host
+  await current.window.loadURL(pageOf(host) + (focus ? '&focus=1' : ''))
+  old.child.kill()
+}
+
+/** Reload the page in front, or change to the new build at once when one waits. */
+function reload(): void {
+  const window = BrowserWindow.getFocusedWindow()
+  if (waiting && window && window === current?.window) window.webContents.send('update:ready', true)
+  else window?.webContents.reload()
 }
 
 function showManager(): void {
@@ -205,7 +295,7 @@ function showManager(): void {
   window.on('closed', () => {
     if (manager === window) manager = undefined
   })
-  keepInside(window, 'topos://app/')
+  keepInside(window, () => 'topos://app/')
   // it has no tabs for the key to close
   window.webContents.on('before-input-event', (event, input) => {
     const mod = mac ? input.meta : input.control
@@ -219,8 +309,8 @@ function showManager(): void {
 /** The manager's page and its assets, from the built client; nothing outside that folder. */
 function serveClient(): void {
   protocol.handle('topos', (request) => {
-    const file = resolve(clientDir, '.' + decodeURIComponent(new URL(request.url).pathname))
-    if (!file.startsWith(clientDir + sep)) return new Response('Not found', { status: 404 })
+    const file = resolve(parts.client, '.' + decodeURIComponent(new URL(request.url).pathname))
+    if (!file.startsWith(parts.client + sep)) return new Response('Not found', { status: 404 })
     return net.fetch(pathToFileURL(file).toString())
   })
 }
@@ -262,6 +352,19 @@ function handleRequests(): void {
     const scheme = asked === 'light' || asked === 'dark' ? asked : undefined
     nativeTheme.themeSource = scheme ?? 'system'
     await update((settings) => (settings.scheme === scheme ? settings : { ...settings, scheme }))
+  })
+  // these come from the open vault's page alone
+  const fromVault = (event: IpcMainInvokeEvent) => event.sender === current?.window.webContents
+  ipcMain.handle('update:state', () => ({ waiting: waiting !== undefined, restartNeeded }))
+  ipcMain.handle('update:prepare', (event) => fromVault(event) && prepareUpdate())
+  // not awaited: the page that asked goes away with its answer
+  ipcMain.handle('update:apply', (event, focus) => {
+    if (fromVault(event)) void applyUpdate(focus === true)
+  })
+  ipcMain.handle('app:restart', (event) => {
+    if (!fromVault(event)) return
+    app.relaunch()
+    app.quit()
   })
   handle('vaults:list', async () => ({
     vaults: entries(await readSettings(settingsFile())),
@@ -349,7 +452,7 @@ function setMenu(): void {
       {
         label: say('View', '显示'),
         submenu: [
-          { role: 'reload', label: say('Reload', '重新载入') },
+          { label: say('Reload', '重新载入'), accelerator: 'CmdOrCtrl+R', click: reload },
           { role: 'toggleDevTools', label: say('Developer Tools', '开发者工具') },
           separator,
           { role: 'resetZoom', label: say('Actual Size', '实际大小') },
@@ -371,16 +474,20 @@ function setMenu(): void {
 }
 
 app.on('window-all-closed', () => app.quit())
-app.on('will-quit', () => current?.host.kill())
+app.on('will-quit', () => {
+  current?.host.child.kill()
+  dropPrepared()
+})
 
 async function main(): Promise<void> {
   await app.whenReady()
   // run from source, the app is Electron's own bundle: without these it carries Electron's icon and name
-  if (!hidden) app.dock?.setIcon(icon)
+  if (!hidden && !app.isPackaged) app.dock?.setIcon(icon)
   app.setAboutPanelOptions({ applicationName: 'Topos', applicationVersion: app.getVersion(), iconPath: icon })
   serveClient()
   handleRequests()
   setMenu()
+  if (buildsDir) await followBuilds(buildsDir)
   // `--vault` opens that one; else the last one opened, if it is still there; else the manager asks
   const asked = typeof values.vault === 'string' ? resolve(values.vault) : undefined
   const { vault: last, scheme } = await readSettings(settingsFile())

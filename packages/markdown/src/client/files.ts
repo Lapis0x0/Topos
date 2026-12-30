@@ -87,6 +87,11 @@ export class MarkdownFileModel {
     for (const editor of this.editors) editor.setDocPath('/' + path)
   }
 
+  /** Whether there are edits not in the file yet. */
+  get unsaved(): boolean {
+    return this.dirty || this.saving !== undefined
+  }
+
   /** Save now if there are unsaved edits. */
   async flush(): Promise<void> {
     clearTimeout(this.saveTimer)
@@ -159,6 +164,7 @@ export class MarkdownFiles extends Service {
   ) {
     super(ctx, 'markdownFiles')
     ctx.on('fs/changed', (changes) => this.followChanges(changes))
+    ctx.on('client/saving', () => this.saveAll())
   }
 
   /** The model of `path`, held until `release`. */
@@ -177,6 +183,14 @@ export class MarkdownFiles extends Service {
     if (--model.users > 0) return
     await model.flush()
     if (model.users === 0 && this.models.get(model.path) === model) this.models.delete(model.path)
+  }
+
+  /** Save every open file now. Rejects when one could not be. */
+  private async saveAll(): Promise<void> {
+    const models = [...this.models.values()]
+    await Promise.all(models.map((model) => model.flush()))
+    const left = models.filter((model) => model.unsaved)
+    if (left.length > 0) throw new Error(`not saved: ${left.map((model) => model.path).join(', ')}`)
   }
 
   /** The models open now, by path (for tests). */

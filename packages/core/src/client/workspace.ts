@@ -149,6 +149,7 @@ export class Workspace extends Service {
     this.layout.subscribe(() => this.placeDocks())
     this.placeDocks()
     ctx.on('fs/changed', (changes) => this.followChanges(changes))
+    ctx.on('client/saving', () => this.flush())
   }
 
   get file(): string {

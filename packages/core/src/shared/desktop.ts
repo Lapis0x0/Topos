@@ -1,8 +1,9 @@
 /**
  * What the desktop app's preload script gives its windows as
  * `window.toposDesktop`. The web version has none of it. The vault manager
- * window gets all of it; a vault's window may only open the manager and set the scheme (the
- * desktop main process refuses the rest from anywhere else).
+ * window gets all of it; a vault's window may only open the manager, set the
+ * scheme and change to a new build (the desktop main process refuses the rest
+ * from anywhere else).
  */
 
 /** A vault the desktop app knows, as the vault manager shows it. */
@@ -37,6 +38,16 @@ export interface DesktopBridge {
   openManager(): Promise<void>
   /** Draw the app's own parts light or dark, now and at the next start (from a vault's window). */
   setScheme(scheme: 'auto' | 'light' | 'dark'): Promise<void>
+  /** Whether a newer build waits to take this one's place, and whether the app must start again for all of it. */
+  updateState(): Promise<{ waiting: boolean; restartNeeded: boolean }>
+  /** Get the newer build ready beside this one. False when there is none, or it does not start. */
+  prepareUpdate(): Promise<boolean>
+  /** Replace this page with the prepared build's; `focus` puts the caret back in the note. Everything must be saved. */
+  applyUpdate(focus: boolean): Promise<void>
+  /** Quit the app and start it again. */
+  restart(): Promise<void>
+  /** Called when a newer build is there; `now` when the person asked for it. */
+  onUpdate(listener: (now: boolean) => void): () => void
   vaults(): Promise<DesktopVaults>
   /** Open a folder as the vault, in place of the one open now. */
   open(path: string): Promise<void>
