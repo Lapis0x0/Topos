@@ -13,7 +13,7 @@ import {
   normalizeVaultPath,
   splitLinktext,
 } from '@topos/core/client'
-import { editorConfigOf } from '@topos/markdown-editor'
+import { editorConfigOf, propertyText } from '@topos/markdown-editor'
 import type { MarkdownSyntax } from '@topos/markdown/client'
 import { wikilinkParser } from '../shared/wikilink-parser.ts'
 import { EmbedWidget } from './embed.ts'
@@ -220,6 +220,26 @@ function clickHandler(ctx: Context) {
   })
 }
 
+/** `[[target|alias]]` as the whole of a property's value or list item: a link there too. */
+const propertyLink = (ctx: Context) => (text: string, view: EditorView) => {
+  const match = /^\[\[([^[\]|]+)(?:\|([^[\]]+))?\]\]$/.exec(text)
+  if (!match) return null
+  const target = match[1]!
+  const missing = missingLink(ctx, target, sourcePathOf(view.state))
+  const link = document.createElement('span')
+  link.className = missing === undefined ? 'topos-wikilink' : 'topos-wikilink topos-wikilink-new'
+  link.dataset.wikilink = target
+  if (missing !== undefined) link.title = missing
+  link.textContent = match[2] ?? linkDisplayName(target)
+  link.addEventListener('mousedown', (event) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    event.stopPropagation()
+    void followWikilink(ctx, target, sourcePathOf(view.state)).catch((error: unknown) => ctx.logger('wikilink').warn(error))
+  })
+  return link
+}
+
 export { linktextFor }
 
 /** Accept a completion inside `[[`: write the link's text and leave the caret after its brackets. */
@@ -298,7 +318,7 @@ export function wikilinkSyntax(ctx: Context): MarkdownSyntax {
   return {
     id: 'obsidian.wikilink',
     parser: wikilinkParser,
-    extensions: [preview(ctx), clickHandler(ctx)],
+    extensions: [preview(ctx), clickHandler(ctx), propertyText.of(propertyLink(ctx))],
     completion: wikilinkCompletion(ctx),
     render: {
       WikiLink: (node, h) => {

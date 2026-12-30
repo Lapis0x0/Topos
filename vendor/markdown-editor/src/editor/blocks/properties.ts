@@ -10,9 +10,12 @@ import { EditorView, WidgetType } from "@codemirror/view";
 import { redo, undo } from "@codemirror/commands";
 import { editorString } from "../strings";
 import { historyKeyOf } from "../historyKey";
-import { editorIconButton, editorTextButton } from "../controls";
+import { contentMarkSvg, editorIconButton, editorTextButton, type EditorGlyph } from "../controls";
+import { setMarkup } from "../markup";
 import { newPropertyLine, parseProps, writeScalar, type ParsedProps, type Prop, type QuoteStyle } from "../frontmatterProps";
 import { frontmatterRange } from "../headingIndex";
+import { followLink } from "../linkNavigate";
+import { isWebAddress, listItems, propKind, propertyText, type PropKind } from "../propValue";
 import { exitBlock } from "./exit";
 import { lineAfterBlock } from "./geometry";
 import { flattenCellInsert } from "../tableEdit";
@@ -221,6 +224,15 @@ function deleteProperty(view: EditorView, prop: Prop) {
 
 // --- the widget ---------------------------------------------------------------
 
+const KIND_GLYPH: Record<PropKind, EditorGlyph> = {
+  text: "propText",
+  list: "propList",
+  tags: "propTags",
+  date: "propDate",
+  number: "propNumber",
+  checkbox: "propCheckbox",
+};
+
 class PropertiesWidget extends WidgetType {
   constructor(
     readonly source: string,
@@ -261,6 +273,11 @@ class PropertiesWidget extends WidgetType {
       const row = document.createElement("div");
       row.className = "om-prop-row ome-state";
       row.dataset.omProp = String(i);
+      const items = listItems(prop, this.source);
+      const mark = document.createElement("span");
+      mark.className = "om-prop-kind";
+      setMarkup(mark, contentMarkSvg(KIND_GLYPH[propKind(prop, items)], "control"));
+      row.appendChild(mark);
       row.appendChild(this.cell(view, prop, i, "key", editable));
       row.appendChild(this.cell(view, prop, i, "value", editable));
       if (editable) {
@@ -324,10 +341,48 @@ class PropertiesWidget extends WidgetType {
       el.classList.add("om-prop-editing", "ome-state");
       el.dataset.selected = "true";
       el.appendChild(this.partEditor(view, text, index, part));
+    } else if (part === "value") {
+      this.showValue(view, el, prop, text);
     } else {
       el.textContent = text;
     }
     return el;
+  }
+
+  /** A value at rest: a list as its items, and what is a link as a link. */
+  private showValue(view: EditorView, el: HTMLElement, prop: Prop, text: string) {
+    const items = listItems(prop, this.source);
+    if (!items) {
+      const shown = prop.editable ? this.link(view, text) : null;
+      if (shown) el.append(shown);
+      else el.textContent = text;
+      return;
+    }
+    el.classList.add("om-prop-list");
+    for (const item of items) {
+      const chip = document.createElement("span");
+      chip.className = "om-prop-item";
+      chip.append(this.link(view, item) ?? item);
+      el.append(chip);
+    }
+  }
+
+  private link(view: EditorView, text: string): HTMLElement | null {
+    for (const render of view.state.facet(propertyText)) {
+      const shown = render(text, view);
+      if (shown) return shown;
+    }
+    if (!isWebAddress(text)) return null;
+    const link = document.createElement("span");
+    link.className = "om-link";
+    link.textContent = text;
+    link.addEventListener("mousedown", (event) => {
+      if (event.button !== 0) return;
+      event.preventDefault();
+      event.stopPropagation();
+      followLink(view, text);
+    });
+    return link;
   }
 
   private partEditor(view: EditorView, text: string, index: number, part: "key" | "value") {

@@ -639,19 +639,26 @@ export const editorMarkTheme = EditorView.theme({
   },
   ".om-prop-row": {
     display: "grid",
-    gridTemplateColumns: "minmax(6em, 10em) 1fr auto auto",
+    gridTemplateColumns: "auto minmax(6em, 10em) 1fr auto",
     alignItems: "baseline",
-    columnGap: "0.75em",
+    columnGap: "0.5em",
     padding: "0.15em 0.5em",
+    // its text stands on the edge of the text below; only the hover fill reaches out
+    margin: "0 -0.5em",
     borderRadius: "var(--ome-radius)",
   },
+  ".om-prop-kind": { color: "var(--ome-muted-fg)", alignSelf: "start", display: "grid", placeItems: "center", height: "1.8em" },
+  ".om-prop-list": { display: "flex", flexWrap: "wrap", columnGap: "0.35em" },
+  ".om-prop-item:not(:last-child)::after": { content: "','", color: "var(--ome-muted-fg)" },
   ".om-prop-key": {
     color: "var(--ome-muted-fg)",
     cursor: "text",
     overflowWrap: "anywhere",
   },
   ".om-prop-value": { color: "var(--ome-fg)", cursor: "text", overflowWrap: "anywhere", minHeight: "1.5em" },
-  ".om-prop-readonly": {
+  // an empty value keeps the line its name is on
+  ".om-prop-value:empty::before": { content: "'\\200b'" },
+  ".om-prop-readonly:not(.om-prop-list)": {
     cursor: "default",
     color: "var(--ome-muted-fg)",
     fontFamily: "var(--ome-font-mono)",
@@ -663,10 +670,10 @@ export const editorMarkTheme = EditorView.theme({
   // only their grid cell and show / hide.
   ".om-prop-del": { gridColumn: "4", alignSelf: "center", visibility: "hidden" },
   ".om-prop-row:hover .om-prop-del": { visibility: "visible" },
-  ".om-props-foot": { display: "flex", gap: "0.5em", padding: "0.25em 0.5em 0" },
+  ".om-props-foot": { display: "flex", gap: "0.5em", padding: "0.25em 0 0", marginInlineStart: "-6px" },
   "@container (max-width: 26em)": {
-    ".om-prop-row": { gridTemplateColumns: "1fr auto auto" },
-    ".om-prop-value": { gridColumn: "1 / -1", gridRow: "2" },
+    ".om-prop-row": { gridTemplateColumns: "auto 1fr auto" },
+    ".om-prop-value": { gridColumn: "2 / -1", gridRow: "2" },
     ".om-prop-del": { gridColumn: "3", gridRow: "1" },
   },
 
