@@ -56,6 +56,8 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
     let last = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let changing = false
+    /** Another build came while one was being prepared. */
+    let another = false
     let stopped = false
     let composing = false
     const active = () => (last = Date.now())
@@ -82,7 +84,11 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
     }
 
     const change = async (now: boolean) => {
-      if (changing || stopped) return
+      if (stopped) return
+      if (changing) {
+        another = true
+        return
+      }
       if (wait(now) > 0) return later(wait(now))
       changing = true
       try {
@@ -97,6 +103,10 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
         later(AGAIN)
       } finally {
         changing = false
+        if (another) {
+          another = false
+          later(0)
+        }
       }
     }
 

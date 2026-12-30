@@ -120,6 +120,19 @@ describe('desktop updates', () => {
     expect(bridge.applyUpdate).not.toHaveBeenCalled()
   })
 
+  it('take a build that came while another, which does not start, was being prepared', async () => {
+    const { bridge, load, tell } = await setup()
+    let fail: (started: boolean) => void = () => {}
+    bridge.prepareUpdate.mockImplementationOnce(() => new Promise<boolean>((done) => (fail = done)))
+    await load()
+    tell()
+    await vi.advanceTimersByTimeAsync(0)
+    tell()
+    fail(false)
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bridge.applyUpdate).toHaveBeenCalledOnce()
+  })
+
   it('offer a restart when the app itself changed', async () => {
     const { root, load } = await setup({ waiting: false, restartNeeded: true })
     await load()

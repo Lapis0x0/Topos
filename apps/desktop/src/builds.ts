@@ -1,5 +1,5 @@
 import { watch } from 'node:fs'
-import { mkdir, readFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 
 /**
@@ -28,6 +28,15 @@ export async function currentBuild(root: string): Promise<Build | undefined> {
   } catch {
     return undefined
   }
+}
+
+/**
+ * Say which build the app was started from: its main process and preload script
+ * stay in use, also after a newer page took over, so publishing must not clear it away.
+ */
+export async function claimBuild(root: string, id: string): Promise<void> {
+  await mkdir(root, { recursive: true })
+  await writeFile(join(root, 'running.json'), JSON.stringify({ id }) + '\n')
 }
 
 /** Call `listener` with the build to run each time another one is named. Returns a function that stops. */

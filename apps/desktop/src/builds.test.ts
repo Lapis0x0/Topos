@@ -1,8 +1,8 @@
-import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { currentBuild, watchBuilds, type Build } from './builds.ts'
+import { claimBuild, currentBuild, watchBuilds, type Build } from './builds.ts'
 
 let root: string
 beforeEach(async () => {
@@ -33,4 +33,9 @@ it('tells of each other build once, and not of the running one', async () => {
   await publish('{"id": "c", "desktop": "e"}')
   await vi.waitFor(() => expect(seen.map((build) => build.id)).toEqual(['b', 'c']))
   stop()
+})
+
+it('says which build the app was started from, for publishing to leave it there', async () => {
+  await claimBuild(join(root, 'new'), 'a')
+  expect(JSON.parse(await readFile(join(root, 'new', 'running.json'), 'utf8'))).toEqual({ id: 'a' })
 })

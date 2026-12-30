@@ -20,7 +20,7 @@ import {
   type MenuItemConstructorOptions,
   type UtilityProcess,
 } from 'electron'
-import { partsOf, watchBuilds, type Build } from './builds.ts'
+import { claimBuild, partsOf, watchBuilds, type Build } from './builds.ts'
 import { hostArguments } from './host-arguments.ts'
 import {
   entries,
@@ -221,6 +221,7 @@ async function followBuilds(root: string): Promise<void> {
     (text) => (JSON.parse(text) as Build).desktop,
     () => undefined,
   )
+  await claimBuild(root, own)
   await watchBuilds(root, own, (build) => {
     waiting = build
     restartNeeded = ownDesktop !== undefined && build.desktop !== ownDesktop

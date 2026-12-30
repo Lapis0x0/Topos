@@ -23,7 +23,7 @@ const data = join(homedir(), 'Library/Application Support/Topos')
 const builds = join(data, 'builds')
 const installed = '/Applications/Topos.app'
 const BUNDLE_ID = 'app.topos.desktop'
-/** Builds kept, so a window still on an older one keeps its files. */
+/** Builds kept, besides the one the app was started from (running.json, written by the app): its files stay in use. */
 const KEPT = 5
 
 const run = (command, args, options) => execFileSync(command, args, { stdio: ['ignore', 'ignore', 'inherit'], ...options })
@@ -114,7 +114,12 @@ async function prune(current) {
   const dirs = (await readdir(builds, { withFileTypes: true })).filter((entry) => entry.isDirectory() && /^[0-9a-f]{16}$/.test(entry.name))
   const dated = await Promise.all(dirs.map(async ({ name }) => ({ name, time: (await stat(join(builds, name))).ctimeMs })))
   dated.sort((a, b) => b.time - a.time)
-  for (const { name } of dated.slice(KEPT)) if (name !== current) await rm(join(builds, name), { recursive: true, force: true })
+  const running = await readFile(join(builds, 'running.json'), 'utf8').then(
+    (text) => JSON.parse(text).id,
+    () => undefined,
+  )
+  for (const { name } of dated.slice(KEPT))
+    if (name !== current && name !== running) await rm(join(builds, name), { recursive: true, force: true })
 }
 
 const START = `// Made by scripts/app.mjs: starts the current build.
