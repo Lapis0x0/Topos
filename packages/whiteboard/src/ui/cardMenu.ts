@@ -9,8 +9,10 @@
 // travelled, the same way a press on a card decides between editing it and
 // moving it.
 //
-// `click` is left for the keyboard alone (`detail === 0`), where there is no
-// pointer to follow and a button must still activate.
+// `click` is left for what comes without a press: the keyboard, where there is
+// no pointer to follow and a button must still activate, and in WebKit the
+// first click after something was dragged and dropped, whose `pointerdown` it
+// leaves out.
 //
 // Our bar carries a fourth button Canvas's does not: the web card. Canvas
 // offers "add website" only from its creation menu, but for us this is the one
@@ -231,11 +233,10 @@ export class CardMenu {
     button.type = 'button'
     button.setAttribute('aria-label', action.label)
     button.appendChild(createIcon(this.doc, action.icon))
+    let pressed = false
     button.addEventListener('click', (event) => {
-      // A pointer press was already handled at pointerdown; `detail === 0` is
-      // the click the keyboard synthesises, which is the only one left to act
-      // on.
-      if (event.detail !== 0) return
+      // A pointer press was already handled at pointerdown.
+      if (pressed) return
       event.preventDefault()
       this.hold(CARD_MENU_CREATE_LINGER_MS)
       action.onSelect()
@@ -247,6 +248,16 @@ export class CardMenu {
       // somewhere else. Canvas's `dragTempNode` opens the same way.
       event.preventDefault()
       this.hold(CARD_MENU_CREATE_LINGER_MS)
+      pressed = true
+      // Its click, if one comes, comes right after it is let go.
+      const win = this.doc.defaultView
+      const released = () => {
+        win?.removeEventListener('pointerup', released, true)
+        win?.removeEventListener('pointercancel', released, true)
+        win?.setTimeout(() => (pressed = false))
+      }
+      win?.addEventListener('pointerup', released, true)
+      win?.addEventListener('pointercancel', released, true)
       action.onPress(event)
     })
     parent.appendChild(button)
