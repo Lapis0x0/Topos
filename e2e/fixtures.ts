@@ -81,8 +81,14 @@ export const test = base.extend<{ app: ToposApp }>({
       },
       open: async (path, options) => {
         await page.locator('.topos-dock-tab[data-address="/"] button').click()
+        // a row fading out is not the row, and one still sliding to its place is missed
+        const row = page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
+        await row.waitFor()
+        await page
+          .locator('.topos-files')
+          .evaluate((files) => Promise.allSettled(files.getAnimations({ subtree: true }).map((slide) => slide.finished)))
         // a middle click opens in a new tab
-        await page.locator(`.topos-files .topos-row[data-path="${path}"]`).click({ button: options?.newTab ? 'middle' : 'left' })
+        await row.click({ button: options?.newTab ? 'middle' : 'left' })
         await expect(stagePane(page, path)).toBeVisible()
       },
       restart: async () => {

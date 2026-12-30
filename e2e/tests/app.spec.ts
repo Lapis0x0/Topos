@@ -115,13 +115,13 @@ test('asks for the token when it is missing or wrong', async ({ app }) => {
 test('renames a note from the file tree and updates the links to it @smoke', async ({ app }) => {
   const { page } = app
   await app.open('Welcome.md')
-  await page.locator('.topos-files .topos-row[data-path="Target.md"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Target.md"]').click({ button: 'right' })
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: /Rename|重命名/ }).click()
   const input = page.locator('.topos-dialog:not([data-exiting]) input')
   await expect(input).toHaveValue('Target.md')
   await input.fill('Goal.md')
   await input.press('Enter')
-  await expect(page.locator('.topos-files .topos-row[data-path="Goal.md"]')).toBeVisible()
+  await expect(page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Goal.md"]')).toBeVisible()
   await expect.poll(() => app.read('Welcome.md')).toContain('See [[Goal]] and')
   // the open editor shows the rewritten link
   await expect(stagePane(page).locator('.topos-wikilink', { hasText: 'Goal' })).toBeVisible()
@@ -142,9 +142,9 @@ test('finds files with the quick switcher and runs commands from the palette', a
 
 test('deletes a file into the trash of the vault', async ({ app }) => {
   const { page } = app
-  await page.locator('.topos-files .topos-row[data-path="data.xyz"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="data.xyz"]').click({ button: 'right' })
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: /Delete|删除/ }).click()
-  await expect(page.locator('.topos-files .topos-row[data-path="data.xyz"]')).toHaveCount(0)
+  await expect(page.locator('.topos-files .topos-row:not([data-exiting])[data-path="data.xyz"]')).toHaveCount(0)
   await expect
     .poll(() =>
       app.read('data.xyz').then(
@@ -341,7 +341,7 @@ test('offers the same action in the page’s menu, a context menu, the palette a
   await expect(page.getByRole('menuitem', { name: 'Move to…' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click({ button: 'right' })
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Welcome.md"]').click({ button: 'right' })
   await expect(page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
   await page.keyboard.press('Escape')
 
@@ -356,7 +356,7 @@ test('offers the same action in the page’s menu, a context menu, the palette a
 
   // dragged onto a folder, the drop point names it
   const folder = page.locator('.topos-files .topos-row[data-kind="folder"][data-path="notes"]')
-  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').hover()
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Welcome.md"]').hover()
   await page.mouse.down()
   await page.mouse.move(100, 400, { steps: 4 })
   const box = (await folder.boundingBox())!
@@ -368,7 +368,7 @@ test('offers the same action in the page’s menu, a context menu, the palette a
 
 test('selects several files in the tree and deletes them together', async ({ app }) => {
   const { page } = app
-  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  const row = (path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
   await row('CRLF.md').click()
   await row('data.xyz').click({ modifiers: ['ControlOrMeta'] })
   await expect(row('data.xyz')).toHaveAttribute('data-selected', 'true')
@@ -433,7 +433,7 @@ test('previews a link on hover as a float that goes when left, and pins one into
 test('acts on the focused tree row, not the open note, when a key is pressed in the tree', async ({ app }) => {
   const { page } = app
   await app.open('Welcome.md')
-  const row = page.locator('.topos-files .topos-row[data-path="Target.md"]')
+  const row = page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Target.md"]')
   await row.focus()
   await page.keyboard.press('F2')
   await expect(page.locator('.topos-dialog:not([data-exiting]) input')).toHaveValue('Target.md')
@@ -530,7 +530,7 @@ test('sorts the file tree by last change, and folds every folder', async ({ app 
   const { page } = app
   const files = page.locator('.topos-files .topos-row[data-kind="file"]')
   await app.write('zz-latest.md', 'x')
-  await expect(page.locator('.topos-files .topos-row[data-path="zz-latest.md"]')).toBeVisible()
+  await expect(page.locator('.topos-files .topos-row:not([data-exiting])[data-path="zz-latest.md"]')).toBeVisible()
   await page.getByRole('button', { name: /^Sorted by name/ }).click()
   await expect(files.and(page.locator('[aria-level="1"]')).first()).toHaveAttribute('data-path', 'zz-latest.md')
   await page.getByRole('button', { name: 'Fold all folders' }).click()
@@ -678,7 +678,7 @@ test('puts the docks away in a narrow window, and brings them out over the page'
   await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
   await page.getByRole('button', { name: 'Expand the left sidebar' }).click()
   await expect(dock('left')).toHaveAttribute('data-state', 'float')
-  await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click()
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Welcome.md"]').click()
   await expect(stagePane(page, 'Welcome.md')).toBeVisible()
   await expect(dock('left')).toHaveAttribute('data-state', 'hidden')
   await page.getByRole('button', { name: 'Expand the right sidebar' }).click()
@@ -807,7 +807,7 @@ test('opens no preview of a link that was followed, and keeps one that is hovere
 test('has the caret in the text of a note opened by name or by a link', async ({ app }) => {
   const { page } = app
   await app.write('Empty.md', '')
-  await expect(page.locator('.topos-files .topos-row[data-path="Empty.md"]')).toBeVisible()
+  await expect(page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Empty.md"]')).toBeVisible()
   await page.keyboard.press('ControlOrMeta+o')
   await page.locator('.topos-palette-input').fill('Empty')
   await page.keyboard.press('Enter')
@@ -824,7 +824,7 @@ test('has the caret in the text of a note opened by name or by a link', async ({
 
 test('takes back a deletion and a move', async ({ app }) => {
   const { page } = app
-  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  const row = (path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
   await app.write('Folder/Inside.md', 'inside')
   await row('Target.md').click({ button: 'right' })
   await page.getByRole('menuitem', { name: 'Delete' }).click()
@@ -1032,7 +1032,7 @@ test('writes a link to a file dropped on the text', async ({ app }) => {
   const { page } = app
   await app.write('Empty.md', '')
   await app.open('Empty.md')
-  await page.locator('.topos-files .topos-row[data-path="Target.md"]').dragTo(editor(page))
+  await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Target.md"]').dragTo(editor(page))
   await expect.poll(() => app.read('Empty.md')).toBe('[[Target]]')
 })
 
@@ -1040,7 +1040,7 @@ test('shows the note in front in a long tree, opening its folder', async ({ app 
   const { page } = app
   for (let i = 0; i < 40; i++) await app.write(`A/Note ${i}.md`, '')
   await app.write('Z/Deep/Last.md', '')
-  const row = (path: string) => page.locator(`.topos-files .topos-row[data-path="${path}"]`)
+  const row = (path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
   // numbers sort as numbers
   await expect(row('A/Note 2.md').locator('xpath=following-sibling::*[1]')).toHaveAttribute('data-path', 'A/Note 3.md')
   await row('Z').click()

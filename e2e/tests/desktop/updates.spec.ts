@@ -36,7 +36,7 @@ test('changes to a new build in place, with what was typed saved and the tab ope
   })
   try {
     const page = await app.firstWindow()
-    await page.locator('.topos-files .topos-row[data-path="Note.md"]').click()
+    await page.locator('.topos-files .topos-row:not([data-exiting])[data-path="Note.md"]').click()
     const text = page.locator('.topos-pane[data-area="stage"]:not([hidden]) .cm-content').first()
     await text.click()
     await page.keyboard.press('End')
