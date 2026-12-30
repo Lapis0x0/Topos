@@ -49,7 +49,10 @@ const here = __dirname
 const serverEntry = resolve(here, '../../server/dist/main.mjs')
 const clientDir = resolve(here, '../../client/dist')
 const preload = resolve(here, 'preload.cjs')
+const icon = resolve(here, '../assets/icon.png')
 const hidden = process.env.TOPOS_HIDE_WINDOW === '1'
+// the tests start the app many times over: no window, and no icon coming and going in the Dock either
+if (hidden && process.platform === 'darwin') app.setActivationPolicy('accessory')
 
 const { values } = parseArgs({
   args: process.argv.slice(app.isPackaged ? 1 : 2),
@@ -124,6 +127,7 @@ function openWindow(url: string, token: string): BrowserWindow {
     height: 820,
     show: !hidden,
     title: 'Topos',
+    icon,
     // the page draws up to the top edge and leaves room for the window buttons
     titleBarStyle: mac ? 'hiddenInset' : 'default',
     ...(mac ? { trafficLightPosition: { x: 16, y: 14 } } : {}),
@@ -188,6 +192,7 @@ function showManager(): void {
     minHeight: 480,
     show: false,
     title: 'Topos',
+    icon,
     titleBarStyle: mac ? 'hiddenInset' : 'default',
     ...(mac ? { trafficLightPosition: { x: 16, y: 16 } } : {}),
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1c1b19' : '#ffffff',
@@ -370,6 +375,9 @@ app.on('will-quit', () => current?.host.kill())
 
 async function main(): Promise<void> {
   await app.whenReady()
+  // run from source, the app is Electron's own bundle: without these it carries Electron's icon and name
+  if (!hidden) app.dock?.setIcon(icon)
+  app.setAboutPanelOptions({ applicationName: 'Topos', applicationVersion: app.getVersion(), iconPath: icon })
   serveClient()
   handleRequests()
   setMenu()
