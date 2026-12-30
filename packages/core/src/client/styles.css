@@ -352,6 +352,16 @@
     -webkit-app-region: drag;
   }
 
+  /* what lies over the bar takes its own presses */
+  [data-platform='darwin'] .topos-workbench:is([data-left='float'], [data-right='float']) .topos-stage .topos-tabbar,
+  .topos-dock[data-state='float'],
+  .topos-float,
+  .topos-menu,
+  .topos-dialog,
+  .topos-notices {
+    -webkit-app-region: no-drag;
+  }
+
   [data-platform='darwin'] .topos-tabbar :is([data-tab-index], button),
   [data-platform='darwin'] .topos-dock-toggle {
     -webkit-app-region: no-drag;
@@ -364,6 +374,8 @@
     z-index: 2;
     flex-shrink: 0;
     background: var(--topos-bg-side);
+    /* over the gap to the next button too: tabs pass under both */
+    box-shadow: 2px 0 0 var(--topos-bg-side);
   }
 
   .topos-tabbar-all {
@@ -648,7 +660,6 @@
   .topos-edge-target[data-over] {
     animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
     background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
-    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
   }
 
   /* The view shell: header, toolbar, body, footer */
@@ -721,6 +732,12 @@
   .topos-pane-crumb[data-own],
   .topos-pane-crumb-separator {
     transition: opacity var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  /* and leaves its room to the folders until then */
+  .topos-pane-breadcrumb[data-title-shown] > .topos-pane-crumb[data-own] {
+    flex: none;
+    width: 0;
   }
 
   .topos-pane-breadcrumb[data-title-shown] > .topos-pane-crumb[data-own],
@@ -1087,6 +1104,8 @@
   /* one line under the arrow of every folder a row is in */
   .topos-files .topos-row {
     position: relative;
+    /* brought into sight, it stands clear of the fade over the footer */
+    scroll-margin-block-end: 24px;
   }
 
   .topos-files .topos-row::before {

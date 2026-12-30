@@ -525,7 +525,10 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
             only={stack.tabs.length === 1}
             onMenu={(at) => setMenu({ tab: tab.id, ...at })}
             // 2 px: the gap between two tabs
-            onClosing={(width) => setHeld((now) => ({ width, room: (now?.room ?? 0) + width + 2 }))}
+            onClosing={(width) =>
+              // after the last one none comes under the pointer: they may as well grow
+              setHeld((now) => (index === stack.tabs.length - 1 ? null : { width, room: (now?.room ?? 0) + width + 2 }))
+            }
           />
         ))}
         {area === 'stage' && (

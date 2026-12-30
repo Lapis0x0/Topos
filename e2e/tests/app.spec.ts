@@ -897,6 +897,43 @@ test('keeps the close buttons under the pointer while tabs are closed one after 
   await expect(page.locator('.topos-stage .topos-split[data-direction="column"] > .topos-split-child')).toHaveCount(2)
 })
 
+test('gives the closed last tab’s room to the others at once', async ({ app }) => {
+  const { page } = app
+  for (let i = 0; i < 6; i++) await app.write(`Note ${i}.md`, `note ${i}`)
+  for (let i = 0; i < 6; i++) await app.open(`Note ${i}.md`, { newTab: true })
+  const tabs = page.locator('.topos-tabbar[data-area="stage"] .topos-tab')
+  await tabs.last().hover()
+  const before = (await tabs.last().boundingBox())!.width
+  await tabs.last().locator('.topos-tab-close').click()
+  await expect(tabs).toHaveCount(5)
+  await expect.poll(async () => (await tabs.last().boundingBox())!.width).toBeGreaterThan(before)
+})
+
+test('fits a long title to its lines after the window became narrower and the right dock gave way', async ({ app }) => {
+  const { page } = app
+  const long = 'A rather long name of a note that takes more than one line of a narrow page.md'
+  await app.write(long, 'text')
+  await page.setViewportSize({ width: 1280, height: 820 })
+  await app.open(long)
+  await page.locator('.topos-tab[data-active]').click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Split right' }).click()
+  await page.setViewportSize({ width: 1000, height: 820 })
+  await expect(page.locator('.topos-dock[data-edge="right"]')).toHaveAttribute('data-state', 'hidden')
+  const spare = () =>
+    page.locator('.topos-stage .topos-note-title textarea').evaluateAll((titles) =>
+      titles.map((title) => {
+        const { style } = title as HTMLElement
+        const height = (title as HTMLElement).offsetHeight
+        const set = style.height
+        style.height = '0'
+        const needed = title.scrollHeight
+        style.height = set
+        return height - needed
+      }),
+    )
+  await expect.poll(spare).toEqual([0, 0])
+})
+
 test('fills the window: the pages reach its bottom, and the word count does not cover the backlinks', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')

@@ -40,18 +40,18 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
   // grows with its lines, which `rows` cannot do
   useLayoutEffect(() => {
     const element = field.current!
+    // the width its height is for: the pane may change and change back before the observer tells
+    let width = 0
     const fit = () => {
+      width = element.clientWidth
       element.style.height = '0'
       element.style.height = `${element.scrollHeight}px`
       // with the reason a name cannot be used, which takes a line of its own
       onHeight(element.parentElement!.offsetHeight)
     }
     fit()
-    let width = element.clientWidth
     const observer = new ResizeObserver(() => {
-      if (element.clientWidth === width) return
-      width = element.clientWidth
-      fit()
+      if (element.clientWidth !== width) fit()
     })
     observer.observe(element)
     // the size of the text may have changed without the width
