@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import type { Context } from '@topos/cordis'
 import { TextField } from '@topos/ui'
 import { parseAddress, toposAddress, type SearchResult } from '../../shared/index.ts'
@@ -57,13 +57,18 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
   const list = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
+  // at once: what is typed right after the key that opened the search belongs in the box
+  useLayoutEffect(() => {
     if (!reveal?.focus) return
-    const frame = requestAnimationFrame(() => {
+    const focus = () => {
       const input = field.current?.querySelector('input')
       input?.focus()
       if (reveal.select) input?.select()
-    })
+      return input !== null && input === document.activeElement
+    }
+    if (focus()) return
+    // a dock just coming out does not take the focus yet
+    const frame = requestAnimationFrame(focus)
     return () => cancelAnimationFrame(frame)
   }, [reveal])
   // results follow edits made anywhere in the vault

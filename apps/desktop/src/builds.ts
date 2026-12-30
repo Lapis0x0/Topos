@@ -49,8 +49,11 @@ export async function watchBuilds(root: string, running: string, listener: (buil
     known = build.id
     listener(build)
   }
-  const watcher = watch(root, () => void check())
+  // one look at a time: of two at once, the one with the older name could come last
+  let looking = Promise.resolve()
+  const look = () => (looking = looking.then(check))
+  const watcher = watch(root, () => void look())
   // one may have been published while the app started
-  await check()
+  await look()
   return () => watcher.close()
 }
