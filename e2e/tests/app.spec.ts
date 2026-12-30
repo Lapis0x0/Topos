@@ -977,6 +977,18 @@ test('switches a note to reading and back in place, and counts its backlinks in 
   await expect(editor(app.page)).toHaveAttribute('contenteditable', 'true')
 })
 
+test('breaks the lines of properties at the same places in editing and reading', async ({ app }) => {
+  const { page } = app
+  await app.write('Clip.md', `---\nsource: https://example.com/${'word-'.repeat(60)}\n---\n\nText\n`)
+  await app.open('Clip.md')
+  const value = stagePane(page).locator('.om-prop-value')
+  const width = async () => (await value.boundingBox())!.width
+  const editing = await width()
+  await stagePane(page).locator('.topos-pane-header').getByRole('button', { name: 'Reading' }).click()
+  await expect(editor(page)).toHaveAttribute('contenteditable', 'false')
+  expect(await width()).toBe(editing)
+})
+
 test('fills the window: the pages reach its bottom, and the word count sits in its corner, clear of the last backlink', async ({ app }) => {
   const { page } = app
   for (let i = 0; i < 20; i++) await app.write(`From ${i}.md`, 'See [[Target]].')

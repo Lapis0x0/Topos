@@ -639,7 +639,8 @@ export const editorMarkTheme = EditorView.theme({
   },
   ".om-prop-row": {
     display: "grid",
-    gridTemplateColumns: "auto minmax(6em, 10em) 1fr auto",
+    position: "relative",
+    gridTemplateColumns: "auto minmax(6em, 10em) 1fr",
     alignItems: "baseline",
     columnGap: "0.5em",
     padding: "0.15em 0.5em",
@@ -668,13 +669,13 @@ export const editorMarkTheme = EditorView.theme({
   // The row's ✕ and the foot's Add / Edit source are sm ghost buttons from
   // the editor's one factory (`controls.ts`, change: editor-controls); here
   // only their grid cell and show / hide.
-  ".om-prop-del": { gridColumn: "4", alignSelf: "center", visibility: "hidden" },
+  // over the end of the row, not beside the value: lines break where they do in reading mode, which has no ✕
+  ".om-prop-del": { position: "absolute", top: "0.4em", insetInlineEnd: "0.25em", background: "var(--ome-bg)", visibility: "hidden" },
   ".om-prop-row:hover .om-prop-del": { visibility: "visible" },
   ".om-props-foot": { display: "flex", gap: "0.5em", padding: "0.25em 0 0", marginInlineStart: "-6px" },
   "@container (max-width: 26em)": {
-    ".om-prop-row": { gridTemplateColumns: "auto 1fr auto" },
+    ".om-prop-row": { gridTemplateColumns: "auto 1fr" },
     ".om-prop-value": { gridColumn: "2 / -1", gridRow: "2" },
-    ".om-prop-del": { gridColumn: "3", gridRow: "1" },
   },
 
   // Find panel (change: find-ui) — chrome and controls use editor tokens only,
