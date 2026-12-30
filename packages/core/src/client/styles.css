@@ -584,10 +584,6 @@
     background: transparent;
   }
 
-  .topos-stage .topos-pane-body {
-    border-radius: 0 0 var(--topos-radius-lg) var(--topos-radius-lg);
-  }
-
   .topos-dock .topos-pane {
     background: var(--topos-bg-side);
   }
@@ -666,6 +662,11 @@
     display: none;
   }
 
+  /*
+   * No rounded corners here, though the sheet under it has them: Chromium
+   * scrolls what is inside a rounded clip on the main thread, so every note
+   * would stutter whenever the page is busy.
+   */
   .topos-pane-body {
     position: relative;
     flex: 1;

@@ -14,14 +14,14 @@ declare module '@topos/cordis' {
 
 export interface DesktopUpdatesConfig {
   bridge: Pick<DesktopBridge, 'updateState' | 'prepareUpdate' | 'applyUpdate' | 'restart' | 'onUpdate'>
-  /** How long the person must have done nothing, in milliseconds, before the page may change under them. Default 10 000. */
-  idle?: number
-  /** The same while another window is in front. Default 1000. */
-  away?: number
+  /** How long after the last key or click the page may change, in milliseconds: no key is lost on the way. Default 500. */
+  pause?: number
 }
 
-/** What counts as doing something. */
-const ACTIVITY = ['keydown', 'compositionstart', 'compositionupdate', 'pointerdown', 'pointermove', 'wheel'] as const
+/** What is not to be cut off half way. */
+const ACTIVITY = ['keydown', 'keyup', 'pointerdown', 'pointerup'] as const
+/** How long until another look, in milliseconds, while something is half done or could not be saved. */
+const AGAIN = 1000
 
 /** A field with text in it, a new title say, that would be lost with the page. The notes themselves are saved. */
 function fillingIn(): boolean {
@@ -31,11 +31,11 @@ function fillingIn(): boolean {
 
 /**
  * In the installed desktop app, change to a newer build as soon as it is
- * there, at a moment when it is not in the way: nothing typed or pointed at
- * for a while, no dialog open, no field half filled in, everything saved.
+ * there. It waits only for what would be lost: a key being typed, a word being
+ * composed, an open dialog, a field half filled in, a note not saved.
  * Tabs, caret and scroll come back with the layout; undo history does not.
  */
-export function desktopUpdates(ctx: Context, { bridge, idle = 10_000, away = 1000 }: DesktopUpdatesConfig) {
+export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpdatesConfig) {
   ctx.actions.register({
     id: 'app.restart',
     title: () => ctx.i18n.t('core.command.restart'),
@@ -53,18 +53,27 @@ export function desktopUpdates(ctx: Context, { bridge, idle = 10_000, away = 100
   }
 
   ctx.effect(() => {
-    let last = Date.now()
+    let last = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let changing = false
     let stopped = false
+    let composing = false
     const active = () => (last = Date.now())
-    for (const type of ACTIVITY) window.addEventListener(type, active, { capture: true, passive: true })
+    const compose = (event: Event) => {
+      composing = event.type === 'compositionstart'
+      active()
+    }
+    const listen = (act: 'addEventListener' | 'removeEventListener') => {
+      for (const type of ACTIVITY) window[act](type, active, true)
+      for (const type of ['compositionstart', 'compositionend']) window[act](type, compose, true)
+    }
+    listen('addEventListener')
 
     /** How long to wait still, in milliseconds. */
     const wait = (now: boolean) => {
       if (now) return 0
-      if (ctx.dialogs.current.getSnapshot() || fillingIn()) return away
-      return Math.max(0, last + (document.hasFocus() ? idle : away) - Date.now())
+      if (composing || ctx.dialogs.current.getSnapshot() || fillingIn()) return AGAIN
+      return Math.max(0, last + pause - Date.now())
     }
 
     const later = (delay: number) => {
@@ -85,7 +94,7 @@ export function desktopUpdates(ctx: Context, { bridge, idle = 10_000, away = 100
         await bridge.applyUpdate(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable)
       } catch (error) {
         ctx.logger('updates').warn('kept this build for now: %s', error)
-        later(idle)
+        later(AGAIN)
       } finally {
         changing = false
       }
@@ -101,7 +110,7 @@ export function desktopUpdates(ctx: Context, { bridge, idle = 10_000, away = 100
       stopped = true
       off()
       clearTimeout(timer)
-      for (const type of ACTIVITY) window.removeEventListener(type, active, { capture: true })
+      listen('removeEventListener')
     }
   }, 'desktop updates')
 }

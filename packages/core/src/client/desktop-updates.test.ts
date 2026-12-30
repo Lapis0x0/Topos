@@ -11,7 +11,7 @@ import { I18n } from './i18n.ts'
 import { Notifications } from './notifications.ts'
 import { Workspace } from './workspace.ts'
 
-const IDLE = 10_000
+const PAUSE = 500
 
 async function setup(state = { waiting: false, restartNeeded: false }) {
   const root = new Context()
@@ -30,50 +30,48 @@ async function setup(state = { waiting: false, restartNeeded: false }) {
       return () => (tell = () => {})
     }),
   }
-  const load = () => root.use(desktopUpdates, { bridge, idle: IDLE })
+  const load = () => root.use(desktopUpdates, { bridge, pause: PAUSE })
   return { root, bridge, load, tell: (now = false) => tell(now) }
 }
 
 describe('desktop updates', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
-  })
+  beforeEach(() => void vi.useFakeTimers())
   afterEach(() => {
     vi.useRealTimers()
     vi.restoreAllMocks()
     document.body.innerHTML = ''
   })
 
-  it('wait until nothing was done for a while, save, then change', async () => {
+  it('save, then change, at once', async () => {
     const { root, bridge, load, tell } = await setup()
     const order: string[] = []
     root.on('client/saving', async () => void order.push('save'))
     bridge.applyUpdate.mockImplementation(async () => void order.push('apply'))
     await load()
     tell()
-    await vi.advanceTimersByTimeAsync(IDLE - 1000)
-    window.dispatchEvent(new Event('keydown'))
-    await vi.advanceTimersByTimeAsync(IDLE - 1000)
-    expect(order).toEqual([])
-    await vi.advanceTimersByTimeAsync(1000)
+    await vi.advanceTimersByTimeAsync(0)
     expect(order).toEqual(['save', 'apply'])
   })
 
-  it('change soon while another window is in front, and at once when asked', async () => {
-    const one = await setup()
-    await one.load()
-    vi.mocked(document.hasFocus).mockReturnValue(false)
-    one.tell()
+  it('let a key and a word being composed come to an end', async () => {
+    const { bridge, load, tell } = await setup()
+    await load()
+    window.dispatchEvent(new Event('compositionstart'))
+    tell()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(bridge.prepareUpdate).not.toHaveBeenCalled()
+    window.dispatchEvent(new Event('compositionend'))
     await vi.advanceTimersByTimeAsync(1000)
-    expect(one.bridge.applyUpdate).toHaveBeenCalledOnce()
+    expect(bridge.applyUpdate).toHaveBeenCalledOnce()
 
-    vi.mocked(document.hasFocus).mockReturnValue(true)
-    const two = await setup()
-    await two.load()
-    two.tell(true)
-    await vi.advanceTimersByTimeAsync(0)
-    expect(two.bridge.applyUpdate).toHaveBeenCalledOnce()
+    const typing = await setup()
+    await typing.load()
+    window.dispatchEvent(new Event('keydown'))
+    typing.tell()
+    await vi.advanceTimersByTimeAsync(PAUSE - 1)
+    expect(typing.bridge.prepareUpdate).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(typing.bridge.applyUpdate).toHaveBeenCalledOnce()
   })
 
   it('wait for an open dialog and a field being filled in', async () => {
@@ -81,16 +79,16 @@ describe('desktop updates', () => {
     await load()
     void root.dialogs.confirm({ title: 'Sure?' })
     tell()
-    await vi.advanceTimersByTimeAsync(3 * IDLE)
+    await vi.advanceTimersByTimeAsync(10_000)
     expect(bridge.prepareUpdate).not.toHaveBeenCalled()
     root.dialogs.close()
     const field = document.body.appendChild(document.createElement('input'))
     field.value = 'half a na'
     field.focus()
-    await vi.advanceTimersByTimeAsync(3 * IDLE)
+    await vi.advanceTimersByTimeAsync(10_000)
     expect(bridge.prepareUpdate).not.toHaveBeenCalled()
     field.blur()
-    await vi.advanceTimersByTimeAsync(IDLE)
+    await vi.advanceTimersByTimeAsync(1000)
     expect(bridge.applyUpdate).toHaveBeenCalledOnce()
   })
 
@@ -105,7 +103,7 @@ describe('desktop updates', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(bridge.applyUpdate).not.toHaveBeenCalled()
     broken = false
-    await vi.advanceTimersByTimeAsync(2 * IDLE)
+    await vi.advanceTimersByTimeAsync(2000)
     expect(bridge.applyUpdate).toHaveBeenCalledOnce()
   })
 
@@ -117,7 +115,7 @@ describe('desktop updates', () => {
     })
     await load()
     tell()
-    await vi.advanceTimersByTimeAsync(IDLE)
+    await vi.advanceTimersByTimeAsync(0)
     expect(bridge.prepareUpdate).toHaveBeenCalledOnce()
     expect(bridge.applyUpdate).not.toHaveBeenCalled()
   })

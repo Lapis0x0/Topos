@@ -1000,3 +1000,20 @@ test('looks as the appearance settings say, at once and after a restart @smoke',
   await expect(stagePane(app.page, 'Welcome.md')).toBeVisible()
   await expect.poll(look).toEqual(after)
 })
+
+test('scrolls a note apart from the main thread: nothing around it clips to rounded corners', async ({ app }) => {
+  await app.open('Welcome.md')
+  await expect(editor(app.page)).toBeVisible()
+  const clipping = await stagePane(app.page)
+    .locator('.cm-scroller')
+    .first()
+    .evaluate((scroller) => {
+      const found: string[] = []
+      for (let el: Element | null = scroller; el; el = el.parentElement) {
+        const style = getComputedStyle(el)
+        if (style.overflow !== 'visible' && /[1-9]/.test(style.borderRadius)) found.push(el.className)
+      }
+      return found
+    })
+  expect(clipping).toEqual([])
+})
