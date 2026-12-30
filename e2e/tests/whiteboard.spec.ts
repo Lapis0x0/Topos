@@ -202,15 +202,19 @@ test('goes from a backlink to the card that makes it', async ({ app }) => {
   await expect.poll(async () => (await saved(app)).nodes.map((node) => node.id)).toEqual(['near'])
 })
 
-/** A PDF of one page that says `words`, in one of the fonts a PDF may leave out. */
-function pdf(words: string): string {
-  const content = `BT /F1 24 Tf 40 300 Td (${words}) Tj ET`
+/** A PDF with a page for each of `pages`, in one of the fonts a PDF may leave out. */
+function pdf(...pages: string[]): string {
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    `<< /Type /Pages /Kids [${pages.map((_, i) => `${4 + i * 2} 0 R`).join(' ')}] /Count ${pages.length} >>`,
     '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    ...pages.flatMap((words, i) => {
+      const content = `BT /F1 24 Tf 40 300 Td (${words}) Tj ET`
+      return [
+        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Contents ${5 + i * 2} 0 R /Resources << /Font << /F1 3 0 R >> >> >>`,
+        `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+      ]
+    }),
   ]
   let file = '%PDF-1.4\n'
   const offsets = objects.map((object, i) => {

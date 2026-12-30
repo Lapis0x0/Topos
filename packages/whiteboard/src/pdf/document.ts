@@ -69,6 +69,14 @@ export function releaseRenderDocument(): void {
   renderFrame = null
 }
 
+/**
+ * How many pages pdf.js 5.4 takes a document to have when asked for one: a
+ * number it keeps once for all documents, the last one opened setting it. So
+ * it is set again before each page asked for, or a long document would not
+ * give its later pages once a shorter one is open.
+ */
+const pagesMapper = (pdfjs as unknown as { PagesMapper: { instance: { pagesNumber: number } } }).PagesMapper.instance
+
 /** The task currently drawing into a canvas / building into a container. */
 const activeRenders = new WeakMap<HTMLCanvasElement, { cancel(): void }>()
 const activeTextLayers = new WeakMap<HTMLElement, PdfTextLayer>()
@@ -95,6 +103,7 @@ export async function createPdfDocument(loadingTask: PDFDocumentLoadingTask): Pr
       }
       let page = pages.get(pageNumber)
       if (!page) {
+        pagesMapper.pagesNumber = proxy.numPages
         page = proxy.getPage(pageNumber).then(createPage)
         pages.set(pageNumber, page)
         page.catch(() => pages.delete(pageNumber))
