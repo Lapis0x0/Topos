@@ -20,6 +20,8 @@
     "linebreak": "1.1.0",
     "mdast-util-from-markdown": "^2.0.1",
     "mdast-util-gfm": "^3.0.0",
+    "micromark-extension-cjk-friendly": "2.0.2",
+    "micromark-extension-cjk-friendly-gfm-strikethrough": "2.0.2",
     "micromark-extension-gfm": "^3.0.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "5.4.624",

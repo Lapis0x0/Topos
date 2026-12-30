@@ -1,5 +1,6 @@
 import { tags } from "@lezer/highlight";
 import type { DelimiterType, MarkdownConfig } from "@lezer/markdown";
+import { flanking } from "./flanking";
 
 /**
  * Strikethrough is EXACTLY two tildes: `~~x~~`. Registry row
@@ -14,17 +15,14 @@ import type { DelimiterType, MarkdownConfig } from "@lezer/markdown";
  * a run of exactly two may open or close, any other length is plain text and
  * consumed in full (stepping one character would land inside the run again).
  *
- * Open / close follow the same flanking rule as `*` (and as the library), judged
- * on the characters just outside the run. Node names and highlight tags are the
+ * Open / close follow the same flanking rule as `*` (`flanking.ts`), judged on
+ * the characters just outside the run. Node names and highlight tags are the
  * library's, so styling, live-preview concealment and plain copy are unchanged.
  */
 
 const TILDE = 126;
 
 const StrikeDelim: DelimiterType = { resolve: "Strikethrough", mark: "StrikethroughMark" };
-
-const PUNCTUATION = /[\p{P}\p{S}]/u;
-const SPACE = /\s|^$/;
 
 export const strikethrough: MarkdownConfig = {
   // The library's names and tags. Assembled after GFM, these definitions are
@@ -42,19 +40,8 @@ export const strikethrough: MarkdownConfig = {
         let end = pos + 1;
         while (cx.char(end) === TILDE) end++;
         if (end - pos !== 2) return end; // one tilde, or three and more: text
-        const before = cx.slice(pos - 1, pos);
-        const after = cx.slice(end, end + 1);
-        const sBefore = SPACE.test(before);
-        const sAfter = SPACE.test(after);
-        const pBefore = PUNCTUATION.test(before);
-        const pAfter = PUNCTUATION.test(after);
-        return cx.addDelimiter(
-          StrikeDelim,
-          pos,
-          end,
-          !sAfter && (!pAfter || sBefore || pBefore),
-          !sBefore && (!pBefore || sAfter || pAfter),
-        );
+        const { open, close } = flanking(cx, pos, end);
+        return cx.addDelimiter(StrikeDelim, pos, end, open, close);
       },
       after: "Emphasis",
     },

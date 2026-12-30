@@ -1,9 +1,9 @@
 import type { MarkdownConfig } from '@lezer/markdown'
+import { flanking } from '@topos/markdown-editor/flanking'
 
 const EQUALS = 61 // =
 const HASH = 35 // #
 const CARET = 94 // ^
-const PUNCTUATION = /[\p{P}\p{S}]/u
 
 const HighlightDelim = { resolve: 'Highlight', mark: 'HighlightMark' }
 
@@ -20,19 +20,8 @@ export const highlightParser: MarkdownConfig = {
       after: 'Emphasis',
       parse(cx, next, pos) {
         if (next !== EQUALS || cx.char(pos + 1) !== EQUALS || cx.char(pos + 2) === EQUALS) return -1
-        const before = cx.slice(pos - 1, pos)
-        const after = cx.slice(pos + 2, pos + 3)
-        const spaceBefore = /\s|^$/.test(before)
-        const spaceAfter = /\s|^$/.test(after)
-        const punctBefore = PUNCTUATION.test(before)
-        const punctAfter = PUNCTUATION.test(after)
-        return cx.addDelimiter(
-          HighlightDelim,
-          pos,
-          pos + 2,
-          !spaceAfter && (!punctAfter || spaceBefore || punctBefore),
-          !spaceBefore && (!punctBefore || spaceAfter || punctAfter),
-        )
+        const { open, close } = flanking(cx, pos, pos + 2)
+        return cx.addDelimiter(HighlightDelim, pos, pos + 2, open, close)
       },
     },
   ],

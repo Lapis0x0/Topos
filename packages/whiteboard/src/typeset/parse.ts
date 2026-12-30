@@ -16,6 +16,8 @@
 import { calloutTitle, parseCallout } from '@topos/markdown-editor/callout'
 import { fromMarkdown } from 'mdast-util-from-markdown'
 import { gfmFromMarkdown } from 'mdast-util-gfm'
+import { cjkFriendlyExtension } from 'micromark-extension-cjk-friendly'
+import { gfmStrikethroughCjkFriendly } from 'micromark-extension-cjk-friendly-gfm-strikethrough'
 import { gfm } from 'micromark-extension-gfm'
 
 import { decodedUrl, imageOf } from './images.ts'
@@ -110,7 +112,8 @@ function linesLeft(text: string, cut: readonly (readonly [number, number])[]): n
  * state, and combining them anew for every card is a good part of its
  * parse. */
 const PARSER = {
-  extensions: [gfm()],
+  // marks beside Chinese as the editor reads them (its flanking.ts), and two tildes only
+  extensions: [gfm({ singleTilde: false }), cjkFriendlyExtension(), gfmStrikethroughCjkFriendly({ singleTilde: false })],
   mdastExtensions: [gfmFromMarkdown()],
 }
 

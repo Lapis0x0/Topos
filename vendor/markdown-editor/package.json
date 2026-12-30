@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./callout": "./src/editor/callout.ts",
+    "./flanking": "./src/editor/flanking.ts",
     "./no-diagrams": "./src/no-diagrams.ts",
     "./no-renderers": "./src/no-renderers.ts"
   },

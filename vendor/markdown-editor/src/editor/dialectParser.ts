@@ -4,6 +4,7 @@ import { styleTags, tags as t } from "@lezer/highlight";
 import { GFM, type MarkdownConfig, type MarkdownExtension, type MarkdownParser } from "@lezer/markdown";
 import { mathMarkdown } from "./math";
 import { frontmatterMarkdown } from "./frontmatterParse";
+import { cjkEmphasis } from "./emphasis";
 import { strikethrough } from "./strikethrough";
 
 /**
@@ -54,6 +55,7 @@ const escapeIsText: MarkdownConfig = { props: [styleTags({ Escape: t.content })]
 export const dialectBase = commonmarkLanguage;
 export const dialectExtensions: MarkdownExtension[] = [
   escapeIsText,
+  cjkEmphasis(dialectBase.parser as MarkdownParser),
   GFM,
   { remove: ["Strikethrough"] },
   strikethrough,
