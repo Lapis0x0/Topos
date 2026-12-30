@@ -1,5 +1,5 @@
 /**
- * The product icon set: a 24-unit grid, 1.7 strokes, round caps and joins,
+ * The product icon set: a 24-unit grid, 2-unit strokes, round caps and joins,
  * drawn in the current text color. Shapes follow the design canvas, board
  * 「基础」. A plugin that needs another icon passes its own single-color SVG
  * path through `IconSource`.
@@ -21,7 +21,8 @@ const PATHS = {
     'M6.5 5h11A2.5 2.5 0 0 1 20 7.5v10a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-10A2.5 2.5 0 0 1 6.5 5zM4 10h16M9 3v4M15 3v4',
   bookmark: 'M7 4h10v16l-5-3.5L7 20z',
   read: 'M3 5.5c2.5-1 6-1 9 1 3-2 6.5-2 9-1v13c-2.5-1-6-1-9 1-3-2-6.5-2-9-1zM12 6.5v13',
-  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M17 7a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM11 17a2 2 0 1 1-4 0a2 2 0 1 1 4 0z',
+  settings:
+    'M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2zM15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0z',
   sidebarLeft: 'M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM9 4v16',
   sidebarRight: 'M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM15 4v16',
   sidebarBottom: 'M5.5 4h13A2.5 2.5 0 0 1 21 6.5v11a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-11A2.5 2.5 0 0 1 5.5 4zM3 15h18',
@@ -34,7 +35,7 @@ const PATHS = {
   agent: 'M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9-1.9 5.1-1.9-5.1L5 10.5l5.1-1.9zM18.5 16v4M16.5 18h4',
   trash: 'M4 7h16M10 11v6M14 11v6M6 7l1 12.5a1.5 1.5 0 0 0 1.5 1.5h7a1.5 1.5 0 0 0 1.5-1.5L18 7M9 7V4.5h6V7',
   more: 'M5 12h.01M12 12h.01M19 12h.01',
-  close: 'M7 7l10 10M17 7L7 17',
+  close: 'M6 6l12 12M18 6L6 18',
   plus: 'M12 5v14M5 12h14',
   check: 'M5 12.5l4 4 10-10',
   warning: 'M12 4l9 16H3zM12 10v4M12 17h.01',
@@ -70,6 +71,7 @@ export interface IconProps {
 export function Icon({ icon, size = 16 }: IconProps) {
   const path = typeof icon === 'string' ? PATHS[icon] : icon.path
   // The ellipsis is three dots; a heavier stroke keeps them from reading as specks.
+  // Drawn large, as in an empty page, an icon takes a finer one.
   const heavy = icon === 'more'
   return (
     <svg
@@ -79,7 +81,7 @@ export function Icon({ icon, size = 16 }: IconProps) {
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      strokeWidth={heavy ? 2.6 : 1.7}
+      strokeWidth={heavy ? 3 : size > 24 ? 1.5 : 2}
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"

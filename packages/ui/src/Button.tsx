@@ -42,7 +42,7 @@ export function IconButton({ icon, label, hint, pressed, size = 'md', className,
         aria-pressed={pressed}
         data-size={size}
       >
-        <Icon icon={icon} size={size === 'sm' ? 14 : 16} />
+        <Icon icon={icon} />
       </button>
     </Tooltip>
   )

@@ -621,7 +621,7 @@ function TabHandle({
           onPointerDown={(event) => event.stopPropagation()}
           onClick={() => ctx.workspace.close(tab.id)}
         >
-          <Icon icon="close" size={12} />
+          <Icon icon="close" size={14} />
         </button>
       )}
     </span>

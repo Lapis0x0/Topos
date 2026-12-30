@@ -20,7 +20,7 @@
     --topos-line-strong: #dcd9d3;
 
     /* Text and icons, strongest last */
-    --topos-icon: #8f8a82;
+    --topos-icon: #6f6b64;
     --topos-text-faint: #6f6b64;
     --topos-text-soft: #4d4a45;
     --topos-text: #1f1e1c;
@@ -172,7 +172,7 @@
     --topos-line-soft: #252321;
     --topos-line-strong: #3a3834;
 
-    --topos-icon: #827d75;
+    --topos-icon: #a09b93;
     --topos-text-faint: #918c84;
     --topos-text-soft: #b6b2ab;
     --topos-text: #ebe9e5;
