@@ -2711,15 +2711,19 @@ export class WhiteboardCanvas {
       if (event.type !== 'create') {
         const path = event.type === 'rename' ? event.oldPath : event.entry.path
         this.pictures?.fileChanged(path)
-        this.gpuBoard?.fileChanged(path)
+        // A renamed file's cards follow it in the board's file a moment
+        // later; until then they stay as they are.
+        if (event.type !== 'rename') this.gpuBoard?.fileChanged(path)
         this.find?.fileChanged(path)
         this.nearImages?.fileChanged(path)
       }
       if (event.type === 'delete' && this.pdf.onFileDeleted(event.entry.path)) {
         return
       }
-      if (event.type !== 'modify') return
-      this.handleBackingFileModified(event.entry.path)
+      // A file that is back, or gone, is another thing to show as well.
+      if (event.type === 'create' || event.type === 'rename') this.gpuBoard?.fileChanged(event.entry.path)
+      if (event.type === 'delete') this.handleBackingFileDeleted(event.entry.path)
+      else this.handleBackingFileModified(event.entry.path)
     })
   }
 
@@ -5785,6 +5789,13 @@ export class WhiteboardCanvas {
       // keyed by the file's mtime (a resource URL, an HTML page's
       // `livePage`) — so a re-render shows the new bytes.
       void this.cardRenderer.renderCardPreview(id)
+    }
+  }
+
+  private handleBackingFileDeleted(path: string): void {
+    for (const [id, node] of this.nodesById) {
+      if (node.type !== 'file' || node.file !== path || this.editing.isEditing(id)) continue
+      if (this.cardRenderer.getRuntime(id)?.el) void this.cardRenderer.renderCardPreview(id)
     }
   }
 

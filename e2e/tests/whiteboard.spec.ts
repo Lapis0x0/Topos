@@ -164,3 +164,40 @@ test('a card follows its note to a new name, also in a board that is not open', 
     .poll(async () => (JSON.parse(await app.read('Closed.yoloboard')) as { nodes: Card[] }).nodes.map((node) => node.file ?? node.text))
     .toEqual(['Goal.md', 'See [[Goal]]'])
 })
+
+test('says that a note is gone, and shows it once it is back', async ({ app }) => {
+  const viewport = await openBoard(app, [note('a', 100, 'Later.md')])
+  await expect(viewport.locator('[data-node-id="a"]')).toContainText('Later.md')
+  await app.write('Later.md', '# Later\n\nHere now.\n')
+  await expect(viewport.locator('[data-node-id="a"]')).not.toContainText('Later.md')
+  await viewport.dblclick({ position: { x: 200, y: 250 } })
+  await expect(cardEditor(app.page)).toContainText('Here now.')
+})
+
+test('shows a picture and a page of the vault in their cards', async ({ app }) => {
+  const pixel = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+  await app.write('dot.png', Buffer.from(pixel, 'base64'))
+  await app.write(
+    'page.html',
+    '<!doctype html><title>x</title><button onclick="this.textContent=localStorage.n=\'pressed\'">press</button>',
+  )
+  const viewport = await openBoard(app, [note('pic', 40, 'dot.png'), note('page', 340, 'page.html')])
+  await expect.poll(() => viewport.locator('[data-node-id="pic"] img').evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1)
+  // a page is a page: what it does and stores stays in its card, away from the app
+  const frame = viewport.locator('[data-node-id="page"] iframe')
+  await expect(frame).toHaveAttribute('sandbox', /^(?!.*allow-same-origin).*allow-scripts/)
+  await expect(frame.contentFrame().locator('button')).toHaveText('press')
+})
+
+test('goes from a backlink to the card that makes it', async ({ app }) => {
+  const { page } = app
+  await app.write('Board.yoloboard', board([text('near', 100, 100, 'Here'), text('far', 6000, 5000, 'See [[Target]]')]))
+  await app.open('Target.md')
+  const backlink = page.locator('.topos-backlinks .topos-result[data-path="Board.yoloboard"]')
+  await backlink.locator('mark').click()
+  await stagePane(page, 'Board.yoloboard').locator('.topos-whiteboard-viewport').waitFor()
+  // the card is in view and selected: a key acts on it
+  await expect(stagePane(page).locator('.topos-whiteboard-selection-toolbar, [data-node-id="far"]').first()).toBeVisible()
+  await page.keyboard.press('Backspace')
+  await expect.poll(async () => (await saved(app)).nodes.map((node) => node.id)).toEqual(['near'])
+})

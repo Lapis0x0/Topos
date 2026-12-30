@@ -1026,10 +1026,29 @@ export class GpuBoard implements ContentLayer {
     if (pending.node.type !== 'file') return
     void this.deps.readNote(pending.node.file).then((text) => {
       pending.reading = false
-      pending.text = text ?? ''
       // Still owed as it was asked for: otherwise asked for anew.
-      if (this.pending.get(id) === pending) this.dirty = true
+      const owed = this.pending.get(id) === pending
+      if (text === null) {
+        if (owed) this.leaveToHost(id)
+        return
+      }
+      pending.text = text
+      if (owed) this.dirty = true
     })
+  }
+
+  /** A card whose note cannot be read has nothing to typeset: the card that
+   * is built says so. */
+  private leaveToHost(id: string): void {
+    this.pending.delete(id)
+    this.setDrawable(id, false)
+    this.texts.set(id, { shown: '', runs: new Float32Array(), fonts: [] })
+    this.placed.delete(id)
+    this.cardImages.delete(id)
+    this.scene.removeCard(id)
+    this.scene.setImages(id, [])
+    this.changed.delete(id)
+    this.drawableRevision += 1
   }
 
   /** What the worker typeset, into the scene — the atlas's ids for its

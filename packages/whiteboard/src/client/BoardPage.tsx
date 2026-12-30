@@ -36,11 +36,11 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
   }, [ctx])
 
   useEffect(() => {
-    if (!active) return
+    if (!active || !shown) return
     view.current?.canvas.onResize()
     // the board's keys and paste work as soon as it is in front, unless the person is typing somewhere
     if (!document.activeElement?.closest('input, textarea, [contenteditable="true"]')) view.current?.canvas.focus()
-  }, [active, reveal])
+  }, [active, reveal, shown])
 
   const line = reveal?.line
   const asked = reveal?.seq
