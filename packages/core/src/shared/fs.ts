@@ -38,8 +38,12 @@ export interface FileSystemApi {
   read(path: string): Promise<Uint8Array>
   /** Replace a file's bytes atomically, creating it and its parent directories when missing. */
   write(path: string, data: Uint8Array): Promise<void>
-  /** Every non-hidden file and directory in the vault, sorted by path. */
-  list(): Promise<FileEntry[]>
+  /**
+   * Every non-hidden file and directory in the vault, or in the folder
+   * `under`, sorted by path. `under` may itself be hidden (a plugin's own
+   * folder in `.topos/`); one that is not there has nothing in it.
+   */
+  list(under?: string): Promise<FileEntry[]>
   /** One entry, or null when nothing is at `path`. */
   stat(path: string): Promise<FileEntry | null>
   /** Move a file or directory. Fails with `ALREADY_EXISTS` when `to` is taken. */
@@ -67,7 +71,7 @@ export abstract class FileSystem extends Service implements FileSystemApi {
 
   abstract read(path: string): Promise<Uint8Array>
   abstract write(path: string, data: Uint8Array): Promise<void>
-  abstract list(): Promise<FileEntry[]>
+  abstract list(under?: string): Promise<FileEntry[]>
   abstract stat(path: string): Promise<FileEntry | null>
   abstract rename(from: string, to: string): Promise<void>
   abstract remove(path: string): Promise<void>

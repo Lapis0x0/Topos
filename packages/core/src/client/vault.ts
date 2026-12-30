@@ -48,6 +48,11 @@ export class Vault extends Service {
       .map((entry) => entry.path)
   }
 
+  /** Wait until the listing has every change reported so far. */
+  settled(): Promise<void> {
+    return this.refreshing ?? Promise.resolve()
+  }
+
   /** Re-list the vault. Concurrent calls collapse into at most one extra listing. */
   refresh(): Promise<void> {
     if (this.refreshing) {

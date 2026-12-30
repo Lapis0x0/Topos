@@ -5,7 +5,7 @@ export function fsRemote(ctx: Context) {
   ctx.rpc.expose('fs', {
     read: (path) => ctx.fs.read(path),
     write: (path, data) => ctx.fs.write(path, data),
-    list: () => ctx.fs.list(),
+    list: (under) => ctx.fs.list(under),
     stat: (path) => ctx.fs.stat(path),
     rename: (from, to) => ctx.fs.rename(from, to),
     remove: (path) => ctx.fs.remove(path),

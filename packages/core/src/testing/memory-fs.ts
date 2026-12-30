@@ -40,12 +40,15 @@ export class MemoryFileSystem extends FileSystem {
     this.emit({ kind: existed ? 'modify' : 'create', path: rel, entryKind: 'file', origin: 'internal' })
   }
 
-  async list(): Promise<FileEntry[]> {
+  async list(under = ''): Promise<FileEntry[]> {
     const entries: FileEntry[] = [
       ...[...this.dirs].map((path): FileEntry => ({ path, kind: 'directory', size: 0, mtime: 0 })),
       ...[...this.files].map(([path, data]): FileEntry => ({ path, kind: 'file', size: data.byteLength, mtime: 0 })),
     ]
-    return entries.filter((entry) => !isHiddenPath(entry.path)).sort((a, b) => (a.path < b.path ? -1 : 1))
+    const inside = (path: string) => (under === '' ? path : path.startsWith(`${under}/`) ? path.slice(under.length + 1) : '')
+    return entries
+      .filter((entry) => inside(entry.path) !== '' && !isHiddenPath(inside(entry.path)))
+      .sort((a, b) => (a.path < b.path ? -1 : 1))
   }
 
   async stat(path: string): Promise<FileEntry | null> {

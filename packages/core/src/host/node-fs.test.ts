@@ -60,6 +60,8 @@ describe('NodeFileSystem', () => {
     await root.fs.write('a.md', enc('x'))
     await root.fs.write('.topos/workspace/web.json', enc('{}'))
     expect((await root.fs.list()).map((e) => e.path)).toEqual(['a.md'])
+    expect((await root.fs.list('.topos')).map((e) => e.path)).toEqual(['.topos/tmp', '.topos/workspace', '.topos/workspace/web.json'])
+    expect(await root.fs.list('.topos/none')).toEqual([])
     expect(dec(await root.fs.read('.topos/workspace/web.json'))).toBe('{}')
   })
 

@@ -110,7 +110,7 @@ export class NodeFileSystem extends FileSystem {
     this.emit([...parents, { kind: existed ? 'modify' : 'create', path: rel, entryKind: 'file', origin: 'internal' }])
   }
 
-  async list(): Promise<FileEntry[]> {
+  async list(under = ''): Promise<FileEntry[]> {
     const entries: FileEntry[] = []
     const walk = async (dir: string): Promise<void> => {
       const items = await readdir(join(this.root, dir), { withFileTypes: true })
@@ -128,7 +128,8 @@ export class NodeFileSystem extends FileSystem {
         }),
       )
     }
-    await walk('')
+    const start = normalizeVaultPath(under)
+    if (start === '' || (await this.stat(start))?.kind === 'directory') await walk(start)
     return entries.sort((a, b) => (a.path < b.path ? -1 : a.path > b.path ? 1 : 0))
   }
 

@@ -225,3 +225,14 @@ describe('first-party actions', () => {
     expect(root.actions.conflicts()).toEqual([])
   })
 })
+
+describe("a view's own menu", () => {
+  it('opens on entries instead of targets, and closes like any other', async () => {
+    const root = await actions()
+    const entries = [{ id: 'fold', label: 'Fold', run: () => {} }]
+    root.actions.showEntries('Card', entries, { x: 3, y: 4 })
+    expect(root.actions.menu.getSnapshot()).toEqual({ label: 'Card', entries, x: 3, y: 4 })
+    root.actions.closeMenu()
+    expect(root.actions.menu.getSnapshot()).toBeNull()
+  })
+})

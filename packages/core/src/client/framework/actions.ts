@@ -1,5 +1,5 @@
 import { Service, type Context } from '@topos/cordis'
-import type { IconSource } from '@topos/ui'
+import type { IconSource, MenuEntry } from '@topos/ui'
 import {
   bestScore,
   inspectRegistrations,
@@ -66,12 +66,14 @@ export interface Action {
   run(run: ActionRun): void | Promise<void>
 }
 
-/** A context menu of actions, open at a point. */
-export interface ActionMenuState {
-  targets: readonly string[]
-  x: number
-  y: number
-}
+/**
+ * A context menu, open at a point: of the actions of some addresses, or of
+ * entries a view wrote itself, for the things inside it that have no address
+ * (the cards of a whiteboard).
+ */
+export type ActionMenuState = { x: number; y: number } & (
+  { targets: readonly string[]; entries?: undefined } | { label: string; entries: readonly MenuEntry[]; targets?: undefined }
+)
 
 const parse = (address: string): ParsedAddress | undefined => {
   try {
@@ -287,6 +289,15 @@ export class Actions extends Service {
   /** Open the context menu of `targets` at a point. */
   showMenu(targets: readonly string[], at: { x: number; y: number }): void {
     this.menu.set({ targets, x: at.x, y: at.y })
+  }
+
+  /**
+   * Open a menu of a view's own entries at a point. For what is inside a view
+   * and has no address; anything with an address gets its actions from
+   * `showMenu`.
+   */
+  showEntries(label: string, entries: readonly MenuEntry[], at: { x: number; y: number }): void {
+    this.menu.set({ label, entries, x: at.x, y: at.y })
   }
 
   closeMenu(): void {

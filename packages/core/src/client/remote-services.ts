@@ -25,8 +25,8 @@ export class RemoteFileSystem extends FileSystem {
     return this.host.write(path, data)
   }
 
-  list(): Promise<FileEntry[]> {
-    return this.host.list()
+  list(under?: string): Promise<FileEntry[]> {
+    return under === undefined ? this.host.list() : this.host.list(under)
   }
 
   stat(path: string): Promise<FileEntry | null> {
