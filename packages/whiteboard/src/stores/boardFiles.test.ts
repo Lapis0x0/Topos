@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { type BoardNode, emptyBoard, parseBoard, serializeBoard } from '../domain/fileFormat.ts'
 import type { BoardHost, VaultEvent } from '../platform/types.ts'
-import { BoardFiles, mergeBoards, type BoardFileView } from './boardFiles.ts'
+import { BoardFiles, type BoardFileView } from './boardFiles.ts'
 
 const card = (id: string, text = id): BoardNode => ({ id, type: 'text', x: 0, y: 0, w: 100, h: 50, text, extra: {} })
 const board = (cards: BoardNode[], x = 0) => serializeBoard({ ...emptyBoard(), nodes: cards, camera: { x, y: 0, scale: 1 } })
@@ -120,6 +120,20 @@ describe('a board file open as a page', () => {
     expect(one.text).toBe(files.get('a.yoloboard'))
   })
 
+  it('keeps a card moved here and the new name its note was given meanwhile', async () => {
+    const note = (x: number, file: string): BoardNode => ({ id: 'n', type: 'file', x, y: 0, w: 100, h: 50, file, extra: {} })
+    const { boards, files, outside } = setup({ 'a.yoloboard': board([note(0, 'Target.md')]) })
+    const file = boards.get('a.yoloboard')
+    const one = view()
+    await file.open(one)
+    one.text = board([note(50, 'Target.md')])
+    file.requestSave()
+    outside('a.yoloboard', board([note(0, 'Goal.md')]))
+    await settle()
+    expect(files.get('a.yoloboard')).toBe(board([note(50, 'Goal.md')]))
+    expect(one.text).toBe(files.get('a.yoloboard'))
+  })
+
   it('follows its file to a new name', async () => {
     const { boards, files, renamed } = setup({ 'a.yoloboard': board([card('a')]) })
     const file = boards.get('a.yoloboard')
@@ -143,21 +157,5 @@ describe('a board file open as a page', () => {
     file.requestSave()
     await expect(boards.flush()).rejects.toThrow('no')
     expect(errors).toEqual([])
-  })
-})
-
-describe('mergeBoards', () => {
-  it('puts changes on what the file holds now: added, changed and removed cards', () => {
-    const base = board([card('a'), card('b'), card('c')])
-    const mine = board([card('a', 'mine'), card('c'), card('d')], 9)
-    const theirs = board([card('a'), card('b'), card('c', 'theirs'), card('e')])
-    const merged = mergeBoards(base, mine, theirs)
-    expect(texts(merged).sort()).toEqual(['d', 'e', 'mine', 'theirs'])
-  })
-
-  it('keeps mine where the file is not a board', () => {
-    const mine = board([card('a')])
-    expect(mergeBoards(mine, mine, '{"nodes": [')).toBe(mine)
-    expect(mergeBoards(mine, mine, '')).toBe(mine)
   })
 })

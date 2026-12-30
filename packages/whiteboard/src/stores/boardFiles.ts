@@ -1,5 +1,5 @@
-import { type Board, parseBoard, serializeBoard } from '../domain/fileFormat.ts'
-import { applyChanges, changesBetween } from '../domain/portals.ts'
+import { parseBoard, serializeBoard } from '../domain/fileFormat.ts'
+import { mergeBoards } from '../domain/mergeBoards.ts'
 import type { BoardHost } from '../platform/types.ts'
 
 /** How long after a change a board is written. */
@@ -135,31 +135,6 @@ export class BoardFile {
       this.reportError('board write', error)
     }
   }
-}
-
-/**
- * `mine`, a board made from `base`, put on `theirs`, what something else made
- * of `base` meanwhile. Where both changed one card, mine stands. A file that
- * is not a board now (caught half written) is written over with mine.
- */
-export function mergeBoards(base: string, mine: string, theirs: string): string {
-  const [from, to, onto] = [base, mine, theirs].map((text) => parseBoard(text))
-  if (!from?.ok || !to?.ok || !onto?.ok || theirs.trim() === '') return mine
-  const changes = changesBetween({ board: from.board, portals: new Map() }, sameWhereEqual(from.board, to.board), '').get('')
-  const board = changes ? applyChanges(onto.board, changes) : onto.board
-  return serializeBoard({ ...board, camera: to.board.camera })
-}
-
-/** `next` with every node and edge that is as it was in `before` being the same object: changes are told by identity. */
-function sameWhereEqual(before: Board, next: Board): Board {
-  const keep = <T extends { id: string }>(was: readonly T[], is: readonly T[]): T[] => {
-    const known = new Map(was.map((item) => [item.id, item]))
-    return is.map((item) => {
-      const old = known.get(item.id)
-      return old && JSON.stringify(old) === JSON.stringify(item) ? old : item
-    })
-  }
-  return { ...next, nodes: keep(before.nodes, next.nodes), edges: keep(before.edges, next.edges) }
 }
 
 /** The board files open as pages, one `BoardFile` each. */

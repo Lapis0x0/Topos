@@ -23,6 +23,7 @@
 import type { BoardHost } from '../platform/types.ts'
 import { type Board, parseBoard, serializeBoard } from '../domain/fileFormat.ts'
 import { boardShape, fileShape } from '../domain/groupFold.ts'
+import { mergeBoards } from '../domain/mergeBoards.ts'
 import { type FileChanges, applyChanges, mergeChanges } from '../domain/portals.ts'
 
 /** How long after a change a document no tab owns waits to write it. */
@@ -137,8 +138,9 @@ export class BoardDocument {
     return board
   }
 
-  /** Reads the file, when no tab owns it. */
-  async load(): Promise<void> {
+  /** Reads the file, when no tab owns it. `base` is what the changes not
+   * written yet were made to. */
+  async load(base: Snapshot = this.snapshot): Promise<void> {
     if (this.owned) return
     let snapshot: Snapshot
     try {
@@ -156,16 +158,18 @@ export class BoardDocument {
     }
     if (this.snapshot && snapshot.content === this.snapshot.content) return
     this.snapshot = snapshot
-    const result = parseBoard(snapshot.content)
+    // Changed under changes not written yet: both, and they are written.
+    const merging = this.unwritten !== null && base !== null && this.boardValue !== null
+    const content = merging ? mergeBoards(base.content, serializeBoard(fileShape(this.boardValue!)), snapshot.content) : snapshot.content
+    const result = parseBoard(content)
     if (!result.ok) {
       this.statusValue = 'invalid'
       this.set(null, null)
       return
     }
     let board = boardShape(result.board)
-    // Changed under changes not written yet, or read after changes were
-    // made to it: they go on what it now is, and are written.
-    if (this.unwritten) board = applyChanges(board, this.unwritten)
+    // Read after changes were made to it: they go on it, and are written.
+    if (this.unwritten && !merging) board = applyChanges(board, this.unwritten)
     this.statusValue = 'ready'
     this.set(board, null)
     if (this.unwritten) this.persist({ nodes: new Map(), edges: new Map() })
@@ -227,8 +231,9 @@ export class BoardDocument {
         }
         // Changed on disk meanwhile: read what it is, put the changes on it,
         // and try again.
+        const base = this.snapshot
         this.snapshot = null
-        await this.load()
+        await this.load(base)
       } catch (error) {
         this.reportError('board write', error)
       }

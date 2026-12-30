@@ -759,7 +759,8 @@ export function changesBetween(before: Composition, after: Board, ownFile: strin
 }
 
 /** `changes` put on `board`: forward, what they made it; back, what it was
- * before them. Only what they touched is touched. */
+ * before them. Only what they touched is touched: of a node or edge that is
+ * not as they found it, the fields they changed (`onto`). */
 export function applyChanges(board: Board, changes: FileChanges, direction: 'forward' | 'back' = 'forward'): Board {
   const nodes = applyTo(board.nodes, changes.nodes, direction, (n) => n.id)
   const edges = applyTo(board.edges, changes.edges, direction, (e) => e.id)
@@ -827,7 +828,66 @@ function mergeMaps<K, T>(first: ReadonlyMap<K, Change<T>>, then: ReadonlyMap<K, 
   return merged
 }
 
-function applyTo<T, K>(
+/** What every kind of node has. */
+const COMMON_FIELDS = new Set(['x', 'y', 'w', 'h', 'color'])
+
+/**
+ * `now` with what going from `from` to `to` changed. The three differ when
+ * something else changed the item since: a note renamed while its card was
+ * moved here has its new name and its new place.
+ */
+function onto<T extends object>(now: T, from: T | null, to: T): T {
+  if (now === from || from === null || kindOf(from) !== kindOf(to)) return to
+  // Made another kind of card elsewhere: what only the old kind has is gone.
+  const sameKind = kindOf(now) === kindOf(from)
+  return mergeFields(now, from, to, (key) => sameKind || COMMON_FIELDS.has(key))
+}
+
+const kindOf = (item: object): unknown => (item as { type?: unknown }).type
+
+function mergeFields<T extends object>(now: T, from: T, to: T, takes: (key: string) => boolean): T {
+  const fields = (item: T) => item as Record<string, unknown>
+  const merged = { ...fields(now) }
+  for (const key of new Set([...Object.keys(from), ...Object.keys(to)])) {
+    const [was, is, theirs] = [fields(from)[key], fields(to)[key], fields(now)[key]]
+    if (!takes(key) || sameValue(was, is)) continue
+    if (is === undefined) delete merged[key]
+    else if (key === 'text') merged[key] = mergeText(String(theirs), String(was), String(is))
+    // unknown fields are each a field of their own
+    else if (key === 'extra') merged[key] = mergeFields(theirs as object, was as object, is as object, () => true)
+    else merged[key] = is
+  }
+  return sameValue(merged, to) ? to : (merged as T)
+}
+
+function sameValue(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false
+  const [first, second] = [a as Record<string, unknown>, b as Record<string, unknown>]
+  const keys = new Set([...Object.keys(first), ...Object.keys(second)])
+  return Array.isArray(a) === Array.isArray(b) && [...keys].every((key) => sameValue(first[key], second[key]))
+}
+
+/** Text changed on both sides, in different places: both changes. In one place: `is`. */
+function mergeText(theirs: string, was: string, is: string): string {
+  const [mine, other] = [editOf(was, is), editOf(was, theirs)]
+  if (other.from === other.to && other.insert === '') return is
+  const [first, second] = mine.from <= other.from ? [mine, other] : [other, mine]
+  if (first.to >= second.from) return is
+  return was.slice(0, first.from) + first.insert + was.slice(first.to, second.from) + second.insert + was.slice(second.to)
+}
+
+/** The one stretch of `was` replaced to make it `is`. */
+function editOf(was: string, is: string): { from: number; to: number; insert: string } {
+  const most = Math.min(was.length, is.length)
+  let from = 0
+  while (from < most && was[from] === is[from]) from++
+  let end = 0
+  while (end < most - from && was[was.length - 1 - end] === is[is.length - 1 - end]) end++
+  return { from, to: was.length - end, insert: is.slice(from, is.length - end) }
+}
+
+function applyTo<T extends object, K>(
   items: readonly T[],
   changes: ReadonlyMap<K, Change<T>>,
   direction: 'forward' | 'back',
@@ -845,7 +905,7 @@ function applyTo<T, K>(
     const target = direction === 'forward' ? change.after : change.before
     if (!target) continue
     const index = at.get(id)
-    if (index !== undefined) out[index] = target
+    if (index !== undefined) out[index] = onto(out[index]!, direction === 'forward' ? change.before : change.after, target)
     else inserts.push({ index: change.index, item: target })
   }
   inserts.sort((a, b) => a.index - b.index)

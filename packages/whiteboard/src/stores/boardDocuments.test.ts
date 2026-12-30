@@ -111,6 +111,51 @@ describe('BoardDocuments', () => {
     expect(textOf(files.get('sub.yoloboard'), 'b')).toBe('new')
   })
 
+  it('keeps a card moved here and its note renamed meanwhile, also in a folded group', async () => {
+    const note = (x: number, file: string): BoardNode => ({ id: 'n', type: 'file', x, y: 0, w: 100, h: 50, file, extra: {} })
+    const group = (label: string): BoardNode => ({
+      id: 'g',
+      type: 'group',
+      x: -20,
+      y: -20,
+      w: 140,
+      h: 90,
+      label,
+      members: ['f'],
+      collapsed: true,
+      extra: {},
+    })
+    const inside = (file: string): BoardNode => ({ ...note(0, file), id: 'f' })
+    const files = new Map([['sub.yoloboard', boardText([group('Pile'), note(500, 'Target.md'), inside('Target.md')])]])
+    const documents = new BoardDocuments(fakeHost(files).host, vi.fn())
+    const document = documents.acquire('sub.yoloboard')
+    await settle()
+    const [folded, there] = ['g', 'n'].map((id) => document.board!.nodes.find((node) => node.id === id)!) as [BoardNode, BoardNode]
+    const changes: FileChanges = {
+      nodes: new Map([
+        ['n', { before: there, after: { ...there, x: 550 }, index: 1 }],
+        ['g', { before: folded, after: { ...folded, label: 'Box' } as BoardNode, index: 0 }],
+      ]),
+      edges: new Map(),
+    }
+    document.apply(changes, null)
+    files.set('sub.yoloboard', boardText([group('Pile'), note(500, 'Goal.md'), inside('Goal.md')]))
+    for (let i = 0; i < 2; i++) {
+      vi.advanceTimersByTime(1000)
+      await settle()
+    }
+    const written = parseBoard(files.get('sub.yoloboard')!)
+    if (!written.ok) throw new Error('not a board')
+    const byId = new Map(written.board.nodes.map((node) => [node.id, node]))
+    expect(byId.get('n')).toMatchObject({ x: 550, file: 'Goal.md' })
+    expect(byId.get('f')).toMatchObject({ x: 0, file: 'Goal.md' })
+    expect(byId.get('g')).toMatchObject({ label: 'Box', members: ['f'], collapsed: true })
+
+    // taking the move back is not taking the new name back
+    document.apply({ nodes: new Map([['n', { before: { ...there, x: 550 }, after: there, index: 1 }]]), edges: new Map() }, null)
+    expect(document.board!.nodes.find((node) => node.id === 'n')).toMatchObject({ x: 500, file: 'Goal.md' })
+  })
+
   it('leaves the writing to the view that owns it', async () => {
     const files = new Map([['sub.yoloboard', boardText([card('a', 'one')])]])
     const { host, reads } = fakeHost(files)
