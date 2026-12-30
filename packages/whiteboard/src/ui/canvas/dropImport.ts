@@ -16,6 +16,7 @@ import type { MenuItem } from '../../platform/types.ts'
 import { ALIGN_EDGES, type AlignEdge, DISTRIBUTE_AXES, type DistributeAxis } from '../../domain/arrange.ts'
 import { type ScreenPoint, screenToWorld } from '../../domain/camera.ts'
 import {
+  type Board,
   type FileNode,
   type GroupNode,
   type LinkNode,
@@ -35,12 +36,11 @@ import {
   sanitizeFileName,
 } from '../../domain/naming.ts'
 import { addNode, replaceNode, updateNode } from '../../domain/operations.ts'
-import type { Rect } from '../../domain/placement.ts'
+import { placeInRows, type Rect } from '../../domain/placement.ts'
 import type { CardSize } from '../../domain/resize.ts'
 import { isSpreadTitle } from '../../domain/spread.ts'
 import { CardMenu, type CardMenuAction, type CardMenuIconName } from '../cardMenu.ts'
 import {
-  DROP_STAGGER_PX,
   GRID_WORLD_STEP_PX,
   MIN_CARD_SIZE,
   NEW_CARD_SIZE,
@@ -50,7 +50,7 @@ import {
   WEB_URL_PATTERN,
   fileCardSizes,
 } from '../constants.ts'
-import { asNode } from '../eventTarget.ts'
+import { acceptDrag, asNode } from '../eventTarget.ts'
 import { PromptOverlay, type PromptOverlayOptions, type PromptSuggestion } from '../promptOverlay.ts'
 
 import type { CanvasCore } from './core.ts'
@@ -95,6 +95,10 @@ export type DropImportDeps = Readonly<{
   /** A dragged selection is over the board: where it would land (world),
    * or null where it cannot. */
   previewExcerpt: (e: DragEvent, at: ScreenPoint | null) => void
+  /** Shows which group files dragged over a point would go into. */
+  showIncoming: (point: ScreenPoint | null) => void
+  /** Puts new cards down where files were dropped (dragGestures.ts's `land`). */
+  land: (board: Board, ids: readonly NodeId[], point: ScreenPoint) => void
   dropExcerpt: (e: DragEvent, at: ScreenPoint, isOverCard: () => boolean) => boolean
   openReader: (id: NodeId) => void
   /** Spreads a PDF's pages out on the board, or puts them away
@@ -449,7 +453,11 @@ export class DropImport {
   }
 
   private readonly onDragOver = (e: DragEvent): void => {
-    if (!this.acceptsDrop) return
+    // An editor in a card takes a file as a link to it, where it is let go.
+    if (!this.acceptsDrop || e.defaultPrevented) {
+      this.hideDrop()
+      return
+    }
     // A selection dragged out of a reader lands only on open canvas; over a
     // card it is not a drop at all.
     if (this.deps.isExcerptDrag(e)) {
@@ -459,13 +467,20 @@ export class DropImport {
         return
       }
       e.preventDefault()
-      if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+      acceptDrag(e.dataTransfer)
       this.deps.previewExcerpt(e, this.core.worldPointFromEvent(e))
       return
     }
     e.preventDefault()
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy'
+    acceptDrag(e.dataTransfer)
     this.deps.viewportEl.classList.add(VIEWPORT_DROP_ACTIVE_CLASS)
+    this.deps.showIncoming(this.core.worldPointFromEvent(e))
+  }
+
+  private hideDrop(): void {
+    this.deps.viewportEl.classList.remove(VIEWPORT_DROP_ACTIVE_CLASS)
+    this.deps.showIncoming(null)
+    this.showLandingSlot(null)
   }
 
   private readonly onDragLeave = (e: DragEvent): void => {
@@ -473,14 +488,12 @@ export class DropImport {
     // pointer that actually left the viewport should clear the hint.
     const related = asNode(e.relatedTarget)
     if (related !== null && this.deps.viewportEl.contains(related)) return
-    this.deps.viewportEl.classList.remove(VIEWPORT_DROP_ACTIVE_CLASS)
-    this.showLandingSlot(null)
+    this.hideDrop()
   }
 
   private readonly onDrop = (e: DragEvent): void => {
-    this.deps.viewportEl.classList.remove(VIEWPORT_DROP_ACTIVE_CLASS)
-    this.showLandingSlot(null)
-    if (!this.acceptsDrop) return
+    this.hideDrop()
+    if (!this.acceptsDrop || e.defaultPrevented) return
     e.preventDefault()
     const at = this.core.worldPointFromEvent(e)
     // Text selected in one of this view's PDF readers, dragged out: an
@@ -488,32 +501,39 @@ export class DropImport {
     if (this.deps.dropExcerpt(e, at, () => this.deps.nodeIdAtPointer(e) !== null)) {
       return
     }
-    // Two drags arrive here and they carry different things. One comes from
-    // inside Obsidian and names vault files, which the host resolves; the
-    // other comes from the operating system and carries bytes. The first is
-    // asked about first because a vault drag can also expose a `File`, and a
-    // file already in the vault is to be referenced, never copied.
+    this.takeFiles(e, at)?.()
+  }
+
+  /**
+   * What to do with the files a drop at `at` carries, or null when it carries
+   * none. Read out synchronously: the `DataTransfer` is neutered once the
+   * event is over, while the `File` objects taken from it stay readable.
+   *
+   * Two drags carry files, and different ones. One comes from the application
+   * itself and names files of the vault, which the host resolves; the other
+   * comes from the operating system and carries bytes. The first is asked
+   * about first because a drag of the vault's can also expose a `File`, and a
+   * file already in the vault is to be referenced, never copied.
+   */
+  private takeFiles(e: DragEvent, at: ScreenPoint): (() => void) | null {
     const entries = this.core.host.ui.resolveDropEntries(e)
     if (entries.length > 0) {
       // Every file kind that has a card of its own is droppable — the same
       // table the renderer dispatches on (domain/naming.ts's fileNodeKind), so
-      // "you can drop it" and "it renders" can never disagree.
-      const droppable = entries.filter((entry) => entry.kind === 'file' && fileNodeKind(entry.path) !== 'unsupported')
-      if (droppable.length === 0) {
-        this.core.host.ui.notice(this.core.t('notice.dropUnsupported'))
-        return
-      }
-      void this.placeFileCards(
-        droppable.map((entry) => entry.path),
-        at,
+      // "you can drop it" and "it renders" can never disagree. A folder is
+      // the files in it. A board is not put on itself.
+      const own = this.core.getSourcePath()
+      const wanted = (path: string) => fileNodeKind(path) !== 'unsupported' && path !== own
+      const paths = new Set(
+        entries.flatMap((entry) =>
+          entry.kind === 'folder' ? this.collectPaths(entry.path, () => true).filter(wanted) : wanted(entry.path) ? [entry.path] : [],
+        ),
       )
-      return
+      if (paths.size === 0) return () => this.core.host.ui.notice(this.core.t('notice.dropUnsupported'))
+      return () => void this.placeFileCards([...paths], at)
     }
-    // Read out synchronously: the `DataTransfer` is neutered once this handler
-    // returns, while the `File` objects taken from it stay readable.
     const files = Array.from(e.dataTransfer?.files ?? [])
-    if (files.length === 0) return
-    void this.importDroppedFiles(files, at)
+    return files.length === 0 ? null : () => void this.importDroppedFiles(files, at)
   }
 
   /**
@@ -735,7 +755,7 @@ export class DropImport {
       mode: { kind: 'text' },
       dropZone: {
         label: this.core.t('prompt.webDropHint'),
-        onDrop: (files) => void this.importDroppedFiles(files, center),
+        take: (event) => this.takeFiles(event, center),
       },
       onSubmit: (url) => this.createLinkCardAt(url, center),
     })
@@ -871,10 +891,15 @@ export class DropImport {
     const sizes = await fileCardSizes(this.core.host, paths)
     // The board may have been closed, or broken, meanwhile — which
     // `addFileCards` asks about itself.
-    this.addFileCards(paths, world, sizes)
+    const ids = this.addFileCards(paths, world, sizes)
+    if (ids.length === 0) return
+    // What was just put down is what comes next: its keys, and undo, are the
+    // board's, wherever it was dragged from.
+    this.core.setSelection(ids.filter((id) => this.core.getNode(id) !== undefined))
+    this.deps.viewportEl.focus({ preventScroll: true })
   }
 
-  /** Adds one file card per vault path, staggered from `world`, at `sizes`
+  /** Adds one file card per vault path around `world`, at `sizes`
    * (an embed card's where it says nothing: a note just written, which has
    * nothing to measure). Which kind of card each becomes is decided at
    * render time from its extension, so this is one path for notes, images,
@@ -883,23 +908,23 @@ export class DropImport {
     if (!this.core.canEdit() || paths.length === 0) return []
     let board = this.core.getBoard()
     const ids: NodeId[] = []
+    const sizeOf = (path: string) => sizes.get(path) ?? NEW_EMBED_CARD_SIZE
+    const places = placeInRows(paths.map(sizeOf), world)
     for (const [index, path] of paths.entries()) {
-      const offset = index * DROP_STAGGER_PX
-      const size = sizes.get(path) ?? NEW_EMBED_CARD_SIZE
+      const size = sizeOf(path)
       const id = this.core.nextNodeId(board)
       ids.push(id)
       board = addNode(board, {
         id,
         type: 'file',
-        x: Math.round(world.x - size.w / 2 + offset),
-        y: Math.round(world.y - size.h / 2 + offset),
+        ...places[index]!,
         w: size.w,
         h: size.h,
         file: path,
         extra: {},
       })
     }
-    this.core.applyBoardChange(board)
+    this.deps.land(board, ids, world)
     this.core.recomputeVisibility()
     this.core.drainQueues()
     return ids

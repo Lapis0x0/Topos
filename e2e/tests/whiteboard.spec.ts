@@ -111,8 +111,11 @@ test('shows what another program wrote into the board, and keeps fields it does 
   const viewport = await openBoard(app, [text('a', 100, 100, 'One')])
   const other = { ...JSON.parse(board([text('a', 100, 100, 'Changed elsewhere')])), madeBy: 'another app' }
   await app.write('Board.yoloboard', JSON.stringify(other))
-  await viewport.dblclick({ position: { x: 200, y: 150 } })
-  await expect(cardEditor(page)).toContainText('Changed elsewhere')
+  // the change comes in a moment later, and closes an editor opened on what was there before
+  await expect(async () => {
+    await viewport.dblclick({ position: { x: 200, y: 150 } })
+    await expect(cardEditor(page)).toContainText('Changed elsewhere', { timeout: 1000 })
+  }).toPass()
   await page.keyboard.press('Escape')
   const box = (await viewport.boundingBox())!
   await drag(page, { x: box.x + 200, y: box.y + 150 }, { x: box.x + 320, y: box.y + 290 })
@@ -292,4 +295,152 @@ test('finds words in cards and notes, and goes to them', async ({ app }) => {
   const { width, height } = (await viewport.boundingBox())!
   await viewport.dblclick({ position: { x: width / 2, y: height / 2 } })
   await expect(cardEditor(page)).toContainText('Target body.')
+})
+
+test('takes a passage dragged out of a PDF as a card that links back to it', async ({ app }) => {
+  const { page } = app
+  await app.write('Paper.pdf', pdf('Remarkable findings'))
+  const viewport = await openBoard(app, [{ id: 'p', type: 'file', x: 40, y: 100, w: 300, h: 300, file: 'Paper.pdf' }])
+  await viewport.click({ position: { x: 190, y: 350 } })
+  await viewport.click({ position: { x: 190, y: 350 } })
+  const words = viewport.locator('.topos-pdf-text-layer span[data-idx]')
+  const { x, y, width, height } = (await words.boundingBox())!
+  await drag(page, { x: x + 1, y: y + height / 2 }, { x: x + width - 1, y: y + height / 2 })
+  await expect(page.getByRole('button', { name: 'Highlight', exact: true })).toBeVisible()
+  // a selection is dragged only after a moment's press; a press that moves at once selects anew
+  await page.mouse.move(x + width / 4, y + height / 2)
+  await page.mouse.down()
+  await page.waitForTimeout(300)
+  const at = (await viewport.boundingBox())!
+  await page.mouse.move(at.x + 450, at.y + 200, { steps: 6 })
+  await page.mouse.move(at.x + 520, at.y + 250, { steps: 4 })
+  await page.mouse.up()
+  const excerpt = async () => (await saved(app)).nodes.find((node) => node.type === 'text')
+  await expect.poll(async () => (await excerpt())?.text).toMatch(/Remarkable findings[^]*\[\[Paper\.pdf#page=1&selection=/)
+
+  // its link goes back to the page it is from, read in the card that is in sight
+  const card = viewport.locator(`[data-node-id="${(await excerpt())!.id}"]`)
+  await page.keyboard.press('Escape')
+  const made = (await excerpt())!
+  await viewport.click({ position: { x: made.x + made.w / 2, y: made.y + made.h / 2 } })
+  // the board takes the press and follows the link under it
+  const link = (await card.locator('.topos-wikilink').boundingBox())!
+  await page.mouse.click(link.x + link.width / 2, link.y + link.height / 2)
+  await expect(viewport.locator('[data-node-id="p"]')).toHaveClass(/topos-whiteboard-card-entered/)
+})
+
+test('the marks on a PDF, and its card, follow it to a new name', async ({ app }) => {
+  const { page } = app
+  await app.write('Paper.pdf', pdf('Words'))
+  await app.write('Paper.pdf.annotations.json', JSON.stringify({ version: 1, annotations: [] }))
+  await openBoard(app, [{ id: 'p', type: 'file', x: 40, y: 100, w: 300, h: 300, file: 'Paper.pdf' }])
+  await fileRow(page, 'Paper.pdf').click({ button: 'right' })
+  await menuItem(page, /Rename/).click()
+  const input = page.locator('.topos-dialog:not([data-exiting]) input')
+  await input.fill('Study.pdf')
+  await input.press('Enter')
+  await expect.poll(async () => (await savedCard(app, 'p'))?.file).toBe('Study.pdf')
+  await expect.poll(() => app.read('Study.pdf.annotations.json').catch(() => '')).toContain('annotations')
+})
+
+test('folds a group and opens it again with its cards where they were', async ({ app }) => {
+  const { page } = app
+  const cards = [text('a', 100, 150, 'One'), text('b', 100, 300, 'Two')]
+  const group = { id: 'g', type: 'group', x: 80, y: 130, w: 240, h: 290, label: 'Pile', members: ['a', 'b'] }
+  const viewport = await openBoard(app, [...cards, group])
+  await viewport.getByText('Pile').click()
+  await page.getByRole('button', { name: 'Collapse group' }).click()
+  await expect.poll(async () => (await savedCard(app, 'g')) as unknown).toMatchObject({ collapsed: true, members: ['a', 'b'] })
+  await page.getByRole('button', { name: 'Expand group' }).click()
+  await expect.poll(async () => 'collapsed' in (await savedCard(app, 'g'))!).toBe(false)
+  expect((await saved(app)).nodes.filter((node) => node.type === 'text')).toEqual(cards)
+})
+
+test('a page in a card keeps what it stored', async ({ app }) => {
+  await app.write(
+    'page.html',
+    '<!doctype html><button onclick="localStorage.n = Number(localStorage.n ?? 0) + 1; show()"></button><script>const show = () => (document.querySelector("button").textContent = "pressed " + (localStorage.n ?? 0)); show()</script>',
+  )
+  const viewport = await openBoard(app, [note('page', 100, 'page.html')])
+  const button = viewport.locator('[data-node-id="page"] iframe').contentFrame().locator('button')
+  // the first click picks the card, the second is the page's
+  await viewport.click({ position: { x: 230, y: 250 } })
+  await viewport.click({ position: { x: 230, y: 250 } })
+  await button.click()
+  await expect(button).toHaveText('pressed 1')
+  await expect.poll(async () => JSON.stringify(await savedCard(app, 'page'))).toContain('"storage"')
+  await app.restart()
+  await expect(stagePane(app.page).locator('[data-node-id="page"] iframe').contentFrame().locator('button')).toHaveText('pressed 1')
+})
+
+test.describe('files dragged from the tree', () => {
+  const files = async (app: ToposApp) => (await saved(app)).nodes.flatMap((node) => node.file ?? []).sort()
+
+  test('become cards where they are dropped: one, several, and all in a folder', async ({ app }) => {
+    const { page } = app
+    await app.write('notes/deep/Fourth.md', 'Four')
+    const viewport = await openBoard(app, [text('a', 40, 40, 'One')])
+    await fileRow(page, 'Target.md').dragTo(viewport, { targetPosition: { x: 500, y: 200 } })
+    await expect.poll(() => files(app)).toEqual(['Target.md'])
+    const { x, y, w, h } = (await saved(app)).nodes.at(-1)!
+    expect([x + w / 2, y + h / 2].map(Math.round)).toEqual([500, 200])
+
+    // the board has the keys now: undo takes the card back, not a file
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(() => files(app)).toEqual([])
+
+    await fileRow(page, 'Target.md').click({ modifiers: ['ControlOrMeta'] })
+    await fileRow(page, 'Welcome.md').click({ modifiers: ['ControlOrMeta'] })
+    await fileRow(page, 'Welcome.md').dragTo(viewport, { targetPosition: { x: 400, y: 300 } })
+    await expect.poll(() => files(app)).toEqual(['Target.md', 'Welcome.md'])
+    const [one, two] = (await saved(app)).nodes.slice(-2) as [Card, Card]
+    expect(one.x + one.w <= two.x || one.y + one.h <= two.y).toBe(true)
+    await page.keyboard.press('ControlOrMeta+z')
+    await expect.poll(() => files(app)).toEqual([])
+
+    await page
+      .locator('.topos-files .topos-row[data-kind="folder"][data-path="notes"]')
+      .dragTo(viewport, { targetPosition: { x: 400, y: 300 } })
+    await expect.poll(() => files(app)).toEqual(['notes/Second.md', 'notes/deep/Fourth.md'])
+  })
+
+  test('go into the group they are dropped on, open or folded', async ({ app }) => {
+    const { page } = app
+    const group = (id: string, x: number, more: object) => ({ id, type: 'group', x, y: 130, w: 240, h: 290, label: id, ...more })
+    const viewport = await openBoard(app, [
+      text('a', 100, 150, 'One'),
+      text('b', 500, 150, 'Two'),
+      group('Pile', 80, { members: ['a'], bounds: [80, 130, 240, 290] }),
+      group('Box', 480, { members: ['b'], collapsed: true }),
+    ])
+    const members = async (id: string) => (await savedCard(app, id))!.members!.length
+    const row = (await fileRow(page, 'Target.md').boundingBox())!
+    const at = (await viewport.boundingBox())!
+    await page.mouse.move(row.x + 20, row.y + 10)
+    await page.mouse.down()
+    await page.mouse.move(at.x + 150, at.y + 300, { steps: 5 })
+    await page.mouse.move(at.x + 200, at.y + 350, { steps: 3 })
+    await expect(viewport.locator('.topos-whiteboard-group-drop-tag')).toContainText('Pile')
+    await page.mouse.up()
+    await expect.poll(() => members('Pile')).toBe(2)
+    await expect(viewport.locator('.topos-whiteboard-group-drop-tag')).toHaveCount(0)
+
+    await fileRow(page, 'Welcome.md').dragTo(viewport, { targetPosition: { x: 520, y: 170 } })
+    await expect.poll(() => members('Box')).toBe(2)
+    expect(await savedCard(app, 'Box')).toMatchObject({ collapsed: true })
+  })
+
+  test('go where a web card is asked for, and one that has no card says so', async ({ app }) => {
+    const { page } = app
+    await app.write('data.csv', 'a,b')
+    const viewport = await openBoard(app, [text('a', 100, 100, 'One')])
+    for (const path of ['data.csv', 'Board.yoloboard']) {
+      await fileRow(page, path).dragTo(viewport, { targetPosition: { x: 500, y: 300 } })
+      await expect(page.locator('.topos-notice').last()).toContainText('can be dropped onto a whiteboard')
+    }
+    expect((await saved(app)).nodes).toHaveLength(1)
+    await page.getByRole('button', { name: 'Add web page' }).click()
+    await fileRow(page, 'Target.md').dragTo(page.locator('.topos-whiteboard-prompt-drop'))
+    await expect.poll(() => files(app)).toEqual(['Target.md'])
+  })
 })

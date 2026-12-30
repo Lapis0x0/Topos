@@ -13,7 +13,7 @@
 import { screenToWorld } from '../../domain/camera.ts'
 import type { ScreenPoint } from '../../domain/camera.ts'
 import { NODE_SIDES, edgeAtPoint } from '../../domain/edges.ts'
-import { type BoardNode, type EdgeId, type NodeId, type NodeSide, isPlainText } from '../../domain/fileFormat.ts'
+import { type Board, type BoardNode, type EdgeId, type NodeId, type NodeSide, isPlainText } from '../../domain/fileFormat.ts'
 import { isFolded } from '../../domain/groupFold.ts'
 import { isPortal, shownPart } from '../../domain/portals.ts'
 import { type CardRect, type CardSize, RESIZE_HANDLES, type ResizeHandle, rectOfCard } from '../../domain/resize.ts'
@@ -447,6 +447,16 @@ export class InteractionController {
   /** Which modifier waves alignment away, and how a shortcut is spelled. */
   onMacOS(): boolean {
     return this.drag.onMacOS()
+  }
+
+  /** Files are dragged over `point` (see `DragGestures`). */
+  showIncoming(point: ScreenPoint | null): void {
+    this.drag.showIncoming(point)
+  }
+
+  /** Files were dropped at `point`, as the cards `ids` (see `DragGestures`). */
+  land(board: Board, ids: readonly NodeId[], point: ScreenPoint): void {
+    this.drag.land(board, ids, point)
   }
 
   /** A press on one of the creation bar's buttons (see `DragGestures`). */

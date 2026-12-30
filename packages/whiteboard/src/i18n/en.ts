@@ -145,7 +145,7 @@ export const en = {
     exportNothing: 'There is nothing on this whiteboard to export.',
     exportBoardNotOpen: 'Open the whiteboard to export it.',
     convertedToNote: 'Saved as note {path}',
-    dropUnsupported: 'Only notes, PDFs, images, audio, video and HTML files can be dropped onto a whiteboard.',
+    dropUnsupported: 'Only notes, PDFs, images, audio, video, HTML files and other whiteboards can be dropped onto a whiteboard.',
     imported: 'Imported as {path}',
     importedAll: 'Imported {imported} Canvas file(s); {failed} could not be read.',
     importNoneFound: 'No Canvas files found in this vault.',

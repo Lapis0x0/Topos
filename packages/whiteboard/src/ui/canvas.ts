@@ -2460,6 +2460,8 @@ export class WhiteboardCanvas {
       purgeNodeRuntime: (id) => this.purgeNodeRuntime(id),
       isExcerptDrag: (e) => this.pdf.isExcerptDrag(e),
       previewExcerpt: (e, at) => this.pdf.previewExcerpt(e, at),
+      showIncoming: (point) => this.interaction.showIncoming(point),
+      land: (board, ids, point) => this.interaction.land(board, ids, point),
       dropExcerpt: (e, at, isOverCard) => this.pdf.dropExcerpt(e, at, isOverCard),
       openReader: (id) => this.pdf.openReaderPanel(id),
       toggleSpread: (id) => void this.toggleSpread(id),

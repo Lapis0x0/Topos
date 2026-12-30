@@ -139,7 +139,7 @@ export const zh = {
     exportNothing: '白板上没有可导出的内容。',
     exportBoardNotOpen: '请先打开这个白板再导出。',
     convertedToNote: '已保存为笔记 {path}',
-    dropUnsupported: '白板目前只能接收笔记、PDF、图片、音频、视频和 HTML 文件。',
+    dropUnsupported: '白板只能接收笔记、PDF、图片、音频、视频、HTML 文件和其他白板。',
     imported: '已导入为 {path}',
     importedAll: '已导入 {imported} 个 Canvas 文件，{failed} 个无法读取。',
     importNoneFound: '库中没有找到 Canvas 文件。',

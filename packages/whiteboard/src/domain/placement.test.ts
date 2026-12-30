@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BoardNode } from './fileFormat.ts'
-import { PLACEMENT_GAP, collectObstacles, placeBeside, placeCard } from './placement.ts'
+import { PLACEMENT_GAP, collectObstacles, placeBeside, placeCard, placeInRows } from './placement.ts'
 
 const SIZE = { w: 100, h: 100 }
 
@@ -107,5 +107,21 @@ describe('placeBeside', () => {
       x: top.x,
       y: 100 + PLACEMENT_GAP,
     })
+  })
+})
+
+describe('placeInRows', () => {
+  const size = { w: 100, h: 50 }
+
+  it('puts one card in the middle', () => {
+    expect(placeInRows([size], { x: 0, y: 0 })).toEqual([{ x: -50, y: -25 }])
+  })
+
+  it('puts several in rows, none on another, around the middle', () => {
+    expect(placeInRows([size, { w: 60, h: 80 }, size], { x: 0, y: 0 })).toEqual([
+      { x: -100, y: -85 },
+      { x: 40, y: -85 },
+      { x: -100, y: 35 },
+    ])
   })
 })

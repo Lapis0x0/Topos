@@ -18,7 +18,7 @@
 // ui/inlineTextInput.ts does) — that is the form that keeps working when this
 // view's leaf is in a popout BrowserWindow (Popout / Multi-window, CLAUDE.md).
 
-import { asNode } from './eventTarget.ts'
+import { acceptDrag, asNode } from './eventTarget.ts'
 
 const BACKDROP_CLASS = 'topos-whiteboard-prompt-backdrop'
 const PANEL_CLASS = 'topos-whiteboard-prompt'
@@ -94,9 +94,10 @@ type PromptRow = Readonly<{
 export type PromptOverlayDropZone = Readonly<{
   /** Text drawn in the zone. */
   label: string
-  /** The dropped files, in the order the browser listed them. Never called
-   * with an empty list, and the panel settles as a submission would. */
-  onDrop: (files: readonly File[]) => void
+  /** What to do with a drop, or null when it is nothing for here. The panel
+   * settles as a submission would. Asked during the event, which is when its
+   * contents can be read. */
+  take: (event: DragEvent) => (() => void) | null
 }>
 
 export type PromptOverlayOptions = Readonly<{
@@ -237,7 +238,7 @@ export class PromptOverlay {
     zone.addEventListener('dragover', (event) => {
       event.preventDefault()
       event.stopPropagation()
-      if (event.dataTransfer) event.dataTransfer.dropEffect = 'copy'
+      acceptDrag(event.dataTransfer)
       zone.classList.add(DROP_ZONE_ACTIVE_CLASS)
     })
     zone.addEventListener('dragleave', (event) => {
@@ -249,11 +250,10 @@ export class PromptOverlay {
       event.preventDefault()
       event.stopPropagation()
       zone.classList.remove(DROP_ZONE_ACTIVE_CLASS)
-      const files = Array.from(event.dataTransfer?.files ?? [])
-      // A drag carrying no file at all — a selection of text, a vault note —
+      // A drag carrying nothing a card can be made of — a selection of text —
       // leaves the panel open rather than dismissing it on nothing.
-      if (files.length === 0) return
-      this.finish(() => dropZone.onDrop(files))
+      const take = dropZone.take(event)
+      if (take) this.finish(take)
     })
     return zone
   }

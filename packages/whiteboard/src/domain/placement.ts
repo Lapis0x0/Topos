@@ -50,6 +50,37 @@ export function collectObstacles(nodes: readonly BoardNode[]): Rect[] {
 }
 
 /**
+ * Several cards put down at once, at `center`: in rows of about as many as
+ * there are rows, left to right in the order given, none on another. The
+ * middle of it all is at `center`, where a single card's would be.
+ */
+export function placeInRows(sizes: readonly Size[], center: Point): Point[] {
+  const perRow = Math.ceil(Math.sqrt(sizes.length))
+  const rows: { sizes: Size[]; w: number; h: number }[] = []
+  for (let i = 0; i < sizes.length; i += perRow) {
+    const row = sizes.slice(i, i + perRow)
+    rows.push({
+      sizes: row,
+      w: row.reduce((sum, size) => sum + size.w, 0) + PLACEMENT_GAP * (row.length - 1),
+      h: Math.max(...row.map((size) => size.h)),
+    })
+  }
+  const width = Math.max(0, ...rows.map((row) => row.w))
+  const height = rows.reduce((sum, row) => sum + row.h, 0) + PLACEMENT_GAP * (rows.length - 1)
+  const places: Point[] = []
+  let y = center.y - height / 2
+  for (const row of rows) {
+    let x = center.x - width / 2
+    for (const size of row.sizes) {
+      places.push({ x: Math.round(x), y: Math.round(y) })
+      x += size.w + PLACEMENT_GAP
+    }
+    y += row.h + PLACEMENT_GAP
+  }
+  return places
+}
+
+/**
  * `after` is what the card should sit beside — the previous card of the same
  * batch. Null measures against everything already placed instead, so the
  * first card of a batch lands beside the work rather than on top of it; on an

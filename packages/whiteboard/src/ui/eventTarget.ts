@@ -29,3 +29,8 @@ export function asNode(target: EventTarget | null): Node | null {
   const candidate = target as Node | null
   return candidate !== null && typeof candidate.nodeType === 'number' ? candidate : null
 }
+
+/** Offers to take what is dragged: a drop happens only with an effect its source allows, and the application's own files allow a move. */
+export function acceptDrag(transfer: DataTransfer | null): void {
+  if (transfer) transfer.dropEffect = transfer.effectAllowed === 'move' ? 'move' : 'copy'
+}

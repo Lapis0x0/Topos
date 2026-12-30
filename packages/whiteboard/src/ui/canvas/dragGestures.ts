@@ -12,7 +12,7 @@ import { setCssProps } from '../cssProps.ts'
 import { gridStepForScale, unionRect } from '../../domain/camera.ts'
 import type { ScreenPoint } from '../../domain/camera.ts'
 import { boundsCenter, fragmentFromSelection, placeFragment } from '../../domain/clipboard.ts'
-import { type Board, type NodeId, isPlainText } from '../../domain/fileFormat.ts'
+import { type BoardNode, type Board, type NodeId, isPlainText } from '../../domain/fileFormat.ts'
 import { isFolded, unfoldGroup } from '../../domain/groupFold.ts'
 import {
   GROUP_PADDING,
@@ -27,7 +27,7 @@ import {
   sizeGroup,
 } from '../../domain/groups.ts'
 import { joinNodePath, splitNodePath } from '../../domain/nodePath.ts'
-import { moveNodes, updateNode } from '../../domain/operations.ts'
+import { addNode, moveNodes, updateNode } from '../../domain/operations.ts'
 import { type CardRect, type CardSize, type ResizeHandle, type ResizeModifiers, rectOfCard, resizeRect } from '../../domain/resize.ts'
 import { type SnapGuide, type SnapOptions, snapMove, snapResize } from '../../domain/snapping.ts'
 import { computeWorldViewportRect, intersectsViewport } from '../../domain/virtualization.ts'
@@ -844,10 +844,14 @@ export class DragGestures {
    */
   private withDropMembership(moved: Board, ids: readonly NodeId[], point: ScreenPoint): Board {
     const drop = this.dropDecision(moved, ids, point)
-    if (!drop) return moved
+    return drop ? this.inGroup(moved, ids, drop.target) : moved
+  }
+
+  /** `moved` with the cards `ids` in the group `into`, or in none. */
+  private inGroup(moved: Board, ids: readonly NodeId[], into: NodeId | null): Board {
     const roots = draggedRoots(moved.nodes, new Set(ids))
-    const target = moved.nodes.find((node) => node.id === drop.target)
-    if (!isFolded(target)) return setMembership(moved, roots, drop.target)
+    const target = moved.nodes.find((node) => node.id === into)
+    if (!isFolded(target)) return setMembership(moved, roots, into)
     // Into a collapsed group: what it holds comes out for a moment, the
     // dropped cards go beside it — to the right of its frame, along its top —
     // and the group, still collapsed, puts them away with the rest when the
@@ -858,6 +862,44 @@ export class DragGestures {
     if (!frame || !covered) return moved
     const placed = moveNodes(open, ids, frame.x + frame.w - covered.x, frame.y + GROUP_PADDING * this.core.scaleOf(target.id) - covered.y)
     return setMembership(placed, roots, target.id)
+  }
+
+  /**
+   * The group that files dropped at `point` go into: the innermost one there,
+   * by the pointer alone, since how large their cards will be is not known
+   * while they are dragged. None over a portal, whose board they go to.
+   */
+  private groupAt(point: ScreenPoint): NodeId | null {
+    if (this.core.portalAtPoint(point) !== null) return null
+    const board = this.core.getBoard()
+    const id = this.core.nextNodeId(board)
+    const probe: BoardNode = { id, type: 'link', url: '', x: point.x, y: point.y, w: 0, h: 0, extra: {} }
+    return groupDropDecision(addNode(board, probe), new Set([id]), 0, this.core.scaleOf)?.target ?? null
+  }
+
+  /** Shows which group files dragged over `point` would go into; null, they
+   * are over the board no more. */
+  showIncoming(point: ScreenPoint | null): void {
+    const target = point && this.groupAt(point)
+    if (!point || target === null) {
+      this.groupFeedback.clear()
+      return
+    }
+    const group = this.core.getNode(target)
+    const name = group?.type === 'group' ? group.label : undefined
+    this.groupFeedback.show(new Map(), target, {
+      leaving: false,
+      at: point,
+      color: group?.color,
+      text: name ? this.core.t('group.dropInto').replace('{name}', name) : this.core.t('group.dropIntoUnnamed'),
+    })
+  }
+
+  /** Puts down the new cards `ids`, which `board` has around `point`: into the
+   * group there, or on the board behind the portal there. */
+  land(board: Board, ids: readonly NodeId[], point: ScreenPoint): void {
+    const into = this.groupAt(point)
+    this.core.commitMove(into === null ? board : this.inGroup(board, ids, into), ids, point)
   }
 
   /** What dropping `ids` at `point` — the board `moved` with them there —
