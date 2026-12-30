@@ -364,6 +364,8 @@ export class EditingController {
       if (runtime.el) this.deps.cards.holdTextSize(runtime.el, node)
       this.deps.cards.destroyCardContent(runtime)
       runtime.bodyEl.replaceChildren()
+    } else {
+      this.deps.cards.endContentHandoff(runtime)
     }
     runtime.el?.classList.add(CARD_EDITING_CLASS)
     runtime.bodyEl.classList.add(EDITOR_HOST_CLASS)

@@ -1277,6 +1277,14 @@ export class CardRenderer {
     return () => this.runContentRelease(runtime)
   }
 
+  /** Ends a handover under way now: what comes into the body next must be
+   * seen at once, as an editor must to take the focus. */
+  endContentHandoff(runtime: NodeRuntime): void {
+    if (!runtime.releaseContent) return
+    this.runContentRelease(runtime)
+    this.dropCardPicture(runtime)
+  }
+
   /**
    * Drops the render a handover was holding over the body, if one is still
    * owed. Idempotent, because every teardown path runs it and a handover may
