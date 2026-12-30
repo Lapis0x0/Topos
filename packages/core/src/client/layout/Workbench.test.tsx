@@ -176,9 +176,15 @@ describe('workbench', () => {
       pointer('pointermove', 140)
     })
     expect(root.workspace.layout.getSnapshot().docks.left.collapsed).toBe(false)
+    const collapsed = () => root.workspace.layout.getSnapshot().docks.left.collapsed
+    act(() => pointer('pointermove', 30))
+    expect(collapsed()).toBe(true)
+    // back out before letting go: it is there again
+    act(() => pointer('pointermove', 210))
+    expect(collapsed()).toBe(false)
     act(() => {
-      pointer('pointermove', 60)
-      pointer('pointerup', 60)
+      pointer('pointermove', 30)
+      pointer('pointerup', 30)
     })
     expect(root.workspace.layout.getSnapshot().docks.left).toMatchObject({ collapsed: true, size })
   })

@@ -35,6 +35,8 @@ export interface WorkspaceConfig {
 export interface OpenOptions {
   /** Open a new tab after the current one instead of showing the address in the current tab. */
   newTab?: boolean
+  /** With `newTab`: after the last tab of the stack rather than after the current one. */
+  last?: boolean
   /** Scroll to this place once open. */
   reveal?: Location
 }
@@ -199,7 +201,7 @@ export class Workspace extends Service {
       id = fresh.id
       const place = current ? tree.locateTab(layout, current.id)! : undefined
       const stack = place?.stack ?? this.stageStack(layout)
-      const index = place ? place.stack.tabs.findIndex((tab) => tab.id === current!.id) + 1 : undefined
+      const index = place && !options.last ? place.stack.tabs.findIndex((tab) => tab.id === current!.id) + 1 : undefined
       layout = tree.insertTab(layout, stack.id, fresh, index)
     }
     // what was asked of the page the tab leaves is not asked of the next

@@ -868,6 +868,48 @@ test('keeps the tab in front in sight among many, and closes the others from its
   await expect(front).toContainText('Note 13')
 })
 
+test('keeps the close buttons under the pointer while tabs are closed one after another, and lists every tab', async ({ app }) => {
+  const { page } = app
+  for (let i = 0; i < 12; i++) await app.write(`Note ${i}.md`, `note ${i}`)
+  for (let i = 0; i < 12; i++) await app.open(`Note ${i}.md`, { newTab: true })
+  const tabs = page.locator('.topos-tabbar[data-area="stage"] .topos-tab')
+  const width = async () => Math.round((await tabs.nth(1).boundingBox())!.width)
+  await tabs.nth(1).hover()
+  const narrow = await width()
+  expect(narrow).toBeLessThan(180)
+  const close = (await tabs.nth(1).locator('.topos-tab-close').boundingBox())!
+  await page.mouse.move(close.x + close.width / 2, close.y + close.height / 2)
+  for (const left of [11, 10, 9]) {
+    await page.mouse.down()
+    await page.mouse.up()
+    await expect(tabs).toHaveCount(left)
+  }
+  await expect(tabs.first()).toContainText('Note 0')
+  expect(Math.abs((await width()) - narrow)).toBeLessThanOrEqual(1)
+  await page.mouse.move(600, 500)
+  await expect.poll(width).toBeGreaterThan(narrow)
+
+  await page.getByRole('button', { name: 'All tabs' }).click()
+  await page.getByRole('menuitem', { name: 'Note 0' }).click()
+  await expect(stagePane(page, 'Note 0.md')).toBeVisible()
+  await tabs.first().click({ button: 'right' })
+  await page.getByRole('menuitem', { name: 'Split down' }).click()
+  await expect(page.locator('.topos-stage .topos-split[data-direction="column"] > .topos-split-child')).toHaveCount(2)
+})
+
+test('fills the window: the pages reach its bottom, and the word count does not cover the backlinks', async ({ app }) => {
+  const { page } = app
+  await app.open('Target.md')
+  const box = async (css: string) => (await page.locator(css).first().boundingBox())!
+  const bottom = (area: { y: number; height: number }) => Math.round(area.y + area.height)
+  const window = bottom(await box('.topos-workbench'))
+  await expect(page.locator('.topos-statusbar')).toBeVisible()
+  expect(bottom(await box('.topos-sheet'))).toBe(window)
+  expect(bottom(await box('.topos-statusbar'))).toBe(window)
+  const count = await box('.topos-statusbar')
+  expect(Math.round(count.x + count.width)).toBeLessThanOrEqual(Math.round((await box('.topos-dock[data-edge="right"]')).x))
+})
+
 test('switches to a note by its alias, lists the ones looked at last, and creates one that is missing', async ({ app }) => {
   const { page } = app
   await app.write('Spaced repetition.md', '---\naliases: [SRS, spacing]\n---\n')

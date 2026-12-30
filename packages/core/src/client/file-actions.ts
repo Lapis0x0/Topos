@@ -329,7 +329,7 @@ export function coreActions(ctx: Context) {
     icon: 'plus',
     group: 'open',
     hotkey: 'Mod+T',
-    run: () => void ctx.workspace.open(NEW_TAB, { newTab: true }),
+    run: () => void ctx.workspace.open(NEW_TAB, { newTab: true, last: true }),
   })
   register({
     id: 'tab.close',

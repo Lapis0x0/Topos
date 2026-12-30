@@ -28,6 +28,7 @@
   }
 
   .topos-stage {
+    position: relative;
     display: flex;
     flex: 1;
     min-height: 0;
@@ -116,9 +117,19 @@
     flex-shrink: 0;
     align-items: center;
     gap: 2px;
+    position: relative;
     height: 44px;
     padding: 0 var(--topos-space-2);
-    border-top: 1px solid var(--topos-line);
+  }
+
+  /* no line over it: the list above fades out into it */
+  .topos-dock-footer::before {
+    position: absolute;
+    inset: -16px 0 auto;
+    height: 16px;
+    background: linear-gradient(to top, var(--topos-bg-side), transparent);
+    content: '';
+    pointer-events: none;
   }
 
   .topos-vault-name {
@@ -201,12 +212,12 @@
     min-height: 0;
   }
 
-  /* docks are divided by lines; the stage's sheets by the desk between them */
-  .topos-dock .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child {
+  /* stacks side by side or above each other are divided by a line */
+  .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child {
     border-inline-start: 1px solid var(--topos-line);
   }
 
-  .topos-dock .topos-split[data-direction='column'] > .topos-split-child + .topos-split-child {
+  .topos-split[data-direction='column'] > .topos-split-child + .topos-split-child {
     border-top: 1px solid var(--topos-line);
   }
 
@@ -216,9 +227,24 @@
     touch-action: none;
   }
 
-  .topos-resizer:hover {
-    background: var(--topos-line-strong);
-    transition: background var(--topos-duration-feedback) var(--topos-ease-feedback) 200ms;
+  /* a 3 px line in the middle of what can be taken hold of, there for as long as it is held */
+  .topos-resizer {
+    background-clip: content-box;
+    transition: background-color 200ms var(--topos-ease-feedback);
+  }
+
+  .topos-resizer:is([data-direction='row'], [data-edge='left'], [data-edge='right']) {
+    box-sizing: border-box;
+    padding: 0 1px;
+  }
+
+  .topos-resizer:is([data-direction='column'], [data-edge='bottom']) {
+    box-sizing: border-box;
+    padding: 1px 0;
+  }
+
+  .topos-resizer:is(:hover, [data-dragging]) {
+    background-color: color-mix(in srgb, var(--topos-ink) 28%, transparent);
   }
 
   .topos-resizer[data-direction='row'] {
@@ -261,6 +287,8 @@
   }
 
   .topos-tabbar {
+    --topos-tab-width: 180px;
+
     display: flex;
     flex-shrink: 0;
     align-items: center;
@@ -271,15 +299,29 @@
     scrollbar-width: none;
   }
 
-  /* a dock's views are set apart from what the view offers, on a line that goes on as the top of the sheet */
+  /* one line under all the bars, from one side of the window to the other */
   .topos-tabbar:is([data-area='left'], [data-area='right']) {
     box-sizing: border-box;
     border-bottom: 1px solid var(--topos-line);
   }
 
-  /* the tabs stand on the sheet: the one in front is part of it */
+  /* on the stack, not on its bar: the bar ends before the button of a hidden dock */
+  .topos-stage .topos-stack {
+    position: relative;
+  }
+
+  .topos-stage .topos-stack::before {
+    position: absolute;
+    inset: calc(var(--topos-header-height) - 1px) 0 auto;
+    height: 1px;
+    background: var(--topos-line);
+    content: '';
+    pointer-events: none;
+  }
+
+  /* the tab in front stands over the line: it is part of the page under it */
   .topos-tabbar[data-area='stage'] {
-    padding-inline-start: 18px;
+    padding-inline-start: 14px;
   }
 
   .topos-tabbar[data-toggle-room='end'] {
@@ -306,13 +348,25 @@
     padding-inline-start: 116px;
   }
 
-  [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar-spacer {
-    align-self: stretch;
+  [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar[data-window-top] {
     -webkit-app-region: drag;
+  }
+
+  [data-platform='darwin'] .topos-tabbar :is([data-tab-index], button),
+  [data-platform='darwin'] .topos-dock-toggle {
+    -webkit-app-region: no-drag;
   }
 
   /* stays in sight while the tabs scroll */
   .topos-tabbar-new {
+    position: sticky;
+    inset-inline-end: 30px;
+    z-index: 2;
+    flex-shrink: 0;
+    background: var(--topos-bg-side);
+  }
+
+  .topos-tabbar-all {
     position: sticky;
     inset-inline-end: 0;
     z-index: 2;
@@ -322,14 +376,33 @@
 
   .topos-tab {
     display: flex;
-    flex-shrink: 1;
+    /* all as wide, and narrower together when there is no room */
+    flex: 0 1 var(--topos-tab-width);
     align-items: center;
-    min-width: 88px;
-    max-width: 180px;
+    min-width: 56px;
     height: 30px;
     border-radius: var(--topos-radius-md);
     color: var(--topos-text-faint);
     font-size: var(--topos-text-sm);
+  }
+
+  .topos-tabbar[data-tabs-held] .topos-tab {
+    flex-shrink: 0;
+  }
+
+  .topos-tab > .topos-tooltip-anchor {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* between two tabs at rest */
+  .topos-tab:not([data-active], :hover) + .topos-tab:not([data-active], :hover)::before {
+    flex: none;
+    width: 1px;
+    height: 14px;
+    margin-inline: -2px 1px;
+    background: var(--topos-line-strong);
+    content: '';
   }
 
   .topos-tab:hover {
@@ -337,16 +410,50 @@
   }
 
   .topos-tab[data-active] {
+    position: relative;
     align-self: flex-end;
     z-index: 1;
     height: 33px;
     border-radius: var(--topos-radius-md) var(--topos-radius-md) 0 0;
     background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-sheet);
-    /* its shadow stops where the sheet begins */
-    clip-path: inset(-3px -3px 0);
+    box-shadow: var(--topos-shadow-flat);
+    /* open below, with room for its feet */
+    clip-path: inset(-1px -9px 0);
     color: var(--topos-text-faint);
     font-weight: 600;
+  }
+
+  /* its feet: the line under the bar curves up into the tab's sides */
+  .topos-tab[data-active]::before,
+  .topos-tab[data-active]::after {
+    position: absolute;
+    bottom: 0;
+    width: 9px;
+    height: 9px;
+    content: '';
+    pointer-events: none;
+  }
+
+  .topos-tab[data-active]::before {
+    right: 100%;
+    background: radial-gradient(
+      circle at 0 0,
+      var(--topos-bg-side) 7.5px,
+      var(--topos-line) 8px,
+      var(--topos-line) 8.5px,
+      var(--topos-bg) 9px
+    );
+  }
+
+  .topos-tab[data-active]::after {
+    left: 100%;
+    background: radial-gradient(
+      circle at 100% 0,
+      var(--topos-bg-side) 7.5px,
+      var(--topos-line) 8px,
+      var(--topos-line) 8.5px,
+      var(--topos-bg) 9px
+    );
   }
 
   .topos-stack[data-focused] .topos-tab[data-active],
@@ -362,6 +469,7 @@
     background: transparent;
     color: inherit;
     font: inherit;
+    text-align: start;
     text-overflow: ellipsis;
     white-space: nowrap;
     cursor: pointer;
@@ -428,19 +536,11 @@
     min-height: 0;
   }
 
-  /* a sheet of paper on the desk */
-  .topos-stage .topos-stack-body {
-    margin: 0 var(--topos-space-2) var(--topos-space-2);
-    border-radius: var(--topos-radius-lg);
-  }
-
-  /* its surface is a layer of its own, so it can stretch without the text on it */
+  /* the paper, right up to what is around it: its surface is a layer of its own, so it can stretch without the text on it */
   .topos-sheet {
     position: absolute;
     inset: 0;
-    border-radius: inherit;
     background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-sheet);
     transform-origin: 0 0;
   }
 
@@ -463,20 +563,6 @@
     font-weight: 600;
     transform-origin: 0 0;
     pointer-events: none;
-  }
-
-  /* the sheet reaches up to an open dock: its edge is what divides them */
-  .topos-workbench[data-left='open'] .topos-stage {
-    margin-inline-start: calc(-1 * var(--topos-space-2));
-  }
-
-  .topos-workbench[data-right='open'] .topos-stage {
-    margin-inline-end: calc(-1 * var(--topos-space-2));
-  }
-
-  /* beside another sheet the gap is already there */
-  .topos-stage .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child .topos-stack-body {
-    margin-inline-start: 0;
   }
 
   /* the tab in the hand, and the room it leaves */
@@ -515,8 +601,7 @@
     z-index: 3;
     animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
     border-radius: var(--topos-radius-md);
-    background: color-mix(in srgb, var(--topos-ink) 8%, transparent);
-    box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+    background: color-mix(in srgb, var(--topos-ink) 10%, transparent);
     pointer-events: none;
   }
 
@@ -576,7 +661,6 @@
   }
 
   .topos-stage .topos-pane {
-    border-radius: inherit;
     background: transparent;
   }
 
@@ -659,7 +743,7 @@
   }
 
   /*
-   * No rounded corners here, though the sheet under it has them: Chromium
+   * No rounded corners here: Chromium
    * scrolls what is inside a rounded clip on the main thread, so every note
    * would stutter whenever the page is busy.
    */
@@ -811,15 +895,21 @@
 
   /* the strip under the stage: the current tab's meta and marks, and the vault's */
   .topos-statusbar {
+    position: absolute;
+    z-index: 2;
+    right: 0;
+    bottom: 0;
     display: flex;
-    flex: none;
     gap: 10px;
     align-items: center;
-    justify-content: flex-end;
-    height: 24px;
-    /* the sheets above already leave a gap */
-    margin-top: calc(-1 * var(--topos-space-1));
-    padding: 0 12px var(--topos-space-1);
+    box-sizing: border-box;
+    max-width: 100%;
+    height: 28px;
+    padding: 0 10px;
+    border: solid var(--topos-line);
+    border-width: 1px 0 0 1px;
+    border-start-start-radius: var(--topos-radius-md);
+    background: var(--topos-bg-side);
     color: var(--topos-text-faint);
     font-size: var(--topos-text-xs);
   }

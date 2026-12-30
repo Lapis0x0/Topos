@@ -302,7 +302,16 @@ function Breadcrumb({
     <div className="topos-pane-breadcrumb" data-title-shown={titleShown || undefined}>
       {lead !== undefined && (
         <>
-          <span className="topos-pane-crumb" data-lead title={lead}>
+          <span
+            className="topos-pane-crumb"
+            data-lead
+            title={lead}
+            onContextMenu={(event) => {
+              if (following || subject !== undefined || location === undefined) return
+              event.preventDefault()
+              ctx.actions.showMenu([location], { x: event.clientX, y: event.clientY })
+            }}
+          >
             <bdi>{lead}</bdi>
           </span>
           <span className="topos-pane-crumb-separator" aria-hidden="true">

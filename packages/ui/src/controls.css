@@ -269,7 +269,9 @@
     flex-direction: column;
     min-width: 200px;
     max-width: 320px;
+    max-height: calc(100vh - 16px);
     padding: 5px;
+    overflow-y: auto;
     border-radius: var(--topos-radius-lg);
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-float);
@@ -280,6 +282,7 @@
   .topos-menu-item {
     display: flex;
     align-items: center;
+    flex: none;
     gap: 8px;
     height: 30px;
     padding: 0 8px;

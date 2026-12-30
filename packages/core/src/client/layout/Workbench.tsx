@@ -1,11 +1,20 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
+import {
+  memo,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, Menu, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { expandInto } from '../framework/expand.ts'
 import { AddressCard } from '../framework/Embed.tsx'
-import { ActionMenuHost } from '../framework/ActionMenu.tsx'
+import { ActionMenuHost, actionEntries } from '../framework/ActionMenu.tsx'
 import { pressTab, tabDrag } from './tab-drag.ts'
 import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
@@ -16,8 +25,8 @@ import { NEW_TAB, type FloatState, type Side } from '../workspace.ts'
 const ROOM = { left: 720, right: 1080 }
 
 /**
- * The whole window, title bar included: a desk with the left and right docks
- * running full height, the stage's sheets of paper in the middle with the
+ * The whole window, title bar included: the left and right docks running full
+ * height, the stage's pages in the middle, up to the docks' sides, with the
  * bottom dock under them, and the floats above everything.
  */
 export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode }) {
@@ -64,9 +73,9 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       <div className="topos-workbench-center" onPointerDownCapture={() => ctx.workspace.floatDock(null)}>
         <div className="topos-stage">
           <NodeView ctx={ctx} area="stage" node={stage} corners="both" />
+          <StatusBar ctx={ctx} />
         </div>
         <DockArea ctx={ctx} edge="bottom" />
-        <StatusBar ctx={ctx} />
       </div>
       <DockArea ctx={ctx} edge="right" />
       <DockToggle ctx={ctx} edge="left" />
@@ -155,8 +164,9 @@ function DockToggle({ ctx, edge }: { ctx: Context; edge: Side }) {
   )
 }
 
-/** Dragged narrower than this, a side dock hides. */
-const HIDE_BELOW = 110
+/** The least a dock is dragged to, and how far below that a side dock hides. */
+const SMALLEST = { side: 200, bottom: 160 }
+const HIDE_BELOW = 50
 
 function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: ReactNode }) {
   const t = useT(ctx)
@@ -223,6 +233,7 @@ function DockArea({ ctx, edge, footer }: { ctx: Context; edge: Edge; footer?: Re
               }
             : undefined
         }
+        onShow={() => (state === 'float' ? ctx.workspace.floatDock(edge as Side) : ctx.workspace.setDock(edge, { collapsed: false }))}
       />
     </aside>
   )
@@ -254,7 +265,8 @@ function RailTab({ ctx, tab }: { ctx: Context; tab: TabState }) {
 
 /**
  * Drag the inner border of a dock to resize it: `onMove` while dragging, `onEnd`
- * with the size on release. Dragged well past the smallest size, `onHide` instead.
+ * with the size on release. Dragged well past the smallest size it hides, and
+ * comes back when dragged out again before letting go.
  */
 function DockResizer({
   edge,
@@ -262,37 +274,60 @@ function DockResizer({
   onMove,
   onEnd,
   onHide,
+  onShow,
 }: {
   edge: Edge
   size: number
   onMove: (size: number) => void
   onEnd: (size: number) => void
   onHide?: () => void
+  onShow: () => void
 }) {
-  const start = useRef<{ at: number; size: number; now: number } | null>(null)
+  const [dragging, setDragging] = useState(false)
+  const stop = useRef<(() => void) | undefined>(undefined)
+  useEffect(() => () => stop.current?.(), [])
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    // the pointer keeps its shape wherever it goes
     event.currentTarget.setPointerCapture(event.pointerId)
-    start.current = { at: edge === 'bottom' ? event.clientY : event.clientX, size, now: size }
-  }
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!start.current) return
-    const at = edge === 'bottom' ? event.clientY : event.clientX
-    const delta = edge === 'left' ? at - start.current.at : start.current.at - at
-    if (onHide && start.current.size + delta < HIDE_BELOW) {
-      start.current = null
-      return onHide()
+    const along = (at: { clientX: number; clientY: number }) => (edge === 'bottom' ? at.clientY : at.clientX)
+    const start = along(event)
+    const smallest = edge === 'bottom' ? SMALLEST.bottom : SMALLEST.side
+    let now = size
+    let hidden = false
+    // on the window: a hidden dock is out of it, and gets no events of its own
+    const move = (at: PointerEvent) => {
+      const delta = along(at) - start
+      const wanted = size + (edge === 'left' ? delta : -delta)
+      if (onHide && wanted < HIDE_BELOW) {
+        if (!hidden) onHide()
+        hidden = true
+        return
+      }
+      if (hidden && wanted < smallest) return
+      if (hidden) onShow()
+      hidden = false
+      now = Math.max(smallest, Math.min(720, wanted))
+      onMove(now)
     }
-    start.current.now = Math.max(160, Math.min(720, start.current.size + delta))
-    onMove(start.current.now)
+    const end = () => {
+      stop.current?.()
+      if (!hidden && now !== size) onEnd(now)
+    }
+    stop.current = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', end)
+      window.removeEventListener('pointercancel', end)
+      stop.current = undefined
+      setDragging(false)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', end)
+    window.addEventListener('pointercancel', end)
+    setDragging(true)
   }
-  const onPointerUp = () => {
-    const done = start.current
-    start.current = null
-    if (done) onEnd(done.now)
-  }
-  return (
-    <div className="topos-resizer" data-edge={edge} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} />
-  )
+  return <div className="topos-resizer" data-edge={edge} data-dragging={dragging || undefined} onPointerDown={onPointerDown} />
 }
 
 /*
@@ -304,13 +339,15 @@ interface NodeProps {
   ctx: Context
   area: Area
   corners?: Corners
+  /** Whether it reaches the top of the window, where a bar's empty parts move the window. Default true. */
+  top?: boolean
 }
 
 const NodeView = memo(function NodeView({ node, ...rest }: NodeProps & { node: LayoutNode }) {
   return node.kind === 'stack' ? <StackView {...rest} stack={node} /> : <SplitView {...rest} split={node} />
 })
 
-const SplitView = memo(function SplitView({ ctx, area, corners = 'none', split }: NodeProps & { split: SplitNode }) {
+const SplitView = memo(function SplitView({ ctx, area, corners = 'none', top = true, split }: NodeProps & { split: SplitNode }) {
   const container = useRef<HTMLDivElement>(null)
   // the sizes while a border is dragged; the layout changes once, on release
   const [live, setLive] = useState<number[] | null>(null)
@@ -332,7 +369,13 @@ const SplitView = memo(function SplitView({ ctx, area, corners = 'none', split }
               }}
             />
           )}
-          <NodeView ctx={ctx} area={area} node={child} corners={cornersOf(corners, split, i)} />
+          <NodeView
+            ctx={ctx}
+            area={area}
+            node={child}
+            corners={cornersOf(corners, split, i)}
+            top={top && (split.direction === 'row' || i === 0)}
+          />
         </div>
       ))}
     </div>
@@ -354,12 +397,15 @@ function SplitResizer({
   onEnd: (sizes: number[]) => void
 }) {
   const start = useRef<{ at: number; sizes: number[]; length: number; now: number[] } | null>(null)
+  const [dragging, setDragging] = useState(false)
   const row = split.direction === 'row'
   return (
     <div
       className="topos-resizer"
       data-direction={split.direction}
+      data-dragging={dragging || undefined}
       onPointerDown={(event) => {
+        setDragging(true)
         event.currentTarget.setPointerCapture(event.pointerId)
         const box = container.current!.getBoundingClientRect()
         start.current = {
@@ -387,13 +433,14 @@ function SplitResizer({
       onPointerUp={() => {
         const done = start.current
         start.current = null
+        setDragging(false)
         if (done && done.now !== done.sizes) onEnd(done.now)
       }}
     />
   )
 }
 
-const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }: NodeProps & { stack: StackNode }) {
+const StackView = memo(function StackView({ ctx, area, corners = 'none', top = true, stack }: NodeProps & { stack: StackNode }) {
   const t = useT(ctx)
   const focused = useSelector(ctx.workspace.layout, (layout) => layout.focused === stack.id)
   const firstOfDock = useSelector(
@@ -417,19 +464,28 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
   })
   // a new tab grows in, a closed one fades, the others slide over; switching tabs does not move
   const tabbar = useRef<HTMLDivElement>(null)
-  useFlip(tabbar)
-  // the tab in front is in sight, however many there are
+  // while tabs are closed one after another they are in place at once: the next press may come before a slide ends
+  useFlip(tabbar, { when: () => !tabbar.current?.hasAttribute('data-tabs-held') })
+  // closing tabs one after another: they keep their width until the pointer leaves, so the next close button comes under it
+  // `room` is what the closed ones took: without it a bar scrolled to its end would move back
+  const [held, setHeld] = useState<{ width: number; room: number } | null>(null)
+  // the tab in front is in sight, however many there are; closing another does not move the bar
+  const seen = useRef<{ active?: string | null; count: number }>({ count: 0 })
   useLayoutEffect(() => {
     const bar = tabbar.current!
+    const before = seen.current
+    seen.current = { active: stack.active, count: stack.tabs.length }
+    if (before.active === stack.active && stack.tabs.length < before.count) return
     const handle = [...bar.querySelectorAll<HTMLElement>('[data-tab-index]')].find((other) => other.dataset.flip === stack.active)
     if (!handle) return
     const start = handle.offsetLeft - bar.offsetLeft
     const end = start + handle.offsetWidth
-    const room = area === 'stage' ? 40 : 8
+    const room = area === 'stage' ? 72 : 8
     if (start - 8 < bar.scrollLeft) bar.scrollLeft = start - 18
     else if (end + room > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end + room - bar.clientWidth
   }, [stack.active, stack.tabs.length, area])
   const [menu, setMenu] = useState<{ tab: string; x: number; y: number } | null>(null)
+  const [list, setList] = useState<{ titles: string[]; x: number; y: number } | null>(null)
   // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
   if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
@@ -448,7 +504,11 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         role="tablist"
         data-area={area}
         data-window-start={windowStart || undefined}
+        data-window-top={(top && area !== 'bottom') || undefined}
         data-toggle-room={toggleRoom}
+        style={held ? ({ '--topos-tab-width': `${held.width}px` } as CSSProperties) : undefined}
+        data-tabs-held={held ? true : undefined}
+        onPointerLeave={() => setHeld(null)}
         onWheel={(event) => {
           // a mouse's wheel only turns one way
           if (event.deltaX === 0) event.currentTarget.scrollLeft += event.deltaY
@@ -464,6 +524,8 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
             selected={tab.id === stack.active}
             only={stack.tabs.length === 1}
             onMenu={(at) => setMenu({ tab: tab.id, ...at })}
+            // 2 px: the gap between two tabs
+            onClosing={(width) => setHeld((now) => ({ width, room: (now?.room ?? 0) + width + 2 }))}
           />
         ))}
         {area === 'stage' && (
@@ -473,14 +535,29 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
               size="sm"
               label={t('core.tabs.new')}
               onClick={() => {
-                // it opens beside the current tab, so this stack's comes first
+                // it opens in the current tab's stack, so this one's comes first
                 if (stack.active) ctx.workspace.activate(stack.active)
-                ctx.workspace.open(NEW_TAB, { newTab: true })
+                ctx.workspace.open(NEW_TAB, { newTab: true, last: true })
               }}
             />
           </span>
         )}
-        <span className="topos-tabbar-spacer" />
+        <span className="topos-tabbar-spacer" style={held ? { minWidth: held.room } : undefined} />
+        {area === 'stage' && (
+          <span className="topos-tabbar-all">
+            <IconButton
+              icon="chevronDown"
+              size="sm"
+              label={t('core.tabs.all')}
+              onClick={(event) => {
+                const box = event.currentTarget.getBoundingClientRect()
+                // by the names their handles show
+                const titles = [...tabbar.current!.querySelectorAll('.topos-tab-title')].map((title) => title.textContent ?? '')
+                setList({ titles, x: box.right - 240, y: box.bottom + 4 })
+              }}
+            />
+          </span>
+        )}
         {area !== 'stage' && front && <DockFollowButton ctx={ctx} tab={front} />}
         {firstOfDock && area === 'bottom' && (
           <IconButton
@@ -499,11 +576,51 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', stack }
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
       {menu && <TabMenu ctx={ctx} stack={stack} tab={menu.tab} at={menu} onClose={() => setMenu(null)} />}
+      {list && <TabList ctx={ctx} stack={stack} titles={list.titles} at={list} onClose={() => setList(null)} />}
     </div>
   )
 })
 
-/** What can be done with a stage tab and its neighbours. */
+/** Every tab of a stack by name, for when their handles are too narrow to read. */
+function TabList({
+  ctx,
+  stack,
+  titles,
+  at,
+  onClose,
+}: {
+  ctx: Context
+  stack: StackNode
+  titles: readonly string[]
+  at: { x: number; y: number }
+  onClose: () => void
+}) {
+  const t = useT(ctx)
+  return (
+    <Menu
+      label={t('core.tabs.all')}
+      at={at}
+      onClose={onClose}
+      entries={[
+        ...stack.tabs.map((tab, index) => ({
+          id: tab.id,
+          label: titles[index] ?? tab.address,
+          icon: tab.id === stack.active ? ('check' as const) : undefined,
+          run: () => ctx.workspace.activate(tab.id),
+        })),
+        { kind: 'separator' as const },
+        {
+          id: 'close-all',
+          label: t('core.tabs.closeAll'),
+          icon: 'close',
+          run: () => stack.tabs.forEach((tab) => ctx.workspace.close(tab.id)),
+        },
+      ]}
+    />
+  )
+}
+
+/** What can be done with a stage tab, its neighbours, and the file it shows. */
 function TabMenu({
   ctx,
   stack,
@@ -521,6 +638,14 @@ function TabMenu({
   const ids = stack.tabs.map((other) => other.id)
   const others = ids.filter((id) => id !== tab)
   const right = ids.slice(ids.indexOf(tab) + 1)
+  const address = stack.tabs.find((other) => other.id === tab)?.address
+  const split = (side: 'right' | 'bottom') => {
+    if (address === undefined) return
+    ctx.workspace.activate(tab)
+    ctx.workspace.move(ctx.workspace.open(address, { newTab: true }), { kind: 'split', stack: stack.id, side })
+  }
+  // opening is what the tab is for already
+  const ofPage = address === undefined ? [] : actionEntries(ctx, [address], (action) => action.group !== 'open')
   const close = (which: readonly string[]) => {
     // the tab the menu is of stays, so it comes to the front
     if (!which.includes(tab)) ctx.workspace.activate(tab)
@@ -535,6 +660,14 @@ function TabMenu({
         { id: 'close', label: t('core.tabs.closeThis'), icon: 'close', run: () => close([tab]) },
         { id: 'others', label: t('core.tabs.closeOthers'), disabled: others.length === 0, run: () => close(others) },
         { id: 'right', label: t('core.tabs.closeRight'), disabled: right.length === 0, run: () => close(right) },
+        ...(address === undefined || address === NEW_TAB
+          ? []
+          : [
+              { kind: 'separator' as const },
+              { id: 'split-right', label: t('core.tabs.splitRight'), icon: 'split' as const, run: () => split('right') },
+              { id: 'split-down', label: t('core.tabs.splitDown'), icon: 'splitDown' as const, run: () => split('bottom') },
+            ]),
+        ...(ofPage.length > 0 ? [{ kind: 'separator' as const }, ...ofPage] : []),
       ]}
     />
   )
@@ -548,6 +681,7 @@ function TabHandle({
   selected,
   only,
   onMenu,
+  onClosing,
 }: {
   ctx: Context
   area: Area
@@ -556,6 +690,8 @@ function TabHandle({
   selected: boolean
   only: boolean
   onMenu: (at: { x: number; y: number }) => void
+  /** It is being closed with the pointer; `width` is what it takes in the bar. */
+  onClosing: (width: number) => void
 }) {
   const t = useT(ctx)
   const state = useDescriptor(ctx, tab.address)
@@ -595,23 +731,26 @@ function TabHandle({
       className="topos-tab"
       {...common}
       onAuxClick={(event) => {
-        if (event.button === 1) ctx.workspace.close(tab.id)
+        if (event.button !== 1) return
+        onClosing(event.currentTarget.offsetWidth)
+        ctx.workspace.close(tab.id)
       }}
       onContextMenu={(event) => {
         event.preventDefault()
         onMenu({ x: event.clientX, y: event.clientY })
       }}
     >
-      <button
-        type="button"
-        role="tab"
-        aria-selected={selected}
-        className="topos-tab-title"
-        title={tab.address}
-        onClick={() => ctx.workspace.activate(tab.id)}
-      >
-        {title}
-      </button>
+      <Tooltip label={title}>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={selected}
+          className="topos-tab-title"
+          onClick={() => ctx.workspace.activate(tab.id)}
+        >
+          {title}
+        </button>
+      </Tooltip>
       {/* closing the only new tab would just bring another */}
       {!(only && tab.address === NEW_TAB) && (
         <button
@@ -619,7 +758,11 @@ function TabHandle({
           className="topos-tab-close"
           aria-label={t('core.tabs.close', { name: title })}
           onPointerDown={(event) => event.stopPropagation()}
-          onClick={() => ctx.workspace.close(tab.id)}
+          onClick={(event) => {
+            // from the keyboard there is no pointer to leave the bar again
+            if (event.detail > 0) onClosing(event.currentTarget.parentElement!.offsetWidth)
+            ctx.workspace.close(tab.id)
+          }}
         >
           <Icon icon="close" size={14} />
         </button>

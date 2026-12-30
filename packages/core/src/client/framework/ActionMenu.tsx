@@ -13,11 +13,18 @@ export function ActionMenuHost() {
   const state = useObservable(ctx.actions.menu)
   useObservable(ctx.actions.list)
   if (!state) return null
-  const run: ActionRun = { targets: state.targets }
+  const entries = actionEntries(ctx, state.targets)
+  if (entries.length === 0) return null
+  if (state.targets.length > 1) entries.unshift({ kind: 'heading', label: t('core.actions.selected', { count: state.targets.length }) })
+  return <Menu label={t('core.actions.menu')} entries={entries} at={{ x: state.x, y: state.y }} onClose={() => ctx.actions.closeMenu()} />
+}
+
+/** The actions that apply to `targets` as menu entries, their groups set apart. */
+export function actionEntries(ctx: Context, targets: readonly string[], keep: (action: Action) => boolean = () => true): MenuEntry[] {
+  const run: ActionRun = { targets }
   const entries: MenuEntry[] = []
-  if (state.targets.length > 1) entries.push({ kind: 'heading', label: t('core.actions.selected', { count: state.targets.length }) })
   let group: string | undefined
-  for (const action of ctx.actions.forTargets(state.targets)) {
+  for (const action of ctx.actions.forTargets(targets).filter(keep)) {
     if (group !== undefined && action.group !== group) entries.push({ kind: 'separator' })
     group = action.group
     const hotkey = ctx.actions.hotkeyOf(action)
@@ -30,8 +37,7 @@ export function ActionMenuHost() {
       run: () => void ctx.actions.run(action.id, run),
     })
   }
-  if (entries.length === 0) return null
-  return <Menu label={t('core.actions.menu')} entries={entries} at={{ x: state.x, y: state.y }} onClose={() => ctx.actions.closeMenu()} />
+  return entries
 }
 
 /** The header buttons for a page: its address's header actions, then the menu of all its actions. */
