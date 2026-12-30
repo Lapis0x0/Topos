@@ -20,8 +20,9 @@ declare module '@topos/cordis' {
 }
 
 /**
- * The whiteboard service (`ctx.whiteboard`): everything the of one client share, which is the application as they see it, the board
- * files in memory, and what is remembered between openings.
+ * The whiteboard service (`ctx.whiteboard`): what the boards of one client share: the application
+ * as they see it, the board files in memory, and what is remembered between
+ * openings.
  */
 export class Whiteboard extends Service {
   static inject = [

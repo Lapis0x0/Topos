@@ -1,25 +1,17 @@
 export const zh = {
   module: {
     name: '白板',
-    open: '打开白板',
-  },
-  settings: {
-    title: '白板',
-    newBoardFolder: '新建白板的目录',
-    newBoardFolderDescription:
-      '「新建白板」命令和侧栏图标新建白板时使用的库内目录。留空则跟随 Obsidian「设置 → 文件与链接 → 新建笔记的存放位置」；目录不存在时会自动创建。右键某个文件夹时仍然在该文件夹内新建。',
   },
   command: {
-    exportBoard: '导出当前白板',
     newWhiteboard: '新建白板',
-    importAllCanvas: '把全部 Canvas 导入为 白板',
+    importAllCanvas: '把全部 Canvas 导入为白板',
   },
   menu: {
     label: '白板菜单',
     exportBoard: '导出白板…',
     exportSelection: '导出选中内容…',
-    newWhiteboard: '新建 白板',
-    importCanvas: '导入为 白板',
+    newWhiteboard: '新建白板',
+    importCanvas: '导入为白板',
     newCard: '新建文本卡片',
     newText: '新建文字',
     convertToNote: '转为笔记',
@@ -125,7 +117,7 @@ export const zh = {
   },
   confirm: {
     importAllTitle: '导入 Canvas 文件',
-    importAllMessage: '将为库中 {count} 个 Canvas 文件各生成一个同名 白板，放在原文件旁边。Canvas 原文件不会被改动。',
+    importAllMessage: '将为库中 {count} 个 Canvas 文件各生成一个同名白板，放在原文件旁边。Canvas 原文件不会被改动。',
     importAllCta: '导入',
   },
   // 白板导出（ui/canvas/exportController.ts）。
@@ -243,7 +235,6 @@ export const zh = {
       commentPlaceholder: '写批注…',
       saveComment: '保存批注',
       deleteComment: '删除批注',
-      quoteToChat: '引用到聊天',
       excerpt: '摘录到白板',
       copyLink: '复制链接',
       linkCopied: '已复制链接',

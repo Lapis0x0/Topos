@@ -2,7 +2,10 @@ import type { Context } from '@topos/cordis'
 import { dirname, parseAddress } from '@topos/core/client'
 import { whiteboardMessages } from '../i18n/index.ts'
 import { createWhiteboard } from '../stores/createWhiteboard.ts'
+import { exportAnnotatedPdf } from '../stores/exportAnnotatedPdf.ts'
+import { importAllCanvasFiles, importCanvasFileAndOpen } from '../stores/importCanvasFile.ts'
 import { BoardPage } from './BoardPage.tsx'
+import { menuIcon } from './platform/icons.ts'
 import { Whiteboard } from './service.ts'
 
 export { Whiteboard } from './service.ts'
@@ -36,6 +39,42 @@ export function whiteboardView(ctx: Context) {
       const target = parseAddress(targets[0]!)
       return createWhiteboard(host, target.scheme === 'path' ? target.path : '')
     },
+  })
+  ctx.actions.register({
+    id: 'whiteboard.export',
+    title: () => t('menu.exportBoard'),
+    icon: menuIcon('image-down'),
+    group: 'edit',
+    patterns: BOARD,
+    // the picture is made of the board on screen
+    run: ({ targets }) => {
+      const open = ctx.whiteboard.open.find(targets[0]!)
+      if (open) open.showExportMenu()
+      else host.ui.notice(t('notice.exportBoardNotOpen'))
+    },
+  })
+  ctx.actions.register({
+    id: 'whiteboard.exportAnnotatedPdf',
+    title: () => t('menu.exportAnnotatedPdf'),
+    icon: menuIcon('file-output'),
+    group: 'edit',
+    patterns: [{ file: ['pdf'] }],
+    run: ({ targets }) => exportAnnotatedPdf(host, ctx.whiteboard.annotations, targets[0]!),
+  })
+  ctx.actions.register({
+    id: 'whiteboard.importCanvas',
+    title: () => t('menu.importCanvas'),
+    icon: 'board',
+    group: 'edit',
+    patterns: [{ file: ['canvas'] }],
+    run: ({ targets }) => importCanvasFileAndOpen(host, targets[0]!),
+  })
+  ctx.actions.register({
+    id: 'whiteboard.importAllCanvas',
+    title: () => t('command.importAllCanvas'),
+    icon: 'board',
+    group: 'edit',
+    run: () => importAllCanvasFiles(host),
   })
 }
 whiteboardView.inject = ['actions', 'addresses', 'i18n', 'views', 'whiteboard', 'workspace', 'vault', 'fs', 'remote']

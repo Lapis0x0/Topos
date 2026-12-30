@@ -201,3 +201,91 @@ test('goes from a backlink to the card that makes it', async ({ app }) => {
   await page.keyboard.press('Backspace')
   await expect.poll(async () => (await saved(app)).nodes.map((node) => node.id)).toEqual(['near'])
 })
+
+/** A PDF of one page that says `words`, in one of the fonts a PDF may leave out. */
+function pdf(words: string): string {
+  const content = `BT /F1 24 Tf 40 300 Td (${words}) Tj ET`
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 400 400] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ]
+  let file = '%PDF-1.4\n'
+  const offsets = objects.map((object, i) => {
+    const at = file.length
+    file += `${i + 1} 0 obj\n${object}\nendobj\n`
+    return at
+  })
+  const xref = file.length
+  const entries = offsets.map((at) => `${String(at).padStart(10, '0')} 00000 n \n`).join('')
+  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${entries}`
+  return `${file}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
+}
+
+const fileRow = (page: Page, path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
+const menuItem = (page: Page, name: RegExp) => page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: name })
+
+test('reads a PDF in its card, marks a passage, and writes the marks into a copy', async ({ app }) => {
+  const { page } = app
+  await app.write('Paper.pdf', pdf('Remarkable findings'))
+  const viewport = await openBoard(app, [{ id: 'p', type: 'file', x: 60, y: 100, w: 400, h: 400, file: 'Paper.pdf' }])
+  const words = viewport.locator('.topos-pdf-text-layer span[data-idx]')
+  // the first click picks the card, the second goes into it
+  await viewport.click({ position: { x: 260, y: 400 } })
+  await viewport.click({ position: { x: 260, y: 400 } })
+  await expect(words).toHaveText('Remarkable findings')
+  const { x, y, width, height } = (await words.boundingBox())!
+  await drag(page, { x: x + 2, y: y + height / 2 }, { x: x + width - 2, y: y + height / 2 })
+  await page.getByRole('button', { name: 'Highlight', exact: true }).click()
+  const marks = async (path: string) =>
+    (JSON.parse(await app.read(path).catch(() => '{"annotations":[]}')) as { annotations: { anchor: { quote: { exact: string } } }[] })
+      .annotations
+  await expect
+    .poll(async () => (await marks('Paper.pdf.annotations.json')).map((mark) => mark.anchor.quote.exact))
+    .toEqual(['Remarkable findings'])
+
+  await fileRow(page, 'Paper.pdf').click({ button: 'right' })
+  await menuItem(page, /Export PDF with annotations/).click()
+  await expect(page.locator('.topos-files .topos-row[data-path^="Paper"][data-path$=".pdf"]')).toHaveCount(2)
+})
+
+test('imports an Obsidian canvas as a board beside it', async ({ app }) => {
+  const { page } = app
+  await app.write(
+    'Plan.canvas',
+    JSON.stringify({ nodes: [{ id: 'n', type: 'text', x: 0, y: 0, width: 200, height: 100, text: 'From the canvas' }], edges: [] }),
+  )
+  await fileRow(page, 'Plan.canvas').click({ button: 'right' })
+  await menuItem(page, /Import as whiteboard/).click()
+  await stagePane(page, 'Plan.yoloboard').locator('.topos-whiteboard-viewport').waitFor()
+  expect(await app.read('Plan.yoloboard')).toContain('From the canvas')
+})
+
+test('saves a picture of the board outside the vault', async ({ app }) => {
+  const { page } = app
+  // without a dialog to ask in, the browser downloads it
+  await page.evaluate(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }))
+  await openBoard(app, [text('a', 100, 100, 'One'), text('b', 400, 100, 'Two')])
+  await fileRow(page, 'Board.yoloboard').click({ button: 'right' })
+  await menuItem(page, /Export whiteboard/).click()
+  const download = page.waitForEvent('download')
+  await menuItem(page, /PNG/).first().click()
+  expect((await download).suggestedFilename()).toBe('Board.png')
+})
+
+test('finds words in cards and notes, and goes to them', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'Nothing here'), note('n', 5000, 'Target.md')])
+  await viewport.click({ position: { x: 500, y: 500 } })
+  await page.keyboard.press('ControlOrMeta+f')
+  await page.keyboard.type('Target body')
+  await expect(stagePane(page).locator('.topos-whiteboard-find')).toContainText('1 / 1')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Escape')
+  // the note is in the middle of the board now
+  const { width, height } = (await viewport.boundingBox())!
+  await viewport.dblclick({ position: { x: width / 2, y: height / 2 } })
+  await expect(cardEditor(page)).toContainText('Target body.')
+})
