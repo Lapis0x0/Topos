@@ -50,7 +50,9 @@ When you catch yourself writing a rule down, or a mistake happens twice, first t
 `pnpm dev` runs from source at `http://localhost:5173/?token=dev`. Other scripts are in `package.json`; the tools in `scripts/` explain themselves at the top of each file.
 
 - Before every commit: `pnpm lint`, `pnpm typecheck`, `pnpm test`. Commit each verified step; do not let unverified work pile up.
-- What a user can see or do: `pnpm build`, then `pnpm test:e2e`, with a scenario for the new behavior. **End-to-end tests run the build output**, so without a build they test the old code. Tag a scenario `@smoke` when the desktop app needs it too (`pnpm test:e2e:electron`); it follows the system language, so do not search for English text there.
+- What a user can see or do: add a scenario, then `pnpm build` and run only the scenarios the change touches (`pnpm test:e2e <file> -g <name>`). **End-to-end tests run the build output**, so without a build they test the old code.
+- Never run a whole end-to-end suite on the user's computer. GitHub runs all of them, in every browser and the desktop app, on each push to `main`: watch that run and fix what fails.
+- Tag a scenario `@smoke` when the desktop app needs it too. It follows the system language there, so do not search for English text.
 - How it looks: `scripts/inspect.mjs` screenshots the built app. Look at both color schemes.
 - "It is slow" or "it looks wrong here": start with `scripts/devtools.mjs`, which looks into the running Topos.app. Stay in the background and do not take the focus unless the check needs it. For performance, measure, change one thing, and measure again.
 - `pnpm app:publish` hands a build to the Topos.app used every day, which switches to it while running. Publish only what is verified.
