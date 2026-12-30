@@ -163,10 +163,6 @@
     width: 28px;
     height: 28px;
     border-radius: var(--topos-radius-sm);
-    color: var(--topos-icon);
-  }
-
-  .topos-vault-status:not([data-online]) {
     color: var(--topos-warning);
   }
 

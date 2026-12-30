@@ -5,7 +5,7 @@ import { useObservable, useT } from './hooks.ts'
 
 /**
  * The foot of the left dock: which vault this is (on the desktop, the way to
- * the others), whether the host is there to save to, and the settings.
+ * the others), a mark while the host is not there to save to, and the settings.
  */
 export function VaultFooter({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
@@ -31,7 +31,7 @@ export function VaultFooter({ ctx }: { ctx: Context }) {
       <span className="topos-vault-title">{name}</span>
     </>
   )
-  const status = t(online ? 'core.vault.online' : 'core.vault.offline')
+  const status = t('core.vault.offline')
   return (
     <>
       {switches ? (
@@ -46,11 +46,13 @@ export function VaultFooter({ ctx }: { ctx: Context }) {
       ) : (
         <span className="topos-vault-name">{label}</span>
       )}
-      <Tooltip label={status}>
-        <span className="topos-vault-status" role="img" tabIndex={0} aria-label={status} data-online={online || undefined}>
-          <Icon icon={online ? 'sync' : 'offline'} />
-        </span>
-      </Tooltip>
+      {!online && (
+        <Tooltip label={status}>
+          <span className="topos-vault-status" role="img" tabIndex={0} aria-label={status}>
+            <Icon icon="offline" />
+          </span>
+        </Tooltip>
+      )}
       <IconButton
         className="topos-settings-button"
         icon="settings"

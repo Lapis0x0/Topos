@@ -679,10 +679,21 @@ test('puts the docks away in a narrow window, and brings them out over the page'
   await expect(dock('right')).toHaveAttribute('data-state', 'open')
 })
 
-test('names the vault and says whether the host is there', async ({ app }) => {
+test('names the vault, and says nothing of the connection while it is there', async ({ app }) => {
   const { page } = app
   await expect(page.locator('.topos-vault-title')).toHaveText(app.vault.split('/').at(-1)!)
-  await expect(page.locator('.topos-vault-status[data-online]')).toBeVisible()
+  await expect(page.locator('.topos-vault-status')).toHaveCount(0)
+})
+
+test('shows links in the properties as links, and follows them', async ({ app }) => {
+  const { page } = app
+  await app.write('Clip.md', '---\nsource: https://example.com/a\nauthor:\n  - "[[Target]]"\n---\n\nText\n')
+  await app.open('Clip.md')
+  const properties = stagePane(page, 'Clip.md').locator('.om-props')
+  await expect(properties.locator('.om-link')).toHaveText('https://example.com/a')
+  await expect(properties.locator('.om-prop-kind svg')).toHaveCount(2)
+  await properties.locator('.topos-wikilink', { hasText: 'Target' }).click()
+  await expect(stagePane(page, 'Target.md')).toBeVisible()
 })
 
 test('has a new tab when nothing is open, which what is opened takes over', async ({ app }) => {
