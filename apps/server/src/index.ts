@@ -4,6 +4,7 @@ import { Context } from '@topos/cordis'
 import { coreHost } from '@topos/core/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
+import { whiteboardHost } from '@topos/whiteboard/host'
 
 export interface HostOptions {
   /** The vault directory. */
@@ -47,6 +48,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     })
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)
+    ctx.use(whiteboardHost)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

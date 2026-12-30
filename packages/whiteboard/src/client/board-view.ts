@@ -1,4 +1,5 @@
 import { extname, matchesHotkey, stem } from '@topos/core/client'
+import { boardText, nodeAtLine } from '../domain/boardText.ts'
 import type { BoardViewContext, KeymapBinding } from '../platform/types.ts'
 import type { WhiteboardCanvas } from '../ui/canvas.ts'
 import type { BoardFile } from '../stores/boardFiles.ts'
@@ -50,6 +51,12 @@ export class BoardView {
   async open(): Promise<void> {
     await this.file.open(this.canvas)
     if (this.disposed) await this.file.close(this.canvas)
+  }
+
+  /** Go to the card that line `line` of the board's text is on (domain/boardText.ts). */
+  reveal(line: number): void {
+    const id = nodeAtLine(boardText(this.canvas.getViewData()), line)
+    if (id !== null) this.canvas.showNode(id)
   }
 
   dispose(): void {

@@ -87,6 +87,7 @@ export class VaultOperations extends VaultOps {
 
   /** The new target text of a link, or null when it does not need to change. */
   private linkText(link: LinkRef, source: string, target: string, files: readonly string[]): string | null {
+    if (link.kind === 'path') return target
     if (link.kind === 'wikilink' || link.kind === 'embed') {
       const { subpath } = splitLinktext(link.link)
       const text = linktextFor(target, files)

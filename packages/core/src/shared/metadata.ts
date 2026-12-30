@@ -20,9 +20,10 @@ export interface FileMetadata {
  *
  * - `wikilink`: `[[target]]`; `embed`: `![[target]]`. The link resolves by name (Obsidian's rules).
  * - `markdown`: `[text](target)`; `image`: `![alt](target)`. The link is a path relative to the file's folder.
+ * - `path`: the target's whole path in the vault, as a whiteboard names the file a card shows.
  */
 export interface LinkRef {
-  kind: 'wikilink' | 'embed' | 'markdown' | 'image'
+  kind: 'wikilink' | 'embed' | 'markdown' | 'image' | 'path'
   /** The target as written, decoded, including any `#heading` or `#^block` part. */
   link: string
   /** Where the target text is (what a rename rewrites). */

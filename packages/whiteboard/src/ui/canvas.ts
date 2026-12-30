@@ -1624,6 +1624,14 @@ export class WhiteboardCanvas {
     viewport.focus({ preventScroll: true })
   }
 
+  /** Goes to a card and selects it: what a search result or a backlink into the board points at. */
+  showNode(id: NodeId): void {
+    const node = this.nodesById.get(id)
+    if (!node) return
+    this.cameraController.focusNode(node, OVERVIEW_RESTORE_SCALE * 1.25)
+    this.setSelection([id])
+  }
+
   onResize(): void {
     this.viewportSize = null
     // The page can be laid out before its file has been read.

@@ -2,11 +2,18 @@ import type { Context } from '@topos/cordis'
 import { ADDRESSES_MIME, parseAddress } from '@topos/core/client'
 import type { MenuEntry } from '@topos/ui'
 import type { BoardHost, VaultEntry } from '../../platform/types.ts'
+import type { WhiteboardRemoteApi } from '../../shared/remote.ts'
 import { menuIcon } from './icons.ts'
 import { createCardEditor, createContentView, createRenderer } from './markdown.ts'
 import { createPrivateScope } from './storage.ts'
 import { createVaultHost } from './vault.ts'
 import { createTypesetWorker, typesetVersion } from './worker.ts'
+
+declare module '@topos/core/client' {
+  interface RemoteServices {
+    whiteboard: WhiteboardRemoteApi
+  }
+}
 
 /** Run operations of one namespace one after another. */
 function exclusive() {
@@ -75,7 +82,12 @@ export function createBoardHost(ctx: Context): BoardHost {
     },
     pdf: { open: () => unavailable('PDF'), addAnnotations: () => unavailable('PDF') },
     math: { layout: async (requests) => requests.map(() => null) },
-    network: { requestBinary: () => unavailable('the network') },
+    network: {
+      requestBinary: async (url) => {
+        const { contentType, body } = await ctx.remote.service('whiteboard').webImage(url)
+        return { contentType, body: body.slice().buffer }
+      },
+    },
     background: { upsert: () => {}, remove: () => {} },
     paths: { runExclusive: exclusive() },
     privateStorage: {

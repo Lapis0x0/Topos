@@ -135,3 +135,32 @@ test('zooms with the wheel and fits the board', async ({ app }) => {
   // both cards in 1.4 thousand units of height: well under full size
   await expect.poll(async () => parseInt((await readout.textContent())!)).toBeLessThan(60)
 })
+
+const note = (id: string, x: number, file: string): Card => ({ id, type: 'file', x, y: 100, w: 260, h: 200, file })
+
+test('edits a note in its card, and in the note itself', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [note('a', 100, 'Target.md')])
+  await viewport.dblclick({ position: { x: 200, y: 250 } })
+  await expect(cardEditor(page)).toContainText('Target body.')
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type('From the board.')
+  await expect.poll(() => app.read('Target.md')).toBe('# Target\n\nTarget body.\nFrom the board.')
+  await page.keyboard.press('Escape')
+  await app.write('Target.md', '# Target\n\nChanged elsewhere.\n')
+  await viewport.dblclick({ position: { x: 200, y: 250 } })
+  await expect(cardEditor(page)).toContainText('Changed elsewhere.')
+})
+
+test('a card follows its note to a new name, also in a board that is not open', async ({ app }) => {
+  const { page } = app
+  await app.write('Closed.yoloboard', board([note('c', 0, 'Target.md'), text('t', 400, 100, 'See [[Target]]')]))
+  await openBoard(app, [note('a', 100, 'Target.md')])
+  await app.open('Target.md', { newTab: true })
+  await stagePane(page).locator('.topos-note-title textarea').fill('Goal')
+  await page.keyboard.press('Enter')
+  await expect.poll(async () => (await savedCard(app, 'a'))?.file).toBe('Goal.md')
+  await expect
+    .poll(async () => (JSON.parse(await app.read('Closed.yoloboard')) as { nodes: Card[] }).nodes.map((node) => node.file ?? node.text))
+    .toEqual(['Goal.md', 'See [[Goal]]'])
+})

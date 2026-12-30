@@ -164,6 +164,7 @@ export class MetadataIndex extends Service implements MetadataApi {
 
   /** Resolve a link written in `sourcePath`, by its kind. */
   resolveLink(link: LinkRef, sourcePath: string): string | null {
+    if (link.kind === 'path') return this.files.includes(link.link) ? link.link : null
     if (link.kind === 'markdown' || link.kind === 'image') {
       const target = resolveMarkdownTarget(link.link, sourcePath)
       if (target === null) return null

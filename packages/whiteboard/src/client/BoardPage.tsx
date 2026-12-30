@@ -9,19 +9,25 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
   const element = useRef<HTMLDivElement>(null)
   const view = useRef<BoardView | null>(null)
   const [error, setError] = useState<string | null>(null)
+  /** The file has been read. */
+  const [shown, setShown] = useState(false)
 
   useEffect(() => {
     const board = new BoardView(ctx.whiteboard, element.current!, path)
     view.current = board
-    board.open().catch((e: unknown) => {
-      if (view.current !== board) return
-      setError(
-        isToposError(e, 'NOT_FOUND')
-          ? t('whiteboard.error.missing')
-          : t('whiteboard.error.open', { message: e instanceof Error ? e.message : String(e) }),
-      )
-    })
+    board.open().then(
+      () => view.current === board && setShown(true),
+      (e: unknown) => {
+        if (view.current !== board) return
+        setError(
+          isToposError(e, 'NOT_FOUND')
+            ? t('whiteboard.error.missing')
+            : t('whiteboard.error.open', { message: e instanceof Error ? e.message : String(e) }),
+        )
+      },
+    )
     return () => {
+      setShown(false)
       view.current = null
       board.dispose()
     }
@@ -35,6 +41,12 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
     // the board's keys and paste work as soon as it is in front, unless the person is typing somewhere
     if (!document.activeElement?.closest('input, textarea, [contenteditable="true"]')) view.current?.canvas.focus()
   }, [active, reveal])
+
+  const line = reveal?.line
+  const asked = reveal?.seq
+  useEffect(() => {
+    if (shown && line !== undefined) view.current?.reveal(line)
+  }, [shown, line, asked])
 
   return (
     <>
