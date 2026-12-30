@@ -78,6 +78,11 @@ export abstract class FileSystem extends Service implements FileSystemApi {
   abstract trash(path: string): Promise<string>
   abstract restore(trashed: string, path: string): Promise<void>
   abstract mkdir(path: string): Promise<void>
+
+  /** The bytes of a file from `start` up to `end`, for serving a long recording piece by piece. */
+  async readRange(path: string, start: number, end: number): Promise<Uint8Array> {
+    return (await this.read(path)).subarray(start, end)
+  }
 }
 
 declare module '@topos/cordis' {

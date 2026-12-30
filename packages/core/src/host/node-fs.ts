@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
+import { open, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { join, relative, resolve, sep } from 'node:path'
 import { watch } from 'chokidar'
 import type { Context } from '@topos/cordis'
@@ -77,6 +77,21 @@ export class NodeFileSystem extends FileSystem {
       clearTimeout(this.flushTimer)
       this.flush()
       await watcher.close()
+    }
+  }
+
+  override async readRange(path: string, start: number, end: number): Promise<Uint8Array> {
+    try {
+      const file = await open(this.resolve(path))
+      try {
+        const buffer = new Uint8Array(Math.max(0, end - start))
+        const { bytesRead } = await file.read(buffer, 0, buffer.byteLength, start)
+        return buffer.subarray(0, bytesRead)
+      } finally {
+        await file.close()
+      }
+    } catch (error) {
+      throw this.translate(error, path)
     }
   }
 

@@ -39,17 +39,42 @@ const MIME: Record<string, string> = {
   '.ico': 'image/x-icon',
   '.woff2': 'font/woff2',
   '.pdf': 'application/pdf',
+  '.bmp': 'image/bmp',
   '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.m4a': 'audio/mp4',
+  '.3gp': 'audio/3gpp',
+  '.flac': 'audio/flac',
+  '.ogg': 'audio/ogg',
+  '.oga': 'audio/ogg',
+  '.opus': 'audio/ogg',
   '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.ogv': 'video/ogg',
+  '.mov': 'video/quicktime',
+  '.mkv': 'video/x-matroska',
   '.txt': 'text/plain; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
+}
+
+/** The most of a file one answer to a range request holds: a player asks for the rest as it goes. */
+const MAX_RANGE = 4 * 1024 * 1024
+
+/** The part of a file of `size` bytes a `Range` header asks for: null for the whole of it, undefined when there is no such part. */
+export function requestedRange(header: string | undefined, size: number): { start: number; end: number } | null | undefined {
+  const match = /^bytes=(\d*)-(\d*)$/.exec(header?.trim() ?? '')
+  if (!match || (match[1] === '' && match[2] === '')) return null
+  const start = match[1] === '' ? Math.max(0, size - Number(match[2])) : Number(match[1])
+  const end = match[1] === '' || match[2] === '' ? size : Math.min(size, Number(match[2]) + 1)
+  if (start >= end) return undefined
+  return { start, end: Math.min(end, start + MAX_RANGE) }
 }
 
 /**
  * The host's network face (`ctx.server`): one HTTP server that
  *
  * - upgrades `/rpc` to a WebSocket and hands it to `ctx.rpc` once the token checks out;
- * - serves vault files under `/files/…` (for images and other embeds), token required;
+ * - serves vault files under `/files/…` (for images, recordings and other embeds), whole or in parts, token required;
  * - serves the built web client for every other path, falling back to `index.html`.
  *
  * The desktop app and a self-hosted deployment run exactly this; only the
@@ -129,7 +154,7 @@ export class HostServer extends Service {
         return
       }
       if (url.pathname.startsWith(FILES_PATH)) {
-        await this.serveVaultFile(url, res)
+        await this.serveVaultFile(url, req.headers.range, res)
         return
       }
       await this.serveStatic(url.pathname, res)
@@ -140,17 +165,26 @@ export class HostServer extends Service {
     }
   }
 
-  private async serveVaultFile(url: URL, res: ServerResponse): Promise<void> {
+  private async serveVaultFile(url: URL, wanted: string | undefined, res: ServerResponse): Promise<void> {
     if (!this.checkToken(url.searchParams.get('token'))) {
       res.writeHead(401).end()
       return
     }
     const path = decodeURIComponent(url.pathname.slice(FILES_PATH.length))
     try {
-      const data = await this.ctx.fs.read(path)
-      res.writeHead(200, {
+      const size = (wanted !== undefined && (await this.ctx.fs.stat(path))?.size) || 0
+      // a file that is not there fails when it is read
+      const range = size > 0 ? requestedRange(wanted, size) : null
+      if (range === undefined) {
+        res.writeHead(416, { 'content-range': `bytes */${size}` }).end()
+        return
+      }
+      const data = range ? await this.ctx.fs.readRange(path, range.start, range.end) : await this.ctx.fs.read(path)
+      res.writeHead(range ? 206 : 200, {
         'content-type': MIME[extname(path).toLowerCase()] ?? 'application/octet-stream',
         'content-length': data.byteLength,
+        'accept-ranges': 'bytes',
+        ...(range && { 'content-range': `bytes ${range.start}-${range.start + data.byteLength - 1}/${size}` }),
         'cache-control': 'no-cache',
         'x-content-type-options': 'nosniff',
         'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox",

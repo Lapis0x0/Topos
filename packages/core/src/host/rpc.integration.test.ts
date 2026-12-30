@@ -116,6 +116,12 @@ describe('host and client over a real WebSocket', () => {
     expect(ok.headers.get('content-type')).toBe('image/png')
     expect([...new Uint8Array(await ok.arrayBuffer())]).toEqual([1, 2, 3])
     expect((await fetch(`${host.server.url}/files/pic.png?token=nope`)).status).toBe(401)
+    const part = await fetch(`${host.server.url}/files/pic.png?token=${TOKEN}`, { headers: { range: 'bytes=1-' } })
+    expect([part.status, part.headers.get('content-range')]).toEqual([206, 'bytes 1-2/3'])
+    expect([...new Uint8Array(await part.arrayBuffer())]).toEqual([2, 3])
+    const beyond = await fetch(`${host.server.url}/files/pic.png?token=${TOKEN}`, { headers: { range: 'bytes=9999-' } })
+    expect(beyond.status).toBe(416)
+    expect((await fetch(`${host.server.url}/files/none.png?token=${TOKEN}`, { headers: { range: 'bytes=0-' } })).status).toBe(404)
     expect((await fetch(`${host.server.url}/files/..%2F..%2Fetc%2Fpasswd?token=${TOKEN}`)).status).toBe(400)
   })
 
