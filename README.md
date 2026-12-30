@@ -29,7 +29,7 @@ For development, `pnpm dev` starts the host and Vite, then open `http://localhos
 - **Plugins.** Every feature is a [Cordis](https://github.com/cordiverse/cordis) plugin that provides or uses services (`ctx.fs`, `ctx.views`, `ctx.markdown`, …). Unloading a plugin undoes everything it registered.
 - **Markdown.** The editor is based on [OpenMarkdown editor](https://github.com/OpenMarkdown-dev/OpenMarkdown-editor): it edits the source itself, so a file opened and saved without changes stays byte for byte the same. Obsidian syntax such as `[[wikilinks]]` comes from plugins that use the editor's public syntax extension point.
 
-See [AGENTS.md](AGENTS.md) for the repository layout and conventions.
+See [AGENTS.md](AGENTS.md) for the repository layout and the rules for changing it.
 
 ## License
 

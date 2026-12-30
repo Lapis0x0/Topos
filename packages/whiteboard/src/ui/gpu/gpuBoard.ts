@@ -21,8 +21,7 @@
 // A card it draws is drawn by the overview canvas or the DOM too, before or
 // after it, or around it: how one looks and where one is in motion are
 // therefore never decided here — corners and titles come from
-// ../constants.ts, poses from ../canvas/motions.ts — see
-// modules/whiteboard/AGENTS.md.
+// ../constants.ts, poses from ../canvas/motions.ts.
 
 import { resolveColor } from '../../domain/color.ts'
 import { type BoardNode, isPlainText } from '../../domain/fileFormat.ts'

@@ -30,8 +30,7 @@
 // looks or moves is decided here: sizes, corners and titles come from
 // ../constants.ts, where a thing in motion is from ./motions.ts (one clock for
 // all three), and how a fold carries it from ../foldMotion.ts. What one hand
-// says on its own, the others will not say the same — see
-// modules/whiteboard/AGENTS.md.
+// says on its own, the others will not say the same.
 //
 // `WhiteboardCanvas` is the only importer; this module must never import it
 // back (single-direction dependency between the canvas and its collaborators).

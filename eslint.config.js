@@ -4,6 +4,17 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import comments from '@eslint-community/eslint-plugin-eslint-comments/configs'
 import globals from 'globals'
 
+const node = {
+  group: ['node:*', '**/host/**', '@topos/*/host'],
+  message: 'Only the host runs in Node; the client reaches it through ctx.fs and ctx.remote.',
+}
+const app = {
+  group: ['@topos/core', '@topos/core/*', '**/client/**'],
+  message: 'The board reaches Topos only through BoardHost (platform/types.ts).',
+}
+const outer = { group: ['**/ui/**', '**/stores/**', '**/platform/**'], message: 'domain/ is pure logic and depends on nothing outside it.' }
+const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
+
 export default tseslint.config(
   { ignores: ['**/dist/**', '**/lib/**', 'vendor/**', 'docs/plans/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
@@ -23,6 +34,21 @@ export default tseslint.config(
       ],
       '@typescript-eslint/consistent-type-imports': ['error', { fixStyle: 'inline-type-imports' }],
     },
+  },
+  {
+    files: ['apps/client/src/**', 'packages/*/src/**'],
+    ignores: ['**/src/host/**', '**/src/testing/**', '**/*.test.*'],
+    rules: restrict(node),
+  },
+  {
+    files: ['packages/whiteboard/src/{typeset,ui,stores,pdf,math}/**'],
+    ignores: ['**/*.test.*'],
+    rules: restrict(node, app),
+  },
+  {
+    files: ['packages/whiteboard/src/domain/**'],
+    ignores: ['**/*.test.*'],
+    rules: restrict(node, app, outer),
   },
   {
     // Playwright fixtures receive a function named `use`, which is not React's hook
