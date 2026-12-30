@@ -618,11 +618,8 @@ export const OVERVIEW_PAGES_UP = 6
  * How long a card takes to travel to the place an align, distribute or tidy
  * put it, and on what curve.
  *
- * The host's `--yolo-anim-duration-enter` and `--yolo-anim-ease-out`, in
- * numbers, because a Web Animation cannot read a CSS custom property. The
- * host pairs `tokens/motion.css` with `tokens/motion.ts` for the same reason;
- * a module cannot import the host's, so this is the mirror, held to them by
- * ui/crossLayer.test.ts.
+ * `--topos-duration-enter` and `--topos-ease-out`, in numbers, because a Web
+ * Animation cannot read a CSS custom property.
  */
 export const ARRANGE_ANIMATION_MS = 220
 export const ARRANGE_ANIMATION_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)'
@@ -662,9 +659,9 @@ export const FOLD_COVER_MAX_MS = 1500
 
 /**
  * A node arriving on the board (created, pasted, restored by an undo) and one
- * leaving it (deleted, cut). The same mirror of the host's motion tokens as
+ * leaving it (deleted, cut). The same mirror of the motion tokens as
  * the arrangement above: entering is the arrangement's own motion
- * (canvas/motions.ts), leaving is `--yolo-anim-duration-exit` on the ease-in
+ * (canvas/motions.ts), leaving is `--topos-duration-exit` on the ease-in
  * one.
  *
  * The scale is small on purpose. A card is already where it will be — the

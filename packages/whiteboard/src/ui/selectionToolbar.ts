@@ -484,9 +484,6 @@ export class SelectionToolbar {
 
   private createButton(action: ToolbarAction): HTMLElement {
     const button = this.doc.createElement('button')
-    // `clickable-icon` is Obsidian's own icon-button treatment (hover, active
-    // and focus states, icon sizing) — the same class its Canvas menu uses.
-    // The yolo- class beside it is what this stylesheet is allowed to target.
     button.className = `topos-whiteboard-icon-button ${TOOLBAR_BUTTON_CLASS}${action.className ? ` ${action.className}` : ''}`
     button.type = 'button'
     button.setAttribute('aria-label', action.label)

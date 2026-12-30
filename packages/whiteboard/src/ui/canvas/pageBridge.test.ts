@@ -129,10 +129,10 @@ describe('the bridge', () => {
     delete page.local.a
     expect(page.posted).toEqual([])
     page.runTimers()
-    expect(page.posted).toEqual([{ yoloWhiteboardPage: 1, storage: { b: '2' } }])
+    expect(page.posted).toEqual([{ toposWhiteboardPage: 1, storage: { b: '2' } }])
     page.local.clear()
     page.runTimers()
-    expect(page.posted[1]).toEqual({ yoloWhiteboardPage: 1, storage: {} })
+    expect(page.posted[1]).toEqual({ toposWhiteboardPage: 1, storage: {} })
   })
 
   it('reports nothing for a write that changes nothing', () => {
@@ -178,12 +178,12 @@ describe('the bridge', () => {
     page.fire('scroll')
     page.fire('scroll')
     page.runFrames()
-    expect(page.posted).toEqual([{ yoloWhiteboardPage: 1, scroll: 0.5 }])
+    expect(page.posted).toEqual([{ toposWhiteboardPage: 1, scroll: 0.5 }])
   })
 })
 
 describe('readPageMessage', () => {
-  const mark = { yoloWhiteboardPage: 1 }
+  const mark = { toposWhiteboardPage: 1 }
 
   it('reads a scroll and a storage', () => {
     expect(readPageMessage({ ...mark, scroll: 0.3 })).toEqual({ scroll: 0.3 })

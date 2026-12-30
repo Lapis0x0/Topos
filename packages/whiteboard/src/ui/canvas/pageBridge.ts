@@ -9,7 +9,7 @@
 
 /** Marks a message as the bridge's. The page can post anything; the board
  * listens only for this shape, and only from the card's own frame. */
-const BRIDGE_MARK = 'yoloWhiteboardPage'
+const BRIDGE_MARK = 'toposWhiteboardPage'
 
 /**
  * How much a page may keep in its `localStorage`, counted the way browsers
