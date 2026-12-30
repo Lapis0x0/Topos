@@ -1,0 +1,244 @@
+/* --- PDF cards -------------------------------------------------------------
+ * A continuous column of pages (ui/pdf/pdfReader.ts). The reader brings its
+ * own scroller, like every other card surface, and keeps it scrollbar-free:
+ * the content mask makes a scrollbar undraggable until the card is entered,
+ * and toggling one on selection would change the column's width and redraw
+ * every page. The wheel scrolls the focused card (canvas.ts's
+ * `scrollFocusedCardBy`); the page field says where it is.
+ *
+ * The colours are the ones Obsidian's own PDF view uses — `--pdf-background`
+ * in the seams between pages, `--pdf-page-background` behind them before they
+ * are drawn, `--pdf-shadow` under them. The pages fill the card edge to edge
+ * (readerLayout.ts's `READER_METRICS`), so the shadow is clipped at the sides
+ * and shows only in the seam, which is what keeps a light theme's seam — page
+ * white against a background barely darker — visible at all. */
+
+.topos-whiteboard-pdf-reader {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: var(--topos-bg-side);
+}
+
+.topos-whiteboard-pdf-scroller {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.topos-whiteboard-pdf-pages {
+  width: max-content;
+  min-width: 100%;
+}
+
+/* A sheet's one page fills the reader from the moment it is mounted, before
+ * the file is open and the page laid out (pdfReader.ts's constructor): the
+ * card is the page's shape, so the layout arrives at this same size. */
+.topos-whiteboard-pdf-reader-sheet .topos-whiteboard-pdf-pages,
+.topos-whiteboard-pdf-reader-sheet .topos-whiteboard-pdf-page {
+  width: 100%;
+  height: 100%;
+}
+
+.topos-whiteboard-pdf-page {
+  position: relative;
+  background: var(--topos-paper);
+  box-shadow: 0 1px 3px var(--topos-scrim);
+}
+
+.topos-whiteboard-pdf-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A page's new picture over the one it replaces (pdfReader.ts's `fadeIn`):
+ * the thumbnail a page is shown with while it is drawn turns sharp rather
+ * than snapping to it. The old picture stays underneath, fully opaque, until
+ * this ends, so the page never shows through. */
+.topos-whiteboard-pdf-canvas.topos-whiteboard-pdf-canvas-fade-in {
+  animation: topos-whiteboard-pdf-canvas-fade-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-whiteboard-pdf-canvas-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Dark themes read a PDF inverted. Obsidian gets there by patching pdf.js to
+ * draw inverted (its opt-in "adapt to theme"); our engine runs stock pdf.js,
+ * so the same result comes from a filter on the picture. On the canvas alone:
+ * the text layer above it carries the selection highlight, which has to stay
+ * the theme's selection colour rather than its inverse. Inverting to 0.88
+ * rather than all the way puts a white page at the theme's own background
+ * instead of pure black, and the hue rotation brings coloured figures back to
+ * their own hues. */
+[data-scheme='dark'] .topos-whiteboard-pdf-canvas {
+  filter: invert(0.88) hue-rotate(180deg);
+}
+
+[data-scheme='dark'] .topos-whiteboard-pdf-page {
+  background: var(--topos-bg);
+}
+
+/* The host styles the layer itself (src/styles/pdf/text-layer.css): this is
+ * only the box it fills, over the page. */
+.topos-whiteboard-pdf-text {
+  position: absolute;
+  inset: 0;
+}
+
+.topos-whiteboard-pdf-indicator {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  padding: 1px 6px;
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+  color: var(--topos-text-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+  transition: opacity var(--topos-duration-feedback) ease-out;
+}
+
+/* On a card at rest the pill is put away. It sits over the page's text, and
+ * on a board of PDF cards every one of them carried a translucent chip over
+ * its last lines; where a card is being read is only a question once the
+ * pointer is on it or it is the one selected, which is when it comes back.
+ * The reader panel's own pill is not inside a card and is always shown. */
+.topos-whiteboard-card:not(.topos-whiteboard-card-hovered):not(.topos-whiteboard-card-focused):not(.topos-whiteboard-card-entered)
+  .topos-whiteboard-pdf-indicator {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topos-whiteboard-pdf-indicator[hidden],
+.topos-whiteboard-pdf-status[hidden] {
+  display: none;
+}
+
+/* A bare number field: no frame, no padding, no height of its own — the pill
+ * around it is the control's shape. Reset explicitly because Obsidian styles
+ * every `input[type=text]` globally. */
+input.topos-whiteboard-pdf-page-input {
+  width: 3.5ch;
+  height: auto;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  font: inherit;
+  text-align: right;
+}
+
+input.topos-whiteboard-pdf-page-input:focus {
+  box-shadow: none;
+  color: var(--topos-whiteboard-accent);
+}
+
+.topos-whiteboard-pdf-status {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--topos-whiteboard-card-inset);
+  color: var(--topos-text-soft);
+  text-align: center;
+  background: var(--topos-bg);
+}
+
+.topos-whiteboard-pdf-status-error {
+  color: var(--topos-danger-text);
+}
+
+.topos-whiteboard-pdf-status-hint {
+  font-size: 12px;
+  color: var(--topos-text-faint);
+  overflow-wrap: anywhere;
+}
+
+/* The reader's own chrome: the search button in the page pill, and the find
+ * bar. Icon buttons borrow Obsidian's `clickable-icon`; only their size is
+ * ours. */
+button.topos-whiteboard-pdf-search-open,
+button.topos-whiteboard-pdf-search-button,
+button.topos-whiteboard-reader-panel-button {
+  --topos-whiteboard-icon-size: 14px;
+  width: auto;
+  height: auto;
+  padding: 3px;
+  box-shadow: none;
+}
+
+button.topos-whiteboard-pdf-search-open {
+  align-self: center;
+  margin-right: 2px;
+  padding: 1px;
+  --topos-whiteboard-icon-size: 12px;
+}
+
+/* The find bar. Exempt from the content mask the way the chips are: a card
+ * that is only selected can be searched (Mod+F), and the bar's buttons have
+ * to answer the pointer for that to be usable. A press on it still never
+ * drags the card — canvas.ts treats a live body's contents as the content's. */
+.topos-whiteboard-pdf-search {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  max-width: calc(100% - 12px);
+  padding: 2px 2px 2px 4px;
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg);
+  box-shadow:
+    var(--topos-shadow-float),
+    0 0 0 1px var(--topos-line);
+  pointer-events: auto;
+}
+
+.topos-whiteboard-pdf-search[hidden] {
+  display: none;
+}
+
+input.topos-whiteboard-pdf-search-input {
+  flex: 1 1 12em;
+  min-width: 4em;
+  width: 12em;
+  height: 24px;
+  padding: 0 6px;
+  font-size: var(--topos-text-sm);
+}
+
+.topos-whiteboard-pdf-search-count {
+  padding: 0 4px;
+  color: var(--topos-text-soft);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Search hits (ui/pdf/pdfSearch.ts), painted through the Custom Highlight
+ * API on the text layer's transparent spans — the colours Obsidian's own
+ * search uses for a match and for the current one. */
+::highlight(topos-whiteboard-pdf-search) {
+  background-color: var(--topos-highlight);
+}
+
+::highlight(topos-whiteboard-pdf-search-current) {
+  background-color: color-mix(in srgb, var(--topos-dot-orange) 45%, transparent);
+}

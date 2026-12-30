@@ -1,0 +1,236 @@
+/* --- groups ---------------------------------------------------------------
+ * A group is a node like any other — same runtime, same selection, drag and
+ * resize path (ui/canvas.ts's mountNode) — that draws a labelled frame
+ * instead of a card body. What makes it a *frame* is entirely here: it sits
+ * behind everything else in the world layer, and its fill is a wash rather
+ * than an opaque surface, so the cards standing inside it stay legible.
+ *
+ * z-index: -1 rather than a DOM-order trick, because mount order is decided
+ * by virtualization: a group scrolling into view after the cards it contains
+ * would otherwise be appended on top of them and hide them. The world element
+ * always carries a transform, so it is a stacking context and a negative
+ * z-index cannot escape past it onto the dot grid.
+ *
+ * Membership (moving a group carries the nodes inside it, dropping a node
+ * into one joins it) is behaviour, not styling; nothing here implies it. */
+
+.topos-whiteboard-group {
+  position: absolute;
+  z-index: -1;
+  display: flex;
+  flex-direction: column;
+  /* The title bar sits above the frame, so neither overflow nor `paint`
+   * containment may clip to the border box. A group has no content of its
+   * own to spill, so nothing is lost by it. */
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--topos-text) 8%, transparent);
+  /* Rounder than the cards it holds (10), so a region reads as a region
+   * rather than as one more card. GROUP_RADIUS (ui/constants.ts), which the
+   * canvas draws the wash under it with; ui/crossLayer.test.ts holds the two
+   * together. */
+  border-radius: 16px;
+  /* No fill of its own: the frame's wash is drawn on the board's canvas,
+   * under every card (ui/canvas/overviewLayer.ts's `drawGroupWashes`). This
+   * element is over the GPU scene and the canvas, and a fill here tinted
+   * every card they draw inside it. */
+  contain: layout style;
+}
+
+/* An unselected frame takes no pointer events — only its title does
+ * (node-title.css).
+ * A group is mostly empty space: if its interior were grabbable, every press
+ * aimed at the canvas inside it — a marquee, a double-click to make a card —
+ * would hit the group instead. So until it is spoken for, the label is the
+ * handle and the frame is scenery.
+ *
+ * Selected, it stops being scenery. The user has said this is the thing they
+ * are working on, and a thing you have selected but can only move by finding
+ * its label again is not selected in any sense that helps. Obsidian Canvas
+ * draws the line in the same place, down to the selector:
+ * `.canvas-node-group:not(.is-focused):not(.is-selected) { pointer-events:
+ * none }`. What it costs is a marquee begun inside the selected group, and
+ * that is one click on the canvas away. */
+.topos-whiteboard-group:not(.topos-whiteboard-card-selected) {
+  pointer-events: none;
+}
+
+/* Grabbable, so say so — the same tell the label carries (below), on exactly
+ * the condition that makes the frame grabbable at all. */
+.topos-whiteboard-root .topos-whiteboard-group.topos-whiteboard-card-selected {
+  cursor: grab;
+}
+
+/* Being dragged. A card gets this from the block further down, which a group
+ * does not match: it is not a `.topos-whiteboard-card`, and it must not take
+ * that block's `z-index: 2` either — a group is a frame and stays behind its
+ * contents while it moves. What it does want is the same grabbing cursor and
+ * the same compositor hint, since a drag rewrites its translate every frame.
+ *
+ * The cursor carries the rule above's whole prefix: two classes would lose to
+ * that rule's three, and the cursor would stay `grab` for the length of the
+ * drag. */
+.topos-whiteboard-group.topos-whiteboard-card-dragging {
+  will-change: translate;
+}
+
+.topos-whiteboard-root .topos-whiteboard-group.topos-whiteboard-card-dragging {
+  cursor: grabbing;
+}
+
+.topos-whiteboard-group.topos-whiteboard-card-selected {
+  border-color: var(--topos-whiteboard-accent);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-accent);
+}
+
+/* A coloured group: a border a few shades over its wash, like a coloured
+ * card's (cards/color.css), finishing the region's edge rather than drawing
+ * a frame round it. */
+.topos-whiteboard-group.topos-whiteboard-themed {
+  border-color: color-mix(in srgb, var(--topos-whiteboard-color) 28%, transparent);
+}
+
+.topos-whiteboard-group.topos-whiteboard-themed.topos-whiteboard-card-selected {
+  border-color: var(--topos-whiteboard-color);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-color);
+}
+
+/* The pointer is inside this frame and on nothing else there
+ * (interactionController.ts's `setHintedGroup`). The frame takes no pointer
+ * events, so it cannot answer a hover itself — and "why can't I grab this
+ * group" is the first thing anyone asks of one. The border firms up and the
+ * label lights, which is where it is picked up. */
+.topos-whiteboard-group.topos-whiteboard-group-hinted:not(.topos-whiteboard-card-selected) {
+  border-color: color-mix(in srgb, var(--topos-text) 20%, transparent);
+}
+
+.topos-whiteboard-group.topos-whiteboard-themed.topos-whiteboard-group-hinted:not(.topos-whiteboard-card-selected) {
+  border-color: var(--topos-whiteboard-color);
+}
+
+.topos-whiteboard-group-hinted > .topos-whiteboard-title {
+  border-color: var(--topos-line-strong);
+}
+
+/* --- a drag over groups (ui/canvas/groupDropFeedback.ts) ------------------
+ * The group a drag would put its cards in, if it were let go now: the frame
+ * lights and its wash deepens (drawn on the canvas, with the rest of it), as
+ * the frame reaches out to take the card in — in the group's own colour
+ * where it has one, which is what it is known by on the board; in the
+ * accent where it has none. */
+.topos-whiteboard-group.topos-whiteboard-group-drop-target {
+  border-color: var(--topos-whiteboard-accent);
+  box-shadow: inset 0 0 0 1px var(--topos-whiteboard-accent);
+}
+
+.topos-whiteboard-group-drop-target > .topos-whiteboard-title {
+  border-color: var(--topos-whiteboard-accent);
+}
+
+.topos-whiteboard-group.topos-whiteboard-themed.topos-whiteboard-group-drop-target {
+  border-color: var(--topos-whiteboard-color);
+  box-shadow: inset 0 0 0 1px var(--topos-whiteboard-color);
+}
+
+.topos-whiteboard-themed.topos-whiteboard-group-drop-target > .topos-whiteboard-title {
+  border-color: var(--topos-whiteboard-color);
+}
+
+/* Over the dragged cards, saying which way they are going: into a group, in
+ * its colour as its frame is lit (the accent for one without), or out of
+ * one, muted. In front of everything (cards are at most 2 while dragged,
+ * drag.css), and never in the way of the drag. */
+.topos-whiteboard-group-drop-tag {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 5;
+  height: 22px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  border-radius: 6px;
+  font-family: var(--topos-font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--topos-on-ink);
+  background: var(--topos-whiteboard-accent);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.topos-whiteboard-group-drop-tag.topos-whiteboard-themed {
+  background: var(--topos-whiteboard-color);
+}
+
+.topos-whiteboard-group-drop-tag.topos-whiteboard-group-drop-tag-leaving {
+  color: var(--topos-bg);
+  background: var(--topos-text-soft);
+}
+
+/* --- a collapsed group ----------------------------------------------------
+ * The box under the title bar, as wide as it. What the group holds is shown
+ * in it by the board itself, each thing in its cell (canvas.ts's `folded`),
+ * under the world layer this is in — the place the group folding away
+ * carried it to, so nothing is swapped in when the fold closes. Unlike an
+ * open frame the box is a thing, not a region: a click on it opens the
+ * group, so it takes the pointer whether or not the group is selected. */
+.topos-whiteboard-group.topos-whiteboard-group-collapsed {
+  /* GROUP_RADIUS.folded, as the open frame's above. */
+  border-radius: 12px;
+  /* Its wash is the canvas's too, under what the box shows. */
+}
+
+.topos-whiteboard-group-thumbs {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.topos-whiteboard-group-thumbs:hover {
+  box-shadow: inset 0 0 0 1px var(--topos-line-strong);
+}
+
+/* The last cell when there are more things than cells: how many more. Under
+ * the box, which takes the click on it (groupThumbs.ts's `showGroupMore`). */
+.topos-whiteboard-group-more {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: var(--topos-hover);
+  font-family: var(--topos-font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--topos-text-soft);
+  pointer-events: none;
+}
+
+/* Fading in as what it counts goes into its cell — at the enter duration,
+ * there before they land (FOLD_TRAVEL_MS); fading out as they come back
+ * out. */
+.topos-whiteboard-group-more.topos-whiteboard-group-more-entering {
+  animation: topos-whiteboard-group-more-in var(--topos-duration-enter) var(--topos-ease-out) both;
+}
+
+/* Its own keyframes, not the entrance played back: an animation keeps its
+ * start when only its direction changes, and one that came in long ago
+ * would be gone at once. */
+.topos-whiteboard-group-more.topos-whiteboard-group-more-leaving {
+  animation: topos-whiteboard-group-more-out var(--topos-duration-exit) var(--topos-ease-out) both;
+}
+
+@keyframes topos-whiteboard-group-more-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes topos-whiteboard-group-more-out {
+  to {
+    opacity: 0;
+  }
+}

@@ -1,0 +1,127 @@
+/* --- creation prompt (file picker / URL entry) ---------------------------
+ * The panel that asks which note, which media file, or what URL. Stands in for
+ * the `FuzzySuggestModal` Canvas opens for the same three actions — see
+ * ui/promptOverlay.ts for why it is drawn here rather than asked of the host.
+ *
+ * The backdrop covers the viewport so a press anywhere outside dismisses it,
+ * which is also what keeps that press from reaching the board. */
+
+.topos-whiteboard-prompt-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background-color: var(--topos-scrim);
+  pointer-events: auto;
+}
+
+.topos-whiteboard-prompt {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-2);
+  width: min(30em, 90%);
+  max-height: 60vh;
+  padding: var(--topos-space-3);
+  background-color: var(--topos-bg);
+  border-radius: var(--topos-radius-md);
+  box-shadow: var(--topos-shadow-dialog);
+}
+
+.topos-whiteboard-prompt-title {
+  font-size: var(--topos-text-sm);
+  font-weight: 600;
+  color: var(--topos-text-soft);
+}
+
+input.topos-whiteboard-prompt-input {
+  width: 100%;
+  padding: var(--topos-space-2);
+  font-size: var(--topos-text-md);
+  color: var(--topos-text);
+  background-color: var(--topos-bg);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+}
+
+input.topos-whiteboard-prompt-input:focus {
+  border-color: var(--topos-whiteboard-accent);
+  box-shadow: none;
+}
+
+/* Full-bleed to the panel's right edge — the panel's own padding is cancelled
+ * and re-added here — so the thin overlay scrollbar hugs the frame instead of
+ * floating a gutter inside it, while the rows keep their inset and stay
+ * symmetric with the panel's left padding. The host's model-select menu and
+ * update toast are the same treatment.
+ *
+ * Auto-hide is Chromium's native overlay scrollbar, triggered by
+ * `scrollbar-width`/`scrollbar-color`. Do NOT transition `scrollbar-color`:
+ * Chromium cannot interpolate it and flashes the darker system thumb before
+ * snapping to ours. */
+.topos-whiteboard-prompt-list {
+  flex: 1 1 auto;
+  margin-right: calc(-1 * var(--topos-space-3));
+  padding-right: var(--topos-space-3);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.topos-whiteboard-prompt-list:hover,
+.topos-whiteboard-prompt-list:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--topos-text-soft) 35%, transparent) transparent;
+}
+
+.topos-whiteboard-prompt-item {
+  padding: var(--topos-space-1) var(--topos-space-2);
+  border-radius: var(--topos-radius-xs);
+  cursor: pointer;
+}
+
+.topos-whiteboard-prompt-item.topos-whiteboard-prompt-item-active {
+  background-color: var(--topos-hover);
+}
+
+.topos-whiteboard-prompt-item-title {
+  font-size: var(--topos-text-sm);
+  color: var(--topos-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topos-whiteboard-prompt-item-detail,
+.topos-whiteboard-prompt-empty {
+  font-size: var(--topos-text-xs);
+  color: var(--topos-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topos-whiteboard-prompt-empty {
+  padding: var(--topos-space-2);
+}
+
+/* The web prompt's second half: drop an HTML document instead of typing a URL
+ * (ui/promptOverlay.ts's `createDropZone`). Dashed, because a dashed frame is
+ * what every drop target in this app is, and unstyled otherwise — it is a
+ * place to aim at, not a control. No transition on the active state: the
+ * feedback has to be immediate, and colour is not ours to animate
+ * (tokens/motion.css). */
+.topos-whiteboard-prompt-drop {
+  padding: var(--topos-space-4) var(--topos-space-2);
+  font-size: var(--topos-text-xs);
+  color: var(--topos-text-faint);
+  text-align: center;
+  border: 1px dashed var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-whiteboard-prompt-drop.topos-whiteboard-prompt-drop-active {
+  color: var(--topos-text);
+  background-color: color-mix(in srgb, var(--topos-whiteboard-accent) 8%, transparent);
+  border-color: var(--topos-whiteboard-accent);
+}

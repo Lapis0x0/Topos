@@ -1,0 +1,71 @@
+/* --- top-right controls (ui/canvasControls.ts): zoom, undo, find ------------ */
+.topos-whiteboard-controls {
+  position: absolute;
+  top: var(--topos-space-2);
+  inset-inline-end: var(--topos-space-2);
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-2);
+  font-size: var(--topos-text-md);
+  /* The overlay is pointer-transparent; the column takes events back. */
+  pointer-events: auto;
+}
+
+.topos-whiteboard-control-group {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: var(--topos-radius-md);
+  background-color: var(--topos-bg);
+  box-shadow: var(--topos-shadow-raised);
+}
+
+button.topos-whiteboard-control-item {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: auto;
+  padding: var(--topos-space-2);
+  border: none;
+  border-bottom: 1px solid var(--topos-line);
+  border-radius: 0;
+  box-shadow: none;
+  background-color: var(--topos-bg);
+  color: var(--topos-text-soft);
+  font-size: inherit;
+  line-height: 1;
+  cursor: default;
+  --topos-whiteboard-icon-size: 16px;
+  --topos-whiteboard-icon-stroke: 2;
+}
+
+button.topos-whiteboard-control-item:last-child {
+  border-bottom: none;
+}
+
+button.topos-whiteboard-control-item:hover {
+  background-color: var(--topos-hover);
+}
+
+.topos-whiteboard-control-item svg {
+  pointer-events: none;
+}
+
+.topos-whiteboard-control-item.topos-is-disabled svg {
+  color: var(--topos-text-faint);
+}
+
+/* The zoom percentage between the two zoom steps: a value that is also the
+ * reset button. Tabular figures, and a width that fits "250%", so the column
+ * does not twitch as the number changes under a zoom. Its height is the icon
+ * buttons' own (icon plus their padding), stated rather than left to the
+ * text's line box, which is shorter than an icon and made this one row squat. */
+button.topos-whiteboard-control-item.topos-whiteboard-control-readout {
+  box-sizing: content-box;
+  height: calc(16px + var(--topos-space-2) * 2);
+  min-width: calc(16px + var(--topos-space-2) * 2);
+  padding: 0 2px;
+  font-size: var(--topos-text-xs);
+  font-variant-numeric: tabular-nums;
+}

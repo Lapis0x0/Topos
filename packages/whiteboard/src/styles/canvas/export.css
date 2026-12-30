@@ -1,0 +1,62 @@
+/* --- a board export in progress (ui/export/exportOverlay.ts) ------------
+ * Covers the board while the export walks its camera across it, a part at a
+ * time: what is under the cover is the board being photographed, jumping
+ * from one place to the next, which is nothing anyone should have to watch.
+ * Opaque for that reason, and above everything else in the root — the
+ * toolbar, the minimap and the controls included — so nothing on the board
+ * can be pressed in the middle of it. */
+.topos-whiteboard-export-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: calc(5 + 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--topos-bg);
+}
+
+.topos-whiteboard-export-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+  width: min(320px, calc(100% - var(--topos-space-6)));
+  padding: var(--topos-space-4);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xl);
+  background: var(--topos-bg-side);
+  box-shadow: var(--topos-shadow-float);
+}
+
+.topos-whiteboard-export-title {
+  font-size: var(--topos-text-md);
+  font-weight: 600;
+  color: var(--topos-text);
+}
+
+.topos-whiteboard-export-detail {
+  font-size: var(--topos-text-sm);
+  color: var(--topos-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-whiteboard-export-track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--topos-line);
+}
+
+/* Grown by `transform` alone (CLAUDE.md's motion rule): a full-width bar
+ * scaled from its left edge. */
+.topos-whiteboard-export-bar {
+  width: 100%;
+  height: 100%;
+  background: var(--topos-whiteboard-accent);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--topos-duration-feedback) var(--topos-ease-out);
+}
+
+button.topos-whiteboard-export-cancel {
+  align-self: flex-end;
+}

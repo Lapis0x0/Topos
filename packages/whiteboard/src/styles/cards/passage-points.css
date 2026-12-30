@@ -1,0 +1,77 @@
+/* --- a passage's connection points ------------------------------------------
+ * Text selected in a card on the board shows four connection points, at the
+ * middles of the selection's own sides (ui/canvas/passagePoints.ts): where an
+ * edge reaching that passage ends. Pulled out, they start a connection from
+ * the passage.
+ *
+ * The layer is parked over the selection's box; each point stands just
+ * outside a side of it, clear of the text next to the selection, at the size
+ * and in the dot of a card's own connection point (resize-handles.css) —
+ * shown the whole time there is a selection, since the selection is what
+ * asked for them. World units weighted by the zoom multiplier the camera writes, like
+ * every other piece of chrome in the world layer. */
+
+.topos-whiteboard-passage-points {
+  --topos-whiteboard-passage-point-extent: calc(var(--topos-whiteboard-resizer-size, 0px) * var(--topos-whiteboard-zoom-multiplier, 1));
+  /* How far out a point stands from the side it is on: the whole dot
+   * clear of the side, so it does not sit on the text the selection is
+   * next to. */
+  --topos-whiteboard-passage-point-offset: calc(
+    var(--topos-whiteboard-passage-point-extent) + 2px * var(--topos-whiteboard-zoom-multiplier, 1)
+  );
+  position: absolute;
+  pointer-events: none;
+  /* With the handle layer, over a dragged card (drag.css). */
+  z-index: 3;
+}
+
+.topos-whiteboard-passage-points.topos-whiteboard-passage-points-hidden {
+  display: none;
+}
+
+.topos-whiteboard-passage-point {
+  position: absolute;
+  width: var(--topos-whiteboard-passage-point-extent);
+  height: var(--topos-whiteboard-passage-point-extent);
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.topos-whiteboard-passage-point:is([data-side='left'], [data-side='right']) {
+  top: calc(50% - var(--topos-whiteboard-passage-point-extent) * 0.5);
+}
+
+.topos-whiteboard-passage-point:is([data-side='top'], [data-side='bottom']) {
+  left: calc(50% - var(--topos-whiteboard-passage-point-extent) * 0.5);
+}
+
+.topos-whiteboard-passage-point[data-side='left'] {
+  left: calc(-1 * var(--topos-whiteboard-passage-point-offset));
+}
+
+.topos-whiteboard-passage-point[data-side='right'] {
+  right: calc(-1 * var(--topos-whiteboard-passage-point-offset));
+}
+
+.topos-whiteboard-passage-point[data-side='top'] {
+  top: calc(-1 * var(--topos-whiteboard-passage-point-offset));
+}
+
+.topos-whiteboard-passage-point[data-side='bottom'] {
+  bottom: calc(-1 * var(--topos-whiteboard-passage-point-offset));
+}
+
+/* The dot, as a card's connection point draws it. */
+.topos-whiteboard-passage-point::after {
+  content: ' ';
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 75%;
+  height: 75%;
+  margin: auto;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background-color: var(--topos-whiteboard-accent);
+  border: 2px solid var(--topos-line);
+}

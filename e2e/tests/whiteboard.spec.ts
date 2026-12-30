@@ -1,0 +1,137 @@
+import type { Page } from '@playwright/test'
+import { expect, stagePane, test, type ToposApp } from '../fixtures.ts'
+
+interface Card {
+  id: string
+  type: string
+  x: number
+  y: number
+  w: number
+  h: number
+  text?: string
+  file?: string
+  members?: string[]
+}
+
+const text = (id: string, x: number, y: number, content: string): Card => ({ id, type: 'text', x, y, w: 200, h: 100, text: content })
+
+/** A board file, looked at from its origin at full size. */
+const board = (nodes: Card[]) => JSON.stringify({ version: 1, camera: { x: 0, y: 0, scale: 1 }, nodes, edges: [] })
+
+async function openBoard(app: ToposApp, nodes: Card[]) {
+  await app.write('Board.yoloboard', board(nodes))
+  await app.page.locator('.topos-files .topos-row[data-path="Board.yoloboard"]').waitFor()
+  await app.open('Board.yoloboard')
+  const viewport = stagePane(app.page).locator('.topos-whiteboard-viewport')
+  await viewport.waitFor()
+  return viewport
+}
+
+const saved = async (app: ToposApp) =>
+  JSON.parse(await app.read('Board.yoloboard')) as { nodes: Card[]; edges: { fromNode: string; toNode: string }[] }
+const savedCard = async (app: ToposApp, id: string) => (await saved(app)).nodes.find((node) => node.id === id)
+
+const cardEditor = (page: Page) => stagePane(page).locator('.topos-whiteboard-editor .cm-content')
+
+async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  await page.mouse.move(from.x + 10, from.y + 10)
+  await page.mouse.move(to.x, to.y, { steps: 5 })
+  await page.mouse.up()
+}
+
+test('makes a board, writes a card in it, and finds it there after a restart @smoke', async ({ app }) => {
+  const { page } = app
+  await page.keyboard.press('ControlOrMeta+p')
+  await page.locator('.topos-palette-input').fill('new whiteboard')
+  await page.keyboard.press('Enter')
+  await expect(stagePane(page)).toHaveAttribute('data-address', /\.yoloboard$/)
+  const path = (await stagePane(page).getAttribute('data-address'))!
+  await stagePane(page)
+    .locator('.topos-whiteboard-viewport')
+    .dblclick({ position: { x: 300, y: 200 } })
+  await page.keyboard.type('# An idea')
+  await page.keyboard.press('Escape')
+  await expect.poll(() => app.read(path)).toContain('# An idea')
+  await app.restart()
+  const { x, y, w } = (JSON.parse(await app.read(path)) as { nodes: Card[] }).nodes[0]!
+  // most cards are drawn, not built: opening it to edit shows what it holds
+  await stagePane(app.page, path)
+    .locator('.topos-whiteboard-viewport')
+    .dblclick({ position: { x: x + w / 2, y: y + 10 } })
+  await expect(cardEditor(app.page)).toContainText('An idea')
+})
+
+test('drags a card, takes it back and does it again', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'One')])
+  const box = (await viewport.boundingBox())!
+  await drag(page, { x: box.x + 200, y: box.y + 150 }, { x: box.x + 320, y: box.y + 290 })
+  await expect.poll(async () => (await savedCard(app, 'a'))?.x).toBeGreaterThan(200)
+  await page.keyboard.press('ControlOrMeta+z')
+  await expect.poll(async () => (await savedCard(app, 'a'))?.x).toBe(100)
+  await page.keyboard.press('ControlOrMeta+Shift+z')
+  await expect.poll(async () => (await savedCard(app, 'a'))?.x).toBeGreaterThan(200)
+})
+
+test('connects two cards, and groups what is selected', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 60, 100, 'One'), text('b', 420, 100, 'Two')])
+  const box = (await viewport.boundingBox())!
+  await page.mouse.move(box.x + 250, box.y + 150)
+  // from the point on the first card's right side to the middle of the second
+  await drag(page, { x: box.x + 260, y: box.y + 150 }, { x: box.x + 520, y: box.y + 150 })
+  await expect.poll(async () => (await saved(app)).edges).toMatchObject([{ fromNode: 'a', toNode: 'b' }])
+
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.mouse.click(box.x + 160, box.y + 150, { button: 'right' })
+  await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Group selection' }).click()
+  await expect.poll(async () => (await saved(app)).nodes.find((node) => node.type === 'group')?.members?.toSorted()).toEqual(['a', 'b'])
+})
+
+test('deletes the selected card with a key, but not while one is being typed in', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'One'), text('b', 400, 100, 'Two')])
+  await viewport.click({ position: { x: 200, y: 150 } })
+  await page.keyboard.press('Enter')
+  await cardEditor(page).waitFor()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.press('Backspace')
+  await page.keyboard.type('Uno')
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await savedCard(app, 'a'))?.text).toBe('Uno')
+  await page.keyboard.press('Backspace')
+  await expect.poll(async () => (await saved(app)).nodes.map((node) => node.id)).toEqual(['b'])
+})
+
+test('shows what another program wrote into the board, and keeps fields it does not know', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'One')])
+  const other = { ...JSON.parse(board([text('a', 100, 100, 'Changed elsewhere')])), madeBy: 'another app' }
+  await app.write('Board.yoloboard', JSON.stringify(other))
+  await viewport.dblclick({ position: { x: 200, y: 150 } })
+  await expect(cardEditor(page)).toContainText('Changed elsewhere')
+  await page.keyboard.press('Escape')
+  const box = (await viewport.boundingBox())!
+  await drag(page, { x: box.x + 200, y: box.y + 150 }, { x: box.x + 320, y: box.y + 290 })
+  await expect.poll(async () => (await savedCard(app, 'a'))?.x).toBeGreaterThan(200)
+  expect(await saved(app)).toMatchObject({ madeBy: 'another app' })
+})
+
+test('zooms with the wheel and fits the board', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'One'), text('b', 2000, 1200, 'Far')])
+  const readout = stagePane(page).locator('.topos-whiteboard-control-readout')
+  await expect(readout).toHaveText('100%')
+  await viewport.hover()
+  await page.keyboard.down('ControlOrMeta')
+  await page.mouse.wheel(0, 200)
+  await page.keyboard.up('ControlOrMeta')
+  await expect(readout).not.toHaveText('100%')
+  await viewport.click({ position: { x: 20, y: 400 } })
+  await page.keyboard.press('Shift+1')
+  // both cards in 1.4 thousand units of height: well under full size
+  await expect.poll(async () => parseInt((await readout.textContent())!)).toBeLessThan(60)
+})

@@ -1,0 +1,91 @@
+/* --- the board's own look ---------------------------------------------------
+ * A card is a sheet on a desk: the desk is the darker of the two background
+ * colours and the card the lighter one, in both schemes.
+ *
+ * Registered as colours so that what a canvas reads back from them
+ * (ui/canvas/overviewLayer.ts's palette) is a resolved colour rather than the
+ * `color-mix()` text they are written as. */
+@property --topos-whiteboard-board-background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --topos-whiteboard-card-background {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+@property --topos-whiteboard-card-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: transparent;
+}
+
+.topos-whiteboard-root {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* What marks the thing being worked on: selection rings, guides, handles. */
+  --topos-whiteboard-accent: var(--topos-ink);
+  --topos-whiteboard-board-background: var(--topos-bg-side);
+  --topos-whiteboard-card-background: var(--topos-bg);
+  --topos-whiteboard-card-border: color-mix(in srgb, var(--topos-text) 9%, transparent);
+  /* A card's content inset and type size: the preview, the editor, and
+   * every placeholder that stands where a card's first line goes share them,
+   * so clicking into a card or watching it fill does not move its text. */
+  --topos-whiteboard-card-inset-y: 16px;
+  --topos-whiteboard-card-inset-x: 20px;
+  --topos-whiteboard-card-inset: var(--topos-whiteboard-card-inset-y) var(--topos-whiteboard-card-inset-x);
+  --topos-whiteboard-card-font-size: 15px;
+  background: var(--topos-whiteboard-board-background);
+
+  /* --- node/edge colour palette (JSON Canvas `color`) --------------------
+   * The six presets in JSON Canvas's order (1 red … 6 purple), so a `.canvas`
+   * file still means what it says. domain/color.ts's PRESET_HEX carries the
+   * same six for the colour picker.
+   *
+   * `--topos-whiteboard-color` is the *resolved* colour of whatever element is
+   * being painted: grey unless a .topos-whiteboard-color-N class or an inline
+   * custom property overrides it further down the tree. Everything that paints
+   * in a node colour reads only this one property. */
+  --topos-whiteboard-color-1: var(--topos-dot-red);
+  --topos-whiteboard-color-2: var(--topos-dot-orange);
+  --topos-whiteboard-color-3: var(--topos-dot-yellow);
+  --topos-whiteboard-color-4: var(--topos-dot-green);
+  --topos-whiteboard-color-5: var(--topos-dot-cyan);
+  --topos-whiteboard-color-6: var(--topos-dot-purple);
+  --topos-whiteboard-color: var(--topos-dot-gray);
+}
+
+.topos-whiteboard-color-1 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-1);
+}
+
+.topos-whiteboard-color-2 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-2);
+}
+
+.topos-whiteboard-color-3 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-3);
+}
+
+.topos-whiteboard-color-4 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-4);
+}
+
+.topos-whiteboard-color-5 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-5);
+}
+
+.topos-whiteboard-color-6 {
+  --topos-whiteboard-color: var(--topos-whiteboard-color-6);
+}
+
+/* The page a board is shown on: it fills the view, and does not scroll. */
+.topos-whiteboard-page {
+  position: relative;
+  height: 100%;
+}

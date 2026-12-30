@@ -1,0 +1,157 @@
+/* --- a node's title ---------------------------------------------------------
+ * The one bar over a node that says what it is and what it is called
+ * (ui/canvas/nodeTitle.ts): a group's, a PDF's — folded into its card or
+ * spread out — and a portal's are the same bar. A mark, the name, a note.
+ *
+ * Over its node's top-left corner, left edges aligned, NODE_TITLE.gap above
+ * it and NODE_TITLE.height tall (domain/title.ts — set inline, since the
+ * board's layout keeps that room clear). An open spread's title is a node of
+ * its own, and the bar is that node's whole box (`-own`).
+ *
+ * Sized in world units, like everything on the board: it belongs to its node,
+ * so it shrinks with it — down to a floor on screen, where it is held by a
+ * scale from its bottom-left corner (`--topos-whiteboard-title-scale`,
+ * nodeTitle.ts's `titleScale`). As wide as what it says, up to its node's
+ * width — or up to NODE_TITLE.room on screen where that is less — and past
+ * that the name is cut short: one line, so one height. An open spread's title
+ * node is one page wide, as wide as the card the PDF folds into, so the title
+ * is the same spread out or put away (domain/titlePlace.ts's `titleRoom`,
+ * which everything asking where a title is is told from).
+ *
+ * Every number here is nodeTitle.ts's TITLE_LOOK too: the overview canvas
+ * draws the bars the DOM does not with them, and everything asking where a
+ * bar is is told from them. Change one, change both. */
+.topos-whiteboard-title {
+  position: absolute;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: max-content;
+  max-width: max(calc(100% / var(--topos-whiteboard-title-scale, 1)), 312px);
+  padding: 0 6px 0 11px;
+  /* No surface of its own: a heading over what it heads, as a document's
+   * title over its paper. The border is there for the selection's ring. */
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-family: var(--topos-font-sans);
+  white-space: nowrap;
+  transform: scale(var(--topos-whiteboard-title-scale, 1));
+  transform-origin: 0 100%;
+  /* The node's handle: what selects it and what drags it, wherever the rest
+   * of it lets the pointer through — a group's frame does not. */
+  pointer-events: auto;
+}
+
+.topos-whiteboard-title.topos-whiteboard-title-own {
+  bottom: 0;
+}
+
+.topos-whiteboard-root .topos-whiteboard-title {
+  cursor: grab;
+}
+
+.topos-whiteboard-root .topos-whiteboard-title:active {
+  cursor: grabbing;
+}
+
+/* Over every other card: a title hidden under the sheets of a neighbouring
+ * spread, or a card set down near it, no longer names anything. Cards
+ * otherwise stack in mount order (drag.css), and each is its own stacking
+ * context (card.css's `contain`), so the lift is the node's. A dragged card
+ * still goes over it, a portal stays behind everything (portal.css) — what
+ * shows through it are cards of their own, which it must not cover — and a
+ * group's frame stays behind what it holds (group.css). The overview canvas
+ * draws these titles last for the same reason (overviewLayer.ts). */
+.topos-whiteboard-card.topos-whiteboard-spread-title,
+.topos-whiteboard-card:not(.topos-whiteboard-portal):has(> .topos-whiteboard-title) {
+  z-index: 1;
+}
+
+/* Selected, the bar wears the node's selection ring. */
+.topos-whiteboard-card-selected > .topos-whiteboard-title {
+  border-color: var(--topos-whiteboard-accent);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-accent);
+}
+
+.topos-whiteboard-themed.topos-whiteboard-card-selected > .topos-whiteboard-title {
+  border-color: var(--topos-whiteboard-color);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-color);
+}
+
+/* The badge: what kind of thing it is, in a word, on its tint. */
+.topos-whiteboard-title-badge {
+  flex: none;
+  height: 20px;
+  box-sizing: border-box;
+  padding: 0 6px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0.02em;
+}
+
+.topos-whiteboard-title-badge-red {
+  color: var(--topos-dot-red);
+  background-color: var(--topos-tint-red);
+}
+
+.topos-whiteboard-title-badge-blue {
+  color: var(--topos-dot-blue);
+  background-color: var(--topos-tint-blue);
+}
+
+.topos-whiteboard-title-badge-green {
+  color: var(--topos-dot-green);
+  background-color: var(--topos-tint-green);
+}
+
+.topos-whiteboard-title-badge-neutral {
+  color: var(--topos-text-soft);
+  background-color: color-mix(in srgb, var(--topos-text-soft) 12%, transparent);
+}
+
+/* A coloured group's badge is in its colour: what it is known by on the
+ * board, as its frame lights in it when a card is dropped in. */
+.topos-whiteboard-themed > .topos-whiteboard-title > .topos-whiteboard-title-badge-neutral {
+  color: var(--topos-whiteboard-color);
+  background-color: color-mix(in srgb, var(--topos-whiteboard-color) 12%, transparent);
+}
+
+.topos-whiteboard-title-label {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--topos-text);
+  text-overflow: ellipsis;
+}
+
+.topos-whiteboard-title-note {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--topos-text-soft);
+}
+
+/* A group's name being renamed (editingController.ts makes the name itself
+ * editable). The text does not move, change size or change weight — all
+ * that happens is that it stops being clipped and gains the chrome of a
+ * field, so the rename reads as the name opening up rather than as a box
+ * appearing over it. The negative margin cancels the padding, which keeps
+ * the first glyph on the pixel it was already on. */
+.topos-whiteboard-title-label[contenteditable] {
+  flex: 1 1 auto;
+  overflow: visible;
+  text-overflow: clip;
+  padding: 0 4px;
+  margin-left: -4px;
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 2px var(--topos-whiteboard-color);
+  outline: none;
+  cursor: text;
+}

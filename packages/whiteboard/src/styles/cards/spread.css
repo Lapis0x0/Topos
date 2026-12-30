@@ -1,0 +1,232 @@
+/* --- PDF spreads -----------------------------------------------------------
+ * A PDF card spread out on the board (domain/spread.ts): a title that stands
+ * for the whole document, and a sheet per page placed on its own. Both are
+ * cards to the board — selected, dragged, snapped and connected like any —
+ * so what is here is only what makes them read as a name and as paper. */
+
+/* The title: one line over the first sheet saying what the document is —
+ * its type, its name, how many pages it has — so a spread reads as a
+ * document, where a group's label reads as the name of a region. No box of
+ * its own at rest: the badge is what marks it.
+ *
+ * The node is one sheet wide (domain/spread.ts's `layoutSpreadGrid`), but
+ * the name is never cut: the line is at least the node's width and as much
+ * wider as the name needs, spilling past it. So the line, not the node, is
+ * what wears the selection ring — a card's, since it is the whole document
+ * being selected. */
+.topos-whiteboard-card.topos-whiteboard-spread-title,
+.topos-whiteboard-card.topos-whiteboard-spread-title.topos-whiteboard-card-selected {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.topos-whiteboard-card.topos-whiteboard-spread-title::before,
+.topos-whiteboard-card.topos-whiteboard-spread-title::after {
+  content: none;
+}
+
+/* The node is its title's box (node-title.css's `-own`), one page wide: the
+ * bar as wide as what it says, up to that. Only the bar takes the pointer —
+ * the rest of the node's width is the board's, as it is beside any other
+ * title. */
+.topos-whiteboard-card.topos-whiteboard-spread-title {
+  pointer-events: none;
+}
+
+/* The sheets of the document whose title is under the pointer (the canvas's
+ * `syncSpreadHover`): which pieces of paper are one paper. The border a
+ * pointed-at card gets, not a selection's accent: pointing selects nothing. */
+.topos-whiteboard-card.topos-whiteboard-spread-sheet.topos-whiteboard-spread-sibling:not(.topos-whiteboard-card-selected) {
+  border-color: var(--topos-line-strong);
+}
+
+/* Every sheet of the spread whose title is selected (canvas.ts's
+ * `setSelection`): a faint wash of the accent, so the document the selection
+ * names can be found on the board — fainter than a selected card's ring,
+ * since the sheets are not what is selected. */
+.topos-whiteboard-card.topos-whiteboard-spread-sheet.topos-whiteboard-spread-sheet-of-selected:not(.topos-whiteboard-card-selected) {
+  border-color: color-mix(in srgb, var(--topos-whiteboard-accent) 45%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--topos-whiteboard-accent) 15%, transparent);
+}
+
+/* The copy of the sheet that just went back into its card, held over the
+ * card until it has drawn (canvas.ts's `holdFoldedCard`): a picture, not a
+ * card. Over the card that mounts after it, laid where the sheet ended (its
+ * transform is from its top-left), and nothing in it fades in again — its
+ * pictures were copied in finished. */
+.topos-whiteboard-card.topos-whiteboard-spread-fold-cover {
+  z-index: 1;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.topos-whiteboard-spread-fold-cover .topos-whiteboard-pdf-canvas {
+  animation: none;
+}
+
+/* A sheet is a page of paper: square corners, no frame of its own beyond the
+ * one every card has, and the page drawn edge to edge. */
+.topos-whiteboard-card.topos-whiteboard-spread-sheet {
+  border-radius: 0;
+}
+
+.topos-whiteboard-spread-sheet .topos-whiteboard-card-body,
+.topos-whiteboard-spread-sheet .topos-whiteboard-card-title-block {
+  border-radius: 0;
+}
+
+.topos-whiteboard-spread-sheet .topos-whiteboard-pdf-reader {
+  background: transparent;
+}
+
+.topos-whiteboard-spread-sheet .topos-whiteboard-pdf-page {
+  box-shadow: none;
+}
+
+/* The page number, in the sheet's lower right corner: small, and in world
+ * units, so it is on the paper rather than on the screen. */
+.topos-whiteboard-spread-sheet-number {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  padding: 0 5px;
+  border-radius: var(--topos-radius-xs);
+  font-size: 12px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  color: var(--topos-text-soft);
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+  pointer-events: none;
+}
+
+/* Parked on a title or a sheet, the handle layer keeps only its connection
+ * points: neither is resized by hand (interactionController's
+ * `isFixedSize`). Its sides still take the pointer, so hovering one lights
+ * its connection point as on any card, but they look like the card they
+ * belong to, and a press on one is a press on the card. */
+.topos-whiteboard-interaction-layer-fixed .topos-whiteboard-resizer[data-resize] {
+  cursor: default;
+}
+
+.topos-whiteboard-interaction-layer-fixed
+  .topos-whiteboard-resizer:is([data-resize='topleft'], [data-resize='topright'], [data-resize='bottomleft'], [data-resize='bottomright']) {
+  display: none;
+}
+
+/* The frame around a selected spread (ui/canvas/spreadFrame.ts): the space
+ * "the whole document" covers, drawn as one thing only — a faint line down
+ * its right side, as bare text is marked (text.css), because that side is
+ * the one that does something. Dragged sideways, it lays every sheet out
+ * again a whole column at a time. Chrome in world coordinates, weighted by
+ * the zoom multiplier the camera writes on this element, like the resize
+ * handles. */
+.topos-whiteboard-spread-frame {
+  --topos-whiteboard-spread-frame-line: calc(2px * var(--topos-whiteboard-zoom-multiplier, 1));
+  position: absolute;
+  /* With the handle layer, over a dragged card. */
+  z-index: 3;
+  pointer-events: none;
+  transition: opacity var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-whiteboard-spread-frame.topos-whiteboard-spread-frame-hidden {
+  display: none;
+}
+
+/* While the spread folds into its card or is dealt out of it, the frame is
+ * not of anything at rest: it fades away as the sheets leave and back once
+ * they have all landed, and cannot be taken hold of in between. */
+.topos-whiteboard-spread-frame.topos-whiteboard-spread-frame-folding {
+  opacity: 0;
+  transition-duration: var(--topos-duration-exit);
+}
+
+.topos-whiteboard-spread-frame-folding .topos-whiteboard-spread-frame-edge,
+.topos-whiteboard-spread-frame-folding .topos-whiteboard-spread-frame-corner {
+  pointer-events: none;
+}
+
+/* A strip centred on the right side, wider than the line so it can be
+ * found; the line turns the accent under the pointer, and stays so for the
+ * length of a drag. */
+.topos-whiteboard-spread-frame-edge {
+  --topos-whiteboard-spread-edge: calc(12px * var(--topos-whiteboard-zoom-multiplier, 1));
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--topos-whiteboard-spread-edge) * -0.5);
+  width: var(--topos-whiteboard-spread-edge);
+  cursor: ew-resize;
+  pointer-events: auto;
+}
+
+.topos-whiteboard-spread-frame-edge::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - var(--topos-whiteboard-spread-frame-line) * 0.5);
+  width: var(--topos-whiteboard-spread-frame-line);
+  border-radius: var(--topos-whiteboard-spread-frame-line);
+  background-color: var(--topos-text-faint);
+  opacity: 0.5;
+}
+
+.topos-whiteboard-spread-frame-edge:hover::before,
+.topos-whiteboard-spread-frame-dragging-edge .topos-whiteboard-spread-frame-edge::before {
+  background-color: var(--topos-whiteboard-accent);
+  opacity: 1;
+}
+
+/* The bottom-right corner: what sizes the pages (the whole document scales
+ * with them). Marked by a short stroke along the bottom that turns the right
+ * edge's line into a corner, in the same faint ink; the grip is a square
+ * over the corner, above the edge's strip so the corner wins where they
+ * meet. */
+.topos-whiteboard-spread-frame-corner {
+  --topos-whiteboard-spread-corner: calc(16px * var(--topos-whiteboard-zoom-multiplier, 1));
+  position: absolute;
+  z-index: 1;
+  right: calc(var(--topos-whiteboard-spread-corner) * -0.5);
+  bottom: calc(var(--topos-whiteboard-spread-corner) * -0.5);
+  width: var(--topos-whiteboard-spread-corner);
+  height: var(--topos-whiteboard-spread-corner);
+  cursor: nwse-resize;
+  pointer-events: auto;
+}
+
+.topos-whiteboard-spread-frame-corner::before,
+.topos-whiteboard-spread-frame-corner::after {
+  content: '';
+  position: absolute;
+  border-radius: var(--topos-whiteboard-spread-frame-line);
+  background-color: var(--topos-text-faint);
+  opacity: 0.5;
+}
+
+/* Along the bottom, from the corner leftwards. */
+.topos-whiteboard-spread-frame-corner::before {
+  right: calc(50% - var(--topos-whiteboard-spread-frame-line) * 0.5);
+  top: calc(50% - var(--topos-whiteboard-spread-frame-line) * 0.5);
+  width: calc(var(--topos-whiteboard-spread-corner) * 1.25);
+  height: var(--topos-whiteboard-spread-frame-line);
+}
+
+/* Up the right side, over the edge's own line, so the corner lights as one
+ * piece. */
+.topos-whiteboard-spread-frame-corner::after {
+  left: calc(50% - var(--topos-whiteboard-spread-frame-line) * 0.5);
+  bottom: calc(50% - var(--topos-whiteboard-spread-frame-line) * 0.5);
+  width: var(--topos-whiteboard-spread-frame-line);
+  height: calc(var(--topos-whiteboard-spread-corner) * 1.25);
+}
+
+.topos-whiteboard-spread-frame-corner:hover::before,
+.topos-whiteboard-spread-frame-corner:hover::after,
+.topos-whiteboard-spread-frame-dragging-corner .topos-whiteboard-spread-frame-corner::before,
+.topos-whiteboard-spread-frame-dragging-corner .topos-whiteboard-spread-frame-corner::after {
+  background-color: var(--topos-whiteboard-accent);
+  opacity: 1;
+}

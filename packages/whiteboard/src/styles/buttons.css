@@ -1,0 +1,39 @@
+/* --- the board's buttons ----------------------------------------------------
+ * The chrome is built outside React (ui/), so its buttons and icons are
+ * styled here, after `Button`'s quiet icon button in @topos/ui. A place sets
+ * how large its icons are with `--topos-whiteboard-icon-size`. */
+.topos-whiteboard-icon {
+  display: block;
+  flex: none;
+  width: var(--topos-whiteboard-icon-size, 16px);
+  height: var(--topos-whiteboard-icon-size, 16px);
+  stroke-width: var(--topos-whiteboard-icon-stroke, 1.75);
+}
+
+.topos-whiteboard-icon-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--topos-space-1);
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  color: var(--topos-icon);
+  cursor: default;
+}
+
+.topos-whiteboard-icon-button:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-whiteboard-icon-button:active {
+  background: var(--topos-active);
+}
+
+.topos-whiteboard-icon-button:disabled,
+.topos-whiteboard-icon-button.topos-is-disabled {
+  background: transparent;
+  color: var(--topos-text-faint);
+  opacity: 0.5;
+}

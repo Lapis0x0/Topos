@@ -1,0 +1,25 @@
+{
+  "name": "@topos/whiteboard",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./client/styles.css": "./src/styles/index.css",
+    "./host": "./src/host/index.ts"
+  },
+  "dependencies": {
+    "@codemirror/view": "6.43.4",
+    "@topos/cordis": "workspace:*",
+    "@topos/core": "workspace:*",
+    "@topos/markdown": "workspace:*",
+    "@topos/markdown-editor": "workspace:*",
+    "@topos/ui": "workspace:*",
+    "linebreak": "1.1.0",
+    "mdast-util-from-markdown": "^2.0.1",
+    "mdast-util-gfm": "^3.0.0",
+    "micromark-extension-cjk-friendly": "2.0.2",
+    "micromark-extension-gfm": "^3.0.0",
+    "react": "^19.3.1"
+  }
+}

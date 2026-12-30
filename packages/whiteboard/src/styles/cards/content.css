@@ -1,0 +1,510 @@
+/* A web or HTML card's frame. Sandbox flags and the http(s)-only rule live
+ * in ui/canvas/cardRenderer.ts (WEB_FRAME_SANDBOX, HTML_FRAME_SANDBOX) — this
+ * is only its geometry. */
+.topos-whiteboard-card-web-frame {
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: var(--topos-bg);
+}
+
+/* An HTML card's page is told Obsidian's theme the standard way: inside a
+ * frame, `prefers-color-scheme` answers with the frame element's own
+ * `color-scheme`, live — measured on 1.15, the media query's `change` event
+ * fires and nothing reloads. Left alone, an iframe's `color-scheme` is
+ * `normal` and the page sees the system's preference rather than Obsidian's.
+ * A page that declares `color-scheme: light dark` gets the matching canvas
+ * too; one that declares nothing keeps a light one, so its default black text
+ * stays readable on a dark board. Only HTML cards: a web card's site is
+ * shown as it is, as before. */
+[data-scheme='light'] .topos-whiteboard-card-page-frame {
+  color-scheme: light;
+}
+
+[data-scheme='dark'] .topos-whiteboard-card-page-frame {
+  color-scheme: dark;
+}
+
+/* In the overview tier a page kept up (canvas.ts's `keepPagesUp`) is there
+ * to be seen, not used: at that size the pointer is moving the board, and a
+ * frame under it would take the wheel and the drag for its page. The press
+ * lands on the card instead, which selects and drags as any card does. */
+.topos-whiteboard-world-overview .topos-whiteboard-card-page-frame {
+  pointer-events: none;
+}
+
+/* A card's content: rendered Markdown (`.om-doc`), as notes are rendered
+ * elsewhere, in the card's own type. It is set twice alike, on the rendering
+ * and on the editor (`.ome-root`), which read the same `--ome-*` roles, so
+ * clicking into a card does not move what is written in it. The typesetter
+ * reads its numbers off the rendering (ui/pictures/typesetStyle.ts).
+ *
+ * These rules restyle what the Markdown package styles outside any cascade
+ * layer, so this sheet is outside them too. */
+.topos-whiteboard-card .topos-whiteboard-card-sizer.om-doc,
+.topos-whiteboard-card .topos-whiteboard-editor .ome-root {
+  --ome-font-size: var(--topos-whiteboard-card-font-size);
+  --ome-line-height: 1.6;
+  --ome-h1-size: 1.3333em;
+  --ome-h1-line-height: 1.35;
+  --ome-h2-size: 1.1333em;
+  --ome-h2-line-height: 1.4;
+  --ome-h3-size: 1em;
+  --ome-h5-size: 0.9333em;
+  --ome-h6-size: 0.8667em;
+  --ome-content-width: 100%;
+}
+
+.topos-whiteboard-card .topos-whiteboard-editor .ome-root {
+  --ome-bg: var(--topos-whiteboard-card-background);
+  --ome-padding-x: var(--topos-whiteboard-card-inset-x);
+  --ome-padding-y: var(--topos-whiteboard-card-inset-y);
+
+  background: none;
+}
+
+.topos-whiteboard-card-body .topos-whiteboard-card-view {
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--topos-whiteboard-card-inset-y) var(--topos-whiteboard-card-inset-x);
+}
+
+.topos-whiteboard-card .topos-whiteboard-card-sizer.om-doc {
+  background: none;
+  overflow-wrap: break-word;
+}
+
+/* ---- The rendering laid out on the editor's lines ----
+ *
+ * The editor lays a card out line by line: a block takes the lines it is
+ * written on, and what lies between two blocks is the blank lines the source
+ * has there: one, a run pasted in, or none at all under a heading. The HTML
+ * alone cannot tell, so it is rendered saying so (`--om-blank-lines-after`,
+ * `RenderOptions.sections` of the Markdown renderer). A block takes no margin
+ * of its own, and is followed by that many body lines. The rules below give
+ * each kind of block the box the editor's lines give it
+ * (vendor/markdown-editor/src/editor/theme.ts, insets/). */
+
+/* The card's body line, as a length. Registered so `1lh` is resolved where it
+ * is declared, at the card's type size, and inherited from there as that
+ * length; a heading would otherwise get its own, taller line. */
+@property --topos-whiteboard-card-line {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 0px;
+}
+
+.topos-whiteboard-card .om-doc.topos-whiteboard-card-sizer {
+  --topos-whiteboard-card-line: 1lh;
+  /* a pixel of the screen, which borders are whole numbers of */
+  --topos-whiteboard-pixel: 1px;
+}
+
+@media (resolution >= 2dppx) {
+  .topos-whiteboard-card .om-doc.topos-whiteboard-card-sizer {
+    --topos-whiteboard-pixel: 0.5px;
+  }
+}
+
+/* Its own formatting context, so that it is as tall as its block and the blank
+ * lines after it are all that separates it from the next. */
+.topos-whiteboard-card-sizer > .om-section {
+  display: flow-root;
+}
+
+.topos-whiteboard-card-sizer > .om-section,
+.topos-whiteboard-card .om-doc :is(blockquote, .om-callout, li) > *,
+.topos-whiteboard-card .om-doc li {
+  margin-block: 0 calc(var(--om-blank-lines-after, 0) * var(--topos-whiteboard-card-line));
+}
+
+.topos-whiteboard-card .om-doc.topos-whiteboard-card-sizer > .om-section > * {
+  margin-block: 0;
+}
+
+/* A heading smaller than the text still takes a line of it. */
+.topos-whiteboard-card .om-doc :is(h4, h5, h6) {
+  line-height: var(--topos-whiteboard-card-line);
+}
+
+/* Code broken over two lines is a pill on each, as the typesetter draws it. */
+.topos-whiteboard-card .om-doc :not(pre) > code,
+.topos-whiteboard-card .topos-tag,
+.topos-whiteboard-card .topos-whiteboard-editor .om-inline-code {
+  box-decoration-break: clone;
+}
+
+/* Lists: the marker is in a box as wide as the list's widest, at the start of
+ * the item, and the text starts after it. */
+.topos-whiteboard-card .om-doc :is(ul, ol) {
+  /* the editor's inset is a border, which the browser snaps to whole pixels */
+  padding-inline-start: round(down, var(--om-marker-box), var(--topos-whiteboard-pixel));
+  list-style: none;
+}
+
+.topos-whiteboard-card .om-doc li {
+  position: relative;
+}
+
+.topos-whiteboard-card .om-doc li::before {
+  content: '•';
+  position: absolute;
+  inset-inline-start: calc(-1 * round(down, var(--om-marker-box), var(--topos-whiteboard-pixel)));
+  color: var(--ome-accent);
+  font-variant-numeric: tabular-nums;
+  font-weight: normal;
+  text-decoration: none;
+}
+
+.topos-whiteboard-card .om-doc ol > li::before {
+  content: counter(list-item) var(--om-marker-end, '.');
+}
+
+/* The box stands where the bullet would. */
+.topos-whiteboard-card .om-doc ul > li.om-task::before {
+  content: none;
+}
+
+.topos-whiteboard-card .om-doc li.om-task input {
+  width: 0.8125em;
+  height: 0.8125em;
+  margin: 0 1ch 0 calc(-0.8125em - 1ch);
+  font: inherit;
+  vertical-align: middle;
+}
+
+.topos-whiteboard-card .om-doc li.om-task input,
+.topos-whiteboard-card .topos-whiteboard-editor .om-checkbox {
+  border: 1px solid var(--topos-text-faint);
+  border-radius: 3px;
+  appearance: none;
+  background: none;
+}
+
+.topos-whiteboard-card .om-doc li.om-task input:checked,
+.topos-whiteboard-card .topos-whiteboard-editor .om-checkbox:checked {
+  border-color: var(--ome-accent);
+  background: var(--ome-accent);
+}
+
+/* typeset/icons.ts's CHECK, which the GPU scene draws. */
+.topos-whiteboard-card .om-doc li.om-task input:checked::before,
+.topos-whiteboard-card .topos-whiteboard-editor .om-checkbox:checked::before {
+  content: '';
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--topos-on-ink);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 1 22 22' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 12.5l4 4 8-9'/%3E%3C/svg%3E");
+}
+
+.topos-whiteboard-card .om-doc li.om-task-done > .om-task-text,
+.topos-whiteboard-card .om-doc li.om-task-done > p > .om-task-text {
+  color: var(--ome-muted-fg);
+  text-decoration: line-through;
+}
+
+.topos-whiteboard-card .om-doc .om-callout {
+  --topos-whiteboard-callout: var(--ome-callout-note);
+
+  padding: 0.3em 0 0.3em 1em;
+  border-radius: 0 6px 6px 0;
+  background: color-mix(in oklab, var(--topos-whiteboard-callout) 7%, transparent);
+}
+
+.topos-whiteboard-card .om-doc .om-callout-tip {
+  --topos-whiteboard-callout: var(--ome-callout-tip);
+}
+
+.topos-whiteboard-card .om-doc .om-callout-important {
+  --topos-whiteboard-callout: var(--ome-callout-important);
+}
+
+.topos-whiteboard-card .om-doc .om-callout-warning {
+  --topos-whiteboard-callout: var(--ome-callout-warning);
+}
+
+.topos-whiteboard-card .om-doc .om-callout-caution {
+  --topos-whiteboard-callout: var(--ome-callout-caution);
+}
+
+.topos-whiteboard-card .om-doc .om-callout > .om-callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  margin: 0;
+  /* the editor's title is a box in its line, which it makes this much taller */
+  padding-bottom: 2px;
+  font-weight: 600;
+}
+
+.topos-whiteboard-card .om-doc .om-callout-title > svg {
+  flex: none;
+  width: 14px;
+  height: 14px;
+}
+
+/* A callout that folds shows it, and one that starts folded only its title. */
+.topos-whiteboard-card .om-doc .om-callout[data-fold] > .om-callout-title::after {
+  content: '';
+  width: 0.4em;
+  height: 0.4em;
+  margin-inline-start: 0.25em;
+  border: solid currentcolor;
+  border-width: 0 1.5px 1.5px 0;
+  opacity: 0.6;
+  transform: translateY(-0.2em) rotate(45deg);
+}
+
+.topos-whiteboard-card .om-doc .om-callout[data-fold='-'] > .om-callout-title::after {
+  transform: translateY(-0.05em) rotate(-45deg);
+}
+
+.topos-whiteboard-card .om-doc .om-callout[data-fold='-'] {
+  padding-bottom: 0;
+}
+
+.topos-whiteboard-card .om-doc .om-callout[data-fold='-'] > :not(.om-callout-title) {
+  display: none;
+}
+
+/* Code: the lines of its fences are there too, empty. */
+.topos-whiteboard-card .om-doc pre.om-code {
+  padding: calc(1lh + 0.25em) 0.75em;
+  border-radius: 6px;
+  font-size: 0.9em;
+}
+
+.topos-whiteboard-card .om-doc pre.om-code > code {
+  display: block;
+  font-size: inherit;
+  white-space: pre-wrap;
+}
+
+/* What the editor shows as text: HTML, and code by indentation. */
+.topos-whiteboard-card .om-doc :is(pre.om-html-source, pre.om-code-indented) {
+  padding: 0;
+  background: none;
+  font-family: inherit;
+}
+
+.topos-whiteboard-card .om-doc :is(pre.om-html-source, pre.om-code-indented) > code {
+  font: inherit;
+  white-space: pre-wrap;
+  tab-size: 4;
+}
+
+.topos-whiteboard-card .om-doc hr {
+  height: var(--topos-whiteboard-card-line);
+  border: 0;
+  background: linear-gradient(var(--ome-border), var(--ome-border)) center / 100% 2px no-repeat;
+}
+
+/* A table uses the width there is before it is cut off or scrolls. */
+.topos-whiteboard-card .om-doc.topos-whiteboard-card-sizer .om-table-wrap {
+  padding: 0.5em 0;
+}
+
+.topos-whiteboard-card .om-doc .om-table-wrap table {
+  margin: 0;
+}
+
+.topos-whiteboard-card .om-doc th {
+  font-weight: 600;
+}
+
+.topos-whiteboard-card .om-doc :is(th, td),
+.topos-whiteboard-card .topos-whiteboard-editor .om-table :is(th, td) {
+  vertical-align: top;
+}
+
+.topos-whiteboard-card .om-doc :is(th, td) {
+  max-width: 32em;
+  overflow-wrap: break-word;
+}
+
+.topos-whiteboard-card .topos-whiteboard-editor .ome-root .om-table {
+  width: auto;
+}
+
+/* Text in an SVG a card holds (a Mermaid diagram's labels) is laid out by
+ * Blink at a font size scaled to how large it shows on screen, so every
+ * zoom frame would lay out and shape all of it again. Geometric precision
+ * lays it out at its own size and scales the glyphs. */
+.topos-whiteboard-card svg {
+  text-rendering: geometricPrecision;
+}
+
+/* A whole long note in the card being read (client/platform/markdown.ts):
+ * sections far from sight are left out of layout and paint. */
+.topos-whiteboard-card-whole .om-section {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 3lh;
+}
+
+/* Only a body holding the whole document scrolls — in practice the focused
+ * card, the only one that gets one (cardRenderer's `renderMarkdownInto`).
+ * Every other card is rendered with just the slice it can show, so a
+ * scrollbar on one would be an offer to reach content that was never built —
+ * and a card whose content overshoots its box by a line would grow one for no
+ * reason.
+ *
+ * Keyed on the mounted content rather than on the selection: see
+ * CARD_BODY_SCROLLS_CLASS for the frame of the note's top that the other
+ * spelling paints on the way out.
+ *
+ * The scrollbar is an affordance, not a control: the content mask keeps the
+ * whole card unhittable, so it cannot be dragged. What moves the content is
+ * the wheel, routed by the canvas's own handler. */
+.topos-whiteboard-card-body .topos-whiteboard-card-view {
+  overflow: hidden;
+}
+
+/* A card's scrollbar is ours, at a width of our own, with a gutter beside the
+ * rendering's text and the editor's (`scrollbar-gutter: stable`): a native scrollbar's width is the system's: beside the
+ * content or over it, switching as a mouse comes and goes. The GPU's
+ * typesetting wraps lines short of that gutter, so every switch changed how
+ * every card is laid out and threw away all the board kept of its layout. A
+ * styled scrollbar is never laid over content: its gutter is this width,
+ * always. Its look is the one the settings and the model list wear.
+ *
+ * `scrollbar-color` is inherited, and a theme sets it on the body; Chrome
+ * ignores every `::-webkit-scrollbar` rule on an element where it is not
+ * `auto` and draws the system's scrollbar again. */
+.topos-whiteboard-card :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller) {
+  scrollbar-color: auto;
+  scrollbar-gutter: stable;
+  scrollbar-width: auto;
+}
+
+.topos-whiteboard-card :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+
+.topos-whiteboard-card :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar-track,
+.topos-whiteboard-card :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* Shown on the focused card only, the one the wheel scrolls. A card keeps
+ * the scrollable preview it was given once opened (cardRenderer's
+ * `renderMarkdownInto`), so a card read and left still scrolls — but nothing
+ * reaches it until it is opened again, and a thumb on it would say otherwise.
+ * Its gutter stays, for its lines to wrap where they always do. */
+.topos-whiteboard-card :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar-thumb {
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 4px;
+  background-clip: padding-box;
+}
+
+.topos-whiteboard-card.topos-whiteboard-card-focused
+  :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--topos-text-soft) 30%, transparent);
+  background-clip: padding-box;
+}
+
+.topos-whiteboard-card.topos-whiteboard-card-focused
+  :is(.topos-whiteboard-card-view, .topos-whiteboard-editor .cm-scroller)::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--topos-text-soft) 50%, transparent);
+  background-clip: padding-box;
+}
+
+/* Never the render on its way out: it holds a slice, not the document, and a
+ * scrollbar appearing on it for the frames a handover lasts is one more thing
+ * moving in a card that should look still. */
+.topos-whiteboard-card-body-scrolls .topos-whiteboard-card-view:not(.topos-whiteboard-card-handoff) {
+  overflow: auto;
+}
+
+/* A card shows as much of its note as it has room for and clips the rest, so
+ * text running into the bottom edge is the one sign there is more — and a
+ * hard cut through a line reads as a rendering fault rather than as "more
+ * below". The last stretch fades instead. Only where the card is not
+ * scrolling (a scrolled card has its own bottom to reach, and would fade its
+ * last line there) and not being edited.
+ *
+ * Faded by laying the card's own surface over it, from clear to solid, which
+ * looks exactly as fading the text out over that surface would — and not by
+ * a mask: a masked element is drawn apart and composited on its own, and
+ * every card paid that on every frame a pan repainted the board
+ * (ui/gpu/gpuBoard.ts measures it). The preview fills the body and is its
+ * own containing block, so the band sits on the body's bottom edge. */
+.topos-whiteboard-card-body:not(.topos-whiteboard-card-body-scrolls):not(.topos-whiteboard-editor-host)
+  > .topos-whiteboard-card-view::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 24px;
+  background: linear-gradient(to bottom, transparent, var(--topos-whiteboard-card-surface));
+  pointer-events: none;
+}
+
+/* The editor is as tall as the card, and scrolls in it. */
+.topos-whiteboard-editor {
+  height: 100%;
+}
+
+/* A page's editor lets its last line be scrolled up to reading height; a card's
+ * ends where its text does. */
+.topos-whiteboard-card .topos-whiteboard-editor .ome-root > .cm-scroller > .cm-content {
+  padding-bottom: var(--topos-whiteboard-card-inset-y);
+}
+
+/* Bare text's editor (text.css): as tall and as wide as what is typed. */
+.topos-whiteboard-text .topos-whiteboard-editor,
+.topos-whiteboard-text .topos-whiteboard-editor .ome-root {
+  height: auto;
+}
+
+.topos-whiteboard-card.topos-whiteboard-text .topos-whiteboard-editor .cm-scroller {
+  overflow: visible;
+}
+
+/* CodeMirror gives its content no width of its own and has it fill whatever it
+ * is given, which leaves nothing for a width that follows the text to follow:
+ * it would stay at its least and break after every character. */
+.topos-whiteboard-text-auto .topos-whiteboard-editor .ome-root > .cm-scroller > .cm-content {
+  width: auto;
+}
+
+/* A coloured text is written in its colour, and so is the bar of a quote in it. */
+.topos-whiteboard-text.topos-whiteboard-themed :is(.topos-whiteboard-card-sizer.om-doc, .ome-root) {
+  --ome-fg: var(--topos-whiteboard-color);
+  --ome-border: var(--topos-whiteboard-color);
+}
+
+.topos-whiteboard-card-missing,
+.topos-whiteboard-card-unsupported-placeholder {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  padding: var(--topos-whiteboard-card-inset);
+  color: var(--topos-text-soft);
+  text-align: center;
+}
+
+.topos-whiteboard-card-missing {
+  color: var(--topos-danger-text);
+}
+
+.topos-whiteboard-card-hint {
+  font-size: 12px;
+  color: var(--topos-text-faint);
+}
+
+/* A clipped card read part-way into the block its window starts at
+ * (ui/canvas/cardContent.ts's `readClippedInto`): its content moved up by as
+ * much, and cut off at its top inset — the sizer's own top, before it is
+ * moved — as the GPU scene draws the same card. Only on such a card: a clip
+ * on every card is paint every card would pay for. */
+.topos-whiteboard-card-read-into > .topos-whiteboard-card-sizer {
+  translate: 0 calc(-1 * var(--topos-whiteboard-card-read-into, 0px));
+  clip-path: inset(var(--topos-whiteboard-card-read-into, 0px) -100vmax -100vmax -100vmax);
+}

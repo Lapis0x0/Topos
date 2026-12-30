@@ -2,10 +2,12 @@ import '@topos/ui/styles.css'
 import '@topos/core/client/styles.css'
 import '@topos/markdown/client/styles.css'
 import '@topos/markdown-obsidian/client/styles.css'
+import '@topos/whiteboard/client/styles.css'
 import { Context } from '@topos/cordis'
 import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
 import { markdownClient } from '@topos/markdown/client'
 import { obsidianMarks, wikilinks } from '@topos/markdown-obsidian/client'
+import { whiteboardClient } from '@topos/whiteboard/client'
 
 const TOKEN_KEY = 'topos.token'
 
@@ -130,6 +132,7 @@ function start(container: HTMLElement, token: string): void {
   })
   root.inject(['i18n'], (ctx) => void ctx.i18n.define(messages))
   root.use(markdownClient)
+  root.use(whiteboardClient)
   root.use(clientShell, { container })
 
   window.topos = {

@@ -1,0 +1,58 @@
+/* --- colour popover -------------------------------------------------------
+ * Six preset dots, a "no colour" dot, and a custom swatch — Obsidian Canvas's
+ * `.canvas-color-picker`, down to the 24px circles and to the custom swatch
+ * being a transparent <input type="color"> over a rainbow dot. */
+
+.topos-whiteboard-color-popover {
+  display: flex;
+}
+
+button.topos-whiteboard-color-swatch,
+label.topos-whiteboard-color-swatch {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  margin: 2px;
+  padding: 0;
+  border: 2px solid var(--topos-bg);
+  border-radius: 12px;
+  background-color: var(--topos-whiteboard-color);
+  box-shadow: none;
+  cursor: pointer;
+}
+
+button.topos-whiteboard-color-swatch:hover,
+label.topos-whiteboard-color-swatch:hover,
+.topos-whiteboard-color-swatch.topos-whiteboard-color-swatch-active {
+  box-shadow: 0 0 0 2px var(--topos-whiteboard-color);
+}
+
+/* Before a custom colour has been picked the swatch shows the spectrum it
+ * opens onto; once it carries one, that colour (written as an inline custom
+ * property) replaces it. */
+label.topos-whiteboard-color-swatch-custom {
+  background-image: conic-gradient(
+    var(--topos-dot-red),
+    var(--topos-dot-yellow),
+    var(--topos-dot-green),
+    var(--topos-dot-blue),
+    var(--topos-dot-purple),
+    var(--topos-dot-red)
+  );
+}
+
+label.topos-whiteboard-color-swatch-custom.topos-whiteboard-color-swatch-active {
+  background-image: none;
+}
+
+.topos-whiteboard-color-swatch-custom input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  cursor: pointer;
+}

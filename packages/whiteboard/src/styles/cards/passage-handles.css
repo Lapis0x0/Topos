@@ -1,0 +1,55 @@
+/* --- a selected edge's passage handles --------------------------------------
+ * At the first and last character of each passage a selected edge reaches
+ * (ui/canvas/passageHandles.ts): a bar as tall as the line, in the accent,
+ * with a knob — above the bar at the start, below it at the end, the way a
+ * text selection's handles stand. Dragged, the passage's end follows. World
+ * units weighted by the zoom multiplier, like all chrome in the world layer. */
+
+.topos-whiteboard-passage-handles {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  /* With the handle layer, over a dragged card (drag.css). */
+  z-index: 3;
+}
+
+.topos-whiteboard-passage-handle {
+  --topos-whiteboard-passage-handle-bar: calc(2px * var(--topos-whiteboard-zoom-multiplier, 1));
+  --topos-whiteboard-passage-handle-knob: calc(10px * var(--topos-whiteboard-zoom-multiplier, 1));
+  position: absolute;
+  width: var(--topos-whiteboard-passage-handle-bar);
+  margin-left: calc(var(--topos-whiteboard-passage-handle-bar) * -0.5);
+  background-color: var(--topos-whiteboard-accent);
+  cursor: text;
+  touch-action: none;
+}
+
+/* The knob, and the area that takes the press: wider than the bar, which
+ * alone is too thin to aim at. */
+.topos-whiteboard-passage-handle::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  width: var(--topos-whiteboard-passage-handle-knob);
+  height: var(--topos-whiteboard-passage-handle-knob);
+  margin-left: calc(var(--topos-whiteboard-passage-handle-knob) * -0.5);
+  border-radius: 50%;
+  background-color: var(--topos-whiteboard-accent);
+  border: 2px solid var(--topos-bg);
+  box-sizing: border-box;
+}
+
+.topos-whiteboard-passage-handle[data-moving='start']::before {
+  bottom: 100%;
+}
+
+.topos-whiteboard-passage-handle[data-moving='end']::before {
+  top: 100%;
+}
+
+.topos-whiteboard-passage-handle.topos-whiteboard-passage-handle-dragging,
+.topos-whiteboard-passage-handle.topos-whiteboard-passage-handle-dragging::before {
+  cursor: text;
+}

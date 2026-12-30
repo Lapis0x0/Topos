@@ -1,0 +1,66 @@
+/* --- cards --------------------------------------------------------------- */
+
+.topos-whiteboard-card {
+  position: absolute;
+  /* The card does not clip: its title hangs above it (see
+   * .topos-whiteboard-card-title). Clipping moved to the two children that
+   * fill the box, which is where it was doing the work anyway — the body and
+   * the degraded block both take the card's radius so content still stops at
+   * the rounded corners. */
+  overflow: visible;
+  display: flex;
+  flex-direction: column;
+  /* A sheet on the desk (root.css): the lighter background on the darker
+   * one and a hairline of the text colour round it — in every theme, and
+   * without a shadow at rest. The board is drawn three ways (its DOM, the
+   * overview's canvas, the GPU scene) and a shadow would have to be drawn
+   * the same in all three; on the DOM's side it was most of what a pan
+   * repainted, every frame, for a lift the hairline already gives. Only a
+   * card being dragged casts one (drag.css). */
+  border: 1px solid var(--topos-whiteboard-card-border);
+  /* CARD_RADIUS (ui/constants.ts), which the canvas and the GPU scene draw
+   * the same card with; ui/crossLayer.test.ts holds the two together. */
+  border-radius: 10px;
+  /* background-color rather than the shorthand: a coloured card adds a wash
+   * as a background-image layer on top of it (see .topos-whiteboard-themed
+   * below), and the shorthand would reset that layer. */
+  background-color: var(--topos-whiteboard-card-background);
+  /* What the card looks like through its content: its background with
+   * whatever lies over it, as one opaque colour (content.css's fade). */
+  --topos-whiteboard-card-surface: var(--topos-whiteboard-card-background);
+  /* `paint` would clip to the border box exactly as overflow did, title
+   * included; layout and style containment are what the dense-board budget
+   * actually wanted. */
+  contain: layout style;
+  /* Pointed at, a card says it can be picked up by the cursor alone; one the
+   * board's drawing shows says it through the handle layer's cover
+   * (resize-handles.css). */
+  cursor: grab;
+}
+
+/* One accent ring, at one weight, for both states: the border turns accent
+ * and a 1px ring outside it makes the band 2px — the weight of the sheet
+ * being picked up, against the hairline at rest. A ring is chrome: what
+ * matters is its share of the card's width, not its pixel count, exactly as
+ * with the dot grid, and a heavier one read as a frame drawn round the card
+ * rather than as the card being held.
+ *
+ * The two states are not told apart by weight because they never were:
+ * Obsidian has no separate editing ring either. Editing is already
+ * unmistakable from the caret, the live-preview markup and the text cursor,
+ * and a second thickness tier only competes with them. */
+.topos-whiteboard-card.topos-whiteboard-card-editing,
+.topos-whiteboard-card.topos-whiteboard-card-selected {
+  border-color: var(--topos-whiteboard-accent);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-accent);
+}
+
+.topos-whiteboard-card.topos-whiteboard-card-editing {
+  cursor: text;
+}
+
+/* A deleted card on its way out (cardRenderer's `playExit`): only its pixels
+ * are left, and nothing may land on them. */
+.topos-whiteboard-card-exiting {
+  pointer-events: none;
+}

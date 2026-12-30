@@ -1,0 +1,79 @@
+/* --- reading panel -----------------------------------------------------------
+ * A column on the right of the view (ui/pdf/readerPanel.ts). The board does
+ * not slide under it: canvas.ts moves the viewport's right edge in by the
+ * panel's width, so nothing on the board is ever hidden behind it. */
+
+.topos-whiteboard-reader-panel {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--topos-line);
+  background: var(--topos-bg);
+  outline: none;
+}
+
+/* Wider than the line it draws, so it is easy to catch; centred on the
+ * panel's edge. */
+.topos-whiteboard-reader-panel-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -4px;
+  z-index: 2;
+  width: 7px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.topos-whiteboard-reader-panel-divider::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 3px;
+  background: var(--topos-whiteboard-accent);
+  opacity: 0;
+  transition: opacity var(--topos-duration-feedback) var(--topos-ease-out);
+}
+
+.topos-whiteboard-reader-panel-divider:hover::after,
+.topos-whiteboard-reader-panel-divider-active::after {
+  opacity: 1;
+}
+
+.topos-whiteboard-reader-panel-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px 4px 12px;
+  border-bottom: 1px solid var(--topos-line);
+}
+
+.topos-whiteboard-reader-panel-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--topos-text);
+  font-size: var(--topos-text-sm);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-whiteboard-reader-panel-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+
+/* Out from under the board's camera, the panel's reader scrolls the ordinary
+ * way: the wheel reaches its scroller directly, and so does a scrollbar. */
+.topos-whiteboard-reader-panel-body .topos-whiteboard-pdf-scroller {
+  overflow: auto;
+}

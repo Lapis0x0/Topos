@@ -1,0 +1,42 @@
+/*
+ * The board's styles, in the `views` layer (packages/ui/src/styles.css). What a
+ * card's Markdown looks like is not in it (cards/content.css), nor what takes
+ * that away again for bare text (cards/text.css).
+ */
+@import './root.css' layer(views);
+@import './buttons.css' layer(views);
+@import './canvas/viewport.css' layer(views);
+@import './cards/card.css' layer(views);
+@import './cards/color.css' layer(views);
+@import './cards/group.css' layer(views);
+@import './cards/portal.css' layer(views);
+@import './cards/resize-handles.css' layer(views);
+@import './cards/passage-points.css' layer(views);
+@import './cards/passages.css' layer(views);
+@import './cards/passage-handles.css' layer(views);
+@import './cards/drag.css' layer(views);
+@import './cards/media.css' layer(views);
+@import './pdf/card.css' layer(views);
+@import './pdf/annotations.css' layer(views);
+@import './pdf/reader-panel.css' layer(views);
+@import './cards/spread.css' layer(views);
+@import './cards/node-title.css' layer(views);
+@import './cards/content.css';
+@import './cards/title.css' layer(views);
+@import './cards/text.css';
+@import './edges.css' layer(views);
+@import './canvas/alignment-guides.css' layer(views);
+@import './toolbar/selection-toolbar.css' layer(views);
+@import './toolbar/popover.css' layer(views);
+@import './toolbar/color-popover.css' layer(views);
+@import './states.css' layer(views);
+@import './toolbar/creation-bar.css' layer(views);
+@import './toolbar/controls.css' layer(views);
+@import './toolbar/find.css' layer(views);
+@import './canvas/minimap.css' layer(views);
+@import './toolbar/creation-prompt.css' layer(views);
+@import './canvas/parked.css' layer(views);
+@import './canvas/preheat.css' layer(views);
+@import './canvas/typeset-sample.css' layer(views);
+@import './canvas/gpu-scene.css' layer(views);
+@import './canvas/export.css' layer(views);

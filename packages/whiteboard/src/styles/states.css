@@ -1,0 +1,83 @@
+/* --- error state ---------------------------------------------------------
+ * Shown in place of the canvas when the .yoloboard file fails to parse — the
+ * file itself is left untouched (canvas.ts's setViewData/getViewData never
+ * reserializes a board in this state). */
+
+.topos-whiteboard-error {
+  display: none;
+  position: absolute;
+  inset: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  text-align: center;
+  color: var(--topos-text);
+}
+
+.topos-whiteboard-error.topos-whiteboard-error-visible {
+  display: flex;
+}
+
+.topos-whiteboard-error-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.topos-whiteboard-error-hint {
+  max-width: 32em;
+  font-size: 13px;
+  color: var(--topos-text-soft);
+}
+
+/* --- empty board ----------------------------------------------------------
+ * canvas.ts's `buildEmptyHint`: centred on the viewport, above the dot grid,
+ * never in the way of the double-click it describes. Fades rather than
+ * blinks: it leaves as the first card lands, and the card should be what
+ * moves. */
+.topos-whiteboard-empty-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--topos-duration-exit) var(--topos-ease-in);
+}
+
+.topos-whiteboard-empty-hint.topos-whiteboard-empty-hint-visible {
+  opacity: 1;
+  transition: opacity var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-whiteboard-empty-hint-title {
+  max-width: 28em;
+  font-size: var(--topos-text-md);
+  color: var(--topos-text-soft);
+}
+
+.topos-whiteboard-empty-hint-line {
+  max-width: 32em;
+  font-size: var(--topos-text-sm);
+  color: var(--topos-text-faint);
+}
+
+.topos-whiteboard-empty-hint-touch {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .topos-whiteboard-empty-hint-touch {
+    display: block;
+  }
+
+  .topos-whiteboard-empty-hint-desktop {
+    display: none;
+  }
+}
