@@ -115,17 +115,18 @@ export class Typesetter {
         })
       }
       // Its formulas are drawn when each is laid out; one that is not yet
-      // is asked for, and the card is the host's until it is.
+      // is asked for. Near to, the card is the host's either way: there it
+      // draws its formulas as notes do, and what is drawn here is for the
+      // board seen from afar, where the difference is too small to see.
       const math = formulasIn(sections)
       const missing = math.looseDisplay ? [] : math.formulas.filter((f) => card.math?.[mathKey(f)] === undefined)
-      const unlaid = math.formulas.some((f) => !card.math?.[mathKey(f)])
       out.push({
         id: card.id,
         rects,
         glyphs,
         greeks,
         images,
-        host: needsHost(card.markdown, card.images ?? {}) || math.looseDisplay || unlaid,
+        host: needsHost(card.markdown, card.images ?? {}) || math.looseDisplay || math.formulas.length > 0,
         ...(missing.length > 0 ? { math: missing } : {}),
         shown,
         runs,

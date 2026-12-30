@@ -27,3 +27,5 @@ overrides:
   '@lezer/javascript': 1.5.4
   '@lezer/lr': 1.4.10
   '@lezer/markdown': 1.6.4
+  # 公式引擎只用排版部分，它的右键菜单带着一串构建工具，不装
+  '@mathjax/src>mj-context-menu': '-'

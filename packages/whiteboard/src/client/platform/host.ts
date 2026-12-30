@@ -7,7 +7,7 @@ import { menuIcon } from './icons.ts'
 import { createCardEditor, createContentView, createRenderer } from './markdown.ts'
 import { createPrivateScope } from './storage.ts'
 import { createVaultHost } from './vault.ts'
-import { createTypesetWorker, typesetVersion } from './worker.ts'
+import { createMathEngine, createTypesetWorker, typesetVersion } from './worker.ts'
 
 declare module '@topos/core/client' {
   interface RemoteServices {
@@ -33,6 +33,8 @@ function exclusive() {
 
 /** `BoardHost` on the services of `ctx`. One for the plugin; what belongs to one view is in its `BoardViewContext`. */
 export function createBoardHost(ctx: Context): BoardHost {
+  const math = createMathEngine()
+  ctx.effect(() => () => math.dispose(), 'whiteboard.math')
   const vault = createVaultHost(ctx)
   // a board embeds nothing of itself by way of its cards' text: cards say which board they are on by their source path
   const board = () => undefined
@@ -81,7 +83,7 @@ export function createBoardHost(ctx: Context): BoardHost {
       saveFile: () => unavailable('saving outside the vault'),
     },
     pdf: { open: () => unavailable('PDF'), addAnnotations: () => unavailable('PDF') },
-    math: { layout: async (requests) => requests.map(() => null) },
+    math: { layout: math.layout },
     network: {
       requestBinary: async (url) => {
         const { contentType, body } = await ctx.remote.service('whiteboard').webImage(url)

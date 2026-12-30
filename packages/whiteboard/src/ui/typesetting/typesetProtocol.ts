@@ -87,8 +87,8 @@ export type TypesetResultCard = Readonly<{
   /** Its runs' bars, as rectangles (../gpu/instances.ts's `greeks`). */
   greeks: ArrayBuffer
   /** It holds what only the host's renderer shows as it should
-   * (../typesetting/typesetter.ts's `needsHost`), or a formula not laid
-   * out: kept in the DOM near to. */
+   * (../typesetting/typesetter.ts's `needsHost`), or a formula: kept in
+   * the DOM near to. */
   host: boolean
   /** Formulas it holds that were not asked for: once they are laid out,
    * it is typeset again with them (../gpu/gpuBoard.ts). */

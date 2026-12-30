@@ -1,12 +1,31 @@
+import mathWorkerUrl from '../../math/worker.ts?worker&url'
 import typesetWorkerUrl from '../../ui/typesetting/typesetWorker.ts?worker&url'
-import type { HostWorker } from '../../platform/types.ts'
+import type { HostWorker, MathLayout, MathRequest } from '../../platform/types.ts'
 
 /** The typesetter's code: the built worker's file name holds its hash. In development nothing says it changed, so nothing is used again. */
 export const typesetVersion: string = import.meta.env.DEV ? `dev-${Date.now()}` : typesetWorkerUrl
 
 /** The typesetting worker, answering calls. */
-export function createTypesetWorker(): HostWorker {
-  const worker = new Worker(typesetWorkerUrl, { type: 'module', name: 'whiteboard-typeset' })
+export const createTypesetWorker = (): HostWorker =>
+  callWorker(new Worker(typesetWorkerUrl, { type: 'module', name: 'whiteboard-typeset' }))
+
+/** Lays formulas out in a worker of its own, there from the first formula on. */
+export function createMathEngine() {
+  let worker: HostWorker | undefined
+  return {
+    layout: (requests: readonly MathRequest[]): Promise<readonly (MathLayout | null)[]> => {
+      if (requests.length === 0) return Promise.resolve([])
+      worker ??= callWorker(new Worker(mathWorkerUrl, { type: 'module', name: 'whiteboard-math' }))
+      return worker.call('layout', requests)
+    },
+    dispose: () => {
+      worker?.terminate()
+      worker = undefined
+    },
+  }
+}
+
+function callWorker(worker: Worker): HostWorker {
   const pending = new Map<number, { resolve(value: unknown): void; reject(error: Error): void }>()
   let next = 1
   const failAll = (error: Error) => {
@@ -21,7 +40,7 @@ export function createTypesetWorker(): HostWorker {
     if (error === undefined) call.resolve(result)
     else call.reject(new Error(error))
   })
-  worker.addEventListener('error', (event) => failAll(new Error(event.message || 'the typesetting worker failed')))
+  worker.addEventListener('error', (event) => failAll(new Error(event.message || 'the worker failed')))
   return {
     call: <T>(method: string, payload?: unknown) =>
       new Promise<T>((resolve, reject) => {
