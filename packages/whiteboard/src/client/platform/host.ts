@@ -5,6 +5,8 @@ import type { BoardHost, VaultEntry } from '../../platform/types.ts'
 import type { WhiteboardRemoteApi } from '../../shared/remote.ts'
 import { menuIcon } from './icons.ts'
 import { createCardEditor, createContentView, createRenderer } from './markdown.ts'
+import { createPdfHost } from './pdf.ts'
+import { saveFile } from './save.ts'
 import { createPrivateScope } from './storage.ts'
 import { createVaultHost } from './vault.ts'
 import { createMathEngine, createTypesetWorker, typesetVersion } from './worker.ts'
@@ -38,7 +40,6 @@ export function createBoardHost(ctx: Context): BoardHost {
   const vault = createVaultHost(ctx)
   // a board embeds nothing of itself by way of its cards' text: cards say which board they are on by their source path
   const board = () => undefined
-  const unavailable = (what: string) => Promise.reject(new Error(`${what} is not available`))
   return {
     vault,
     t: (key, fallback) => {
@@ -79,10 +80,10 @@ export function createBoardHost(ctx: Context): BoardHost {
         ctx.workspace.open(path, { newTab: newLeaf, reveal: { focus: true } })
         return true
       },
-      canSaveFile: () => false,
-      saveFile: () => unavailable('saving outside the vault'),
+      canSaveFile: () => true,
+      saveFile,
     },
-    pdf: { open: () => unavailable('PDF'), addAnnotations: () => unavailable('PDF') },
+    pdf: createPdfHost(ctx),
     math: { layout: math.layout },
     network: {
       requestBinary: async (url) => {

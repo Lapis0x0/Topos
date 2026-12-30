@@ -88,4 +88,11 @@
 .topos-whiteboard-page {
   position: relative;
   height: 100%;
+  /* a drag over titles and page numbers selects cards, not letters */
+  user-select: none;
+}
+
+.topos-whiteboard-page .om-doc,
+.topos-whiteboard-page .cm-content {
+  user-select: text;
 }

@@ -16,6 +16,7 @@
 @import './cards/passage-handles.css' layer(views);
 @import './cards/drag.css' layer(views);
 @import './cards/media.css' layer(views);
+@import './pdf/text-layer.css' layer(views);
 @import './pdf/card.css' layer(views);
 @import './pdf/annotations.css' layer(views);
 @import './pdf/reader-panel.css' layer(views);

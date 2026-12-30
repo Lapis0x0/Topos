@@ -1,0 +1,102 @@
+/*
+ * The text layer a PDF page's text is selected in (src/pdf/document.ts):
+ * the part of pdf.js's `pdf_viewer.css` its `TextLayer` depends on. The layer
+ * is sized, and every span's font size and stretch computed, from
+ * `--total-scale-factor` and `--min-font-size`, set on the container; without
+ * these rules the spans drift off the glyphs and a selection lands on the
+ * wrong text.
+ *
+ * pdf.js makes the spans without classes: text spans carry `data-idx`,
+ * `markedContent` grouping spans do not, and line ends are `<br>`. To measure
+ * text it also appends a canvas to `<body>`, which the viewer's stylesheet
+ * hides; that class name is pdf.js's own.
+ */
+
+/* stylelint-disable-next-line selector-class-pattern -- pdf.js gives its measuring canvas this class */
+body > canvas.hiddenCanvasElement {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.topos-pdf-text-layer {
+  --scale-round-x: 1px;
+  --scale-round-y: 1px;
+  --min-font-size: 1;
+  --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size));
+  --min-font-size-inv: calc(1 / var(--min-font-size));
+
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  opacity: 1;
+  line-height: 1;
+  text-align: initial;
+  letter-spacing: normal;
+  word-spacing: normal;
+  text-size-adjust: none;
+  forced-color-adjust: none;
+  transform-origin: 0 0;
+  caret-color: transparent;
+  z-index: 0;
+}
+
+.topos-pdf-text-layer :is(span, br) {
+  color: transparent;
+  position: absolute;
+  white-space: pre;
+  cursor: text;
+  transform-origin: 0% 0%;
+  user-select: text;
+}
+
+.topos-pdf-text-layer span[data-idx] {
+  --font-height: 0;
+  --scale-x: 1;
+  --rotate: 0deg;
+
+  z-index: 1;
+  font-size: calc(var(--text-scale-factor) * var(--font-height));
+  transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv));
+}
+
+.topos-pdf-text-layer span:not([data-idx]) {
+  display: contents;
+}
+
+.topos-pdf-text-layer ::selection {
+  background: color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  color: transparent;
+}
+
+.topos-pdf-text-layer br::selection {
+  background: transparent;
+}
+
+.topos-pdf-text-layer[data-main-rotation='90'] {
+  transform: rotate(90deg) translateY(-100%);
+}
+
+.topos-pdf-text-layer[data-main-rotation='180'] {
+  transform: rotate(180deg) translate(-100%, -100%);
+}
+
+.topos-pdf-text-layer[data-main-rotation='270'] {
+  transform: rotate(270deg) translateX(-100%);
+}
+
+.topos-pdf-text-layer-end {
+  display: block;
+  position: absolute;
+  inset: 100% 0 0;
+  z-index: 0;
+  cursor: default;
+  user-select: none;
+}
+
+.topos-pdf-text-layer-selecting .topos-pdf-text-layer-end {
+  top: 0;
+}
