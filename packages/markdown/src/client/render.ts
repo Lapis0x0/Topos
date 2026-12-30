@@ -1,6 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { dirname, joinVaultPath, normalizeVaultPath, pageScheme } from '@topos/core/client'
-import { DOC_CLASS, ensureMath, importTemml, isMathReady, renderHTML, renderStylesheet } from '@topos/markdown-editor'
+import { DOC_CLASS, ensureMath, importTemml, isMathReady, renderHTML, renderStylesheet, type RenderOptions } from '@topos/markdown-editor'
 
 /** Where a rendered fragment came from, for the post-processors. */
 export interface RenderInfo {
@@ -13,6 +13,9 @@ export interface RenderInfo {
    */
   embedChain: readonly string[]
 }
+
+/** How rendered Markdown is laid out, for a place that has to match an editor showing the same text line for line. */
+export type RenderLayout = Pick<RenderOptions, 'sections' | 'breaks'>
 
 /**
  * Finishes rendered HTML once it is in the page: fills embeds, wires links.
@@ -41,8 +44,9 @@ export function imageUrl(ctx: Context, src: string, sourcePath: string): string 
  * and the same look as the editor, for places that show a note without
  * editing it (embeds, whiteboard cards). Needs `markdown` and `remote`.
  */
-export function renderMarkdown(ctx: Context, text: string, sourcePath: string): string {
+export function renderMarkdown(ctx: Context, text: string, sourcePath: string, layout: RenderLayout = {}): string {
   return renderHTML(text, {
+    ...layout,
     syntax: ctx.markdown.syntaxes.getSnapshot(),
     image: (src) => imageUrl(ctx, src, sourcePath),
   })
@@ -65,7 +69,7 @@ function ensureStylesheet(doc: Document): void {
  * Render `text` into `root` and run the post-processors on it. Returns a
  * cleanup that undoes what the post-processors set up.
  */
-export function mountRendered(ctx: Context, root: HTMLElement, text: string, info: RenderInfo): () => void {
+export function mountRendered(ctx: Context, root: HTMLElement, text: string, info: RenderInfo, layout?: RenderLayout): () => void {
   ensureStylesheet(root.ownerDocument)
   root.classList.add(DOC_CLASS, 'topos-rendered')
   let cleanups: (() => void)[] = []
@@ -75,7 +79,7 @@ export function mountRendered(ctx: Context, root: HTMLElement, text: string, inf
   }
   const draw = () => {
     clean()
-    root.innerHTML = renderMarkdown(ctx, text, info.sourcePath)
+    root.innerHTML = renderMarkdown(ctx, text, info.sourcePath, layout)
     for (const process of ctx.markdown.postProcessors()) {
       try {
         const cleanup = process(root, info)

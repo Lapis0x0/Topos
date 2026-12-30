@@ -12,7 +12,16 @@ export { MarkdownDocument, type MarkdownViewState } from './document.ts'
 export { MarkdownFiles, MarkdownFileModel } from './files.ts'
 export { MarkdownView } from './MarkdownView.tsx'
 export { MarkdownCard } from './MarkdownCard.tsx'
-export { imageUrl, linkPostProcessor, mountRendered, renderMarkdown, type PostProcessor, type RenderInfo } from './render.ts'
+export {
+  imageUrl,
+  linkPostProcessor,
+  mountRendered,
+  renderMarkdown,
+  type PostProcessor,
+  type RenderInfo,
+  type RenderLayout,
+} from './render.ts'
+export { createTextEditor, type TextEditor, type TextEditorOptions } from './text-editor.ts'
 export { MarkdownPreview } from './MarkdownPreview.tsx'
 export { summarizeNote, type NoteSummary } from './summary.ts'
 

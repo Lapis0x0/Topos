@@ -100,4 +100,33 @@ describe('Markdown file models', () => {
     await expect(root.parallel('client/saving')).rejects.toThrow()
     expect(model.unsaved).toBe(true)
   })
+
+  it('take a text from something other than an editor into every editor and the file', async () => {
+    const { fs, files } = await setup({ 'a.md': 'one\r\n' })
+    const model = files.acquire('a.md')
+    const shown = editor(await model.load())
+    model.attach(shown)
+    await files.write('a.md', 'two\n')
+    expect(shown.text).toBe('two\n')
+    // kept open by the view, it is saved with the rest
+    await model.flush()
+    expect(await read(fs, 'a.md')).toBe('two\r\n')
+  })
+
+  it('read and write a note no view shows', async () => {
+    const { fs, files } = await setup({ 'a.md': 'one\r\n' })
+    expect(await files.read('a.md')).toBe('one\n')
+    await files.write('a.md', 'two\n')
+    expect(await read(fs, 'a.md')).toBe('two\r\n')
+    expect(files.open()).toEqual([])
+  })
+
+  it('read what is typed but not saved yet', async () => {
+    const { files } = await setup({ 'a.md': 'one' })
+    const model = files.acquire('a.md')
+    model.attach(editor(await model.load()))
+    model.edited(undefined, 'typed')
+    expect(await files.read('a.md')).toBe('typed')
+    await files.release(model)
+  })
 })

@@ -50,7 +50,8 @@ export class MarkdownFileModel {
   load(): Promise<string> {
     this.loading ??= (async () => {
       this.file = openMarkdownFile(await this.ctx.fs.read(this.path))
-      this.current = this.file.text
+      // an editor may have been typed in before the file was read: what was typed stays
+      if (!this.dirty) this.current = this.file.text
       return this.current
     })()
     // a failed read is tried again by the next view that opens the file
@@ -70,7 +71,7 @@ export class MarkdownFileModel {
   }
 
   /** `from` was edited by the person: copy the text into the other editors and save soon. */
-  edited(from: MarkdownEditor, text: string): void {
+  edited(from: MarkdownEditor | undefined, text: string): void {
     this.current = text
     for (const editor of this.editors) if (editor !== from) editor.setDoc(text)
     this.dirty = true
@@ -79,6 +80,11 @@ export class MarkdownFileModel {
       this.saveTimer = undefined
       void this.save()
     }, this.saveDelay)
+  }
+
+  /** Make `text` the note's text, for something other than an editor that changed it: every editor takes it, and it is saved soon. */
+  replace(text: string): void {
+    if (text !== this.current) this.edited(undefined, text)
   }
 
   /** The file was renamed: every editor keeps editing it under the new path. */
@@ -183,6 +189,24 @@ export class MarkdownFiles extends Service {
     if (--model.users > 0) return
     await model.flush()
     if (model.users === 0 && this.models.get(model.path) === model) this.models.delete(model.path)
+  }
+
+  /** The text of a note as its editors have it now, or as the file has it when none is open. */
+  async read(path: string): Promise<string> {
+    const open = this.models.get(path)
+    return open ? open.load().then(() => open.text) : openMarkdownFile(await this.ctx.fs.read(path)).text
+  }
+
+  /** Replace a note's text, in the editors that show it too, keeping how the file is written (line endings, byte order mark). */
+  async write(path: string, text: string): Promise<void> {
+    const model = this.acquire(path)
+    try {
+      await model.load()
+      model.replace(text)
+    } finally {
+      await this.release(model)
+    }
+    if (model.users === 0 && model.unsaved) throw new Error(`not saved: ${path}`)
   }
 
   /** Save every open file now. Rejects when one could not be. */

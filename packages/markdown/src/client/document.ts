@@ -1,17 +1,8 @@
 import type { Context } from '@topos/cordis'
 import { EditorView } from '@codemirror/view'
-import { imageUrl } from './render.ts'
-import { dirname, joinVaultPath, normalizeVaultPath, pageScheme } from '@topos/core/client'
-import {
-  configureEditorEnvironment,
-  createEditorState,
-  mountEditor,
-  type EditorMode,
-  type EditorOwnEnvironment,
-  type MarkdownEditor,
-} from '@topos/markdown-editor'
+import { createEditorState, mountEditor, type EditorMode, type MarkdownEditor } from '@topos/markdown-editor'
 import type { MarkdownFileModel } from './files.ts'
-import { handleFormatKey } from './format.ts'
+import { configureEnvironment, ownEnvironment, vaultHost } from './editor-host.ts'
 
 /** What a Markdown tab remembers between sessions. */
 export interface MarkdownViewState {
@@ -38,20 +29,6 @@ export interface MarkdownDocumentOptions {
 
 /** How far below the top of the view, in pixels, reading is taken to happen. */
 const READING_OFFSET = 120
-
-let environmentConfigured = false
-
-/** The page-wide editor environment: language, color scheme, clipboard and external links. */
-function configureEnvironment(ctx: Context): void {
-  if (environmentConfigured) return
-  environmentConfigured = true
-  configureEditorEnvironment({
-    language: ctx.i18n.locale.getSnapshot(),
-    colorScheme: pageScheme,
-    copyText: (text) => void navigator.clipboard?.writeText(text),
-    openExternal: (url) => void window.open(url, '_blank', 'noopener,noreferrer'),
-  })
-}
 
 /**
  * One editor on a Markdown file, for one view: mounts the editor, keeps its
@@ -91,7 +68,7 @@ export class MarkdownDocument {
       mode: this.mode,
       selection: state && state.head <= text.length && state.anchor <= text.length ? { anchor: state.anchor, head: state.head } : undefined,
       syntax: ctx.markdown.syntaxes.getSnapshot(),
-      environment: { handleKey: (view, event) => handleFormatKey(ctx, view, event) } satisfies EditorOwnEnvironment,
+      environment: ownEnvironment(ctx),
       host: {
         onChange: (doc, isUserEdit) => {
           // Only transactions carrying a `userEvent` count as edits; anything that changes
@@ -100,11 +77,7 @@ export class MarkdownDocument {
           if (isUserEdit && this.editor) this.model.edited(this.editor, doc)
         },
         onMoved: () => this.reportState(),
-        resolveImage: (src) => this.resolveImage(src),
-        openLink: (absPath) => this.openLocal(absPath),
-        getFolder: () => '/',
-        listFiles: async () => ctx.vault.files(),
-        saveAttachment: (_docPath, bytes, hint) => this.saveAttachment(bytes, hint),
+        ...vaultHost(ctx, () => this.path),
       },
     })
     const editor = mountEditor(parent, editorState)
@@ -244,40 +217,5 @@ export class MarkdownDocument {
     const { anchor, head } = this.editor.view.state.selection.main
     const top = this.top()
     this.options.onStateChange({ anchor, head, ...(top && { top }), ...(this.mode !== 'live' && { mode: this.mode }) })
-  }
-
-  private resolveImage(src: string): string | null {
-    return imageUrl(this.options.ctx, src, this.path)
-  }
-
-  private openLocal(absPath: string): void {
-    try {
-      this.options.ctx.workspace.open(normalizeVaultPath(absPath.replace(/^\/+/, '')), { reveal: { focus: true } })
-    } catch (error) {
-      this.options.ctx.logger('markdown').warn(error)
-    }
-  }
-
-  private async saveAttachment(bytes: Uint8Array, hint: string | null): Promise<string | null> {
-    const ctx = this.options.ctx
-    const ext = hint?.includes('/') ? (hint.split('/')[1] ?? 'png').replace('jpeg', 'jpg') : (hint?.split('.').pop() ?? 'png')
-    const base =
-      hint && !hint.includes('/')
-        ? hint.replace(/\.[^.]*$/, '')
-        : `Pasted image ${new Date().toISOString().replace(/[:T]/g, '-').slice(0, 19)}`
-    const dir = dirname(this.path)
-    for (let n = 0; n < 1000; n++) {
-      const name = `${base}${n === 0 ? '' : ` ${n}`}.${ext}`
-      const path = joinVaultPath(dir, name)
-      if (await ctx.fs.stat(path)) continue
-      try {
-        await ctx.fs.write(path, bytes)
-        return encodeURI(name)
-      } catch (error) {
-        ctx.logger('markdown').warn(error)
-        return null
-      }
-    }
-    return null
   }
 }
