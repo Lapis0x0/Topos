@@ -33,6 +33,9 @@ const savedCard = async (app: ToposApp, id: string) => (await saved(app)).nodes.
 
 const cardEditor = (page: Page) => stagePane(page).locator('.topos-whiteboard-editor .cm-content')
 
+const fileRow = (page: Page, path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
+const menuItem = (page: Page, name: RegExp) => page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: name })
+
 async function drag(page: Page, from: { x: number; y: number }, to: { x: number; y: number }) {
   await page.mouse.move(from.x, from.y)
   await page.mouse.down()
@@ -43,9 +46,9 @@ async function drag(page: Page, from: { x: number; y: number }, to: { x: number;
 
 test('makes a board, writes a card in it, and finds it there after a restart @smoke', async ({ app }) => {
   const { page } = app
-  await page.keyboard.press('ControlOrMeta+p')
-  await page.locator('.topos-palette-input').fill('new whiteboard')
-  await page.keyboard.press('Enter')
+  // the desktop app speaks the system's language
+  await fileRow(page, 'notes').click({ button: 'right' })
+  await menuItem(page, /New whiteboard|新建白板/).click()
   await expect(stagePane(page)).toHaveAttribute('data-address', /\.yoloboard$/)
   const path = (await stagePane(page).getAttribute('data-address'))!
   await stagePane(page)
@@ -230,9 +233,6 @@ function pdf(...pages: string[]): string {
   file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${entries}`
   return `${file}trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`
 }
-
-const fileRow = (page: Page, path: string) => page.locator(`.topos-files .topos-row:not([data-exiting])[data-path="${path}"]`)
-const menuItem = (page: Page, name: RegExp) => page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: name })
 
 test('reads a PDF in its card, marks a passage, and writes the marks into a copy', async ({ app }) => {
   const { page } = app

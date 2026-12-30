@@ -47,7 +47,7 @@ test('creates the note when a wikilink points nowhere', async ({ app }) => {
   await caretAfter(page, 'Welcome')
   await stagePane(page).locator('.topos-wikilink', { hasText: 'Fresh idea' }).click()
   await expect(stagePane(page, 'Fresh idea.md')).toBeVisible()
-  await expect.poll(() => app.read('Fresh idea.md')).toBe('')
+  await expect.poll(() => app.read('Fresh idea.md').catch(() => null)).toBe('')
 })
 
 test('completes a wikilink after [[', async ({ app }) => {
@@ -165,8 +165,8 @@ test('switches plugins and the language in the settings, saved with the vault', 
   await page.locator('.topos-settings-nav [data-section="plugins"]').click()
   await page.locator('button[data-plugin="wikilinks"]').click()
   await expect(page.locator('.topos-pane[data-address="Welcome.md"] .topos-wikilink')).toHaveCount(0)
-  await expect.poll(() => app.read('.topos/config/plugins.json')).toContain('"wikilinks": false')
-  await expect.poll(() => app.read('.topos/config/general.json')).toContain('"language": "zh"')
+  await expect.poll(() => app.read('.topos/config/plugins.json').catch(() => '')).toContain('"wikilinks": false')
+  await expect.poll(() => app.read('.topos/config/general.json').catch(() => '')).toContain('"language": "zh"')
   await page.keyboard.press('Escape')
   await app.restart()
   await expect(app.page.locator('.topos-dock-tab[data-address="/"] button')).toHaveAttribute('aria-label', '文件')
@@ -821,7 +821,7 @@ test('has the caret in the text of a note opened by name or by a link', async ({
   await expect(stagePane(page, 'Nowhere yet.md')).toBeVisible()
   await expect(editor(page)).toBeFocused()
   await page.keyboard.type('written')
-  await expect.poll(() => app.read('Nowhere yet.md')).toBe('written')
+  await expect.poll(() => app.read('Nowhere yet.md').catch(() => null)).toBe('written')
 })
 
 test('takes back a deletion and a move', async ({ app }) => {
@@ -1145,7 +1145,7 @@ test('looks as the appearance settings say, at once and after a restart @smoke',
   await app.page.locator('.topos-tabbar[data-area="stage"] [data-address="Welcome.md"]').click()
   const after = { dark: !before.dark, size: '18px', width: 'none' }
   await expect.poll(look).toEqual(after)
-  await expect.poll(() => app.read('.topos/config/appearance.json')).toContain('"noteWidth": "full"')
+  await expect.poll(() => app.read('.topos/config/appearance.json').catch(() => '')).toContain('"noteWidth": "full"')
   // the layout is saved a moment after it changes
   await app.page.waitForTimeout(800)
   await app.restart()
