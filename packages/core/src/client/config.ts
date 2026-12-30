@@ -12,6 +12,17 @@ declare module '@topos/cordis' {
 
 type Values = Readonly<Record<string, unknown>>
 
+interface Space {
+  values: Observable<Values>
+  loaded: Promise<void>
+  /** Counts the updates made here: a file read before one of them is out of date. */
+  updates: number
+  /** Updates not written yet. */
+  pending: number
+  /** The last write, for the next to follow. */
+  writing: Promise<void>
+}
+
 /**
  * Vault-level configuration (`ctx.config`): one JSON file per namespace in
  * `.topos/config/`, so settings travel with the vault and every client of
@@ -21,7 +32,7 @@ type Values = Readonly<Record<string, unknown>>
 export class Config extends Service {
   static inject = ['fs']
 
-  private spaces = new Map<string, { values: Observable<Values>; loaded: Promise<void> }>()
+  private spaces = new Map<string, Space>()
 
   constructor(ctx: Context) {
     super(ctx, 'config')
@@ -58,14 +69,27 @@ export class Config extends Service {
     const space = this.space(namespace)
     await space.loaded
     const next = { ...space.values.getSnapshot(), ...patch }
+    space.updates++
+    space.pending++
     space.values.set(next)
-    await this.ctx.fs.write(Config.pathOf(namespace), new TextEncoder().encode(JSON.stringify(next, null, 2) + '\n'))
+    const write = space.writing.then(() =>
+      this.ctx.fs.write(Config.pathOf(namespace), new TextEncoder().encode(JSON.stringify(next, null, 2) + '\n')),
+    )
+    space.writing = write.then(
+      () => {},
+      () => {},
+    )
+    try {
+      await write
+    } finally {
+      space.pending--
+    }
   }
 
-  private space(namespace: string) {
+  private space(namespace: string): Space {
     let space = this.spaces.get(namespace)
     if (!space) {
-      space = { values: new Observable<Values>({}), loaded: Promise.resolve() }
+      space = { values: new Observable<Values>({}), loaded: Promise.resolve(), updates: 0, pending: 0, writing: Promise.resolve() }
       this.spaces.set(namespace, space)
       space.loaded = this.load(namespace)
     }
@@ -74,8 +98,11 @@ export class Config extends Service {
 
   private async load(namespace: string): Promise<void> {
     const space = this.spaces.get(namespace)!
+    const { updates } = space
     try {
       const parsed: unknown = JSON.parse(new TextDecoder().decode(await this.ctx.fs.read(Config.pathOf(namespace))))
+      // the file as it was before an update made here: that update is what counts
+      if (space.pending > 0 || space.updates !== updates) return
       if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed)) space.values.set(parsed as Values)
     } catch (error) {
       if (!isToposError(error, 'NOT_FOUND')) this.ctx.logger('config').warn('ignored unreadable %s: %s', Config.pathOf(namespace), error)

@@ -969,16 +969,18 @@ test('goes from the title to the text below the properties, and stays in a title
 
 test('looks as the appearance settings say, at once and after a restart @smoke', async ({ app }) => {
   await app.open('Welcome.md')
+  await expect(editor(app.page)).toBeVisible()
   const look = () =>
     app.page.evaluate(() => {
-      const text = document.querySelector<HTMLElement>('.topos-stage .cm-content')!
+      const text = document.querySelector<HTMLElement>('.topos-stage .cm-content')
+      if (!text) return undefined
       return {
         dark: getComputedStyle(document.body).colorScheme === 'dark',
         size: getComputedStyle(text).fontSize,
         width: getComputedStyle(text).maxWidth,
       }
     })
-  const before = await look()
+  const before = (await look())!
   expect(before).toMatchObject({ size: '16px', width: '656px' })
   await app.page.locator('.topos-settings-button').click()
   await app.page.locator('.topos-settings-nav [data-section="appearance"]').click()
