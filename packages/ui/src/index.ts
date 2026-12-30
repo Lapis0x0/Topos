@@ -35,7 +35,7 @@ export {
 export { Ref, type RefProps } from './Ref.tsx'
 export { Decoration, Row, type DotColor, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from './Row.tsx'
 export { EmptyState, Section, type EmptyStateProps, type SectionProps } from './Section.tsx'
-export { Tooltip, TOOLTIP_DELAY, type TooltipProps } from './Tooltip.tsx'
+export { Tooltip, TooltipBubble, TOOLTIP_DELAY, type TooltipProps } from './Tooltip.tsx'
 
 /**
  * The cascade layers of Topos stylesheets, weakest first, as `styles.css`

@@ -50,12 +50,13 @@ export function Tooltip({ label, hint, children }: TooltipProps) {
       onBlur={hide}
     >
       {children}
-      {at && <Bubble label={label} hint={hint} at={at} />}
+      {at && <TooltipBubble label={label} hint={hint} at={at} />}
     </span>
   )
 }
 
-function Bubble({ label, hint, at }: { label: string; hint?: string; at: { x: number; y: number } }) {
+/** The label itself, at a point. For controls React did not make, whose view decides when it shows; anything else uses `Tooltip`. */
+export function TooltipBubble({ label, hint, at }: { label: string; hint?: string; at: { x: number; y: number } }) {
   const ref = useRef<HTMLSpanElement>(null)
   useExitAnimation(ref, { size: 'pop' })
   const [left, setLeft] = useState(at.x)

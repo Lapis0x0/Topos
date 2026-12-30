@@ -43,6 +43,8 @@
     --topos-new-card: #ffd75e;
     --topos-new-card-line: rgba(150, 110, 0, 0.18);
     --topos-on-new-card: #2b2a27;
+    /* the page of a printed document (a PDF), the same in both schemes */
+    --topos-paper: #ffffff;
     --topos-success: #1f8a4c;
     --topos-warning: #b86e00;
     --topos-danger: #d23f3f;
@@ -55,8 +57,10 @@
     --topos-tint-orange: #fdebd9;
     --topos-tint-yellow: #fbf3cf;
     --topos-tint-green: #e3f3e6;
+    --topos-tint-cyan: #dff2f0;
     --topos-tint-blue: #e4ecfb;
     --topos-tint-purple: #eee7fb;
+    --topos-tint-pink: #fbe6f0;
 
     /* Dots on rows and tags: the saturated counterpart of each tint */
     --topos-dot-gray: #8f8a82;
@@ -64,8 +68,10 @@
     --topos-dot-orange: #c27a2c;
     --topos-dot-yellow: #c9a227;
     --topos-dot-green: #3f8f5a;
+    --topos-dot-cyan: #2f8c86;
     --topos-dot-blue: #4a78c2;
     --topos-dot-purple: #7a5ac7;
+    --topos-dot-pink: #c2508a;
 
     /* Switch: the track when off, and the thumb when off (when on, the thumb is --topos-on-ink on an ink track) */
     --topos-switch-off: #d6d3cc;
@@ -196,16 +202,20 @@
     --topos-tint-orange: #3a2c1f;
     --topos-tint-yellow: #37321b;
     --topos-tint-green: #1f3326;
+    --topos-tint-cyan: #1b3231;
     --topos-tint-blue: #1e2a3d;
     --topos-tint-purple: #2c2440;
+    --topos-tint-pink: #3a2231;
 
     --topos-dot-gray: #918c84;
     --topos-dot-red: #f07171;
     --topos-dot-orange: #e0a05a;
     --topos-dot-yellow: #d9be5c;
     --topos-dot-green: #6cc08a;
+    --topos-dot-cyan: #62bdb4;
     --topos-dot-blue: #7aa3e6;
     --topos-dot-purple: #a98ef0;
+    --topos-dot-pink: #e68bb8;
 
     --topos-switch-off: #48453f;
     --topos-switch-thumb: #ebe9e5;

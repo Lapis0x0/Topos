@@ -9,9 +9,10 @@ const packagesDir = join(here, '../..')
 
 const read = (path: string) => readFileSync(path, 'utf8')
 
-/** Every stylesheet under packages/<name>/src. */
-function stylesheets(): string[] {
-  const found: string[] = []
+/** The stylesheets under packages/<name>/src, by package. */
+function stylesheets(): string[][] {
+  const packages: string[][] = []
+  let found: string[] = []
   const walk = (dir: string) => {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const path = join(dir, entry.name)
@@ -20,13 +21,16 @@ function stylesheets(): string[] {
     }
   }
   for (const pkg of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (pkg.isDirectory()) walk(join(packagesDir, pkg.name, 'src'))
+    if (!pkg.isDirectory()) continue
+    packages.push((found = []))
+    walk(join(packagesDir, pkg.name, 'src'))
   }
-  return found
+  return packages
 }
 
 const declared = (css: string) => new Set([...css.matchAll(/(--topos-[\w-]+)\s*:/g)].map((m) => m[1]))
-const used = (css: string) => new Set([...css.matchAll(/var\(\s*(--topos-[\w-]+)/g)].map((m) => m[1]))
+/** A variable used with a fallback need not be set in a stylesheet: code sets it. */
+const used = (css: string) => new Set([...css.matchAll(/var\(\s*(--topos-[\w-]+)\s*\)/g)].map((m) => m[1]))
 
 describe('design tokens', () => {
   const tokensCss = read(join(here, 'tokens.css'))
@@ -34,11 +38,13 @@ describe('design tokens', () => {
 
   it('defines every token a stylesheet uses', () => {
     const missing: string[] = []
-    for (const file of stylesheets()) {
-      const css = read(file)
-      const local = declared(css)
-      for (const name of used(css)) {
-        if (!tokens.has(name) && !local.has(name)) missing.push(`${file.slice(packagesDir.length + 1)}: ${name}`)
+    for (const files of stylesheets()) {
+      // a package's own variables are set in one of its stylesheets and used in the others
+      const local = new Set(files.flatMap((file) => [...declared(read(file))]))
+      for (const file of files) {
+        for (const name of used(read(file))) {
+          if (!tokens.has(name) && !local.has(name)) missing.push(`${file.slice(packagesDir.length + 1)}: ${name}`)
+        }
       }
     }
     expect(missing).toEqual([])
