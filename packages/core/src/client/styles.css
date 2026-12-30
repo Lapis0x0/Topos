@@ -917,7 +917,7 @@
     right: 0;
     bottom: 0;
     display: flex;
-    gap: 10px;
+    gap: 12px;
     align-items: center;
     box-sizing: border-box;
     max-width: 100%;
@@ -929,6 +929,26 @@
     background: var(--topos-bg-side);
     color: var(--topos-text-faint);
     font-size: var(--topos-text-xs);
+  }
+
+  .topos-statusbar-button {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    margin-inline: -4px;
+    padding: 0 4px;
+    border: 0;
+    border-radius: var(--topos-radius-xs);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .topos-statusbar-button:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
   }
 
   /* the collapsed bottom dock has its button in that corner */

@@ -49,6 +49,8 @@ async function setup() {
   await root.use(Decorations)
   await root.use(Views)
   await root.use(Actions)
+  // the status bar counts the links to the current note
+  root.provide('remote', { subscribe: () => () => {}, service: () => ({ backlinks: async () => [] }) } as never)
   await root.use(Workspace, { clientKind: 'test', saveDelay: 0 })
   await root.use(fileAddresses)
   await settle()

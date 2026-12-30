@@ -3,17 +3,20 @@ import { createPortal } from 'react-dom'
 import type { Context } from '@topos/cordis'
 import { EmptyState, IconButton, Row, type IconSource } from '@topos/ui'
 import { bestScore, formatAddress, isToposError, parseAddress, SUBJECT_PARAM, type ParsedAddress } from '../../shared/index.ts'
-import { CordisContext, useObservable, useSelector, useT } from '../ui/hooks.ts'
+import { CordisContext, useFramework, useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { EmbedChain } from '../framework/Embed.tsx'
 import { PlaceholderPage } from '../framework/Placeholder.tsx'
 import { HeaderActions, usePublishedTargets } from '../framework/ActionMenu.tsx'
 import { ViewBoundary } from '../framework/ViewBoundary.tsx'
 import { openWithKey, VIEWS_CONFIG } from '../framework/views.ts'
-import { NEW_TAB } from '../workspace.ts'
+import { hotkeyLabel } from '../hotkeys.ts'
+import { NEW_TAB, otherMode, type PageModes } from '../workspace.ts'
 import { currentAddress, type Area, type TabState } from './tree.ts'
 
 interface Slots {
+  /** The tab the page is in. */
+  tab?: { ctx: Context; id: string }
   toolbar: HTMLElement | null
   footer: HTMLElement | null
   setTitleShown(shown: boolean): void
@@ -52,6 +55,51 @@ export function usePageTitleShown(shown: boolean): void {
 /** For a page view of text: reports the 0-based line at the top of what is being read, for outlines to mark. */
 export function useReportReading(): (line: number) => void {
   return useContext(SlotsContext).setReading
+}
+
+/**
+ * For a page view with several ways to show its page, such as editing and
+ * reading: which one it is in. The framework draws the button for the other
+ * main one in the header and the choice in the status bar. The mode belongs to
+ * the tab and stays as it goes from page to page; `saved` is what the view
+ * kept in its state, for after a restart.
+ */
+export function usePageMode(offer: PageModes, saved?: string): string {
+  const { tab } = useContext(SlotsContext)
+  const framework = useFramework()
+  const ctx = tab?.ctx ?? framework
+  const start = saved !== undefined && offer.choices.some((choice) => choice.id === saved) ? saved : offer.main[0]
+  const mode = useSelector(ctx.workspace.modes, (modes) => (tab ? modes.get(tab.id)?.current : undefined)) ?? start
+  const first = useRef(start)
+  const id = tab?.id
+  useEffect(() => {
+    if (id === undefined) return
+    ctx.workspace.offerModes(id, offer, first.current)
+    return () => {
+      // a closed tab is forgotten already
+      if (ctx.workspace.modes.getSnapshot().has(id)) ctx.workspace.offerModes(id, undefined, first.current)
+    }
+  }, [ctx, id, offer])
+  return mode
+}
+
+/** The header's button for the other main mode of a page that has modes. */
+function ModeButton({ ctx, tab }: { ctx: Context; tab: string }) {
+  const now = useSelector(ctx.workspace.modes, (modes) => modes.get(tab))
+  if (!now?.offer) return null
+  const other = otherMode(now.offer, now.current)
+  const action = ctx.actions.get('page.mode')
+  const hotkey = action && ctx.actions.hotkeyOf(action)
+  return (
+    <IconButton
+      icon={other.icon}
+      size="sm"
+      label={other.label}
+      hint={hotkey ? hotkeyLabel(hotkey) : undefined}
+      data-mode={other.id}
+      onClick={() => ctx.workspace.toggleMode(tab)}
+    />
+  )
 }
 
 export interface PageStatusProps {
@@ -141,7 +189,10 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
   const [footer, setFooter] = useState<HTMLElement | null>(null)
   const [titleShown, setTitleShown] = useState(false)
   const setReading = useCallback((line: number) => ctx.workspace.setReading(tab.id, line), [ctx, tab.id])
-  const slots = useMemo(() => ({ toolbar, footer, setTitleShown, setReading }), [toolbar, footer, setReading])
+  const slots = useMemo(
+    () => ({ tab: { ctx, id: tab.id }, toolbar, footer, setTitleShown, setReading }),
+    [ctx, tab.id, toolbar, footer, setReading],
+  )
   const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
   const shownTarget = shown === undefined ? undefined : parseAddress(shown)
   const view = shownTarget && ctx.views.resolve(shownTarget, 'page', settings.openWith?.[openWithKey(shownTarget)])
@@ -229,7 +280,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
           <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} titleShown={titleShown} />
           {shown !== undefined && (
             <span {...flip('actions')}>
-              <HeaderActions ctx={ctx} address={shown} />
+              <HeaderActions ctx={ctx} address={shown} before={<ModeButton ctx={ctx} tab={tab.id} />} />
             </span>
           )}
           {headerEnd}

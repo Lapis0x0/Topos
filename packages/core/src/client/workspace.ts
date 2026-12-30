@@ -1,3 +1,4 @@
+import type { IconSource } from '@topos/ui'
 import { Service, type Context } from '@topos/cordis'
 import {
   addressWithin,
@@ -39,6 +40,31 @@ export interface OpenOptions {
   last?: boolean
   /** Scroll to this place once open. */
   reveal?: Location
+}
+
+/** One way to show a page. */
+export interface PageMode {
+  id: string
+  icon: IconSource
+  label: string
+}
+
+export interface PageModes {
+  choices: readonly PageMode[]
+  /** The two its header button goes between; the first is how a page starts. */
+  main: readonly [string, string]
+}
+
+interface TabModes {
+  /** Absent while the tab shows a page without modes. */
+  offer?: PageModes
+  current: string
+}
+
+/** Where a page's header button leads from `current`. */
+export function otherMode({ choices, main }: PageModes, current: string): PageMode {
+  const id = current === main[1] ? main[0] : main[1]
+  return choices.find((choice) => choice.id === id)!
 }
 
 /** A stack floating above the layout, outside the tree: a preview, at card size. */
@@ -131,6 +157,8 @@ export class Workspace extends Service {
    * by tab id. Views report it while scrolling; an outline marks it.
    */
   readonly reading = new Observable<ReadonlyMap<string, number>>(new Map())
+  /** The ways each tab's page can be shown, by tab id, for pages that have several (see `usePageMode`). */
+  readonly modes = new Observable<ReadonlyMap<string, TabModes>>(new Map())
   /** Which side docks the window has room for beside the stage. */
   private room: Readonly<Record<Side, boolean>> = { left: true, right: true }
   private floating: Side | null = null
@@ -334,6 +362,25 @@ export class Workspace extends Service {
   setReading(tabId: string, line: number): void {
     const reading = this.reading.getSnapshot()
     if (reading.get(tabId) !== line) this.reading.set(new Map(reading).set(tabId, line))
+  }
+
+  /** What a tab's page offers, or undefined when it goes. The mode stays with the tab: the next page that has it starts in it. */
+  offerModes(tabId: string, offer: PageModes | undefined, start: string): void {
+    const modes = this.modes.getSnapshot()
+    this.modes.set(new Map(modes).set(tabId, { offer, current: modes.get(tabId)?.current ?? start }))
+  }
+
+  /** Show a tab's page in another of its modes. */
+  setMode(tabId: string, mode: string): void {
+    const modes = this.modes.getSnapshot()
+    const now = modes.get(tabId)
+    if (now?.offer?.choices.some((choice) => choice.id === mode)) this.modes.set(new Map(modes).set(tabId, { ...now, current: mode }))
+  }
+
+  /** Go between the two main modes of a tab's page. */
+  toggleMode(tabId: string): void {
+    const now = this.modes.getSnapshot().get(tabId)
+    if (now?.offer) this.setMode(tabId, otherMode(now.offer, now.current).id)
   }
 
   /** Change the layout and have the dock of `area` in sight. */
@@ -552,6 +599,11 @@ export class Workspace extends Service {
       const reading = new Map(this.reading.getSnapshot())
       reading.delete(tabId)
       this.reading.set(reading)
+    }
+    if (this.modes.getSnapshot().has(tabId)) {
+      const modes = new Map(this.modes.getSnapshot())
+      modes.delete(tabId)
+      this.modes.set(modes)
     }
   }
 

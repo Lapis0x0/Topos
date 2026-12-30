@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { isToposError, usePageTitleShown, useReportReading, useT, type PageViewProps } from '@topos/core/client'
+import { isToposError, usePageMode, usePageTitleShown, useObservable, useReportReading, useT, type PageViewProps } from '@topos/core/client'
 import { MarkdownDocument, type MarkdownViewState } from './document.ts'
+import type { EditorMode } from '@topos/markdown-editor'
 import { NoteTitle } from './NoteTitle.tsx'
 
 /** The page view of a Markdown file: its name as the title, and the live-preview editor, saving as you type. */
@@ -13,6 +14,20 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
   // the element that scrolls, once the editor is there: the title goes in it, above the text
   const [scroller, setScroller] = useState<HTMLElement | null>(null)
   const setReading = useReportReading()
+  const language = useObservable(ctx.i18n.version)
+  const modes = useMemo(
+    () => ({
+      choices: [
+        { id: 'live', icon: 'pencil' as const, label: ctx.i18n.t('markdown.mode.live') },
+        { id: 'source', icon: 'code' as const, label: ctx.i18n.t('markdown.mode.source') },
+        { id: 'reading', icon: 'read' as const, label: ctx.i18n.t('markdown.mode.reading') },
+      ],
+      main: ['live', 'reading'] as const,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the labels change with the language
+    [ctx, language],
+  )
+  const mode = usePageMode(modes, state?.mode) as EditorMode
   // a line jumped to is the one being read until the person scrolls or clicks away from it
   const jumped = useRef<number | undefined>(undefined)
   const report = useCallback(() => {
@@ -33,6 +48,7 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
       path,
       parent: parent.current!,
       state,
+      mode,
       onStateChange: (s) => latest.current(s),
     })
     document.current = doc
@@ -53,6 +69,8 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
     // The editor is created once per tab. A rename does not recreate it: the shared file model follows the new path.
     // eslint-disable-next-line react-hooks/exhaustive-deps -- the document object owns the editor for the tab's lifetime
   }, [ctx])
+
+  useEffect(() => document.current?.setMode(mode), [mode])
 
   useEffect(() => {
     if (reveal?.line === undefined) return
@@ -107,6 +125,7 @@ export function MarkdownView({ ctx, path, state, onStateChange, active, reveal }
           <NoteTitle
             ctx={ctx}
             path={path}
+            readOnly={mode === 'reading'}
             focusRequest={reveal?.title ? reveal.seq : undefined}
             flush={async () => document.current?.flush()}
             onLeave={() => document.current?.focus()}

@@ -10,6 +10,8 @@ const allowed = (name: string) => !FORBIDDEN.test(name) && !name.startsWith('.')
 export interface NoteTitleProps {
   ctx: Context
   path: string
+  /** The page is for reading: the name shows, and stays. */
+  readOnly?: boolean
   /** A new value focuses the title with its text selected, for naming a new note. */
   focusRequest?: number
   /** Save what is typed in the note, before the file moves. */
@@ -24,7 +26,7 @@ export interface NoteTitleProps {
  * Enter or leaving it renames the file and updates the links to it, Escape
  * takes the change back. A name that cannot be used stays, with the reason.
  */
-export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }: NoteTitleProps) {
+export function NoteTitle({ ctx, path, readOnly, focusRequest, flush, onLeave, onHeight }: NoteTitleProps) {
   const t = useT(ctx)
   const name = stem(path)
   const field = useRef<HTMLTextAreaElement>(null)
@@ -108,6 +110,7 @@ export function NoteTitle({ ctx, path, focusRequest, flush, onLeave, onHeight }:
         ref={field}
         data-page-title=""
         rows={1}
+        readOnly={readOnly}
         spellCheck={false}
         aria-label={t('markdown.title.label')}
         aria-invalid={error !== null || undefined}

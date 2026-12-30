@@ -334,10 +334,12 @@ test('follows the current note in the backlinks, and keeps a pinned note', async
   await expect(backlinks.locator('.topos-note-info-none')).toHaveText(/No other note links here/)
 })
 
-test('offers the same action in the page header, a context menu, the palette and at a drop point', async ({ app }) => {
+test('offers the same action in the page’s menu, a context menu, the palette and at a drop point', async ({ app }) => {
   const { page } = app
   await app.open('Target.md')
-  await expect(stagePane(page).locator('.topos-pane-header [data-action="file.openRight"]')).toBeVisible()
+  await stagePane(page).locator('.topos-pane-header').getByRole('button', { name: 'More', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Move to…' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   await page.locator('.topos-files .topos-row[data-path="Welcome.md"]').click({ button: 'right' })
   await expect(page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
@@ -566,23 +568,32 @@ test('turns a dock back from where it is when toggled halfway', async ({ app }) 
   const edges = await page.evaluate(async () => {
     const dock = document.querySelector('.topos-dock[data-edge="left"]')!
     const toggle = document.querySelector<HTMLElement>('.topos-dock-toggle[data-edge="left"] button')!
-    const seen: number[] = []
+    const seen: { edge: number; at: number }[] = []
+    let back = false
     const frame = () => new Promise((done) => requestAnimationFrame(done))
     toggle.click()
     for (let i = 0; i < 60; i++) {
       await frame()
-      seen.push(dock.getBoundingClientRect().right)
-      if (i === 4) toggle.click()
+      const edge = dock.getBoundingClientRect().right
+      seen.push({ edge, at: performance.now() })
+      // by where it is, not after so many frames: a slow machine draws few of them
+      if (!back && edge < 240) {
+        back = true
+        toggle.click()
+      }
     }
     return seen
   })
-  const turned = Math.min(...edges)
+  const turned = Math.min(...edges.map(({ edge }) => edge))
   expect(turned).toBeGreaterThan(0)
   expect(turned).toBeLessThan(250)
-  expect(edges.at(-1)).toBeCloseTo(260, 0)
+  expect(edges.at(-1)!.edge).toBeCloseTo(260, 0)
   // no frame jumps further than the spring's top speed allows
-  const steps = edges.slice(1).map((edge, i) => Math.abs(edge - edges[i]!))
-  expect(Math.max(...steps)).toBeLessThan(120)
+  const excess = edges.slice(1).map(({ edge, at }, i) => {
+    const before = edges[i]!
+    return Math.abs(edge - before.edge) - 120 * Math.max(1, (at - before.at) / 16)
+  })
+  expect(Math.max(...excess)).toBeLessThan(0)
 })
 
 test('grows a page out of a backlink, and leaves nothing behind', async ({ app }) => {
@@ -932,6 +943,38 @@ test('fits a long title to its lines after the window became narrower and the ri
       }),
     )
   await expect.poll(spare).toEqual([0, 0])
+})
+
+test('switches a note to reading and back in place, and counts its backlinks in the status bar', async ({ app }) => {
+  const { page } = app
+  await app.write('Mark.md', 'Some **bold** words')
+  await app.open('Mark.md')
+  const tabs = page.locator('.topos-tabbar[data-area="stage"] .topos-tab')
+  const bar = page.locator('.topos-statusbar')
+  const header = stagePane(page).locator('.topos-pane-header')
+  await expect(bar.locator('[data-item="backlinks"]')).toHaveText('0 backlinks')
+  await expect(editor(page)).toHaveAttribute('contenteditable', 'true')
+
+  await header.getByRole('button', { name: 'Reading' }).click()
+  await expect(editor(page)).toHaveAttribute('contenteditable', 'false')
+  await expect(editor(page)).toHaveText('Some bold words')
+  await expect(tabs).toHaveCount(1)
+  await expect(page.locator('.topos-stage .topos-stack')).toHaveCount(1)
+
+  // the tab goes on in the mode it is in, and comes back in it
+  await app.open('Target.md')
+  await expect(editor(page)).toHaveAttribute('contenteditable', 'false')
+  await expect(bar.locator('[data-item="backlinks"]')).toHaveText('1 backlinks')
+  await page.waitForTimeout(800)
+  await app.restart()
+  await expect(editor(app.page)).toHaveAttribute('contenteditable', 'false')
+
+  await app.page.keyboard.press('ControlOrMeta+e')
+  await expect(editor(app.page)).toHaveAttribute('contenteditable', 'true')
+  await app.page.locator('.topos-statusbar [data-item="mode"]').click()
+  await app.page.getByRole('menuitem', { name: 'Source' }).click()
+  await expect(editor(app.page)).toContainText('# Target')
+  await expect(editor(app.page)).toHaveAttribute('contenteditable', 'true')
 })
 
 test('fills the window: the pages reach its bottom, and the word count sits in its corner, clear of the last backlink', async ({ app }) => {

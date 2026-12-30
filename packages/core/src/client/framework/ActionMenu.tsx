@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type DragEvent, type RefObject } from 'react'
+import { useEffect, useRef, useState, type DragEvent, type ReactNode, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, IconButton, liftDragImage, Menu, type MenuEntry } from '@topos/ui'
 import { hotkeyLabel } from '../hotkeys.ts'
@@ -41,12 +41,13 @@ export function actionEntries(ctx: Context, targets: readonly string[], keep: (a
 }
 
 /** The header buttons for a page: its address's header actions, then the menu of all its actions. */
-export function HeaderActions({ ctx, address }: { ctx: Context; address: string }) {
+export function HeaderActions({ ctx, address, before }: { ctx: Context; address: string; before?: ReactNode }) {
   const t = useT(ctx)
   useObservable(ctx.actions.list)
   const run = { targets: [address] }
   return (
     <span className="topos-pane-actions">
+      {before}
       {ctx.actions.forHeader(address).map((action) => {
         const hotkey = ctx.actions.hotkeyOf(action)
         return (

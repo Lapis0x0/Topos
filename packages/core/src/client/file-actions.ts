@@ -235,7 +235,6 @@ export function coreActions(ctx: Context) {
     icon: 'split',
     group: 'open',
     patterns: FILES,
-    header: true,
     run: ({ targets }) => {
       const current = ctx.workspace.current()
       const tab = ctx.workspace.open(targets[0]!, { newTab: true })
@@ -322,6 +321,17 @@ export function coreActions(ctx: Context) {
     group: 'organize',
     available: () => ctx.fileUndo.available,
     run: () => ctx.fileUndo.undo(),
+  })
+  register({
+    id: 'page.mode',
+    title: () => t('core.command.pageMode'),
+    group: 'open',
+    hotkey: 'Mod+E',
+    available: () => {
+      const current = ctx.workspace.current()
+      return current !== undefined && ctx.workspace.modes.getSnapshot().get(current.id)?.offer !== undefined
+    },
+    run: () => ctx.workspace.toggleMode(ctx.workspace.current()!.id),
   })
   register({
     id: 'tab.new',

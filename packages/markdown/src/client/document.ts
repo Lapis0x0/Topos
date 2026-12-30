@@ -6,6 +6,7 @@ import {
   configureEditorEnvironment,
   createEditorState,
   mountEditor,
+  type EditorMode,
   type EditorOwnEnvironment,
   type MarkdownEditor,
 } from '@topos/markdown-editor'
@@ -22,6 +23,8 @@ export interface MarkdownViewState {
    * means another place once the lines above are measured. Absent at the very top.
    */
   top?: { pos: number; offset: number }
+  /** How the page is shown. Absent for editing with live preview. */
+  mode?: EditorMode
 }
 
 export interface MarkdownDocumentOptions {
@@ -29,6 +32,7 @@ export interface MarkdownDocumentOptions {
   path: string
   parent: HTMLElement
   state: MarkdownViewState | undefined
+  mode?: EditorMode
   onStateChange(state: MarkdownViewState): void
 }
 
@@ -64,8 +68,10 @@ export class MarkdownDocument {
   /** A line asked to be revealed before the editor existed. */
   private pendingReveal?: number
   private pendingFocus = false
+  private mode: EditorMode
 
   constructor(private options: MarkdownDocumentOptions) {
+    this.mode = options.mode ?? 'live'
     this.model = options.ctx.markdownFiles.acquire(options.path)
   }
 
@@ -82,6 +88,7 @@ export class MarkdownDocument {
     const editorState = createEditorState({
       doc: text,
       docPath: '/' + this.path,
+      mode: this.mode,
       selection: state && state.head <= text.length && state.anchor <= text.length ? { anchor: state.anchor, head: state.head } : undefined,
       syntax: ctx.markdown.syntaxes.getSnapshot(),
       environment: { handleKey: (view, event) => handleFormatKey(ctx, view, event) } satisfies EditorOwnEnvironment,
@@ -114,6 +121,8 @@ export class MarkdownDocument {
     if (state?.top && this.pendingReveal === undefined) this.restoreTop(state.top)
     if (this.pendingReveal !== undefined) this.reveal(this.pendingReveal)
     if (this.pendingFocus) this.focus()
+    // a mode taken over from the tab's last page is not in this one's state yet
+    if (this.mode !== 'live') this.reportState()
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
   }
 
@@ -134,6 +143,17 @@ export class MarkdownDocument {
     if (scrollTop > 0 && scrollTop + clientHeight > scrollHeight - 2) return doc.lines - 1
     const height = view.scrollDOM.getBoundingClientRect().top + READING_OFFSET - view.documentTop
     return doc.lineAt(view.lineBlockAtHeight(Math.max(0, height)).from).number - 1
+  }
+
+  /** Show the page another way, with what is at its top still there. */
+  setMode(mode: EditorMode): void {
+    if (mode === this.mode) return
+    this.mode = mode
+    if (!this.editor) return
+    const top = this.top()
+    this.editor.setMode(mode)
+    if (top) this.restoreTop(top)
+    this.reportState()
   }
 
   /** The view became visible again: let CodeMirror measure itself. */
@@ -210,18 +230,20 @@ export class MarkdownDocument {
     }
   }
 
-  private reportState(): void {
-    const view = this.editor?.view
-    if (!view) return
-    const { anchor, head } = view.state.selection.main
+  /** What is at the top of the view (see `MarkdownViewState.top`). */
+  private top(): MarkdownViewState['top'] {
+    const { view } = this.editor!
     const { scrollTop } = view.scrollDOM
-    if (scrollTop <= 0) return this.options.onStateChange({ anchor, head })
+    if (scrollTop <= 0) return undefined
     const block = view.lineBlockAtHeight(Math.max(0, scrollTop - view.documentPadding.top))
-    this.options.onStateChange({
-      anchor,
-      head,
-      top: { pos: block.from, offset: scrollTop - view.documentPadding.top - block.top },
-    })
+    return { pos: block.from, offset: scrollTop - view.documentPadding.top - block.top }
+  }
+
+  private reportState(): void {
+    if (!this.editor) return
+    const { anchor, head } = this.editor.view.state.selection.main
+    const top = this.top()
+    this.options.onStateChange({ anchor, head, ...(top && { top }), ...(this.mode !== 'live' && { mode: this.mode }) })
   }
 
   private resolveImage(src: string): string | null {
