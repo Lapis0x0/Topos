@@ -931,6 +931,17 @@
     font-size: var(--topos-text-xs);
   }
 
+  /* the collapsed bottom dock has its button in that corner */
+  .topos-workbench:has(.topos-dock-rail) > .topos-statusbar {
+    bottom: 32px;
+  }
+
+  /* the last lines of a dock under it can be scrolled clear of it */
+  .topos-workbench:has(> .topos-statusbar) > .topos-dock[data-edge='right'] .topos-pane-body,
+  .topos-workbench:has(> .topos-statusbar) .topos-dock[data-edge='bottom'] .topos-pane-body {
+    padding-block-end: 28px;
+  }
+
   .topos-notices {
     position: fixed;
     right: 16px;

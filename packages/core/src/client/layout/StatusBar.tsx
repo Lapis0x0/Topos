@@ -12,7 +12,7 @@ const fewPerProvider = (marks: readonly RowDecoration[]) =>
   marks.filter((mark) => Number(mark.id.slice(mark.id.lastIndexOf(':') + 1)) < PER_PROVIDER)
 
 /**
- * The corner of the stage, over its last page; not there with nothing to say. It has no seats for plugins: it shows the
+ * The window's bottom right corner, over the page or the dock there; not there with nothing to say. It has no seats for plugins: it shows the
  * current tab's meta line (a note's word count), the marks plugins put on the
  * current address (Git state, sync state of the note), and the marks on the
  * vault root `/`, which is where vault-wide state goes (the branch, offline).

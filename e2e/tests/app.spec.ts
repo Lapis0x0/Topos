@@ -934,8 +934,9 @@ test('fits a long title to its lines after the window became narrower and the ri
   await expect.poll(spare).toEqual([0, 0])
 })
 
-test('fills the window: the pages reach its bottom, and the word count does not cover the backlinks', async ({ app }) => {
+test('fills the window: the pages reach its bottom, and the word count sits in its corner, clear of the last backlink', async ({ app }) => {
   const { page } = app
+  for (let i = 0; i < 20; i++) await app.write(`From ${i}.md`, 'See [[Target]].')
   await app.open('Target.md')
   const box = async (css: string) => (await page.locator(css).first().boundingBox())!
   const bottom = (area: { y: number; height: number }) => Math.round(area.y + area.height)
@@ -944,7 +945,11 @@ test('fills the window: the pages reach its bottom, and the word count does not 
   expect(bottom(await box('.topos-sheet'))).toBe(window)
   expect(bottom(await box('.topos-statusbar'))).toBe(window)
   const count = await box('.topos-statusbar')
-  expect(Math.round(count.x + count.width)).toBeLessThanOrEqual(Math.round((await box('.topos-dock[data-edge="right"]')).x))
+  expect(Math.round(count.x + count.width)).toBe(page.viewportSize()!.width)
+  const last = page.locator('.topos-dock[data-edge="right"] .topos-result').last()
+  await last.scrollIntoViewIfNeeded()
+  await page.locator('.topos-dock[data-edge="right"] .topos-pane-body').evaluate((body) => (body.scrollTop = body.scrollHeight))
+  expect(bottom((await last.boundingBox())!)).toBeLessThanOrEqual(Math.round(count.y))
 })
 
 test('switches to a note by its alias, lists the ones looked at last, and creates one that is missing', async ({ app }) => {

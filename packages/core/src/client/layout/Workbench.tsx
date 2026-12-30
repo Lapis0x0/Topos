@@ -73,11 +73,11 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       <div className="topos-workbench-center" onPointerDownCapture={() => ctx.workspace.floatDock(null)}>
         <div className="topos-stage">
           <NodeView ctx={ctx} area="stage" node={stage} corners="both" />
-          <StatusBar ctx={ctx} />
         </div>
         <DockArea ctx={ctx} edge="bottom" />
       </div>
       <DockArea ctx={ctx} edge="right" />
+      <StatusBar ctx={ctx} />
       <DockToggle ctx={ctx} edge="left" />
       <DockToggle ctx={ctx} edge="right" />
       <PeekEdge ctx={ctx} />
