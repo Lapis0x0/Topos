@@ -43,7 +43,10 @@ When you catch yourself writing a rule down, or a mistake happens twice, first t
 - User-visible text goes through `ctx.i18n`, in English and Chinese, resolved when shown.
 - Direct manipulation has no transition, and keyboard-driven or very frequent surfaces do not animate. Everything else uses the motion tokens and `motion.ts`.
 - A whiteboard is drawn by three layers (overview canvas, GPU, DOM) that hand things to each other. Define a size, color or timing once and read it in all three; check a visual change at each zoom level, in motion and at rest.
-- Commit messages: a Conventional Commits prefix, then subject and body in Chinese, stating what changed and why in written, technical language.
+- Commit messages: a Conventional Commits prefix, then Chinese in written, technical register. The subject names the change with a verb (支持、新增、移除、重构、改用) and says where or when it applies, so that it can be understood without the diff; a fix reads 修复……的问题. Use technical terms rather than telling what the user sees happen, and avoid 不再…、能够…、一…就…. Put the cause and the approach in the body when they are not obvious.
+  - `选中卡片后马上按回车打字，不再丢掉最先的几个字` → `fix(whiteboard): 修复按回车进入卡片编辑时，首批输入字符丢失的问题`
+  - `缩小后的白板也画出卡片里的公式` → `feat(whiteboard): 白板缩小至概览层级时，支持渲染卡片中的公式`
+  - `卡片刚移动时它的笔记被改名，两处改动都保留` → `fix(whiteboard): 修复移动卡片与笔记改名并发时，文件引用被旧路径覆盖的问题`
 
 ## Commands and verification
 
