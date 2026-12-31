@@ -4,6 +4,8 @@ import { useExitAnimation } from './motion.ts'
 
 /** How long the pointer rests before a tooltip shows. Keyboard focus shows it at once. */
 export const TOOLTIP_DELAY = 600
+/** Beside a column of icons, which are told apart by their tooltips. */
+const COLUMN_DELAY = 300
 
 export type TooltipSide = 'bottom' | 'right'
 
@@ -45,7 +47,7 @@ export function Tooltip({ label, hint, side = 'bottom', children }: TooltipProps
       className="topos-tooltip-anchor"
       onPointerEnter={() => {
         clearTimeout(timer.current)
-        timer.current = setTimeout(show, TOOLTIP_DELAY)
+        timer.current = setTimeout(show, side === 'right' ? COLUMN_DELAY : TOOLTIP_DELAY)
       }}
       onPointerLeave={hide}
       onPointerDown={hide}

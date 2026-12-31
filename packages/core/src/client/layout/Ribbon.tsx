@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Context } from '@topos/cordis'
 import { IconButton, useFlip } from '@topos/ui'
 import { hotkeyLabel } from '../hotkeys.ts'
@@ -21,7 +21,7 @@ export function Ribbon({ ctx }: { ctx: Context }) {
     offered.map((action) => action.id),
     config.order,
   )
-  const [held, setHeld] = useState<{ id: string; order: string[] } | null>(null)
+  const [held, setHeld] = useState<{ id: string; order: string[]; offset: number } | null>(null)
   const shown = held?.order ?? all.filter((id) => !config.hidden.includes(id))
   const list = useRef<HTMLDivElement>(null)
   useFlip(list, { watch: shown.join() })
@@ -32,20 +32,22 @@ export function Ribbon({ ctx }: { ctx: Context }) {
 
   const save = (patch: Record<string, unknown>) => void ctx.config.update(RIBBON_CONFIG, patch)
 
-  const press = (event: ReactPointerEvent, id: string) => {
+  const press = (event: ReactPointerEvent<HTMLElement>, id: string) => {
     if (event.button !== 0) return
     const start = event.clientY
+    const step = event.currentTarget.offsetHeight
+    const from = shown.indexOf(id)
     let order = shown
     const move = (at: PointerEvent) => {
       if (!dragged.current && Math.abs(at.clientY - start) < DRAG_FROM) return
       dragged.current = true
-      const box = list.current!.getBoundingClientRect()
-      const index = Math.max(0, Math.min(order.length - 1, Math.floor(((at.clientY - box.top) / box.height) * order.length)))
+      const top = Math.max(0, Math.min((order.length - 1) * step, from * step + at.clientY - start))
+      const index = Math.round(top / step)
       if (order[index] !== id) {
         order = order.filter((other) => other !== id)
         order.splice(index, 0, id)
       }
-      setHeld({ id, order })
+      setHeld({ id, order, offset: top - index * step })
     }
     const end = (at: PointerEvent) => {
       stop.current?.()
@@ -73,12 +75,13 @@ export function Ribbon({ ctx }: { ctx: Context }) {
           return {
             id,
             label: ctx.actions.get(id)!.title({ targets: [] }),
-            icon: off ? undefined : ('check' as const),
+            icon: ctx.actions.get(id)!.icon,
+            checked: !off,
             run: () => save({ hidden: off ? config.hidden.filter((other) => other !== id) : [...config.hidden, id] }),
           }
         }),
         ...(all.length > 0 ? [{ kind: 'separator' as const }] : []),
-        { id: 'hide', label: t('core.ribbon.hide'), run: () => save({ shown: false }) },
+        { id: 'hide', icon: 'sidebarLeft' as const, label: t('core.ribbon.hide'), run: () => save({ shown: false }) },
       ],
       at,
     )
@@ -116,8 +119,11 @@ export function Ribbon({ ctx }: { ctx: Context }) {
             key={id}
             className="topos-ribbon-item"
             data-action={id}
-            data-flip={id}
+            // the held one goes with the pointer, the others make room
+            data-flip={held?.id === id ? undefined : id}
+            data-flip-from="none"
             data-held={held?.id === id || undefined}
+            style={{ '--topos-held-offset': held?.id === id ? `${held.offset}px` : undefined } as CSSProperties}
             onPointerDown={(event) => press(event, id)}
           >
             {button(id)}

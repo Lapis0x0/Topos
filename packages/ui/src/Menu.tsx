@@ -11,6 +11,8 @@ export type MenuEntry =
       icon?: IconSource
       /** A key combination, already formatted (`⌘↵`). */
       hint?: string
+      /** For a choice that is on or off: a check at the end while it is on. */
+      checked?: boolean
       /** Red, for destructive actions. Menus put them last. */
       danger?: boolean
       /**
@@ -71,7 +73,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
 
   useEffect(() => {
     // Focus the first enabled item once, when the menu opens.
-    surface.current?.querySelector<HTMLElement>('[role="menuitem"]:not([aria-disabled])')?.focus()
+    surface.current?.querySelector<HTMLElement>('.topos-menu-item:not([aria-disabled])')?.focus()
     const outside = (event: PointerEvent) => {
       if (!surface.current?.contains(event.target as Node)) close.current()
     }
@@ -146,7 +148,8 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
           <button
             key={entry.id}
             type="button"
-            role="menuitem"
+            role={entry.checked === undefined ? 'menuitem' : 'menuitemcheckbox'}
+            aria-checked={entry.checked}
             className="topos-menu-item"
             data-id={entry.id}
             data-danger={entry.danger || undefined}
@@ -162,6 +165,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
             {entry.icon ? <Icon icon={entry.icon} size={15} /> : <span className="topos-menu-icon-space" />}
             <span className="topos-menu-label">{armed === entry.id ? entry.confirm : entry.label}</span>
             {entry.hint && <span className="topos-menu-hint">{entry.hint}</span>}
+            {entry.checked && <Icon icon="check" size={15} />}
           </button>
         ),
       )}

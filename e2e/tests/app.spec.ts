@@ -404,17 +404,21 @@ test('keeps actions at hand on the ribbon, in the order and choice of the person
   await page.keyboard.press('Escape')
   await expect(page.locator('.topos-palette')).toHaveCount(0)
 
-  const from = (await items.nth(2).boundingBox())!
-  const to = (await items.nth(0).boundingBox())!
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
-  await page.mouse.down()
-  await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 5 })
-  await page.mouse.up()
-  await expect.poll(ids).toEqual(['whiteboard.new', 'app.palette', 'app.switcher'])
+  const drag = async (from: number, to: number) => {
+    const [a, b] = [(await items.nth(from).boundingBox())!, (await items.nth(to).boundingBox())!]
+    await page.mouse.move(a.x + a.width / 2, a.y + a.height / 2)
+    await page.mouse.down()
+    await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 5 })
+    await page.mouse.up()
+  }
+  await drag(0, 1)
+  await expect.poll(ids).toEqual(['app.switcher', 'app.palette', 'whiteboard.new'])
+  await drag(2, 0)
+  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher', 'app.palette'])
   // letting go is not a click
   await expect(page.locator('.topos-pane[data-area="stage"][data-address$=".yoloboard"]')).toHaveCount(0)
 
-  await items.nth(1).click({ button: 'right' })
+  await items.nth(2).click({ button: 'right' })
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'command palette' }).click()
   await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher'])
   await expect.poll(() => app.read('.topos/config/ribbon.json').catch(() => '')).toContain('app.palette')
