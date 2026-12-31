@@ -102,6 +102,21 @@ describe('host and client over a real WebSocket', () => {
     expect(await client.fs.stat('after.md')).toMatchObject({ kind: 'file', size: 1 })
   })
 
+  it('tells the host when nobody listens to a topic any more', async () => {
+    const unwatched: string[] = []
+    host.on('rpc/unwatched', (topic) => void unwatched.push(topic))
+    await startClient()
+    const stop = client.remote.subscribe('fs/changed', () => {})
+    await waitFor(() => host.rpc.isWatched('fs/changed'))
+    stop()
+    await client.fs.write('a.md', new Uint8Array())
+    // the file system of the client still listens
+    expect(unwatched).toEqual([])
+    host.rpc.closeAll()
+    await waitFor(() => unwatched.length > 0)
+    expect(unwatched).toEqual(['fs/changed'])
+  })
+
   it('resolves links on the host', async () => {
     await host.fs.write('Target.md', new TextEncoder().encode('# T'))
     await startClient()

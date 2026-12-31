@@ -16,6 +16,11 @@ declare module '@topos/cordis' {
   interface Context {
     rpc: RpcServer
   }
+
+  interface Events {
+    /** The last client listening to `topic` stopped, or its connection closed. */
+    'rpc/unwatched'(topic: string): void
+  }
 }
 
 interface Connection {
@@ -75,7 +80,10 @@ export class RpcServer extends Service {
   attach(socket: WebSocket): void {
     const connection: Connection = { socket, topics: new Set() }
     this.connections.add(connection)
-    socket.on('close', () => this.connections.delete(connection))
+    socket.on('close', () => {
+      this.connections.delete(connection)
+      for (const topic of connection.topics) this.noticeUnwatched(topic)
+    })
     socket.on('message', (data, isBinary) => {
       if (!isBinary) return
       let message: ClientMessage
@@ -89,6 +97,15 @@ export class RpcServer extends Service {
     })
   }
 
+  /** Whether any client listens to `topic`. */
+  isWatched(topic: string): boolean {
+    return [...this.connections].some((connection) => connection.topics.has(topic))
+  }
+
+  private noticeUnwatched(topic: string): void {
+    if (!this.isWatched(topic)) this.ctx.emit('rpc/unwatched', topic)
+  }
+
   /** Close every client connection with the given code (used when the token is rejected or the host stops). */
   closeAll(code = 1001, reason = 'host stopping'): void {
     for (const connection of this.connections) connection.socket.close(code, reason)
@@ -100,7 +117,7 @@ export class RpcServer extends Service {
         connection.topics.add(message.topic)
         return
       case 'unsubscribe':
-        connection.topics.delete(message.topic)
+        if (connection.topics.delete(message.topic)) this.noticeUnwatched(message.topic)
         return
       case 'call':
         return this.call(connection, message)
