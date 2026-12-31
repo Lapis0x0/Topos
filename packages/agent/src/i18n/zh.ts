@@ -349,7 +349,7 @@ export const zh: Record<string, string> = {
   'sidebar.chatList.pinConversation': '置顶',
   'sidebar.chatList.running': '正在运行',
   'sidebar.chatList.unpinConversation': '取消置顶',
-  'sidebar.chatList.waiting': '等待你处理',
+  'sidebar.chatList.waiting': '等你批准',
   'sidebar.chatSidebar.close': '关闭侧边栏',
   'sidebar.chatSidebar.closeSearch': '关闭搜索',
   'sidebar.chatSidebar.collapse': '收起侧边栏',
@@ -376,4 +376,6 @@ export const zh: Record<string, string> = {
   'sidebar.runtimeSelector.piLabel': 'Pi',
   'sidebar.runtimeSelector.piShortLabel': 'Pi',
   view: 'AI 对话',
+  'sidebar.chatList.groups.running': '进行中',
+  waiting: '有对话等你批准',
 }

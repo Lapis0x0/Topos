@@ -382,4 +382,6 @@ export const en: Record<string, string> = {
   'sidebar.runtimeSelector.piLabel': 'Pi',
   'sidebar.runtimeSelector.piShortLabel': 'Pi',
   view: 'AI chat',
+  'sidebar.chatList.groups.running': 'In progress',
+  waiting: 'A conversation waits for you',
 }

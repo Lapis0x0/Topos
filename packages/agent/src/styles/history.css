@@ -691,3 +691,20 @@ button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-
   background: var(--topos-hover);
   color: var(--topos-text);
 }
+
+/* 「进行中」那一组的行尾 */
+.topos-agent-chat-run-spinner {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-chat-run-waiting {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-tint-yellow);
+  color: var(--topos-warning);
+  font-size: var(--topos-agent-font-micro);
+  line-height: var(--topos-agent-leading-ui);
+}

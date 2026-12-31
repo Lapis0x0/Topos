@@ -34,6 +34,8 @@ export function agentHost(ctx: Context, config: AgentHostConfig) {
     get:
       (_, method: keyof AgentRemoteApi) =>
       async (...args: unknown[]) => {
+        // asked as soon as a page opens; nothing runs before the CLIs' code is there
+        if (method === 'runs' && !service) return []
         const { api } = await load()
         return (api[method] as (...args: unknown[]) => Promise<unknown>)(...args)
       },

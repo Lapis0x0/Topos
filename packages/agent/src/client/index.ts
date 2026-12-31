@@ -1,5 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { parseAddress, type Descriptor } from '@topos/core/client'
+import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
 import { chatAddress, ChatPage, CHAT_TYPE } from './ChatPage.tsx'
@@ -24,7 +25,8 @@ export function openChat({ workspace }: Context): void {
 /** The chat window, how it is described, and the way to it. */
 export function agentView(ctx: Context) {
   const t = (key: string) => ctx.i18n.t(`agent.${key}`)
-  const { conversations } = ctx.agent.connection
+  const { conversations, runs } = ctx.agent.connection
+  ctx.agent.connection.followRuns()
   ctx.addresses.register({
     id: 'agent.chat',
     scheme: { type: CHAT_TYPE },
@@ -40,16 +42,34 @@ export function agentView(ctx: Context) {
     },
   })
   ctx.views.register({ id: 'agent.chat', title: () => t('view'), patterns: [{ topos: CHAT_TYPE }], scale: 'page', component: ChatPage })
+  // the chat's button says that a conversation waits for the person, and nothing else: work goes on by itself
+  ctx.decorations.register({
+    id: 'agent.waiting',
+    decorate: (address, emit) => {
+      if (address.scheme !== 'topos' || address.type !== CHAT_TYPE || address.path) {
+        emit([])
+        return () => {}
+      }
+      const update = () => {
+        const waiting = runs.getSnapshot().some((run) => buildRunSummary(run).isWaitingApproval)
+        emit(waiting ? [{ kind: 'dot', color: 'orange', label: t('waiting') }] : [])
+      }
+      update()
+      const stops = [runs.subscribe(update), ctx.i18n.version.subscribe(update)]
+      return () => stops.forEach((stop) => stop())
+    },
+  })
   ctx.actions.register({
     id: 'agent.open',
     title: () => t('command.open'),
     icon,
     group: 'open',
     ribbon: true,
+    opens: chatAddress(),
     run: () => openChat(ctx),
   })
 }
-agentView.inject = ['agent', 'actions', 'addresses', 'config', 'i18n', 'views', 'workspace']
+agentView.inject = ['agent', 'actions', 'addresses', 'config', 'decorations', 'i18n', 'views', 'workspace']
 
 /** The agent package's client side: the `ctx.agent` service, the chat window and the way to it. */
 export function agentClient(ctx: Context) {

@@ -94,13 +94,24 @@ export class AgentConnection {
     return this.api.removeConversations(ids)
   }
 
-  /** Follow the host. Until a view needs it, nothing is asked: the first call is what loads the CLIs' code there. */
+  /** Follow which conversations are at work, for the marks outside the chat. */
+  followRuns(): void {
+    const refresh = () =>
+      void this.api.runs().then(
+        (runs) => this.runs.set(runs),
+        (error: unknown) => this.ctx.logger('agent').warn(error),
+      )
+    this.ctx.remote.subscribe('agent/runs', (runs) => this.runs.set(runs))
+    this.onReconnect(refresh)
+    refresh()
+  }
+
+  /** Follow the rest of the host. Until a view needs it, nothing is asked: the first call is what loads the CLIs' code there. */
   start(): void {
     if (this.started) return
     this.started = true
     const { remote } = this.ctx
     remote.subscribe('agent/models', (models) => this.models.set(new Map(models)))
-    remote.subscribe('agent/runs', (runs) => this.runs.set(runs))
     remote.subscribe('agent/conversations', (entries) => this.conversations.set(entries))
     this.onReconnect(() => this.refresh())
     this.refresh()
@@ -133,7 +144,6 @@ export class AgentConnection {
     const { api } = this
     const warn = (error: unknown) => this.ctx.logger('agent').warn(error)
     void api.models().then((models) => this.models.set(new Map(models)), warn)
-    void api.runs().then((runs) => this.runs.set(runs), warn)
     void api.vault().then((vault) => this.vault.set(vault), warn)
     void api.conversations().then((entries) => this.conversations.set(entries), warn)
     void api.installations().then((found) => this.setInstallations(found), warn)

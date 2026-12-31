@@ -1,4 +1,4 @@
-import { Check, Ellipsis, Pin, Trash2 } from '../../platform/icons.tsx'
+import { Check, Ellipsis, Pin, Trash2, Loader2 } from '../../platform/icons.tsx'
 import { Platform, Scope } from '../../platform/app.ts'
 import { type RefObject, memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 
@@ -343,6 +343,7 @@ const ChatListItem = memo(function ChatListItem({
   conversationId,
   sortGroup,
   projectName,
+  spellOutRun,
 }: {
   title: string
   displayTitle?: string
@@ -365,6 +366,8 @@ const ChatListItem = memo(function ChatListItem({
   /** ⋯ 按钮与移动端长按：在这一行下方打开操作菜单（无指针坐标，锚在行上） */
   onOpenMenu: (conversationId: string, cardEl: HTMLElement) => void
   onContextMenu?: (conversationId: string, cardEl: HTMLElement, clientX: number, clientY: number) => void
+  /** 行尾把运行状态写出来，而不是一个点 */
+  spellOutRun: boolean
   isContextMenuOpen?: boolean
   isMobile?: boolean
   conversationId: string
@@ -476,14 +479,18 @@ const ChatListItem = memo(function ChatListItem({
           </div>
           {projectName ? <span className="topos-agent-chat-list-dropdown-item-project">{projectName}</span> : null}
           {runSummary?.isActive ? (
-            <span
-              className={`topos-agent-chat-list-dropdown-item-status${
-                runSummary.isWaitingApproval ? ' topos-agent-is-waiting' : ' topos-agent-is-running'
-              }`}
-              aria-label={
-                runSummary.isWaitingApproval ? t('sidebar.chatList.waiting', 'Waiting for you') : t('sidebar.chatList.running', 'Running')
-              }
-            />
+            spellOutRun ? (
+              <ChatRunState waiting={runSummary.isWaitingApproval} />
+            ) : (
+              <span
+                className={`topos-agent-chat-list-dropdown-item-status${
+                  runSummary.isWaitingApproval ? ' topos-agent-is-waiting' : ' topos-agent-is-running'
+                }`}
+                aria-label={
+                  runSummary.isWaitingApproval ? t('sidebar.chatList.waiting', 'Waiting for you') : t('sidebar.chatList.running', 'Running')
+                }
+              />
+            )
           ) : null}
         </div>
       )}
@@ -564,7 +571,18 @@ const ChatListItem = memo(function ChatListItem({
   )
 })
 
-type ChatHistoryGroup = 'pinned' | 'conversations'
+/** 「进行中」那一组的行尾：在跑的转圈，停下来等你的写出来 */
+function ChatRunState({ waiting }: { waiting: boolean }) {
+  const { t } = useLanguage()
+  if (waiting) return <span className="topos-agent-chat-run-waiting">{t('sidebar.chatList.waiting', 'Waiting for you')}</span>
+  return (
+    <span className="topos-agent-chat-run-spinner" role="img" aria-label={t('sidebar.chatList.running', 'Running')}>
+      <Loader2 size={13} className="topos-agent-spinner" />
+    </span>
+  )
+}
+
+type ChatHistoryGroup = 'running' | 'pinned' | 'conversations'
 
 /** 侧边栏标题栏里的搜索（见 SidebarSearch），打开着才有 */
 export type ChatHistorySearch = {
@@ -595,6 +613,7 @@ export function ChatHistoryList({
   onMoveToProject,
   sortable = false,
   search = null,
+  running = false,
 }: {
   chatList: ConversationEntry[]
   currentConversationId: string
@@ -620,6 +639,8 @@ export function ChatHistoryList({
    */
   sortable?: boolean
   search?: ChatHistorySearch | null
+  /** 这是「进行中」那一组：全部列出，项目里的也在内，不分置顶，行尾写明状态 */
+  running?: boolean
 }) {
   const { t } = useLanguage()
   const app = useApp()
@@ -667,8 +688,8 @@ export function ChatHistoryList({
 
   const projectNames = useMemo(() => new Map((projects ?? []).map(({ id, name }) => [id, name])), [projects])
   const userChatList = useMemo(
-    () => chatList.filter((chat) => normalizedQuery.length > 0 || !chat.projectId || !projectNames.has(chat.projectId)),
-    [chatList, normalizedQuery, projectNames],
+    () => chatList.filter((chat) => running || normalizedQuery.length > 0 || !chat.projectId || !projectNames.has(chat.projectId)),
+    [chatList, normalizedQuery, projectNames, running],
   )
   const untitledFallback = t('chat.untitledConversation', 'New chat')
   const getDisplayTitle = useCallback(
@@ -692,7 +713,7 @@ export function ChatHistoryList({
     return userChatList.filter((chat) => titleMatches.has(chat.id))
   }, [normalizedQuery, titleMatches, userChatList])
 
-  const shouldUseArchive = normalizedQuery.length === 0
+  const shouldUseArchive = normalizedQuery.length === 0 && !running
 
   const { activeChatList, archivedChatList } = useMemo(
     () =>
@@ -701,8 +722,8 @@ export function ChatHistoryList({
             chatList: sortUserChatList(filteredChatList),
             currentConversationId,
           })
-        : { activeChatList: filteredChatList, archivedChatList: [] },
-    [currentConversationId, filteredChatList, shouldUseArchive],
+        : { activeChatList: running ? sortUserChatList(filteredChatList) : filteredChatList, archivedChatList: [] },
+    [currentConversationId, filteredChatList, running, shouldUseArchive],
   )
 
   const renderedChatList = useMemo(() => {
@@ -714,12 +735,16 @@ export function ChatHistoryList({
   const groupStarts = useMemo(() => {
     const starts = new Map<string, ChatHistoryGroup>()
     if (normalizedQuery) return starts
+    if (running) {
+      const first = renderedChatList[0]
+      return first ? starts.set(first.id, 'running') : starts
+    }
     const pinned = renderedChatList.find((chat) => chat.isPinned)
     const other = renderedChatList.find((chat) => !chat.isPinned)
     if (pinned) starts.set(pinned.id, 'pinned')
     if (other) starts.set(other.id, 'conversations')
     return starts
-  }, [normalizedQuery, renderedChatList])
+  }, [normalizedQuery, renderedChatList, running])
 
   const displayChatIndexById = useMemo(() => {
     const map = new Map<string, number>()
@@ -977,6 +1002,7 @@ export function ChatHistoryList({
   }, [app, isFocusWithin, panelKeyHandlersRef, searchFocused])
 
   const groupLabels: Record<ChatHistoryGroup, string> = {
+    running: t('sidebar.chatList.groups.running', 'In progress'),
     pinned: t('sidebar.chatList.groups.pinned', 'Pinned'),
     conversations: t('sidebar.chatList.groups.conversations', 'Chats'),
   }
@@ -1032,6 +1058,7 @@ export function ChatHistoryList({
                   onOpenMenu={itemHandlers.onOpenMenu}
                   onContextMenu={itemHandlers.onContextMenu}
                   sortGroup={canSort ? (chat.isPinned ? 'pinned' : 'conversations') : undefined}
+                  spellOutRun={running}
                   projectName={normalizedQuery && chat.projectId ? projectNames.get(chat.projectId) : undefined}
                 />
               )

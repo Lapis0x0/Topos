@@ -70,6 +70,8 @@ function RunDot({ state }: { state: RunState }) {
 type SidebarProjectsProps = {
   projects: readonly ChatProject[]
   chatList: readonly ConversationEntry[]
+  /** 列在「进行中」里的对话：仍算在项目的条数里，项目里不重复列 */
+  listedAbove: ReadonlySet<string>
   currentConversationId: string
   currentProjectId: string | undefined
   /** 展开的项目。由侧边栏持有：把对话拖进折叠的项目时也要展开它 */
@@ -99,6 +101,7 @@ type SidebarProjectsProps = {
 export function SidebarProjects({
   projects,
   chatList,
+  listedAbove,
   currentConversationId,
   currentProjectId,
   expandedIds,
@@ -170,7 +173,8 @@ export function SidebarProjects({
           <SidebarProjectItem
             key={project.id}
             project={project}
-            conversations={conversationsByProject.get(project.id) ?? []}
+            allConversations={conversationsByProject.get(project.id) ?? []}
+            listedAbove={listedAbove}
             expanded={expandedIds.has(project.id)}
             shownCount={shownCounts.get(project.id) ?? EXPANDED_CONVERSATION_LIMIT}
             onSetShownCount={(count) => setShownCount(project.id, count)}
@@ -226,7 +230,8 @@ export function SidebarProjects({
 
 function SidebarProjectItem({
   project,
-  conversations,
+  allConversations,
+  listedAbove,
   expanded,
   shownCount,
   onSetShownCount,
@@ -244,7 +249,8 @@ function SidebarProjectItem({
 }: {
   project: ChatProject
   /** 这个项目的全部对话，按顺序 */
-  conversations: readonly ConversationEntry[]
+  allConversations: readonly ConversationEntry[]
+  listedAbove: ReadonlySet<string>
   expanded: boolean
   /** 列出前几个对话 */
   shownCount: number
@@ -265,6 +271,7 @@ function SidebarProjectItem({
 }) {
   const { t } = useLanguage()
   const cardRef = useRef<HTMLLIElement>(null)
+  const conversations = allConversations.filter((chat) => !listedAbove.has(chat.id))
   // 卡片此刻显示的样子：收起、少列几个时要等动画播完才真的变（见
   // useProjectCardDisclosure）。箭头和底色（topos-agent-is-open）跟着 expanded 立即变
   const { display, disclosing } = useProjectCardDisclosure(cardRef, {
@@ -281,7 +288,7 @@ function SidebarProjectItem({
    * shownCount 算，不等动画：这一行贴着底边走，文字点下去就换
    */
   const hidden = conversations.length - shownCount
-  const projectRunState = getProjectRunState(conversations, runSummariesByConversationId)
+  const projectRunState = getProjectRunState(allConversations, runSummariesByConversationId)
 
   return (
     // 展开的项目连同它的对话是一张项目色的淡色卡片；拖着别处的对话悬停时
@@ -319,7 +326,7 @@ function SidebarProjectItem({
           <span className="topos-agent-chat-sidebar-project-name">{project.name}</span>
         </button>
         <span className="topos-agent-chat-sidebar-project-meta">
-          {projectRunState ? <RunDot state={projectRunState} /> : conversations.length > 0 ? conversations.length : null}
+          {projectRunState ? <RunDot state={projectRunState} /> : allConversations.length > 0 ? allConversations.length : null}
         </span>
         <div className="topos-agent-chat-sidebar-project-actions">
           <button
@@ -351,7 +358,7 @@ function SidebarProjectItem({
       </div>
       {display.expanded ? (
         <ul className="topos-agent-chat-sidebar-project-conversations">
-          {conversations.length === 0 ? (
+          {allConversations.length === 0 ? (
             <li className="topos-agent-chat-sidebar-project-conversations-empty">
               {t('chat.projects.noConversations', 'No conversations yet')}
             </li>

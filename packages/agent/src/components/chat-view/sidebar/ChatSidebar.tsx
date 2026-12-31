@@ -1,6 +1,6 @@
 import { ChevronDown, PanelLeft, SquarePen } from '../../../platform/icons.tsx'
 import { Platform, Scope } from '../../../platform/app.ts'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useApp } from '../../../contexts/app-context.tsx'
 import { useLanguage } from '../../../contexts/language-context.tsx'
@@ -65,6 +65,36 @@ type ChatSidebarProps = {
  * 窄轨），窄时隐藏、以抽屉盖在对话上。抽屉关着时组件仍然挂载，只是移出视野并
  * 设为 inert，搜索词、展开的分组等状态在开合之间保留。
  */
+/**
+ * 把对话分成进行中的和其余的。对话开始运行、运行完时换到另一组，换的过程带
+ * 动画；所以列在「进行中」里的是上一次换完的样子，比运行状态晚一拍。
+ */
+function useRunningChats(
+  chatList: ConversationEntry[],
+  runSummaries: Map<string, AgentConversationRunSummary>,
+  scrollElement: HTMLElement | null,
+) {
+  const active = chatList.filter((chat) => runSummaries.get(chat.id)?.isActive).map((chat) => chat.id)
+  const activeKey = active.join(' ')
+  const [shownKey, setShownKey] = useState(activeKey)
+  useEffect(() => {
+    if (activeKey === shownKey) return
+    const [before, after] = [shownKey.split(' '), activeKey.split(' ')]
+    const moved = after.find((id) => !before.includes(id)) ?? before.find((id) => !after.includes(id)) ?? ''
+    // 不在 effect 里：animateListChange 要当场提交
+    const frame = requestAnimationFrame(() => animateListChange(scrollElement, moved, () => setShownKey(activeKey)))
+    return () => cancelAnimationFrame(frame)
+  }, [activeKey, scrollElement, shownKey])
+  return useMemo(() => {
+    const runningIds: ReadonlySet<string> = new Set(shownKey.split(' '))
+    return {
+      runningIds,
+      runningChats: chatList.filter((chat) => runningIds.has(chat.id)),
+      restingChats: chatList.filter((chat) => !runningIds.has(chat.id)),
+    }
+  }, [chatList, shownKey])
+}
+
 export function ChatSidebar({
   layout,
   drawerOpen,
@@ -114,10 +144,11 @@ export function ChatSidebar({
       return next
     })
   }, [])
+  const { runningIds, runningChats, restingChats } = useRunningChats(chatList, runSummariesByConversationId, scrollElement)
   useSidebarConversationSort({
     app,
     scrollElement,
-    chatList,
+    chatList: restingChats,
     projects: projects ?? [],
     onPlace: onPlaceConversation,
     onExpandProject: (projectId) => setProjectExpanded(projectId, true),
@@ -213,6 +244,12 @@ export function ChatSidebar({
 
   const closeIfDrawer = () => {
     if (isDrawer) onCloseDrawer()
+  }
+
+  const selectFromList = (conversationId: string) => {
+    closeIfDrawer()
+    if (conversationId === currentConversationId) return
+    return onSelectConversation(conversationId)
   }
 
   const newChatLabel = t('chat.newChat', 'New chat')
@@ -317,10 +354,26 @@ export function ChatSidebar({
             className="topos-agent-chat-sidebar-scroll topos-agent-scrollbar-autohide"
             {...{ [SIDEBAR_FADE_ATTRIBUTE]: 'list' }}
           >
+            {searching || runningChats.length === 0 ? null : (
+              <ChatHistoryList
+                running
+                chatList={runningChats}
+                projects={projects}
+                onMoveToProject={animatedActions.onMoveToProject}
+                currentConversationId={currentConversationId}
+                runSummariesByConversationId={runSummariesByConversationId}
+                onSelect={selectFromList}
+                onDelete={animatedActions.onDeleteConversation}
+                onUpdateTitle={conversationActions.onUpdateTitle}
+                onTogglePinned={onTogglePinned}
+                onIdleEscape={isDrawer ? onCloseDrawer : undefined}
+              />
+            )}
             {searching ? null : (
               <SidebarProjects
                 projects={projects ?? []}
                 chatList={chatList}
+                listedAbove={runningIds}
                 currentConversationId={currentConversationId}
                 currentProjectId={currentProjectId}
                 expandedIds={expandedProjectIds}
@@ -335,27 +388,19 @@ export function ChatSidebar({
                 onCreateProject={() => onOpenProjectSettings()}
                 conversationActions={animatedActions}
                 isRail={isRail}
-                onSelectConversation={(conversationId) => {
-                  closeIfDrawer()
-                  if (conversationId === currentConversationId) return
-                  void onSelectConversation(conversationId)
-                }}
+                onSelectConversation={(conversationId) => void selectFromList(conversationId)}
               />
             )}
             {/* 置顶和其余对话两个列表的范围，见 useSidebarConversationSort */}
-            <div {...{ [DROP_HISTORY_ATTRIBUTE]: '' }}>
+            <div {...{ [DROP_HISTORY_ATTRIBUTE]: '' }} hidden={runningChats.length > 0 && restingChats.length === 0}>
               <ChatHistoryList
-                chatList={chatList}
+                chatList={searching ? chatList : restingChats}
                 projects={projects}
                 onMoveToProject={animatedActions.onMoveToProject}
                 sortable
                 currentConversationId={currentConversationId}
                 runSummariesByConversationId={runSummariesByConversationId}
-                onSelect={(conversationId) => {
-                  closeIfDrawer()
-                  if (conversationId === currentConversationId) return
-                  return onSelectConversation(conversationId)
-                }}
+                onSelect={selectFromList}
                 onDelete={animatedActions.onDeleteConversation}
                 onUpdateTitle={conversationActions.onUpdateTitle}
                 onTogglePinned={(conversationId) => animateListChange(scrollElement, conversationId, () => onTogglePinned(conversationId))}
