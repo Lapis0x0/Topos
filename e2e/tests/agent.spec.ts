@@ -162,3 +162,34 @@ test('marks what the AI changed in the note, to keep or take back place by place
   await expect(again).toHaveCount(0)
   await expect.poll(() => app.read('plan.md')).toBe('Every evening.\n\nIn between, untouched.\n\nThe end. Mine.')
 })
+
+test('marks what the AI put on a board, to keep or take back', async ({ app }) => {
+  const card = (id: string, x: number, text: string) => ({ id, type: 'text', x, y: 0, w: 260, h: 156, text })
+  const board = {
+    version: 1,
+    camera: { x: 0, y: 0, scale: 1 },
+    nodes: [card('c-1', 0, 'Spacing'), card('c-2', 364, 'Practice')],
+    edges: [],
+  }
+  await app.write('b.yoloboard', JSON.stringify(board))
+  const read = async () => JSON.parse(await app.read('b.yoloboard')) as { nodes: { id: string; text: string }[]; edges: unknown[] }
+  await openChat(app)
+  await app.page.locator('.topos-files').getByText('b', { exact: true }).click()
+  const edit = {
+    path: 'b.yoloboard',
+    create: [{ text: 'Why' }],
+    update: [{ id: 'c-1', text: 'Days' }],
+    connect: [{ from: 'c-1', to: 'c-2' }],
+  }
+  const bar = app.page.locator('.topos-whiteboard-pending')
+  const { stop, answers } = chat(app.page)
+
+  await chat(app.page).say(`调用 edit_board ${JSON.stringify(edit)}`)
+  await expect(answers.first()).toBeVisible({ timeout: 15_000 })
+  await expect(stop).toHaveCount(0)
+  await expect(bar).toContainText(/1.*1.*1/)
+  await bar.locator('.topos-button').first().click()
+  await expect(bar).toHaveCount(0)
+  await expect.poll(async () => (await read()).nodes.map(({ text }) => text)).toEqual(['Spacing', 'Practice'])
+  expect((await read()).edges).toEqual([])
+})

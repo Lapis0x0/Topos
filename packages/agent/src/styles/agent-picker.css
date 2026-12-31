@@ -83,6 +83,19 @@ img.topos-agent-agent-picker-logo {
   object-fit: contain;
 }
 
+/* These logos are one dark ink; an image does not take the text's colour. */
+[data-scheme='dark']
+  img.topos-agent-agent-picker-logo:is(
+    [data-provider='openai'],
+    [data-provider='hermes'],
+    [data-provider='pi'],
+    [data-provider='omp'],
+    [data-provider='xai'],
+    [data-provider='opencode']
+  ) {
+  filter: invert(1);
+}
+
 .topos-agent-agent-picker-row--nested {
   padding-inline-start: var(--topos-space-4);
 }
