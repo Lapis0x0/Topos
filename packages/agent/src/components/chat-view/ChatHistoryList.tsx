@@ -164,6 +164,7 @@ export function splitTitleForMiddleTruncation(title: string): {
  * 拼出 `头部前缀…尾段` 使其宽度不超过 availableWidth。宽度随前缀码点数
  * 单调不减（trimEnd 只会持平或回退），二分成立。省略号两侧的边界空白
  * trim 掉，避免 "… 尾段" 里出现字面空格。纯函数，测量器注入，可单测。
+ * 开头比结尾更能认出一段对话：留给开头的地方不到尾段的三分之一时，不留尾段，从末尾截。
  */
 export function computeMiddleTruncatedTitle(title: string, availableWidth: number, measureWidth: (text: string) => number): string {
   if (measureWidth(title) <= availableWidth) {
@@ -175,8 +176,10 @@ export function computeMiddleTruncatedTitle(title: string, availableWidth: numbe
     return title
   }
   const trimmedTail = tail.trimStart()
-  const headCodePoints = Array.from(head)
-  const candidate = (count: number) => `${headCodePoints.slice(0, count).join('').trimEnd()}${TITLE_ELLIPSIS}${trimmedTail}`
+  const keepsTail = availableWidth - measureWidth(TITLE_ELLIPSIS + trimmedTail) >= measureWidth(trimmedTail) / 3
+  const headCodePoints = Array.from(keepsTail ? head : title)
+  const candidate = (count: number) =>
+    `${headCodePoints.slice(0, count).join('').trimEnd()}${TITLE_ELLIPSIS}${keepsTail ? trimmedTail : ''}`
   let low = 0
   let high = headCodePoints.length
   while (low < high) {

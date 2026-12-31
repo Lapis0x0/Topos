@@ -533,6 +533,11 @@ describe('computeMiddleTruncatedTitle', () => {
     expect(measureByCodePoints(result)).toBeLessThanOrEqual(20)
   })
 
+  it('keeps the beginning rather than the tail when there is no room for both', () => {
+    const title = '运行 ls，然后用一个两行表格说明有哪些文件'
+    expect(computeMiddleTruncatedTitle(title, 14, measureByCodePoints)).toBe('运行 ls，然后用一个两行…')
+  })
+
   it('trims whitespace touching the ellipsis on both sides', () => {
     // 头部前缀恰好切在空格后、尾段以空格开头的场景，不应出现 "x …" 或 "… y"
     const headWithSpaces = `abc ${'x'.repeat(26)}`
