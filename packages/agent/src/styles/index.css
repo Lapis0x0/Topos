@@ -10,6 +10,7 @@
 @import './popover-surface.css' layer(views.agent);
 @import './scrollbar.css' layer(views.agent);
 @import './acknowledgement-modal.css' layer(views.agent);
+@import './cli-native-actions.css' layer(views.agent);
 @import './icon.css' layer(views.agent);
 @import './input.css' layer(views.agent);
 @import './topbar.css' layer(views.agent);

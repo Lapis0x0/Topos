@@ -210,6 +210,7 @@ const renderSurface = (snapshot: CliConversationSnapshot, emptyStateTitle: React
       actions={actions}
       cliRuntimeScope={cliRuntimeScope}
       footerContent={<div>Composer footer</div>}
+      bottomSpacerHeight={0}
       emptyStateTitle={emptyStateTitle}
       onRewriteUserMessage={async () => undefined}
       onPresentedDraftHandled={() => undefined}

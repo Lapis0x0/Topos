@@ -14,23 +14,16 @@ import type { ChatMessage } from '../../types/chat.ts'
 
 type Props = {
   messages: ReadonlyArray<ChatMessage>
-  /**
-   * Count of user messages currently queued for mid-run injection. When this
-   * increases, the todo panel auto-collapses so the queued message bubble
-   * (rendered above this panel) stays the most prominent signal. User can
-   * still manually re-expand; subsequent enqueues will collapse again.
-   */
-  queuedMessageCount?: number
 }
 
 const MISSING_TODO_SERIES_DISMISS_KEY = '__missing_todo_series__'
 
-export function TodoListPanel({ messages, queuedMessageCount = 0 }: Props) {
+export function TodoListPanel({ messages }: Props) {
   const todos = useMemo(() => deriveTodosFromMessages(messages), [messages])
   const seriesStartId = useMemo(() => findTodoSeriesStartId(messages), [messages])
   const completedWriteId = useMemo(() => findLatestCompletedTodoWriteId(messages), [messages])
   const { t } = useLanguage()
-  // Default to collapsed: when a conversation is freshly opened (Obsidian
+  // Default to collapsed: when a conversation is freshly opened (app
   // reload, switching from the history list, opening a chat that already has
   // todos persisted), the full body is just noise above the input. The
   // collapsed header already carries the most useful signal ("Step 2/5:…",
@@ -59,18 +52,6 @@ export function TodoListPanel({ messages, queuedMessageCount = 0 }: Props) {
   useEffect(() => {
     if (completedWriteId !== null) setExpanded(false)
   }, [completedWriteId])
-
-  // Auto-collapse on each new queued user message so the queued bubble above
-  // this panel stays the user's primary focus. Tracks transitions in count,
-  // not absolute value, so the user's manual re-expand survives until the
-  // next enqueue arrives.
-  const previousQueuedCountRef = useRef(queuedMessageCount)
-  useEffect(() => {
-    if (queuedMessageCount > previousQueuedCountRef.current) {
-      setExpanded(false)
-    }
-    previousQueuedCountRef.current = queuedMessageCount
-  }, [queuedMessageCount])
 
   const dismissKey = seriesStartId ?? MISSING_TODO_SERIES_DISMISS_KEY
   if (todos.length === 0 || dismissedSeriesStartId === dismissKey) {

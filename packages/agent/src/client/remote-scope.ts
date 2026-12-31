@@ -1,4 +1,5 @@
 import { v4 as uuidv4 } from 'uuid'
+import type { ClaudePluginChange } from '../core/cli-runtime/claude-plugins.ts'
 import type { ChatRuntimeActions } from '../core/cli-runtime/actions.ts'
 import type {
   CliConversationLease,
@@ -122,6 +123,14 @@ export class RemoteScope implements CliRuntimeScope {
   getInstalledRuntimes = (): ReadonlySet<CliRuntimeId> | null => this.connection.installed.getSnapshot()
 
   subscribeToInstallations = (listener: () => void): (() => void) => this.connection.installed.subscribe(listener)
+
+  claudePlugins() {
+    return this.connection.api.claudePlugins()
+  }
+
+  changeClaudePlugin(change: ClaudePluginChange) {
+    return this.connection.api.changeClaudePlugin(change)
+  }
 
   listHermesProfiles(): Promise<readonly HermesProfile[]> {
     return this.connection.api.hermesProfiles()

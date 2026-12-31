@@ -34,6 +34,7 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
   const conversations = new ConversationStore(files, (entries) => ctx.rpc.publish('agent/conversations', entries))
   const { chatRuntimeActions: actions, sessionService: records } = scope
 
+  const claudePlugins = () => import('./cli-runtime/claude/plugin-cli.ts')
   let runs: CliConversationRunSummary[] = []
   const models = () => [...scope.getModelCatalogSnapshot()]
   const watches = new Map<string, Promise<() => void>>()
@@ -88,6 +89,9 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
     },
     hermesProfiles: () => scope.listHermesProfiles(),
     runs: async () => runs,
+
+    claudePlugins: async () => (await claudePlugins()).listPlugins({ configuredCliPath: cliPaths.get('claude-code') }),
+    changeClaudePlugin: async (change) => (await claudePlugins()).changePlugin(change, { configuredCliPath: cliPaths.get('claude-code') }),
 
     installations: look,
     async setCliPath(runtimeId, path) {

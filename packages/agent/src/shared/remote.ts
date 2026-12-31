@@ -1,4 +1,5 @@
 import type { ChatRuntimeActionResult } from '../core/cli-runtime/actions.ts'
+import type { ClaudePluginChange, ClaudePluginCliResult, ClaudePluginList } from '../core/cli-runtime/claude-plugins.ts'
 import type {
   CliConversationRewriteTurn,
   CliConversationRunSummary,
@@ -41,6 +42,7 @@ export interface ConversationCalls {
   updateConfiguration(update: CliRuntimeConfigurationUpdate): CliRuntimeConfiguration | null
   updatePermissionProfile(update: CliPermissionProfileUpdate): void
   listSkills(): readonly CliRuntimeSkill[]
+  reloadPlugins(): void
   mcpServerStatus(): readonly CliRuntimeMcpServerStatus[]
   toggleMcpServer(name: string, enabled: boolean): void
   reconnectMcpServer(name: string): void
@@ -93,6 +95,9 @@ export interface AgentRemoteApi {
   setSessionTitle(ref: CliSessionRef, title: string): Promise<void>
   hermesProfiles(): Promise<readonly HermesProfile[]>
   runs(): Promise<CliConversationRunSummary[]>
+
+  claudePlugins(): Promise<ClaudePluginCliResult<ClaudePluginList>>
+  changeClaudePlugin(change: ClaudePluginChange): Promise<ClaudePluginCliResult<string>>
 
   installations(): Promise<CliInstallation[]>
   /** An empty path looks for the program again. */

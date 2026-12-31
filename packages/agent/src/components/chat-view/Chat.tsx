@@ -1,4 +1,8 @@
 import { useReducedMotion } from 'framer-motion'
+import { useInputOverlayHeight } from './useInputOverlayHeight.ts'
+import { TodoListPanel } from './TodoListPanel.tsx'
+import { openClaudePlugins } from '../modals/ClaudePluginManagerModal.tsx'
+import { openMcpServers } from '../modals/McpServerStatusModal.tsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import type { AgentConnection } from '../../client/connection.ts'
@@ -38,6 +42,7 @@ import { useCliRuntimeOrchestration } from './useCliRuntimeOrchestration.ts'
 import { useContentEnterFade } from './useContentEnterFade.ts'
 import { type ConversationActions, useConversationMenu } from './useConversationMenu.tsx'
 
+const EMPTY_MESSAGES: never[] = []
 const EMPTY_SELECTED_SKILLS: never[] = []
 
 const noop = (): void => undefined
@@ -152,6 +157,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     cliTransitioning,
     cliModelCatalog,
     cliSkillEntries,
+    refreshCliSkills,
     transitionCliSession,
     createFreshCliConversation,
     hermesProfileId,
@@ -264,7 +270,12 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     })
   }, [cliPreferenceSettingsRef, currentAgentKey, updateSettings])
 
-  const openPanel = useCallback((_command: SlashCommand) => undefined, [])
+  const openPanel = (command: SlashCommand) => {
+    const isActive = () => activeRuntimeIdRef.current === activeRuntimeId
+    const controller = cliConversationController
+    if (command.id === 'open-plugin-manager') openClaudePlugins(app, t, { scope, controller, isActive, refreshCliSkills })
+    else openMcpServers(app, t, { runtimeId: activeRuntimeId, controller, isActive })
+  }
   const { handleMainInputSubmit, handleMainInputAbort, handleMainInputRunSlashCommand } = useChatSubmit({
     runtimeId: activeRuntimeId,
     controller: cliConversationController,
@@ -541,22 +552,47 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
   const isBusy = cliSubmissionPending || isCliRunActive || cliTransitioning
   const yoloByMode = useMemo<YoloByMode>(() => ({ agent: cliYoloEnabled }), [cliYoloEnabled])
   const nativeSlashCommands = useMemo<SlashCommand[]>(
-    () =>
-      capabilities.supportsContextCompaction
+    () => [
+      ...(capabilities.supportsContextCompaction
         ? [
             {
               id: 'compact-context',
               name: t('chat.slashCommands.compact.label', '压缩上下文'),
               description: t('chat.slashCommands.compact.description', '手动压缩较早对话历史，并在新的上下文窗口中继续当前任务。'),
-            },
+            } as const,
           ]
-        : [],
+        : []),
+      ...(capabilities.hasPluginManagement
+        ? [
+            {
+              id: 'open-plugin-manager',
+              name: t('chat.slashCommands.openPluginManager.label', '插件管理'),
+              description: t(
+                'chat.slashCommands.openPluginManager.description',
+                '管理已安装的 Claude Code 插件，或从 Marketplace 安装新插件。',
+              ),
+            } as const,
+          ]
+        : []),
+      ...(capabilities.hasNativeMcpPanel
+        ? [
+            {
+              id: 'open-mcp-servers',
+              name: t('chat.slashCommands.openMcpServers.label', 'MCP 服务器'),
+              description: t('chat.slashCommands.openMcpServers.description', '查看当前会话加载的 MCP 服务器状态。'),
+            } as const,
+          ]
+        : []),
+    ],
     [capabilities, t],
   )
+  const [inputOverlayHeight, setInputOverlay] = useInputOverlayHeight()
   const badgeMentionables = selectBadgeMentionables(inputMessage.mentionables, settings.chatOptions.mentionDisplayMode ?? 'inline')
   const mainInputFooter = (
     <div className="topos-agent-chat-input-wrapper">
-      <div className="topos-agent-chat-input-overlay" />
+      <div ref={setInputOverlay} className="topos-agent-chat-input-overlay">
+        <TodoListPanel key={cliConversationId} messages={activeCliConversationSnapshot?.messages ?? EMPTY_MESSAGES} />
+      </div>
       {badgeMentionables.length > 0 ? (
         <div className="topos-agent-chat-user-input-files">
           {badgeMentionables.map((mentionable) => (
@@ -642,6 +678,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
             showEmptyState={isEmpty}
             actions={cliChatRuntimeActions}
             footerContent={mainInputFooter}
+            bottomSpacerHeight={inputOverlayHeight}
             emptyStateTitle={emptyStateTitle}
             emptyStateOverride={emptyStateOverride}
             onRewriteUserMessage={handleCliUserMessageRewrite}

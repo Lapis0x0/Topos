@@ -80,3 +80,14 @@ test('lists what is at work on top, and marks the ribbon while it waits', async 
   await expect(waiting).toHaveCount(0)
   await expect(top.locator('.topos-agent-chat-run-waiting')).toHaveCount(0)
 })
+
+test('keeps the plan of the CLI above the input box', async ({ app }) => {
+  await openChat(app)
+  const { view, stop } = chat(app.page)
+  const plan = view.locator('.topos-agent-todo-panel')
+  await chat(app.page).say('先写个计划')
+  await expect(plan.locator('.topos-agent-todo-panel-item')).toHaveText([/Read the notes/, /Write the summary/, /Link it/])
+  await expect(stop).toHaveCount(0)
+  await plan.locator('.topos-agent-todo-panel-close').click()
+  await expect(plan).toHaveCount(0)
+})

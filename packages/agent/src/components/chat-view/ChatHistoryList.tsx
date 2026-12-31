@@ -147,6 +147,8 @@ export function splitTitleForMiddleTruncation(title: string): {
   head: string
   tail: string
 } {
+  // 取自首条消息、已经截过的标题，末尾没有要保住的东西
+  if (title.endsWith(TITLE_ELLIPSIS)) return { head: title.slice(0, -1), tail: '' }
   const codePoints = Array.from(title)
   if (codePoints.length <= TITLE_TAIL_LENGTH) {
     return { head: '', tail: title }

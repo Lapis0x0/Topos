@@ -1,3 +1,5 @@
+import { ToposError } from '@topos/core/host'
+
 export type JsonRpcId = string | number
 
 export type JsonRpcError = {
@@ -262,10 +264,9 @@ export type McpServerStatusListResponse = {
  * error (verified against codex-cli 0.146.0); the transport loses the error
  * code, so detection matches on that message text.
  */
-export class CodexMcpServerStatusUnsupportedError extends Error {
+export class CodexMcpServerStatusUnsupportedError extends ToposError {
   constructor() {
-    super('This Codex CLI version does not support querying MCP server status.')
-    this.name = 'CodexMcpServerStatusUnsupportedError'
+    super('UNKNOWN_METHOD', 'This Codex CLI version does not support querying MCP server status.')
   }
 }
 

@@ -1,6 +1,10 @@
 import type { ChatMessage } from '../../types/chat.ts'
-import { ToolCallResponseStatus, getToolCallArgumentsObject } from '../../types/tool-call.types.ts'
-import { parseToolName } from '../mcp/tool-name-utils.ts'
+import {
+  ToolCallResponseStatus,
+  getToolCallArgumentsObject,
+  type ToolCallRequest,
+  type ToolCallResponse,
+} from '../../types/tool-call.types.ts'
 
 export type TodoStatus = 'pending' | 'in_progress' | 'completed'
 
@@ -9,125 +13,94 @@ export type TodoItem = {
   status: TodoStatus
 }
 
-const EMPTY: ReadonlyArray<TodoItem> = Object.freeze([])
+/** The whole list as one tool call left it. */
+type TodoWrite = { id: string; todos: readonly TodoItem[] }
 
-/**
- * Derive the current todo list from the conversation message stream.
- *
- * The source of truth is the latest `todo_write` tool call in the (already
- * branch-filtered) message list — its `arguments.todos` is the live state.
- * No in-memory caching layer is needed: the conversation persistence layer
- * already stores tool call arguments, so this derivation works across
- * Obsidian restarts and naturally respects branches.
- */
+const EMPTY: readonly TodoItem[] = Object.freeze([])
+
+/** The todo list now, as the CLI's own tool calls in the conversation say. */
 export function deriveTodosFromMessages(messages: ReadonlyArray<ChatMessage>): ReadonlyArray<TodoItem> {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]
-    if (message.role !== 'tool') continue
-    for (let j = message.toolCalls.length - 1; j >= 0; j--) {
-      const { request, response } = message.toolCalls[j]
-      if (!isTodoWriteToolName(request.name)) continue
-      // Only successful todo_write calls update the live state. Skip pending,
-      // running, rejected, errored, or aborted calls and keep walking back to
-      // the previous successful one — a failed write must not overwrite the
-      // last good state.
-      if (response.status !== ToolCallResponseStatus.Success) continue
-      const argsObject = getToolCallArgumentsObject(request.arguments)
-      if (!argsObject) return EMPTY
-      return parseTodos(argsObject.todos)
-    }
-  }
-  return EMPTY
+  return readTodoWrites(messages).at(-1)?.todos ?? EMPTY
 }
 
 /**
- * Return the request id of the *first* successful `todo_write` in the current
- * todo "series", or `null` if no series exists yet.
- *
- * A series starts when a `todo_write` lands while the previous todo state was
- * "ended" — i.e. there was no prior write, or the previous write was an empty
- * list, or every item in the previous list was `completed`. Subsequent writes
- * within an active (still has non-completed items) series share the same
- * series start id.
- *
- * UI uses this id as the auto-expand trigger key: it changes only when a new
- * batch of work begins, so updates within a batch don't override the user's
- * collapse choice.
+ * The call that began the current batch of work: the first write after there
+ * was no list, an empty one, or one with everything done. Writes within a
+ * batch share it, so the panel opens itself once per batch and leaves alone
+ * what the person closed.
  */
 export function findTodoSeriesStartId(messages: ReadonlyArray<ChatMessage>): string | null {
-  let prevTodos: ReadonlyArray<TodoItem> | null = null
-  let seriesStartId: string | null = null
-  for (let i = 0; i < messages.length; i++) {
-    const message = messages[i]
-    if (message.role !== 'tool') continue
-    for (let j = 0; j < message.toolCalls.length; j++) {
-      const { request, response } = message.toolCalls[j]
-      if (!isTodoWriteToolName(request.name)) continue
-      if (response.status !== ToolCallResponseStatus.Success) continue
-      const argsObject = getToolCallArgumentsObject(request.arguments)
-      const todos = argsObject ? parseTodos(argsObject.todos) : EMPTY
-      if (prevTodos === null || isTodoSeriesEnded(prevTodos)) {
-        seriesStartId = request.id
-      }
-      prevTodos = todos
-    }
+  let start: string | null = null
+  let previous: readonly TodoItem[] = EMPTY
+  for (const { id, todos } of readTodoWrites(messages)) {
+    if (previous.every((item) => item.status === 'completed')) start = id
+    previous = todos
   }
-  return seriesStartId
+  return start
 }
 
-function isTodoSeriesEnded(todos: ReadonlyArray<TodoItem>): boolean {
-  if (todos.length === 0) return true
-  return todos.every((item) => item.status === 'completed')
+/** The latest call, when it left everything done: the panel closes itself once for it. */
+export function findLatestCompletedTodoWriteId(messages: ReadonlyArray<ChatMessage>): string | null {
+  const last = readTodoWrites(messages).at(-1)
+  return last && last.todos.length > 0 && last.todos.every((item) => item.status === 'completed') ? last.id : null
 }
 
 /**
- * Return the request id of the latest successful `todo_write` whose todos
- * are non-empty and entirely `completed`, or `null` if no such call exists.
- *
- * UI uses this as the auto-collapse trigger key: when a write lands that
- * marks the whole list done, the panel collapses itself once. The id only
- * changes on a fresh "everything done" write, so this never fights the user
- * if they manually re-expand an already-completed list.
+ * Every successful write of the list, oldest first. Claude Code writes it
+ * whole (`TodoWrite`) or task by task (`TaskCreate`, `TaskUpdate`), Codex
+ * whole (`update_plan`).
  */
-export function findLatestCompletedTodoWriteId(messages: ReadonlyArray<ChatMessage>): string | null {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]
+function readTodoWrites(messages: ReadonlyArray<ChatMessage>): TodoWrite[] {
+  const writes: TodoWrite[] = []
+  let tasks = new Map<string, TodoItem>()
+  for (const message of messages) {
     if (message.role !== 'tool') continue
-    for (let j = message.toolCalls.length - 1; j >= 0; j--) {
-      const { request, response } = message.toolCalls[j]
-      if (!isTodoWriteToolName(request.name)) continue
+    for (const { request, response } of message.toolCalls) {
       if (response.status !== ToolCallResponseStatus.Success) continue
-      const argsObject = getToolCallArgumentsObject(request.arguments)
-      const todos = argsObject ? parseTodos(argsObject.todos) : EMPTY
-      if (todos.length === 0) return null
-      if (todos.every((item) => item.status === 'completed')) return request.id
-      return null
+      const args = getToolCallArgumentsObject(request.arguments) ?? {}
+      if (request.name === 'TodoWrite') writes.push({ id: request.id, todos: parseTodos(args.todos, 'content') })
+      else if (request.name === 'update_plan') writes.push({ id: request.id, todos: parseTodos(args.plan, 'step') })
+      else if (request.name === 'TaskCreate' || request.name === 'TaskUpdate') {
+        if (request.name === 'TaskCreate' && [...tasks.values()].every((task) => task.status === 'completed')) tasks = new Map()
+        if (!applyTask(tasks, request, response, args)) continue
+        writes.push({ id: request.id, todos: [...tasks.values()] })
+      }
     }
   }
-  return null
+  return writes
 }
 
-function isTodoWriteToolName(name: string): boolean {
-  try {
-    return parseToolName(name).toolName === 'todo_write'
-  } catch {
-    return false
+function applyTask(
+  tasks: Map<string, TodoItem>,
+  request: ToolCallRequest,
+  response: Extract<ToolCallResponse, { status: ToolCallResponseStatus.Success }>,
+  args: Record<string, unknown>,
+): boolean {
+  if (request.name === 'TaskCreate') {
+    // "Task #3 created successfully: …"
+    const id = /#(\w+)/.exec(response.data.text)?.[1]
+    if (!id || typeof args.subject !== 'string') return false
+    tasks.set(id, { content: args.subject, status: 'pending' })
+    return true
   }
+  const id = String(args.taskId)
+  const task = tasks.get(id)
+  if (!task) return false
+  if (args.status === 'deleted') return tasks.delete(id)
+  tasks.set(id, {
+    content: typeof args.subject === 'string' ? args.subject : task.content,
+    status: isTodoStatus(args.status) ? args.status : task.status,
+  })
+  return true
 }
 
-function parseTodos(value: unknown): ReadonlyArray<TodoItem> {
+const isTodoStatus = (value: unknown): value is TodoStatus => value === 'pending' || value === 'in_progress' || value === 'completed'
+
+function parseTodos(value: unknown, textKey: 'content' | 'step'): readonly TodoItem[] {
   if (!Array.isArray(value)) return EMPTY
-  const result: TodoItem[] = []
-  for (const item of value) {
-    if (!item || typeof item !== 'object') continue
-    const record = item as Record<string, unknown>
-    const content = record.content
-    const status = record.status
-    if (typeof content !== 'string' || content.trim() === '') continue
-    if (status !== 'pending' && status !== 'in_progress' && status !== 'completed') {
-      continue
-    }
-    result.push({ content, status })
-  }
-  return Object.freeze(result)
+  return value.flatMap((item: Record<string, unknown> | null) => {
+    const content = item?.[textKey]
+    const status = item?.status
+    return typeof content === 'string' && content.trim() !== '' && isTodoStatus(status) ? [{ content, status }] : []
+  })
 }

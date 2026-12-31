@@ -166,6 +166,10 @@ export class RemoteConversation implements CliConversationController {
     return this.call('listSkills')
   }
 
+  async reloadPlugins(): Promise<void> {
+    await this.call('reloadPlugins')
+  }
+
   async mcpServerStatus() {
     return this.call('mcpServerStatus')
   }

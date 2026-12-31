@@ -135,6 +135,7 @@ const CALLS: { [K in keyof ConversationCalls]: (handle: Handle, ...args: Paramet
   },
   updateConfiguration: async ({ controller }, update) => (await controller.updateConfiguration(update)) ?? null,
   updatePermissionProfile: ({ controller }, update) => controller.updatePermissionProfile(update),
+  reloadPlugins: ({ controller }) => controller.reloadPlugins(),
   listSkills: ({ controller }) => controller.listSkills(),
   mcpServerStatus: ({ controller }) => controller.mcpServerStatus(),
   toggleMcpServer: ({ controller }, name, enabled) => controller.toggleMcpServer(name, enabled),

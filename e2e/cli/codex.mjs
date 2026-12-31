@@ -3,7 +3,7 @@
  * Codex's app server, played back: each turn answers with the next one of
  * `codex.jsonl`, recorded from the real program with `record.mjs`, whatever
  * was asked. A message that says 慢 is answered slowly, so there is time to
- * stop it. Threads are kept beside the vault's cache, so they are there after
+ * stop it; one that says 计划 has a plan written down first. Threads are kept beside the vault's cache, so they are there after
  * a restart as Codex's own are.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -40,12 +40,28 @@ const MODELS = [
 const answered = new Map()
 let running = null
 
+/** Codex writes its plan down with a tool of its own; the recordings have none. */
+function writePlan(threadId, turnId) {
+  const plan = [
+    { step: 'Read the notes', status: 'completed' },
+    { step: 'Write the summary', status: 'in_progress' },
+    { step: 'Link it', status: 'pending' },
+  ]
+  const call_id = randomUUID()
+  for (const item of [
+    { type: 'function_call', name: 'update_plan', arguments: JSON.stringify({ plan }), call_id },
+    { type: 'function_call_output', call_id, output: 'Plan updated' },
+  ])
+    send({ method: 'rawResponseItem/completed', params: { threadId, turnId, item } })
+}
+
 async function play(thread, params, turnId) {
   const slow = JSON.stringify(params.input).includes('慢')
   const run = (running = { turnId, stopped: false })
   const user = { type: 'userMessage', id: randomUUID(), clientId: params.clientUserMessageId, content: params.input }
   const turn = { id: turnId, items: [user], status: 'inProgress', error: null }
   thread.turns.push(turn)
+  if (JSON.stringify(params.input).includes('计划')) writePlan(thread.id, turnId)
   for (const line of recorded(((thread.turns.length - 1) % turnsRecorded) + 1)) {
     const { after, message } = JSON.parse(
       line.replaceAll('{thread}', thread.id).replaceAll('{turn}', turnId).replaceAll('{vault}', process.cwd()),

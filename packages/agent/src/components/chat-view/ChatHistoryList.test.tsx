@@ -514,6 +514,10 @@ describe('splitTitleForMiddleTruncation', () => {
 // 自然落到标题末尾（不可见）。测量器注入，这里用「宽度 = code point 数」的
 // 假测量器验证选取逻辑。
 describe('computeMiddleTruncatedTitle', () => {
+  it('keeps the beginning of a title that was cut before', () => {
+    expect(computeMiddleTruncatedTitle('用你的待办清单工具列三步…', 8, (text) => Array.from(text).length)).toBe('用你的待办清单…')
+  })
+
   const measureByCodePoints = (text: string) => Array.from(text).length
 
   it('returns the title unchanged when it fits', () => {

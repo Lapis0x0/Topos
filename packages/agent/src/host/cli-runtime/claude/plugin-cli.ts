@@ -1,6 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
+import type { ClaudePluginChange, ClaudePluginCliResult, ClaudePluginList } from '../../../core/cli-runtime/claude-plugins.ts'
 import { resolveClaudeProcessSupport } from './process.ts'
 import type { ClaudeProcessSupport } from './types.ts'
 
@@ -11,45 +12,8 @@ const CLI_TIMEOUT_MS = 20_000
 // catalog alongside installed plugins, so allow a generous buffer.
 const MAX_BUFFER_BYTES = 32 * 1024 * 1024
 
-export type ClaudePluginCliResult<T> = { ok: true; data: T } | { ok: false; error: string }
-
-export type ClaudePluginScope = 'user' | 'project' | 'local'
-
 export type ClaudePluginCliOptions = {
   configuredCliPath?: string
-}
-
-export type ClaudePluginScopedCliOptions = ClaudePluginCliOptions & {
-  scope?: ClaudePluginScope
-}
-
-export type ClaudeInstalledPlugin = {
-  id: string
-  version: string
-  scope: string
-  enabled: boolean
-  installPath: string
-  installedAt: string
-  lastUpdated: string
-}
-
-export type ClaudeAvailablePlugin = {
-  pluginId: string
-  name: string
-  description?: string
-  marketplaceName: string
-  /**
-   * The CLI reports either a string (e.g. a marketplace URL) or a structured
-   * object here depending on the marketplace source type. Nothing in this
-   * module or its UI consumes the details, so it is kept opaque.
-   */
-  source: unknown
-  installCount?: number
-}
-
-export type ClaudePluginList = {
-  installed: ClaudeInstalledPlugin[]
-  available: ClaudeAvailablePlugin[]
 }
 
 /**
@@ -131,29 +95,7 @@ export const listPlugins = (options: ClaudePluginCliOptions = {}): Promise<Claud
     parseJson: true,
   })
 
-export const installPlugin = (
-  id: string,
-  scope: ClaudePluginScope = 'user',
+export const changePlugin = (
+  { action, id, scope }: ClaudePluginChange,
   options: ClaudePluginCliOptions = {},
-): Promise<ClaudePluginCliResult<string>> => runClaudePluginCli<string>(['install', id, '--scope', scope], options)
-
-export const enablePlugin = (name: string, options: ClaudePluginScopedCliOptions = {}): Promise<ClaudePluginCliResult<string>> => {
-  const { scope, ...cliOptions } = options
-  return runClaudePluginCli<string>(['enable', name, ...(scope ? ['--scope', scope] : [])], cliOptions)
-}
-
-export const disablePlugin = (name: string, options: ClaudePluginScopedCliOptions = {}): Promise<ClaudePluginCliResult<string>> => {
-  const { scope, ...cliOptions } = options
-  return runClaudePluginCli<string>(['disable', name, ...(scope ? ['--scope', scope] : [])], cliOptions)
-}
-
-export const updatePlugin = (name: string, options: ClaudePluginScopedCliOptions = {}): Promise<ClaudePluginCliResult<string>> => {
-  const { scope, ...cliOptions } = options
-  return runClaudePluginCli<string>(['update', name, ...(scope ? ['--scope', scope] : [])], cliOptions)
-}
-
-export const uninstallPlugin = (
-  name: string,
-  scope: ClaudePluginScope,
-  options: ClaudePluginCliOptions = {},
-): Promise<ClaudePluginCliResult<string>> => runClaudePluginCli<string>(['uninstall', name, '--scope', scope], options)
+): Promise<ClaudePluginCliResult<string>> => runClaudePluginCli<string>([action, id, '--scope', scope], options)

@@ -1,3 +1,4 @@
+import type { ClaudePluginChange, ClaudePluginCliResult, ClaudePluginList } from './claude-plugins.ts'
 import type { ChatMessage, ChatUserMessage } from '../../types/chat.ts'
 import type { ContentPart } from '../../types/llm/request.ts'
 
@@ -94,6 +95,8 @@ export interface CliConversationController {
   updateConfiguration(update: CliRuntimeConfigurationUpdate): Promise<CliRuntimeConfiguration | undefined>
   updatePermissionProfile(update: CliPermissionProfileUpdate): Promise<void>
   listSkills(): Promise<readonly CliRuntimeSkill[]>
+  /** Load what the plugin manager changed. Claude Code only; the others have nothing to load. */
+  reloadPlugins(): Promise<void>
   mcpServerStatus(): Promise<readonly CliRuntimeMcpServerStatus[]>
   toggleMcpServer(name: string, enabled: boolean): Promise<void>
   reconnectMcpServer(name: string): Promise<void>
@@ -159,5 +162,7 @@ export interface CliRuntimeScope {
   getInstalledRuntimes(): ReadonlySet<CliRuntimeId> | null
   subscribeToInstallations(listener: () => void): () => void
   listHermesProfiles(): Promise<readonly HermesProfile[]>
+  claudePlugins(): Promise<ClaudePluginCliResult<ClaudePluginList>>
+  changeClaudePlugin(change: ClaudePluginChange): Promise<ClaudePluginCliResult<string>>
   dispose(): void
 }

@@ -9,7 +9,7 @@ vi.mock('./process.ts', () => ({
   resolveClaudeProcessSupport: vi.fn(),
 }))
 
-import { disablePlugin, enablePlugin, installPlugin, listPlugins, runClaudePluginCli, uninstallPlugin, updatePlugin } from './plugin-cli.ts'
+import { changePlugin, listPlugins, runClaudePluginCli } from './plugin-cli.ts'
 import { resolveClaudeProcessSupport } from './process.ts'
 import type { ClaudeProcessSupport } from './types.ts'
 
@@ -115,82 +115,14 @@ describe('Claude plugin CLI runner', () => {
     expect(result.ok).toBe(false)
   })
 
-  it('builds install argv with a default user scope', async () => {
-    mockExecOnce(() => ({ stdout: '✔ Successfully installed', stderr: '' }))
+  it.each(['install', 'uninstall', 'enable', 'disable'] as const)('runs claude plugin %s for the scope given', async (action) => {
+    mockExecOnce(() => ({ stdout: '✔ Done', stderr: '' }))
 
-    await installPlugin('agent-sdk-dev@claude-plugins-official')
-
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'install', 'agent-sdk-dev@claude-plugins-official', '--scope', 'user'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-  })
-
-  it('builds install argv with an explicit scope', async () => {
-    mockExecOnce(() => ({ stdout: '✔ Successfully installed', stderr: '' }))
-
-    await installPlugin('agent-sdk-dev@claude-plugins-official', 'project')
+    await changePlugin({ action, id: 'agent-sdk-dev@claude-plugins-official', scope: 'project' })
 
     expect(mockedExecFile).toHaveBeenCalledWith(
       '/usr/local/bin/claude',
-      ['plugin', 'install', 'agent-sdk-dev@claude-plugins-official', '--scope', 'project'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-  })
-
-  it('builds uninstall argv without --prune', async () => {
-    mockExecOnce(() => ({ stdout: '✔ Successfully uninstalled', stderr: '' }))
-
-    await uninstallPlugin('agent-sdk-dev@claude-plugins-official', 'user')
-
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'uninstall', 'agent-sdk-dev@claude-plugins-official', '--scope', 'user'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-  })
-
-  it('omits --scope for enable/disable/update when no scope is given', async () => {
-    mockExecOnce(() => ({ stdout: '✔ Successfully enabled', stderr: '' }))
-    await enablePlugin('agent-sdk-dev@claude-plugins-official')
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'enable', 'agent-sdk-dev@claude-plugins-official'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-
-    mockExecOnce(() => ({ stdout: '✔ Successfully disabled', stderr: '' }))
-    await disablePlugin('agent-sdk-dev@claude-plugins-official')
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'disable', 'agent-sdk-dev@claude-plugins-official'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-
-    mockExecOnce(() => ({ stdout: '✔ Successfully updated', stderr: '' }))
-    await updatePlugin('agent-sdk-dev@claude-plugins-official')
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'update', 'agent-sdk-dev@claude-plugins-official'],
-      expect.any(Object),
-      expect.any(Function),
-    )
-  })
-
-  it('includes --scope for enable/disable/update when a scope is given', async () => {
-    mockExecOnce(() => ({ stdout: '✔ Successfully enabled', stderr: '' }))
-    await enablePlugin('agent-sdk-dev@claude-plugins-official', {
-      scope: 'project',
-    })
-    expect(mockedExecFile).toHaveBeenCalledWith(
-      '/usr/local/bin/claude',
-      ['plugin', 'enable', 'agent-sdk-dev@claude-plugins-official', '--scope', 'project'],
+      ['plugin', action, 'agent-sdk-dev@claude-plugins-official', '--scope', 'project'],
       expect.any(Object),
       expect.any(Function),
     )

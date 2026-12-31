@@ -1,12 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import type { ChatMessage, ChatToolMessage } from '../../types/chat.ts'
 import { type ToolCallResponse, ToolCallResponseStatus, createCompleteToolCallArguments } from '../../types/tool-call.types.ts'
-import { getToolName } from '../mcp/tool-name-utils.ts'
 
 import { deriveTodosFromMessages, findLatestCompletedTodoWriteId, findTodoSeriesStartId } from './todos-from-messages.ts'
-
-const TOOL_SERVER_NAME = 'topos_local'
-const TODO_WRITE_TOOL_NAME = getToolName(TOOL_SERVER_NAME, 'todo_write')
 
 const SUCCESS_RESPONSE: ToolCallResponse = {
   status: ToolCallResponseStatus.Success,
@@ -20,7 +16,7 @@ const todoWriteToolMessage = (todos: unknown, id = 'tool-msg', response: ToolCal
     {
       request: {
         id: `${id}-call`,
-        name: TODO_WRITE_TOOL_NAME,
+        name: 'TodoWrite',
         arguments: createCompleteToolCallArguments({ value: { todos } }),
       },
       response,
@@ -37,12 +33,12 @@ const userMessage = (content: string, id = 'u'): ChatMessage => ({
 })
 
 describe('deriveTodosFromMessages', () => {
-  it('returns empty when no todo_write tool call exists', () => {
+  it('returns empty when no TodoWrite tool call exists', () => {
     expect(deriveTodosFromMessages([])).toEqual([])
     expect(deriveTodosFromMessages([userMessage('hi')])).toEqual([])
   })
 
-  it('returns todos from the latest todo_write tool call', () => {
+  it('returns todos from the latest TodoWrite tool call', () => {
     const messages: ChatMessage[] = [
       userMessage('start'),
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
@@ -60,7 +56,7 @@ describe('deriveTodosFromMessages', () => {
     ])
   })
 
-  it('returns empty when the latest todo_write was an empty list (explicit clear)', () => {
+  it('returns empty when the latest TodoWrite was an empty list (explicit clear)', () => {
     const messages: ChatMessage[] = [todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'), todoWriteToolMessage([], 'm2')]
     expect(deriveTodosFromMessages(messages)).toEqual([])
   })
@@ -88,7 +84,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([])
   })
 
-  it('ignores non-todo_write tool calls', () => {
+  it('ignores non-TodoWrite tool calls', () => {
     const otherTool: ChatToolMessage = {
       role: 'tool',
       id: 'm1',
@@ -96,7 +92,7 @@ describe('deriveTodosFromMessages', () => {
         {
           request: {
             id: 'r1',
-            name: getToolName(TOOL_SERVER_NAME, 'fs_read'),
+            name: 'Read',
             arguments: createCompleteToolCallArguments({
               value: { path: 'foo.md' },
             }),
@@ -111,7 +107,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages([otherTool])).toEqual([])
   })
 
-  it('skips a failed todo_write and falls back to the previous successful state', () => {
+  it('skips a failed TodoWrite and falls back to the previous successful state', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       todoWriteToolMessage('not-an-array', 'm2', {
@@ -122,7 +118,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([{ content: 'A', status: 'pending' }])
   })
 
-  it('skips a rejected todo_write and falls back to the previous successful state', () => {
+  it('skips a rejected TodoWrite and falls back to the previous successful state', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       todoWriteToolMessage([{ content: 'B', status: 'pending' }], 'm2', {
@@ -132,7 +128,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([{ content: 'A', status: 'pending' }])
   })
 
-  it('skips a still-running todo_write so UI never shows un-committed args', () => {
+  it('skips a still-running TodoWrite so UI never shows un-committed args', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       todoWriteToolMessage([{ content: 'B', status: 'in_progress' }], 'm2', {
@@ -142,7 +138,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([{ content: 'A', status: 'pending' }])
   })
 
-  it('skips an aborted todo_write and falls back to the previous successful state', () => {
+  it('skips an aborted TodoWrite and falls back to the previous successful state', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       todoWriteToolMessage([{ content: 'B', status: 'pending' }], 'm2', {
@@ -152,7 +148,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([{ content: 'A', status: 'pending' }])
   })
 
-  it('skips a pending-approval todo_write', () => {
+  it('skips a pending-approval TodoWrite', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       todoWriteToolMessage([{ content: 'B', status: 'pending' }], 'm2', {
@@ -162,7 +158,7 @@ describe('deriveTodosFromMessages', () => {
     expect(deriveTodosFromMessages(messages)).toEqual([{ content: 'A', status: 'pending' }])
   })
 
-  it('returns empty when the only todo_write call has not succeeded yet', () => {
+  it('returns empty when the only TodoWrite call has not succeeded yet', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1', {
         status: ToolCallResponseStatus.Running,
@@ -188,16 +184,10 @@ describe('deriveTodosFromMessages', () => {
       { content: 'B', status: 'completed' },
     ])
   })
-
-  it('returns frozen array (callers cannot mutate)', () => {
-    const messages: ChatMessage[] = [todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1')]
-    const result = deriveTodosFromMessages(messages)
-    expect(Object.isFrozen(result)).toBe(true)
-  })
 })
 
 describe('findTodoSeriesStartId', () => {
-  it('returns null when no successful todo_write exists', () => {
+  it('returns null when no successful TodoWrite exists', () => {
     expect(findTodoSeriesStartId([])).toBeNull()
     expect(findTodoSeriesStartId([userMessage('hi')])).toBeNull()
   })
@@ -252,7 +242,7 @@ describe('findTodoSeriesStartId', () => {
     expect(findTodoSeriesStartId(messages)).toBe('m3-call')
   })
 
-  it('ignores non-success todo_write calls when computing the series', () => {
+  it('ignores non-success TodoWrite calls when computing the series', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'pending' }], 'm1'),
       // Failed write does not affect series detection.
@@ -278,7 +268,7 @@ describe('findTodoSeriesStartId', () => {
 })
 
 describe('findLatestCompletedTodoWriteId', () => {
-  it('returns null when no successful todo_write exists', () => {
+  it('returns null when no successful TodoWrite exists', () => {
     expect(findLatestCompletedTodoWriteId([])).toBeNull()
     expect(findLatestCompletedTodoWriteId([userMessage('hi')])).toBeNull()
   })
@@ -328,7 +318,7 @@ describe('findLatestCompletedTodoWriteId', () => {
     expect(findLatestCompletedTodoWriteId(messages)).toBe('m2-call')
   })
 
-  it('skips non-success todo_write calls', () => {
+  it('skips non-success TodoWrite calls', () => {
     const messages: ChatMessage[] = [
       todoWriteToolMessage([{ content: 'A', status: 'completed' }], 'm1'),
       // Failed write does not change the "completed write" identity.
@@ -338,5 +328,47 @@ describe('findLatestCompletedTodoWriteId', () => {
       }),
     ]
     expect(findLatestCompletedTodoWriteId(messages)).toBe('m1-call')
+  })
+})
+
+describe('the todo tools of the CLIs', () => {
+  const call = (id: string, name: string, args: Record<string, unknown>, text = ''): ChatToolMessage => ({
+    role: 'tool',
+    id,
+    toolCalls: [
+      {
+        request: { id, name, arguments: createCompleteToolCallArguments({ value: args }) },
+        response: { status: ToolCallResponseStatus.Success, data: { type: 'text', text } },
+      },
+    ],
+  })
+
+  it('reads the plan of Codex', () => {
+    const plan = [
+      { step: 'A', status: 'completed' },
+      { step: 'B', status: 'in_progress' },
+    ]
+    expect(deriveTodosFromMessages([call('p', 'update_plan', { plan })])).toEqual([
+      { content: 'A', status: 'completed' },
+      { content: 'B', status: 'in_progress' },
+    ])
+  })
+
+  it('puts the tasks of Claude Code together, and starts over once all are done', () => {
+    const messages = [
+      call('1', 'TaskCreate', { subject: 'A' }, 'Task #1 created successfully: A'),
+      call('2', 'TaskCreate', { subject: 'B' }, 'Task #2 created successfully: B'),
+      call('3', 'TaskUpdate', { taskId: '1', status: 'completed' }),
+      call('4', 'TaskUpdate', { taskId: '2', status: 'deleted' }),
+    ]
+    expect(deriveTodosFromMessages(messages.slice(0, 3))).toEqual([
+      { content: 'A', status: 'completed' },
+      { content: 'B', status: 'pending' },
+    ])
+    expect(findTodoSeriesStartId(messages)).toBe('1')
+    expect(findLatestCompletedTodoWriteId(messages)).toBe('4')
+    const next = [...messages, call('5', 'TaskCreate', { subject: 'C' }, 'Task #3 created successfully: C')]
+    expect(deriveTodosFromMessages(next)).toEqual([{ content: 'C', status: 'pending' }])
+    expect(findTodoSeriesStartId(next)).toBe('5')
   })
 })

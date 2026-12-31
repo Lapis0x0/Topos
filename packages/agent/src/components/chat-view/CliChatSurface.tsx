@@ -56,6 +56,8 @@ export type CliChatSurfaceProps = {
   showEmptyState: boolean
   actions: ChatRuntimeActions
   footerContent: ReactNode
+  /** 输入框上方浮层的高度，时间线底部留出同样多 */
+  bottomSpacerHeight: number
   emptyStateTitle: ReactNode
   /** See `ChatConversationPaneProps['emptyStateOverride']`. */
   emptyStateOverride?: ChatConversationPaneProps['emptyStateOverride']
@@ -341,6 +343,7 @@ export function CliChatSurface({
   showEmptyState,
   actions,
   footerContent,
+  bottomSpacerHeight,
   emptyStateTitle,
   emptyStateOverride,
   onRewriteUserMessage,
@@ -731,6 +734,7 @@ export function CliChatSurface({
         emptyStateIcon={<SquareTerminal size={18} strokeWidth={2} />}
         emptyStateOverride={emptyStateOverride}
         footerContent={footerContent}
+        bottomSpacerHeight={bottomSpacerHeight}
       />
     </LiveEdgeFollowProvider>
   )

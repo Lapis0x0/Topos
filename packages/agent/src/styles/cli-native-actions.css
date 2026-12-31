@@ -1,0 +1,343 @@
+/* CLI 原生动作弹窗：Claude 插件管理与 MCP 服务器状态。 */
+
+.topos-agent-cli-native-modal-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 64px;
+  padding: var(--topos-space-4);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-title);
+  text-align: center;
+}
+
+.topos-agent-select {
+  height: 28px;
+  padding: 0 var(--topos-space-2);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  color: var(--topos-text);
+  font: inherit;
+  font-size: var(--topos-agent-font-ui);
+}
+
+/* ================= Claude plugin manager ================= */
+
+.topos-agent-claude-plugins-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-claude-plugins-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  padding: var(--topos-space-1);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg-side);
+  width: max-content;
+}
+
+.topos-agent-claude-plugins-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  border: 1px solid transparent;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  background-color: transparent;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  padding: 6px 12px;
+  cursor: pointer;
+  box-shadow: none;
+}
+
+.topos-agent-claude-plugins-tab:hover {
+  color: var(--topos-text);
+}
+
+.topos-agent-claude-plugins-tab.topos-agent-is-active {
+  color: var(--topos-text);
+  border-color: var(--topos-ink);
+  background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
+}
+
+.topos-agent-claude-plugins-tab-count {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-claude-plugins-browse {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-claude-plugins-search input {
+  width: 100%;
+}
+
+.topos-agent-claude-plugins-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg);
+  overflow: hidden;
+}
+
+.topos-agent-claude-plugins-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--topos-space-3);
+  padding: var(--topos-space-2) var(--topos-space-3);
+  transition: opacity 140ms ease;
+}
+
+.topos-agent-claude-plugins-row + .topos-agent-claude-plugins-row {
+  border-top: 1px solid var(--topos-line);
+}
+
+.topos-agent-claude-plugins-row.topos-agent-is-busy {
+  opacity: 0.64;
+}
+
+.topos-agent-claude-plugins-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.topos-agent-claude-plugins-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--topos-space-1);
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+}
+
+.topos-agent-claude-plugins-row-version,
+.topos-agent-claude-plugins-row-scope {
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-fill);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: normal;
+  padding: 1px 6px;
+}
+
+.topos-agent-claude-plugins-row-installed-badge {
+  color: var(--topos-success);
+  border: 1px solid color-mix(in srgb, var(--topos-success) 30%, transparent);
+  border-radius: var(--topos-radius-xs);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: normal;
+  padding: 1px 6px;
+}
+
+.topos-agent-claude-plugins-row-desc {
+  margin-top: 4px;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.topos-agent-claude-plugins-row-meta {
+  margin-top: 4px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-claude-plugins-row-error {
+  margin-top: 4px;
+  color: var(--topos-danger-text);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-claude-plugins-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  flex-shrink: 0;
+}
+
+.topos-agent-claude-plugins-empty {
+  border: 1px dashed var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  padding: var(--topos-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  align-items: center;
+  color: var(--topos-text-soft);
+  text-align: center;
+}
+
+.topos-agent-claude-plugins-empty-hint {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+@media (max-width: 720px) {
+  .topos-agent-claude-plugins-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topos-agent-claude-plugins-row-actions {
+    justify-content: flex-end;
+  }
+}
+
+/* ================= MCP server status ================= */
+
+.topos-agent-mcp-status-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-mcp-status-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--topos-space-3);
+  flex-wrap: wrap;
+}
+
+.topos-agent-mcp-status-readonly-note {
+  flex: 1;
+  min-width: 0;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-mcp-status-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg);
+  overflow: hidden;
+}
+
+.topos-agent-mcp-status-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--topos-space-3);
+  padding: var(--topos-space-2) var(--topos-space-3);
+  transition: opacity 140ms ease;
+}
+
+.topos-agent-mcp-status-row + .topos-agent-mcp-status-row {
+  border-top: 1px solid var(--topos-line);
+}
+
+.topos-agent-mcp-status-row.topos-agent-is-busy {
+  opacity: 0.64;
+}
+
+.topos-agent-mcp-status-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.topos-agent-mcp-status-row-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--topos-space-1);
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+}
+
+.topos-agent-mcp-status-badge {
+  border-radius: 9999px;
+  padding: 2px var(--topos-space-2);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: normal;
+  line-height: 1;
+  background-color: color-mix(in srgb, var(--topos-text-soft) 10%, transparent);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-mcp-status-badge.topos-agent-is-connected {
+  background-color: color-mix(in srgb, var(--topos-success) 10%, transparent);
+  color: var(--topos-success);
+}
+
+.topos-agent-mcp-status-badge.topos-agent-is-failed {
+  background-color: color-mix(in srgb, var(--topos-danger-text) 10%, transparent);
+  color: var(--topos-danger-text);
+}
+
+.topos-agent-mcp-status-badge.topos-agent-is-needs-auth {
+  background-color: color-mix(in srgb, var(--topos-warning) 10%, transparent);
+  color: var(--topos-warning);
+}
+
+.topos-agent-mcp-status-badge.topos-agent-is-pending,
+.topos-agent-mcp-status-badge.topos-agent-is-disabled,
+.topos-agent-mcp-status-badge.topos-agent-is-unknown {
+  background-color: color-mix(in srgb, var(--topos-text-soft) 10%, transparent);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-mcp-status-meta {
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-fill);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: normal;
+  padding: 1px 6px;
+}
+
+.topos-agent-mcp-status-row-error {
+  margin-top: 4px;
+  color: var(--topos-danger-text);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-mcp-status-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  flex-shrink: 0;
+}
+
+.topos-agent-mcp-status-empty {
+  border: 1px dashed var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  padding: var(--topos-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  align-items: center;
+  color: var(--topos-text-soft);
+  text-align: center;
+}
+
+@media (max-width: 720px) {
+  .topos-agent-mcp-status-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topos-agent-mcp-status-row-actions {
+    justify-content: flex-end;
+  }
+}
