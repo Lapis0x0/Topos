@@ -81,6 +81,16 @@ export function useChatSubmit({
   const { t } = useLanguage()
 
   const submit = async (message: ChatUserMessage) => {
+    /** Puts the conversation in the list, named after its first message. */
+    const listConversation = async (sessionRef: CliSessionRef, { content, mentionables }: ChatUserMessage) => {
+      await createOrTouchCliConversation(conversationId, sessionRef)
+      if (!isUntitledConversationTitle(getConversation(conversationId)?.title)) return
+      const title =
+        titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
+      if (!title) return
+      await updateConversationTitle(conversationId, title)
+      syncCliConversationTitle(sessionRef, title)
+    }
     const submission = coordinator.beginSubmission(inputDraftRevisionRef.current)
     if (!submission) return
     try {
@@ -105,7 +115,13 @@ export function useChatSubmit({
           yoloEnabled: chatMode === 'plan' ? false : yoloEnabled,
         },
         signal: submission.signal,
-        onSendStarted: () => coordinator.markSending(submission.token),
+        onSendStarted: () => {
+          if (!coordinator.markSending(submission.token)) return false
+          // an ACP agent takes the message only by ending its turn: until then the conversation would be nowhere to be found
+          const { sessionRef } = controller.getSnapshot()
+          if (sessionRef) void listConversation(sessionRef, message).catch((error: unknown) => console.warn(error))
+          return true
+        },
         onPresented: (presented) => coordinator.markPresented(submission.token, presented),
         onAccepted: (accepted) => {
           if (!coordinator.markAccepted(submission.token, accepted) || !chatMountedRef.current) {
@@ -115,16 +131,7 @@ export function useChatSubmit({
           if (acceptedDraft) consumeAcceptedCliDraft(acceptedDraft)
         },
       })
-      await createOrTouchCliConversation(conversationId, result.sessionRef)
-      if (isUntitledConversationTitle(getConversation(conversationId)?.title)) {
-        const { content, mentionables } = result.userMessage
-        const title =
-          titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
-        if (title) {
-          await updateConversationTitle(conversationId, title)
-          syncCliConversationTitle(result.sessionRef, title)
-        }
-      }
+      await listConversation(result.sessionRef, result.userMessage)
       if (result.overlayError) {
         console.warn('Failed to save CLI display metadata', result.overlayError)
       }
