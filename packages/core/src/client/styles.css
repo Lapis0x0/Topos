@@ -1124,7 +1124,7 @@
   /* The file tree */
   .topos-files {
     min-height: 100%;
-    padding: 2px var(--topos-space-1) var(--topos-space-3);
+    padding: 2px 12px var(--topos-space-3);
   }
 
   .topos-files {
@@ -1255,7 +1255,10 @@
     flex: 1;
   }
 
-  .topos-results,
+  .topos-results {
+    padding: 2px 12px var(--topos-space-3);
+  }
+
   .topos-outline {
     padding: 2px var(--topos-space-1) var(--topos-space-3);
   }
