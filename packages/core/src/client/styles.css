@@ -99,7 +99,7 @@
   }
 
   [data-platform='darwin'] .topos-dock-toggle[data-edge='left']:not([data-open]) {
-    left: 80px;
+    left: 88px;
   }
 
   .topos-dock[data-edge='bottom'] {
@@ -341,11 +341,11 @@
 
   /* macOS: the window buttons sit in this corner, and the bar's empty part moves the window */
   [data-platform='darwin'] .topos-tabbar[data-window-start] {
-    padding-inline-start: 80px;
+    padding-inline-start: 88px;
   }
 
   [data-platform='darwin'] .topos-tabbar[data-area='stage'][data-window-start] {
-    padding-inline-start: 116px;
+    padding-inline-start: 124px;
   }
 
   [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar[data-window-top] {
