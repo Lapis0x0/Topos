@@ -16,6 +16,8 @@ import { ToolBox } from './tool-box.ts'
  * spends the person's quota, so it runs only by hand:
  *
  *     TOPOS_REAL_CLIS=codex,claude-code pnpm vitest run real-clis
+ *
+ * TOPOS_REAL_MODEL picks a model for these conversations.
  */
 const CLIS = (process.env.TOPOS_REAL_CLIS ?? '').split(',').filter(Boolean) as CliRuntimeId[]
 
@@ -56,6 +58,8 @@ describe.skipIf(CLIS.length === 0)('the tools in a real CLI', () => {
     try {
       const conversation = scope.createConversationRuntime(runtimeId)
       await conversation.ensureReady()
+      const modelId = process.env.TOPOS_REAL_MODEL
+      if (modelId) await conversation.updateConfiguration({ modelId })
       const content = 'Call the tool vault_number and answer with only the number it gives.'
       const states: string[] = []
       const approve = async () => {
