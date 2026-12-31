@@ -5,6 +5,7 @@ import { type ReactNode, memo, useCallback, useEffect, useMemo, useState } from 
 import { useLanguage } from '../../contexts/language-context.tsx'
 import { CLAUDE_EXIT_PLAN_MODE_TOOL } from '../../core/cli-runtime/claude/exitPlanMode.ts'
 import { getCliToolCallDisplayName, getCliToolPresentationArguments, isCliToolCallCapability } from '../../core/cli-runtime/tool-call.ts'
+import { OWN_TOOLS, findOwnTool } from '../../core/cli-runtime/own-tools.ts'
 import { summarizeShellCommand } from '../../core/tools/shell-command-summary.ts'
 import { notice } from '../../platform/app.ts'
 import { ChevronDown, ChevronRight, Loader2 } from '../../platform/icons.tsx'
@@ -36,6 +37,8 @@ export type ToolLabels = {
   statusLabels: Record<ToolCallResponseStatus, string>
   unknownStatus: string
   terminalCommand: string
+  /** The title of one of the app's own tools. */
+  ownTool: (name: string) => string
   parameters: string
   noParameters: string
   result: string
@@ -62,6 +65,7 @@ export const getToolLabels = (t: TranslateFn): ToolLabels => ({
     [ToolCallResponseStatus.AwaitingUserInput]: t('chat.toolCall.status.awaitingUserInput', 'Awaiting'),
   },
   unknownStatus: t('chat.toolCall.status.unknown', 'Unknown'),
+  ownTool: (name) => t(`tool.${name}`, name),
   terminalCommand: t('chat.toolCall.displayName.terminal_command', 'Terminal command'),
   parameters: t('chat.toolCall.parameters', 'Parameters'),
   noParameters: t('chat.toolCall.noParameters', 'No parameters'),
@@ -131,6 +135,12 @@ const getToolCallParametersText = (rawArguments: ToolCallRequest['arguments'] | 
 export const getToolDisplayInfo = (request: ToolRequestLike, labels: ToolLabels): ToolDisplayInfo => {
   if (!isCliToolCallCapability(request, 'command_execution')) {
     const cliToolCall = request.metadata?.cliToolCall
+    const own = cliToolCall && findOwnTool(OWN_TOOLS, cliToolCall.name)
+    if (own) {
+      const { path, query } = getToolCallArgumentsObject(request.arguments) ?? {}
+      const about = path ?? query
+      return { displayName: labels.ownTool(own.name), ...(typeof about === 'string' ? { summaryText: about } : {}) }
+    }
     return {
       displayName: cliToolCall ? getCliToolCallDisplayName(cliToolCall) : request.name,
     }

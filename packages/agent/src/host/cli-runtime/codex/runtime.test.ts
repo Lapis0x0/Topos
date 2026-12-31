@@ -1,3 +1,4 @@
+import { NO_TOOLS } from '../../tools/testing.ts'
 import { describe, it, expect, vi } from 'vitest'
 import type { ChatMessage } from '../../../types/chat.ts'
 import { ToolCallResponseStatus } from '../../../types/tool-call.types.ts'
@@ -1210,6 +1211,36 @@ describe('CodexCliRuntime', () => {
     })
     expect(createProcess).toHaveBeenCalledTimes(2)
     expect(second.requests).toEqual(expect.arrayContaining([expect.objectContaining({ method: 'thread/resume' })]))
+  })
+
+  it("offers a new thread the app's own tools and runs the ones it calls", async () => {
+    const process = new RpcFakeProcess()
+    const runtime = new CodexCliRuntime({
+      cwd: '/vault',
+      createProcess: async () => process,
+      tools: {
+        ...NO_TOOLS,
+        list: () => [{ name: 'read_board', description: 'Reads.', input: { type: 'object' }, kind: 'read' }],
+        call: async (name, input) => ({ text: `${name} ${JSON.stringify(input)}` }),
+      },
+    })
+    await runtime.ensureReady({})
+    expect(process.requests.find((request) => request.method === 'thread/start')?.params.dynamicTools).toEqual([
+      { type: 'function', name: 'read_board', description: 'Reads.', inputSchema: { type: 'object' } },
+    ])
+    const respond = vi.spyOn(process, 'write')
+    process.emit({
+      jsonrpc: '2.0',
+      id: 7,
+      method: 'item/tool/call',
+      params: { threadId: 'thread-1', turnId: 't', callId: 'c', tool: 'read_board', arguments: { path: 'a' } },
+    })
+    await vi.waitFor(() => expect(respond).toHaveBeenCalled())
+    expect(JSON.parse(String(respond.mock.calls[0]![0]))).toMatchObject({
+      id: 7,
+      result: { contentItems: [{ type: 'inputText', text: 'read_board {"path":"a"}' }], success: true },
+    })
+    await runtime.dispose()
   })
 
   it('maps Codex user input requests to the shared Ask User card contract', async () => {

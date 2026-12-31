@@ -1,3 +1,4 @@
+import { NO_TOOLS } from '../../tools/testing.ts'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -996,7 +997,7 @@ describe('ClaudeCliRuntime', () => {
           vaultPath,
           loadSdk: async () => sdk,
           resolveProcessSupport: async () => processSupport,
-          host: { recordEdit: mockedRecordEdit } as unknown as CliHost,
+          host: { recordEdit: mockedRecordEdit, tools: NO_TOOLS } as unknown as CliHost,
         })
         runtime.subscribe((event) => events.push(event))
         await runtime.ensureReady({})
@@ -1013,13 +1014,12 @@ describe('ClaudeCliRuntime', () => {
 
     beforeEach(() => mockedRecordEdit.mockClear())
 
-    it('records a completed Edit the disk bears out, under its tool card id', async () => {
+    it('records a completed Edit the disk bears out', async () => {
       const events = await runEdit('a\nB\n')
 
       expect(mockedRecordEdit).toHaveBeenCalledTimes(1)
       expect(mockedRecordEdit).toHaveBeenCalledWith(
         expect.objectContaining({
-          roundId: 'claude-tool-edit-1',
           path: 'a.md',
           beforeContent: 'a\nb\n',
           afterContent: 'a\nB\n',

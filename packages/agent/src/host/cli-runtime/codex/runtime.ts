@@ -1,3 +1,4 @@
+import type { CliTools } from '../../../core/cli-runtime/cli-host.ts'
 import type { ChatMessage } from '../../../types/chat.ts'
 import type { ContentPart } from '../../../types/llm/request.ts'
 import { type ToolCallRequest, type ToolCallResponse, ToolCallResponseStatus } from '../../../types/tool-call.types.ts'
@@ -91,6 +92,8 @@ export type CodexCliRuntimeOptions = CodexProcessOptions & {
   /** When true with agent mode, maps to never + danger-full-access. */
   yoloEnabled?: boolean
   mapRuntimePathToHost?: (runtimePath: string) => string
+  /** The app's own tools, offered to each new thread. Codex keeps them with the thread. */
+  tools?: CliTools
 }
 
 const toCodexTurnSandboxPolicy = (sandbox: CodexSandboxMode, cwd: string): CodexSandboxPolicy => {
@@ -349,7 +352,12 @@ export class CodexCliRuntime implements CliRuntime {
           threadId: input.sessionRef.nativeSessionId,
           ...params,
         })
-      : await host.request<ThreadStartResponse>('thread/start', params)
+      : await host.request<ThreadStartResponse>('thread/start', {
+          ...params,
+          dynamicTools: this.options.tools
+            ?.list()
+            .map(({ name, description, input: inputSchema }) => ({ type: 'function', name, description, inputSchema })),
+        })
     this.activeSessionRef = toSessionRef(response.thread, this.options.mapRuntimePathToHost)
     this.modelId = response.model ?? null
     this.reasoningEffort = response.reasoningEffort ?? null
@@ -1006,7 +1014,20 @@ export class CodexCliRuntime implements CliRuntime {
       this.emit({ type: 'message_upsert', message: tool })
       return
     }
+    if (request.method === 'item/tool/call') {
+      void this.runOwnTool(request)
+      return
+    }
     void this.getHost().then((host) => host.respondError(request.id, -32601, `Unsupported Codex request: ${request.method}`))
+  }
+
+  private async runOwnTool({ id, params }: CodexServerRequest): Promise<void> {
+    const { text, isError } = (await this.options.tools?.call(String(params.tool), params.arguments)) ?? {
+      text: 'This tool is not available.',
+      isError: true,
+    }
+    const host = await this.getHost()
+    host.respond(id, { contentItems: [{ type: 'inputText', text }], success: !isError })
   }
 
   private registerPendingRequest(protocolKey: string, pending: PendingServerRequest): void {

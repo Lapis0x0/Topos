@@ -1,3 +1,4 @@
+import { setOwnTools } from '../core/cli-runtime/own-tools.ts'
 import type { Context } from '@topos/cordis'
 import type {} from '@topos/core/client'
 import type { CliConversationRunSummary, CliModelCatalogSnapshot } from '../core/cli-runtime/conversation.ts'
@@ -49,6 +50,7 @@ export class AgentConnection {
   readonly installed = new Followed<ReadonlySet<CliRuntimeId> | null>(null)
   readonly preferences: ConversationPreferencesStore
   private started = false
+  private stopNamingTools?: () => void
 
   constructor(
     private readonly ctx: Context,
@@ -149,6 +151,12 @@ export class AgentConnection {
     const { api } = this
     const warn = (error: unknown) => this.ctx.logger('agent').warn(error)
     void api.models().then((models) => this.models.set(new Map(models)), warn)
+    void api.tools().then((tools) => {
+      setOwnTools(tools)
+      const titles = (locale: 'en' | 'zh') => Object.fromEntries(tools.map(({ name, title }) => [`agent.tool.${name}`, title[locale]]))
+      this.stopNamingTools?.()
+      this.stopNamingTools = this.ctx.i18n.define({ en: titles('en'), zh: titles('zh') })
+    }, warn)
     void api.vault().then((vault) => this.vault.set(vault), warn)
     void api.conversations().then((entries) => this.conversations.set(entries), warn)
     void api.installations().then((found) => this.setInstallations(found), warn)

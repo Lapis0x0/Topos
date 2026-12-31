@@ -1,3 +1,5 @@
+import type { CliTools } from '../../../core/cli-runtime/cli-host.ts'
+import { NO_TOOLS } from '../../tools/testing.ts'
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -693,7 +695,7 @@ describe('AcpCliRuntime', () => {
       const runtime = new AcpCliRuntime('codebuddy', {
         cwd: vault,
         createProcess: async () => agent,
-        host: { recordEdit: mockedRecordEdit } as unknown as CliHost,
+        host: { recordEdit: mockedRecordEdit, tools: NO_TOOLS } as unknown as CliHost,
       })
       const events = collectEvents(runtime)
       await runtime.ensureReady({})
@@ -717,8 +719,6 @@ describe('AcpCliRuntime', () => {
       // round the call's editSummary names.
       expect(mockedRecordEdit).toHaveBeenCalledWith(
         expect.objectContaining({
-          sessionRef: { runtimeId: 'codebuddy', nativeSessionId: 'sess-1' },
-          roundId: 'acp-result-edit-1',
           path: 'a.md',
           beforeContent: '1\n2\nold 3\n4\n',
           afterContent: '1\n2\nnew 3\n4\n',
@@ -957,6 +957,46 @@ describe('AcpCliRuntime', () => {
       outcome: { outcome: 'selected', optionId: 'session' },
     })
     // Nothing was ever surfaced for the user to act on.
+    expect(events.some((event) => event.type === 'message_upsert' && event.message.id === 'acp-result-call-1')).toBe(false)
+    await runtime.dispose()
+  })
+
+  it.each([
+    { mode: 'agent', outcome: { outcome: 'selected', optionId: 'once' } },
+    { mode: 'plan', outcome: { outcome: 'cancelled' } },
+  ] as const)("answers for the app's own tools in $mode mode, raising no card", async ({ mode, outcome }) => {
+    const agent = new FakeAcpAgent()
+    wireServerRequestReplies(agent)
+    let servers: unknown
+    agent.on('session/new', (message) => {
+      servers = (message.params as { mcpServers: unknown }).mcpServers
+      return { sessionId: 'sess-1' }
+    })
+    let answered: unknown
+    agent.on('session/prompt', async (message) => {
+      answered = await agent.request('session/request_permission', {
+        sessionId: (message.params as { sessionId: string }).sessionId,
+        // CodeBuddy calls a tool it looked up through one of its own
+        toolCall: { toolCallId: 'call-1', title: 'DeferExecuteTool', rawInput: { toolName: 'mcp__topos__edit_board', params: {} } },
+        options: [
+          { optionId: 'always', name: 'Always', kind: 'allow_always' },
+          { optionId: 'once', name: 'Once', kind: 'allow_once' },
+        ],
+      })
+      return { stopReason: 'end_turn' }
+    })
+    const tools: CliTools = { ...NO_TOOLS, list: () => [{ name: 'edit_board', description: '', input: {}, kind: 'edit' }] }
+    const runtime = new AcpCliRuntime('codebuddy', {
+      cwd: '/vault',
+      createProcess: async () => agent,
+      host: { tools } as unknown as CliHost,
+    })
+    const events = collectEvents(runtime)
+    await runtime.updatePermissionProfile({ mode, yoloEnabled: false })
+    await runtime.ensureReady({})
+    await runtime.sendTurn({ content: 'edit' })
+    expect(servers).toMatchObject([{ type: 'http', name: 'topos' }])
+    expect(answered).toEqual({ outcome })
     expect(events.some((event) => event.type === 'message_upsert' && event.message.id === 'acp-result-call-1')).toBe(false)
     await runtime.dispose()
   })

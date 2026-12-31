@@ -73,6 +73,7 @@ export const createCodexRuntimeFactory = async (deps: CodexRuntimeFactoryDeps): 
         ...options,
         cwd: options.cwd ?? createDeps.vaultPath,
         resolveHost: hostPool.acquire,
+        tools: createDeps.host.tools,
       })
     },
     warm: () => hostPool.warm(),

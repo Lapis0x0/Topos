@@ -8,6 +8,7 @@ import { createCliRuntimeCoordinator } from './cli-runtime/coordinator.ts'
 import { agentFiles } from './agent-files.ts'
 import { ConversationHandles } from './conversation-handles.ts'
 import { ConversationStore } from './conversation-store.ts'
+import { ToolBox } from './tools/tool-box.ts'
 import { findInstallations } from './installations.ts'
 
 const CONVERSATION = 'agent/conversation/'
@@ -22,11 +23,13 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
   let installations: Promise<CliInstallation[]> | null = null
   const look = () => (installations ??= findInstallations((id) => cliPaths.get(id)))
 
+  const tools = new ToolBox(ctx, vaultPath, (edit) => ctx.emit('agent/edited', edit))
   const host: CliHost = {
     vaultPath,
     files,
     getCliPath: (runtimeId) => cliPaths.get(runtimeId),
     recordEdit: async (edit) => ctx.emit('agent/edited', edit),
+    tools,
   }
   const coordinator = await createCliRuntimeCoordinator({ host })
   const scope = coordinator.createScope()
@@ -90,6 +93,8 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
     hermesProfiles: () => scope.listHermesProfiles(),
     runs: async () => runs,
 
+    tools: async () => ctx.agentTools.list().map(({ name, title, kind }) => ({ name, title, kind })),
+
     claudePlugins: async () => (await claudePlugins()).listPlugins({ configuredCliPath: cliPaths.get('claude-code') }),
     changeClaudePlugin: async (change) => (await claudePlugins()).changePlugin(change, { configuredCliPath: cliPaths.get('claude-code') }),
 
@@ -120,6 +125,7 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
       handles.dispose()
       await scope.dispose()
       await coordinator.dispose()
+      await tools.dispose()
     },
   }
 }

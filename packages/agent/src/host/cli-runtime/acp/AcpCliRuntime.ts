@@ -1,3 +1,6 @@
+import type { McpServer } from '@agentclientprotocol/sdk'
+import { changesFiles, findOwnTool } from '../../../core/cli-runtime/own-tools.ts'
+import { TOOL_SERVER } from '../../tools/mcp-server.ts'
 import type { CliHost } from '../../../core/cli-runtime/cli-host.ts'
 import type { PermissionOption, RequestPermissionRequest, RequestPermissionResponse } from '@agentclientprotocol/sdk'
 
@@ -42,6 +45,7 @@ import {
   mapAcpUsageUpdate,
   mergeAcpConfigOptions,
   resolveAcpWholeFileDiff,
+  resolveAcpTool,
   resolveApprovalOptionId,
   toAcpPromptBlocks,
   upsertAcpMessage,
@@ -183,11 +187,11 @@ export class AcpCliRuntime implements CliRuntime {
       onRequestPermission: async () => buildCancelledApprovalOutcome(),
     })
     try {
-      const response = await host.call((connection) =>
+      const response = await host.call(async (connection) =>
         connection.loadSession({
           sessionId: ref.nativeSessionId,
           cwd: this.options.cwd,
-          mcpServers: [],
+          mcpServers: await this.toolServers(),
         }),
       )
       this.captureSessionState(response)
@@ -220,7 +224,9 @@ export class AcpCliRuntime implements CliRuntime {
     }
 
     if (!input.sessionRef) {
-      const response = await host.call((connection) => connection.newSession({ cwd: this.options.cwd, mcpServers: [] }))
+      const response = await host.call(async (connection) =>
+        connection.newSession({ cwd: this.options.cwd, mcpServers: await this.toolServers() }),
+      )
       this.captureSessionState(response)
       this.bindSession(host, {
         runtimeId: this.runtimeId,
@@ -235,11 +241,11 @@ export class AcpCliRuntime implements CliRuntime {
     }
     if (host.capabilities?.loadSession) {
       try {
-        const response = await host.call((connection) =>
+        const response = await host.call(async (connection) =>
           connection.loadSession({
             sessionId: input.sessionRef!.nativeSessionId,
             cwd: this.options.cwd,
-            mcpServers: [],
+            mcpServers: await this.toolServers(),
           }),
         )
         this.captureSessionState(response)
@@ -566,8 +572,6 @@ export class AcpCliRuntime implements CliRuntime {
           ? []
           : [
               host.recordEdit({
-                sessionRef,
-                roundId: acpToolMessageId(state.toolCallId),
                 path,
                 beforeContent: oldText,
                 afterContent: newText,
@@ -700,6 +704,14 @@ export class AcpCliRuntime implements CliRuntime {
     this.listeners.clear()
   }
 
+  /** The app's own tools. Every agent takes HTTP, whether or not it says so (Hermes does not). */
+  private async toolServers(): Promise<McpServer[]> {
+    const { host } = this.options
+    if (!host) return []
+    const { url, headers } = await host.tools.serve()
+    return [{ type: 'http', name: TOOL_SERVER, url, headers: Object.entries(headers).map(([name, value]) => ({ name, value })) }]
+  }
+
   private emit(event: CliRuntimeEvent): void {
     for (const listener of this.listeners) listener(event)
   }
@@ -782,7 +794,9 @@ export class AcpCliRuntime implements CliRuntime {
    */
   private async recoverSession(requestedRef: CliSessionRef): Promise<CliSessionHydration> {
     const host = await this.options.sessionRecovery!.resolveHost()
-    const response = await host.call((connection) => connection.newSession({ cwd: this.options.cwd, mcpServers: [] }))
+    const response = await host.call(async (connection) =>
+      connection.newSession({ cwd: this.options.cwd, mcpServers: await this.toolServers() }),
+    )
     await this.attachHost(host, false)
     this.captureSessionState(response)
     const ref: CliSessionRef = {
@@ -800,7 +814,9 @@ export class AcpCliRuntime implements CliRuntime {
   /** `ensureReady`'s recovery path: same idea as `recoverSession`, but binds the fresh session live instead of returning a read-only peek. */
   private async bindRecoveredSession(requestedRef: CliSessionRef): Promise<void> {
     const host = await this.options.sessionRecovery!.resolveHost()
-    const response = await host.call((connection) => connection.newSession({ cwd: this.options.cwd, mcpServers: [] }))
+    const response = await host.call(async (connection) =>
+      connection.newSession({ cwd: this.options.cwd, mcpServers: await this.toolServers() }),
+    )
     await this.attachHost(host, false)
     this.captureSessionState(response)
     this.bindSession(host, { runtimeId: this.runtimeId, nativeSessionId: response.sessionId }, requestedRef)
@@ -823,6 +839,19 @@ export class AcpCliRuntime implements CliRuntime {
     // permanent allow-list entry behind — it holds for Hermes, which lists
     // "Allow for session" ahead of "Allow always", but is an ordering
     // convention, not a guarantee the protocol makes.
+    const known = this.aggregator.getToolCall(request.toolCall.toolCallId)
+    const { toolCall } = request
+    const asked = resolveAcpTool({
+      name: toolCall.name ?? known?.name,
+      title: toolCall.title ?? known?.title ?? '',
+      rawInput: toolCall.rawInput ?? known?.rawInput,
+    })
+    const own = findOwnTool(this.options.host?.tools, asked.name)
+    if (own) {
+      if (changesFiles(own.kind) && this.permissionProfile?.mode === 'plan') return buildCancelledApprovalOutcome()
+      const optionId = resolveApprovalOptionId(request.options, 'approve_once')
+      if (optionId) return { outcome: { outcome: 'selected', optionId } }
+    }
     if (this.permissionProfile?.yoloEnabled) {
       const optionId = resolveApprovalOptionId(request.options, 'approve_for_session')
       if (optionId) return { outcome: { outcome: 'selected', optionId } }

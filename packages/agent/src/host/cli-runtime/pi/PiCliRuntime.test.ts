@@ -1,3 +1,4 @@
+import { NO_TOOLS } from '../../tools/testing.ts'
 import { describe, it, expect, beforeEach, vi, type Mock } from 'vitest'
 
 import type { CliHost } from '../../../core/cli-runtime/cli-host.ts'
@@ -111,7 +112,7 @@ const startedProcesses: FakePiProcess[] = []
 
 const createRuntime = (): PiCliRuntime =>
   new PiCliRuntime({
-    host: { getCliPath: () => undefined } as unknown as CliHost,
+    host: { tools: NO_TOOLS, getCliPath: () => undefined } as unknown as CliHost,
     vaultPath: '/vault',
   })
 

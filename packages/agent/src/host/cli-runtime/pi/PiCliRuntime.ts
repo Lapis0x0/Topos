@@ -1,3 +1,4 @@
+import { piToolExtension } from './tool-extension.ts'
 import * as fs from 'node:fs/promises'
 import * as path from 'node:path'
 import type { CliHost } from '../../../core/cli-runtime/cli-host.ts'
@@ -457,11 +458,13 @@ export class PiCliRuntime implements CliRuntime {
 
   private async startProcessHandle(sessionTarget: string | null): Promise<PiProcessHandle> {
     const command = await this.resolveCommand()
-    const args = ['--mode', 'rpc', ...(sessionTarget ? ['--session', sessionTarget] : [])]
+    const args = ['--mode', 'rpc', '-e', await piToolExtension(), ...(sessionTarget ? ['--session', sessionTarget] : [])]
+    const { url, headers } = await this.options.host.tools.serve()
     const process = await PiSubprocess.start({
       command,
       args,
       cwd: this.options.vaultPath,
+      env: { TOPOS_TOOLS: JSON.stringify({ url, headers }) },
     })
     const transport = new PiRpcTransport(process, {
       ...(this.dialect.negotiateProtocolVersion !== undefined ? { negotiateProtocolVersion: this.dialect.negotiateProtocolVersion } : {}),

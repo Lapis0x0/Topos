@@ -357,15 +357,28 @@ export const applyAcpToolCallUpdate = (current: AcpToolCallState | undefined, up
   rawInput: update.rawInput !== undefined ? update.rawInput : current?.rawInput,
 })
 
+/**
+ * What a call runs, and with what. CodeBuddy looks tools up when it needs
+ * them and then calls each through one of its own, `DeferExecuteTool`: that
+ * says nothing about the call, so it is taken for the tool inside.
+ */
+export const resolveAcpTool = ({ name, title, rawInput }: Pick<AcpToolCallState, 'name' | 'title' | 'rawInput'>) => {
+  const input = (rawInput ?? {}) as Record<string, unknown>
+  return (name ?? title) === 'DeferExecuteTool' && typeof input.toolName === 'string'
+    ? { name: input.toolName, input: (input.params ?? {}) as Record<string, unknown> }
+    : { name: name ?? title, input }
+}
+
 export const mapAcpToolCallState = (state: AcpToolCallState, runtimeId: CliRuntimeId): [ChatAssistantMessage, ChatToolMessage] => {
   const capability = getAcpToolCallCapability(state)
+  const tool = resolveAcpTool(state)
   const request = createCliToolCallRequest({
     id: state.toolCallId,
-    input: capability === 'command_execution' ? { command: extractAcpCommandText(state) } : (state.rawInput ?? {}),
+    input: capability === 'command_execution' ? { command: extractAcpCommandText(state) } : tool.input,
     metadata: {
       runtimeId,
       eventType: 'tool_call',
-      name: state.name ?? state.title,
+      name: tool.name,
       ...(capability ? { capability } : {}),
     },
     fileChangeRows: getAcpFileChangeRows(capability, state),
@@ -666,20 +679,18 @@ export const buildPendingApprovalMessages = (
     rawInput: toolCall.rawInput ?? known?.rawInput,
   }
   const capability = getAcpToolCallCapability(state)
+  const tool = resolveAcpTool(state)
   const fileChangeRows = getAcpFileChangeRows(capability, state)
-  const argumentsValue =
-    capability === 'command_execution'
-      ? { command: extractAcpCommandText(state) }
-      : ((state.rawInput as Record<string, unknown> | undefined) ?? {})
+  const argumentsValue = capability === 'command_execution' ? { command: extractAcpCommandText(state) } : tool.input
   const toolCallRequest: ToolCallRequest = {
     id: toolCall.toolCallId,
-    name: state.name ?? title,
+    name: tool.name,
     arguments: createCompleteToolCallArguments({ value: argumentsValue }),
     metadata: {
       cliToolCall: {
         runtimeId,
         eventType: 'requestPermission',
-        name: state.name ?? title,
+        name: tool.name,
         ...(capability ? { capability } : {}),
       },
       ...(fileChangeRows ? { fileChangeRows } : {}),

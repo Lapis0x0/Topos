@@ -8,6 +8,7 @@ import type {
   CliSessionRecords,
   HermesProfile,
 } from '../core/cli-runtime/conversation.ts'
+import type { OwnTool } from '../core/cli-runtime/own-tools.ts'
 import type {
   CliPermissionProfileUpdate,
   CliRuntimeConfiguration,
@@ -97,6 +98,9 @@ export interface AgentRemoteApi {
   setSessionTitle(ref: CliSessionRef, title: string): Promise<void>
   hermesProfiles(): Promise<readonly HermesProfile[]>
   runs(): Promise<CliConversationRunSummary[]>
+
+  /** The app's own tools, which the CLIs call. */
+  tools(): Promise<OwnTool[]>
 
   claudePlugins(): Promise<ClaudePluginCliResult<ClaudePluginList>>
   changeClaudePlugin(change: ClaudePluginChange): Promise<ClaudePluginCliResult<string>>

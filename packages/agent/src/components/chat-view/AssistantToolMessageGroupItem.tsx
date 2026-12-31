@@ -1,3 +1,4 @@
+import { OWN_TOOLS, changesFiles, findOwnTool } from '../../core/cli-runtime/own-tools.ts'
 import { ChevronRight } from '../../platform/icons.tsx'
 import type { ReactNode } from 'react'
 import { Fragment, memo, useCallback, useMemo, useState } from 'react'
@@ -143,6 +144,8 @@ const getToolRunSummaryBucket = (request: ToolCallRequestLike): ToolRunSummaryBu
   if (isCliToolCallCapability(request, 'file_change')) return 'edit'
   if (isCliToolCallCapability(request, 'command_execution')) return 'command'
   const name = request.metadata?.cliToolCall?.name.toLowerCase() ?? ''
+  const own = findOwnTool(OWN_TOOLS, name)
+  if (own) return changesFiles(own.kind) ? 'edit' : own.kind
   return CLI_TOOL_RUN_SUMMARY_BUCKET_BY_NAME[name] ?? 'other'
 }
 

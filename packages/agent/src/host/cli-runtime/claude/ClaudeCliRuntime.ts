@@ -1,3 +1,5 @@
+import { TOOL_SERVER, createToolServer } from '../../tools/mcp-server.ts'
+import { changesFiles, findOwnTool } from '../../../core/cli-runtime/own-tools.ts'
 import type { CliHost } from '../../../core/cli-runtime/cli-host.ts'
 import type { CanUseTool, PermissionResult, PermissionUpdate, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk'
 import { v4 as uuidv4 } from 'uuid'
@@ -341,6 +343,8 @@ export class ClaudeCliRuntime implements CliRuntime {
     this.publishedSessionRef = undefined
     this.readyKey = readyKey
     this.inputQueue = new AsyncPushQueue<SDKUserMessage>()
+    const tools = this.host?.tools
+    const toolServer = tools && (await createToolServer(tools))
     const nativeAbortController = processSupport.createAbortController()
     const originalAbortController = globalThis.AbortController
     const NodeRealmAbortController = class {
@@ -373,6 +377,7 @@ export class ClaudeCliRuntime implements CliRuntime {
           // setPermissionMode('bypassPermissions') without restarting.
           allowDangerouslySkipPermissions: true,
           canUseTool: this.createCanUseTool(),
+          ...(toolServer ? { mcpServers: { [TOOL_SERVER]: { type: 'sdk', name: TOOL_SERVER, instance: toolServer } } } : {}),
           systemPrompt: {
             type: 'preset',
             preset: 'claude_code',
@@ -768,6 +773,13 @@ export class ClaudeCliRuntime implements CliRuntime {
 
   private createCanUseTool(): CanUseTool {
     return async (toolName, input, options) => {
+      const own = findOwnTool(this.host?.tools, toolName)
+      if (own) {
+        // its changes can all be undone; planning leaves everything as it is
+        return !changesFiles(own.kind) || this.cliChatMode !== 'plan'
+          ? { behavior: 'allow', updatedInput: input, toolUseID: options.toolUseID }
+          : { behavior: 'deny', message: 'Nothing is changed while planning.', toolUseID: options.toolUseID }
+      }
       const kind = toolName === CLAUDE_ASK_USER_QUESTION_TOOL ? 'question' : 'approval'
       const normalizedInput = kind === 'question' ? normalizeAskUserQuestionInput(input) : input
       if (kind === 'question' && mapClaudeAskUserQuestionInput(normalizedInput) === null) {
@@ -1350,7 +1362,7 @@ export class ClaudeCliRuntime implements CliRuntime {
     })
     this.tools.set(toolUseId, toolCall)
     this.emitTool(toolUseId)
-    this.recordReviewSnapshot(toolUseId, toolCall)
+    this.recordReviewSnapshot(toolCall)
   }
 
   /**
@@ -1362,10 +1374,9 @@ export class ClaudeCliRuntime implements CliRuntime {
    * before-text against the file as it is. Not borne out, not recorded; the
    * panel then just opens the file.
    */
-  private recordReviewSnapshot(toolUseId: string, toolCall: ToolState): void {
+  private recordReviewSnapshot(toolCall: ToolState): void {
     const host = this.host
-    const sessionRef = this.currentSessionRef
-    if (!host || !sessionRef || toolCall.response.status !== ToolCallResponseStatus.Success) {
+    if (!host || toolCall.response.status !== ToolCallResponseStatus.Success) {
       return
     }
     const change = readClaudeCompletedFileChange(toolCall.request.name, toolCall.response.data.metadata?.cliToolResult)
@@ -1374,8 +1385,6 @@ export class ClaudeCliRuntime implements CliRuntime {
       const disk = await readNativeCurrentText(change.filePath)
       if (disk.state !== 'text' || disk.text !== change.after) return
       await host.recordEdit({
-        sessionRef,
-        roundId: claudeToolMessageId(toolUseId),
         path: toCliEditSummaryPath(change.filePath, this.vaultPath),
         beforeContent: change.before,
         afterContent: change.after,

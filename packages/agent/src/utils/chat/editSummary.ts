@@ -8,7 +8,8 @@ import type {
   ToolEditSummaryFile,
   ToolEditUndoStatus,
 } from '../../types/tool-call.types.ts'
-import { ToolCallResponseStatus } from '../../types/tool-call.types.ts'
+import { OWN_TOOLS, changesFiles, findOwnTool } from '../../core/cli-runtime/own-tools.ts'
+import { ToolCallResponseStatus, getToolCallArgumentsObject } from '../../types/tool-call.types.ts'
 
 export type GroupEditSummaryEntry = {
   toolMessageId: string
@@ -275,6 +276,23 @@ export const getToolCallEditSummary = (response: ToolCallResponse): ToolEditSumm
   return response.data.metadata?.editSummary
 }
 
+/** What one of the app's own tools did to a file. It works on whole objects, such as a board's cards, so there are no lines to count. */
+const summarizeOwnEdit = ({ request, response }: ChatToolMessage['toolCalls'][number]): ToolEditSummary | undefined => {
+  if (response.status !== ToolCallResponseStatus.Success) return undefined
+  const tool = findOwnTool(OWN_TOOLS, request.metadata?.cliToolCall?.name ?? '')
+  const path = getToolCallArgumentsObject(request.arguments)?.path
+  if (!tool || !changesFiles(tool.kind) || typeof path !== 'string') return undefined
+  const operation = tool.kind === 'create' ? 'create' : 'edit'
+  return {
+    files: [{ path, addedLines: 0, removedLines: 0, lineStatsAvailable: false, operation, undoStatus: 'available' }],
+    totalFiles: 1,
+    totalAddedLines: 0,
+    totalRemovedLines: 0,
+    totalLineStatsAvailable: false,
+    undoStatus: 'available',
+  }
+}
+
 const aggregateUndoStatus = (statuses: ToolEditUndoStatus[]): ToolEditUndoStatus => {
   if (statuses.length === 0) {
     return 'unavailable'
@@ -297,7 +315,7 @@ export const collectGroupEditSummary = (messages: AssistantToolMessageGroup): Gr
     }
 
     message.toolCalls.forEach((toolCall) => {
-      const summary = getToolCallEditSummary(toolCall.response)
+      const summary = getToolCallEditSummary(toolCall.response) ?? summarizeOwnEdit(toolCall)
       if (!summary || summary.files.length === 0) {
         return
       }

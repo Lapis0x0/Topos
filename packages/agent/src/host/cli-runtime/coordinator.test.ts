@@ -1,3 +1,4 @@
+import { NO_TOOLS } from '../tools/testing.ts'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { ToolCallResponseStatus } from '../../types/tool-call.types.ts'
 
@@ -34,6 +35,7 @@ const createHost = (vaultPath: string): CliHost => {
     },
     getCliPath: () => undefined,
     recordEdit: async () => undefined,
+    tools: NO_TOOLS,
   }
 }
 
