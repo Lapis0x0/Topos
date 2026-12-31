@@ -1148,14 +1148,9 @@
     pointer-events: none;
   }
 
-  /* a note is what a file usually is, so only other files show what they are; folders have their arrow */
-  .topos-files .topos-row[data-path$='.md'] .topos-row-leading {
-    width: 12px;
-    visibility: hidden;
-  }
-
-  .topos-files .topos-row[data-kind='folder'] .topos-row-leading {
-    display: none;
+  /* names of files line up with names of folders, which have an arrow in front */
+  .topos-files .topos-row[data-kind='file'] > :first-child {
+    margin-inline-start: 18px;
   }
 
   /* the vault itself takes the drop, not a folder in it */

@@ -1,7 +1,7 @@
 import { useMemo, useSyncExternalStore } from 'react'
 import type { Context } from '@topos/cordis'
 import { Ref, Row, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from '@topos/ui'
-import { addressName, isToposError, parseAddress } from '../../shared/index.ts'
+import { addressName, extname, isToposError, parseAddress } from '../../shared/index.ts'
 import { useFramework, useT } from '../ui/hooks.ts'
 import type { Descriptor, DescriptorState } from './addresses.ts'
 import type { LiveSource } from './live.ts'
@@ -62,6 +62,17 @@ export interface AddressRowProps extends Omit<
   address: string
   /** What the end of the row shows: where the thing sits, its meta line, a part of the caller's, or nothing. Default nothing. */
   trailing?: 'location' | 'meta' | RowTrailing
+  /** How the row says what kind of thing it is: an icon in front, or a file's extension at the end (none for a note). Default icon. */
+  type?: 'icon' | 'extension'
+}
+
+/** A file's title without its extension, and the extension to show for it. */
+function splitExtension(address: string, title: string): { title: string; extension?: string } {
+  const parsed = parseAddress(address)
+  const extension = parsed.scheme === 'path' && !parsed.folder ? extname(parsed.path) : ''
+  if (extension === '' || extension === 'md') return { title }
+  const suffix = `.${extension}`
+  return { title: title.toLowerCase().endsWith(suffix) ? title.slice(0, -suffix.length) : title, extension }
 }
 
 /**
@@ -71,7 +82,7 @@ export interface AddressRowProps extends Omit<
  * framework component it renders in the client shell's context, so the
  * plugin using it needs no services of its own for it.
  */
-export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
+export function AddressRow({ address, trailing, type = 'icon', ...rest }: AddressRowProps) {
   const ctx = useFramework()
   const t = useT(ctx)
   const state = useDescriptor(ctx, address, trailing === 'meta')
@@ -79,6 +90,16 @@ export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
   const location = useDescriptor(ctx, trailing === 'location' && state.status === 'ready' ? state.descriptor.location : undefined)
   const title = titleOf(state, address)
   const common = { ...rest, 'data-address': address } as RowProps & { 'data-address': string }
+
+  const typed = (title: string, leading: RowLeading): Pick<RowProps, 'title' | 'leading' | 'trailing'> => {
+    if (type === 'icon') return { title, leading }
+    const { title: name, extension } = splitExtension(address, title)
+    return {
+      title: name,
+      leading: leading.kind === 'icon' ? undefined : leading,
+      trailing: extension === undefined ? undefined : { kind: 'extension', extension },
+    }
+  }
 
   switch (state.status) {
     case 'loading':
@@ -96,14 +117,15 @@ export function AddressRow({ address, trailing, ...rest }: AddressRowProps) {
         />
       )
     case 'unclaimed':
-      return <Row {...common} title={title} leading={{ kind: 'icon', icon: 'file' }} decorations={marks} />
+      return <Row {...common} {...typed(title, { kind: 'icon', icon: 'file' })} decorations={marks} />
     case 'ready': {
       const { descriptor } = state
       let end: RowTrailing | undefined
       if (trailing === 'meta' && descriptor.meta) end = { kind: 'text', text: descriptor.meta }
       if (trailing === 'location' && location.status === 'ready') end = { kind: 'text', text: location.descriptor.title }
       if (typeof trailing === 'object') end = trailing
-      return <Row {...common} title={descriptor.title} leading={leadingOf(ctx, address, descriptor)} trailing={end} decorations={marks} />
+      const parts = typed(descriptor.title, leadingOf(ctx, address, descriptor))
+      return <Row {...common} {...parts} trailing={end ?? parts.trailing} decorations={marks} />
     }
   }
 }

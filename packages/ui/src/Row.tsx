@@ -13,7 +13,12 @@ export type RowLeading =
   | { kind: 'checkbox'; checked: boolean; label: string; onToggle(checked: boolean): void }
   | { kind: 'dot'; color: DotColor }
 
-export type RowTrailing = { kind: 'text'; text: string } | { kind: 'badge'; text: string } | { kind: 'count'; value: number }
+export type RowTrailing =
+  | { kind: 'text'; text: string }
+  | { kind: 'badge'; text: string }
+  | { kind: 'count'; value: number }
+  /** A file's type, by its extension. */
+  | { kind: 'extension'; extension: string }
 
 /**
  * A mark another plugin adds to someone else's row or reference, in one of
@@ -210,6 +215,8 @@ function RowTrailingPart({ trailing }: { trailing: RowTrailing }) {
           {trailing.value}
         </span>
       )
+    case 'extension':
+      return <span className="topos-row-extension">{trailing.extension}</span>
   }
 }
 

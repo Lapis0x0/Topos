@@ -323,6 +323,7 @@ function FileRow({
   return (
     <AddressRow
       address={line.address}
+      type="extension"
       data-flip={line.address}
       role="treeitem"
       aria-selected={selected || current}

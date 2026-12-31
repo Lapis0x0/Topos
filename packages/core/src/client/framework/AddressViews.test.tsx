@@ -24,7 +24,7 @@ afterEach(() => cleanups.splice(0).forEach((cleanup) => cleanup()))
 
 async function setup() {
   const root = new Context()
-  await root.use(MemoryFileSystem, { '学习/认知科学/间隔重复.md': '# 间隔重复', '学习/封面.png': 'png' })
+  await root.use(MemoryFileSystem, { '学习/认知科学/间隔重复.md': '# 间隔重复', '学习/封面.png': 'png', '学习/第1.2节/a.md': '' })
   await root.use(I18n, { locale: 'zh' })
   root.i18n.define(coreMessages)
   await root.use(Vault)
@@ -65,6 +65,18 @@ describe('AddressRow', () => {
     expect(row.hasAttribute('data-unresolved')).toBe(true)
     expect(row.querySelector('.topos-row-title')?.textContent).toBe('元认知.md')
     expect(row.querySelector('.topos-row-trailing')?.textContent).toBe('未创建')
+  })
+
+  it('says the type by the extension at the end instead of an icon, for files other than notes', async () => {
+    const ctx = await setup()
+    const show = (address: string) => {
+      const el = render(ctx, <AddressRow address={address} type="extension" />)
+      expect(el.querySelector('.topos-row-leading')).toBeNull()
+      return [el.querySelector('.topos-row-title')?.textContent, el.querySelector('.topos-row-extension')?.textContent]
+    }
+    expect(show('学习/封面.png')).toEqual(['封面', 'png'])
+    expect(show('学习/认知科学/间隔重复.md')).toEqual(['间隔重复', undefined])
+    expect(show('学习/第1.2节/')).toEqual(['第1.2节', undefined])
   })
 
   it('shows the marks other plugins put on the address', async () => {

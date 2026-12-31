@@ -538,6 +538,15 @@
     font-weight: 400;
   }
 
+  .topos-row-extension {
+    flex: none;
+    color: var(--topos-text-faint);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
   .topos-row-trailing[data-numeric] {
     font-variant-numeric: tabular-nums;
   }
