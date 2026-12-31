@@ -1,7 +1,5 @@
 import { type RefObject, useCallback, useEffect, useRef } from 'react'
 
-import { isInstanceOf } from '../../utils/dom/window-context.ts'
-
 type UseHistoricalUserMessageDismissInput = {
   activeMessageId: string | null
   containerRef: RefObject<HTMLElement | null>
@@ -39,7 +37,7 @@ export const useHistoricalUserMessageDismiss = ({
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (!isInstanceOf(target, Element)) return
+      if (!(target instanceof Element)) return
       if (controlPopoverOpenRef.current) return
       if (!shouldDismissHistoricalUserMessage(target, activeMessageId)) return
 

@@ -6,7 +6,6 @@ import { v4 as uuidv4 } from 'uuid'
 import { useLanguage } from '../../contexts/language-context.tsx'
 import type { MentionableAssistantQuote } from '../../types/mentionable.ts'
 import { getMaxAssistantQuoteNumber } from '../../utils/chat/selection-mentionables.ts'
-import { isInstanceOf } from '../../utils/dom/window-context.ts'
 import { setCssProps } from '../../utils/dom/css-props.ts'
 
 type AssistantQuotePayload = Pick<
@@ -148,7 +147,7 @@ function getSelectionSurface(container: HTMLElement): HTMLElement {
  */
 function ownsSelection(content: HTMLElement, anchorNode: Node | null, range: Range): boolean {
   if (!range.intersectsNode(content)) return false
-  const anchorElement = isInstanceOf(anchorNode, Element) ? anchorNode : (anchorNode?.parentElement ?? null)
+  const anchorElement = anchorNode instanceof Element ? anchorNode : (anchorNode?.parentElement ?? null)
   const anchorContent = anchorElement?.closest(CONTENT_SELECTOR)
   if (anchorContent) return anchorContent === content
   const firstCovered = Array.from(getSelectionSurface(content).querySelectorAll(CONTENT_SELECTOR)).find((candidate) =>
@@ -434,7 +433,7 @@ export default function AssistantSelectionQuoteButton({
       if (!container) return false
       if (contentRef.current?.contains(target)) return true
       if (!getSelectionSurface(container).contains(target)) return false
-      const element = isInstanceOf(target, Element) ? target : target.parentElement
+      const element = target instanceof Element ? target : target.parentElement
       return !element?.closest(INTERACTIVE_SELECTOR)
     }
 
@@ -460,7 +459,7 @@ export default function AssistantSelectionQuoteButton({
 
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (!isInstanceOf(target, Node)) return
+      if (!(target instanceof Node)) return
       if (!isSelectionStart(target)) {
         if (!buttonRef.current?.contains(target)) hideSelectionAction()
         return
@@ -505,7 +504,7 @@ export default function AssistantSelectionQuoteButton({
 
     const handleSelectStart = (event: Event) => {
       const target = event.target
-      if (isInstanceOf(target, Node) && isSelectionStart(target)) {
+      if (target instanceof Node && isSelectionStart(target)) {
         beginSelection()
       }
     }
@@ -701,7 +700,7 @@ export default function AssistantSelectionQuoteButton({
     (event: ReactFocusEvent<HTMLTextAreaElement>) => {
       const nextTarget = event.relatedTarget
       const editor = editorContainerRef.current
-      if (isInstanceOf(nextTarget, Node) && editor?.contains(nextTarget)) {
+      if (nextTarget instanceof Node && editor?.contains(nextTarget)) {
         return
       }
       dismissEditor()
@@ -714,7 +713,7 @@ export default function AssistantSelectionQuoteButton({
     const doc = containerRef.current?.ownerDocument ?? document
     const handlePointerDown = (event: PointerEvent) => {
       const target = event.target
-      if (isInstanceOf(target, Node) && editorContainerRef.current?.contains(target)) {
+      if (target instanceof Node && editorContainerRef.current?.contains(target)) {
         return
       }
       dismissEditor()

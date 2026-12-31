@@ -1,8 +1,6 @@
 import * as Popover from '@radix-ui/react-popover'
 import { type ComponentPropsWithoutRef, type RefObject, forwardRef } from 'react'
 
-import { isInstanceOf } from '../../../utils/dom/window-context.ts'
-
 import { type YoloPopoverProps, resolveYoloPopoverClassName, resolveYoloPopoverStyle } from './types.ts'
 
 type RadixContentProps = ComponentPropsWithoutRef<typeof Popover.Content>
@@ -32,7 +30,7 @@ export type YoloPopoverContentProps = Omit<RadixContentProps, 'className'> &
 const resolveAnchorPortalContainer = (anchorRef: RefObject<Node | null> | undefined): HTMLElement | undefined => {
   const anchor = anchorRef?.current
   if (!anchor) return undefined
-  const element = isInstanceOf(anchor, Element) ? anchor : (anchor.parentElement ?? null)
+  const element = anchor instanceof Element ? anchor : (anchor.parentElement ?? null)
   const modalContainer = element?.closest<HTMLElement>('.modal-container')
   return modalContainer ?? anchor.ownerDocument?.body ?? undefined
 }

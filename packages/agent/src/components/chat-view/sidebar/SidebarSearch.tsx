@@ -3,7 +3,6 @@ import { Platform } from '../../../platform/app.ts'
 import type { KeyboardEvent, RefObject } from 'react'
 
 import { useLanguage } from '../../../contexts/language-context.tsx'
-import { isInstanceOf } from '../../../utils/dom/window-context.ts'
 import { resolveChatListSearchKeyboardAction } from '../ChatHistoryList.tsx'
 
 import { SIDEBAR_ITEM_ATTRIBUTE } from './sidebarToggleMotion.ts'
@@ -74,7 +73,7 @@ export function SidebarSearch({
             if (
               query === '' &&
               input.ownerDocument.activeElement !== input &&
-              !(isInstanceOf(next, Node) && input.parentElement?.contains(next))
+              !(next instanceof Node && input.parentElement?.contains(next))
             ) {
               onClose()
             }

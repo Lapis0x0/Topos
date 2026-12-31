@@ -26,7 +26,6 @@ import type { SnippetEntry } from '../../../core/snippets/snippets.ts'
 import { type ChatSelectedSkill } from '../../../types/chat.ts'
 import { type Mentionable } from '../../../types/mentionable.ts'
 import { getMentionableKey, serializeMentionable } from '../../../utils/chat/mentionable.ts'
-import { isInstanceOf } from '../../../utils/dom/window-context.ts'
 import { useSnippetEntries } from '../hooks/useSnippetEntries.ts'
 
 import { type ChatInputEditorSeed, isChatInputEmpty, resolveChatInputEditorSeed } from './chatInputDraft.ts'
@@ -219,7 +218,7 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
       }
 
       const activeElement = (containerRef.current?.ownerDocument ?? document).activeElement
-      if (isInstanceOf(activeElement, HTMLElement) && containerRef.current?.contains(activeElement)) {
+      if (activeElement instanceof HTMLElement && containerRef.current?.contains(activeElement)) {
         activeElement.blur()
       }
     }, [compact])

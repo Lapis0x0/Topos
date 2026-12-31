@@ -120,3 +120,17 @@ test('is told in the settings where a CLI is', async ({ app }) => {
   await expect(codex.locator('[data-tone="danger"]')).toBeVisible()
   expect(JSON.parse(await read('.topos/cache/agent/cli-paths.json'))).toEqual({ codex: '/nowhere/codex' })
 })
+
+test('quotes a part of an answer with a remark', async ({ app }) => {
+  await openChat(app)
+  const { view, input, answers, stop } = chat(app.page)
+  await chat(app.page).say('list the files')
+  await expect(answers.locator('table')).toBeVisible({ timeout: 15_000 })
+  await expect(stop).toHaveCount(0)
+  await answers.locator('td code').first().dblclick()
+  await view.locator('.topos-agent-assistant-message-selectable > button').click()
+  await app.page.keyboard.type('why this one')
+  await app.page.keyboard.press('Enter')
+  await expect(view.locator('.topos-agent-assistant-annotation-marker')).toHaveCount(1)
+  await expect(input).toContainText('1')
+})

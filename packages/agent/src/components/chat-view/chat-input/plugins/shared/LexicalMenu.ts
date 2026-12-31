@@ -32,7 +32,7 @@ import { type MutableRefObject, type ReactPortal, useCallback, useEffect, useLay
 import type { JSX as ReactJSX } from 'react/jsx-runtime'
 
 import { clearDynamicStyleClass, updateDynamicStyleClass } from '../../../../../utils/dom/dynamicStyleManager.ts'
-import { getNodeBody, getNodeDocument, getNodeWindow, isInstanceOf } from '../../../../../utils/dom/window-context.ts'
+import { getNodeBody, getNodeDocument, getNodeWindow } from '../../../../../utils/dom/window-context.ts'
 
 export type MenuTextMatch = {
   leadOffset: number
@@ -772,7 +772,7 @@ export function useMenuAnchorRef(
       clearDynamicStyleClass(containerDiv)
       containerDiv.remove()
     }
-    if (isInstanceOf(containerDiv?.firstChild, HTMLElement)) {
+    if (containerDiv?.firstChild instanceof HTMLElement) {
       clearDynamicStyleClass(containerDiv.firstChild)
     }
     // 重置位置缓存:containerDiv 已被 remove,下次打开必须重新写样式。

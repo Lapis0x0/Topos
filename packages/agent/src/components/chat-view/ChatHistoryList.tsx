@@ -9,7 +9,7 @@ import { type CliRuntimeId, getCliRuntimeDescriptor } from '../../core/cli-runti
 import type { ConversationEntry } from '../../core/conversations/types.ts'
 import { getConversationDisplayTitle } from '../../utils/chat/conversationTitle.ts'
 import type { ChatProject } from '../../types/project.types.ts'
-import { getNodeDocument, getNodeWindow, isInstanceOf } from '../../utils/dom/window-context.ts'
+import { getNodeDocument, getNodeWindow } from '../../utils/dom/window-context.ts'
 
 import { partitionChatHistory, sortUserChatList } from './chat-history-list.ts'
 import type { ContextMenuAnchor } from './ContextMenu.tsx'
@@ -419,7 +419,7 @@ const ChatListItem = memo(function ChatListItem({
         if (isMobile) {
           return
         }
-        if (isInstanceOf(e.target, Element) && e.target.closest('button')) {
+        if (e.target instanceof Element && e.target.closest('button')) {
           return
         }
         onSelect(conversationId)
@@ -428,7 +428,7 @@ const ChatListItem = memo(function ChatListItem({
         isMobile
           ? undefined
           : (e) => {
-              if (isEditing || !itemRef.current || (isInstanceOf(e.target, Element) && e.target.closest('button, input'))) {
+              if (isEditing || !itemRef.current || (e.target instanceof Element && e.target.closest('button, input'))) {
                 return
               }
               e.preventDefault()
@@ -446,7 +446,7 @@ const ChatListItem = memo(function ChatListItem({
           return
         }
         const activeElement = itemRef.current.ownerDocument.activeElement
-        if (isInstanceOf(activeElement, HTMLElement) && itemRef.current.contains(activeElement)) {
+        if (activeElement instanceof HTMLElement && itemRef.current.contains(activeElement)) {
           activeElement.blur()
         }
       }}
@@ -944,14 +944,14 @@ export function ChatHistoryList({
       }
       // 列表交出焦点，scope 随之出栈
       const active = rootRef.current?.ownerDocument.activeElement
-      if (isInstanceOf(active, HTMLElement)) active.blur()
+      if (active instanceof HTMLElement) active.blur()
     },
     // 改名输入框，或焦点停在列表里的按钮（归档开关）上时，
     // Enter / 方向键归它们自己。
     shouldIgnoreListKeys: () => {
       if (editingId !== null) return true
       const active = rootRef.current?.ownerDocument.activeElement
-      return isInstanceOf(active, HTMLElement) && active.tagName === 'BUTTON'
+      return active instanceof HTMLElement && active.tagName === 'BUTTON'
     },
     onNavigate: (direction: 'up' | 'down') => {
       if (renderedChatList.length === 0) return
@@ -1028,7 +1028,7 @@ export function ChatHistoryList({
       onFocus={() => setIsFocusWithin(true)}
       onBlur={(e) => {
         const next = e.relatedTarget
-        if (isInstanceOf(next, Node) && e.currentTarget.contains(next)) return
+        if (next instanceof Node && e.currentTarget.contains(next)) return
         setIsFocusWithin(false)
       }}
     >
