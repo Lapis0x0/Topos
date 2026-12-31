@@ -397,7 +397,7 @@ test('keeps actions at hand on the ribbon, in the order and choice of the person
   const { page } = app
   const items = page.locator('.topos-ribbon-item')
   const ids = () => items.evaluateAll((all) => all.map((item) => item.getAttribute('data-action')))
-  await expect.poll(ids).toEqual(['app.palette', 'app.switcher', 'whiteboard.new'])
+  await expect.poll(ids).toEqual(['app.palette', 'app.switcher', 'whiteboard.new', 'agent.open'])
 
   await page.locator('.topos-ribbon-item[data-action="app.switcher"] button').click()
   await expect(page.locator('.topos-palette')).toBeVisible()
@@ -412,20 +412,20 @@ test('keeps actions at hand on the ribbon, in the order and choice of the person
     await page.mouse.up()
   }
   await drag(0, 1)
-  await expect.poll(ids).toEqual(['app.switcher', 'app.palette', 'whiteboard.new'])
+  await expect.poll(ids).toEqual(['app.switcher', 'app.palette', 'whiteboard.new', 'agent.open'])
   await drag(2, 0)
-  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher', 'app.palette'])
+  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher', 'app.palette', 'agent.open'])
   // letting go is not a click
   await expect(page.locator('.topos-pane[data-area="stage"][data-address$=".yoloboard"]')).toHaveCount(0)
 
   await items.nth(2).click({ button: 'right' })
   await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'command palette' }).click()
-  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher'])
+  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher', 'agent.open'])
   await expect.poll(() => app.read('.topos/config/ribbon.json').catch(() => '')).toContain('app.palette')
 
   await app.restart()
   const again = app.page.locator('.topos-ribbon')
-  await expect(again.locator('.topos-ribbon-item')).toHaveCount(2)
+  await expect(again.locator('.topos-ribbon-item')).toHaveCount(3)
   await again.click({ button: 'right', position: { x: 20, y: 300 } })
   await app.page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Hide the ribbon' }).click()
   await expect(again).toHaveCount(0)
@@ -606,10 +606,11 @@ test('turns a dock back from where it is when toggled halfway', async ({ app }) 
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await app.open('Target.md')
   // positions of the dock's inner edge on every frame: closed, then opened again on the way out
-  const edges = await page.evaluate(async () => {
+  const { open, edges } = await page.evaluate(async () => {
     const dock = document.querySelector('.topos-dock[data-edge="left"]')!
     const toggle = document.querySelector<HTMLElement>('.topos-dock-toggle[data-edge="left"] button')!
     const seen: { edge: number; at: number }[] = []
+    const open = dock.getBoundingClientRect().right
     let back = false
     const frame = () => new Promise((done) => requestAnimationFrame(done))
     toggle.click()
@@ -618,17 +619,17 @@ test('turns a dock back from where it is when toggled halfway', async ({ app }) 
       const edge = dock.getBoundingClientRect().right
       seen.push({ edge, at: performance.now() })
       // by where it is, not after so many frames: a slow machine draws few of them
-      if (!back && edge < 240) {
+      if (!back && edge < open - 20) {
         back = true
         toggle.click()
       }
     }
-    return seen
+    return { open, edges: seen }
   })
   const turned = Math.min(...edges.map(({ edge }) => edge))
   expect(turned).toBeGreaterThan(0)
-  expect(turned).toBeLessThan(250)
-  expect(edges.at(-1)!.edge).toBeCloseTo(260, 0)
+  expect(turned).toBeLessThan(open - 10)
+  expect(edges.at(-1)!.edge).toBeCloseTo(open, 0)
   // no frame jumps further than the spring's top speed allows
   const excess = edges.slice(1).map(({ edge, at }, i) => {
     const before = edges[i]!
