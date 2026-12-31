@@ -75,6 +75,23 @@
   pointer-events: none;
 }
 
+/* 紧挨着展开的左侧栏时，左边缘也有一条：两块同色，没有线就连成一片。左侧栏收起时
+ * 那里是功能区自己的线，分屏里靠右的一格左边是分屏的线，都不再画。 */
+.topos-workbench[data-left='open']
+  .topos-stage
+  :is(.topos-agent-chat-sidebar--column, .topos-agent-chat-sidebar--rail):not(
+    .topos-split[data-direction='row'] > .topos-split-child + .topos-split-child *
+  )
+  > .topos-agent-chat-sidebar-panel::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  background: var(--topos-line);
+  pointer-events: none;
+}
+
 .topos-agent-chat-sidebar--column {
   position: relative;
   /* 收起途中面板还没合拢，盖在对话区和原生标题栏上面 */
