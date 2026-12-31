@@ -190,6 +190,28 @@
   gap: 6px;
 }
 
+.topos-agent-toolcall-approval-reason {
+  color: var(--topos-text);
+  overflow-wrap: anywhere;
+}
+
+button.topos-agent-toolcall-full-request {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  align-self: flex-start;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: inherit;
+}
+
+button.topos-agent-toolcall-full-request:hover {
+  color: var(--topos-text);
+}
+
 .topos-agent-toolcall-footer {
   display: flex;
   justify-content: end;

@@ -37,6 +37,12 @@ test('talks with a CLI, asks before what it may not do alone, and goes on after 
   await expect(stop).toHaveCount(0)
 
   await chat(app.page).say('make a file')
+  // the command, and not the request around it until it is asked for
+  const asked = view.locator('.topos-agent-toolcall-content')
+  await expect(asked).toContainText('touch /tmp/topos-record.txt')
+  await expect(asked).not.toContainText('threadId')
+  await asked.locator('.topos-agent-toolcall-full-request').click()
+  await expect(asked).toContainText('threadId')
   await view.locator('.topos-agent-toolcall-footer button').first().click()
   await expect(answers.last()).toContainText('好了')
   await expect(stop).toHaveCount(0)

@@ -40,6 +40,9 @@ export type ToolLabels = {
   /** The title of one of the app's own tools. */
   ownTool: (name: string) => string
   parameters: string
+  command: string
+  approvalReason: string
+  fullRequest: string
   noParameters: string
   result: string
   error: string
@@ -68,6 +71,9 @@ export const getToolLabels = (t: TranslateFn): ToolLabels => ({
   ownTool: (name) => t(`tool.${name}`, name),
   terminalCommand: t('chat.toolCall.displayName.terminal_command', 'Terminal command'),
   parameters: t('chat.toolCall.parameters', 'Parameters'),
+  command: t('chat.toolCall.command', 'Command'),
+  approvalReason: t('chat.toolCall.approvalReason', 'Reason'),
+  fullRequest: t('chat.toolCall.fullRequest', 'Full request'),
   noParameters: t('chat.toolCall.noParameters', 'No parameters'),
   result: t('chat.toolCall.result', 'Result'),
   error: t('chat.toolCall.error', 'Error'),
@@ -242,6 +248,38 @@ function ToolCallItem(props: ToolCallItemProps) {
   )
 }
 
+/**
+ * What Codex asks to be allowed: the command and why. The request around them
+ * is for the program (ids, times, policies), so it waits until it is opened.
+ */
+function CodexApprovalRequest({ request, labels }: { request: ToolCallRequest; labels: ToolLabels }) {
+  const [isOpen, setIsOpen] = useState(false)
+  const { command, reason } = getToolCallArgumentsObject(request.arguments) ?? {}
+  return (
+    <>
+      {typeof command === 'string' && command && (
+        <div className="topos-agent-toolcall-content-section">
+          <div>{labels.command}:</div>
+          <ObsidianCodeBlock language="sh" content={command} />
+        </div>
+      )}
+      {typeof reason === 'string' && reason && (
+        <div className="topos-agent-toolcall-content-section">
+          <div>{labels.approvalReason}:</div>
+          <div className="topos-agent-toolcall-approval-reason">{reason}</div>
+        </div>
+      )}
+      <div className="topos-agent-toolcall-content-section">
+        <button type="button" className="topos-agent-toolcall-full-request" aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
+          {labels.fullRequest}
+          {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
+        </button>
+        {isOpen && <ObsidianCodeBlock language="json" content={getToolCallParametersText(request.arguments, labels.noParameters)} />}
+      </div>
+    </>
+  )
+}
+
 function PendingQuestion() {
   const { t } = useLanguage()
   return (
@@ -307,6 +345,7 @@ function ToolCallCard({ request, response, conversationId, showRunningFooter = t
       : showRunningFooter && response.status === ToolCallResponseStatus.Running && showRunningActions && !isCommand
         ? 'running'
         : null
+  const isCodexApproval = response.status === ToolCallResponseStatus.PendingApproval && request.metadata?.cliToolCall?.runtimeId === 'codex'
   const shouldShowParameters = !isCommand || response.status === ToolCallResponseStatus.PendingApproval
 
   if (cliSubagent.presentation && cliSubagent.actions && cliSubagent.sessionRef) {
@@ -378,13 +417,14 @@ function ToolCallCard({ request, response, conversationId, showRunningFooter = t
             <div id={`topos-agent-toolcall-content-${request.id}`} className="topos-agent-toolcall-content">
               {customContent ?? (
                 <>
-                  {shouldShowParameters && (
+                  {isCodexApproval && <CodexApprovalRequest request={request} labels={toolLabels} />}
+                  {shouldShowParameters && !isCodexApproval && (
                     <div className="topos-agent-toolcall-content-section">
                       <div>{toolLabels.parameters}:</div>
                       <ObsidianCodeBlock language="json" content={parameters} />
                     </div>
                   )}
-                  {isCommand ? (
+                  {isCodexApproval ? null : isCommand ? (
                     <LiveTaskCard response={response} onAbort={handleAbort} />
                   ) : (
                     <>
