@@ -84,7 +84,7 @@ export class BoardFile {
     this.timer = undefined
     await this.run(async () => {
       const [view] = this.views
-      if (this.dirty && view) await this.write(view.getViewData())
+      if (this.dirty && view) await this.write(view.getViewData(), view)
     })
   }
 
@@ -95,7 +95,9 @@ export class BoardFile {
       if (!view) return
       const snapshot = await this.host.vault.readTextSnapshot(this.path)
       if (!snapshot || snapshot.content === this.disk) return
-      if (this.dirty) return this.write(view.getViewData())
+      // a card being typed in tells of its text only now and then
+      const text = view.getViewData()
+      if (this.dirty || !this.movedOnly(text)) return this.write(text, view)
       this.disk = snapshot.content
       for (const shown of this.views) shown.setViewData(snapshot.content)
     })
@@ -121,7 +123,8 @@ export class BoardFile {
     return serializeBoard({ ...theirs.board, camera: mine.board.camera }) === text
   }
 
-  private async write(text: string): Promise<void> {
+  /** `view` is where `text` is from, if it is still open: it may have gone on since. */
+  private async write(text: string, view?: BoardFileView): Promise<void> {
     this.dirty = false
     if (text === this.disk) return
     try {
@@ -132,10 +135,11 @@ export class BoardFile {
       }
       const theirs = await this.host.vault.readTextSnapshot(this.path)
       if (theirs) {
-        this.ahead = { file: this.disk ?? '', views: text }
-        const merged = mergeBoards(this.disk ?? '', text, theirs.content)
+        const mine = view?.getViewData() ?? text
+        this.ahead = { file: this.disk ?? '', views: mine }
+        const merged = mergeBoards(this.disk ?? '', mine, theirs.content)
         this.disk = theirs.content
-        for (const view of this.views) view.setViewData(merged)
+        for (const shown of this.views) shown.setViewData(merged)
         await this.write(merged)
       }
     } catch (error) {

@@ -438,6 +438,15 @@ export class EditingController {
     }, EDIT_PERSIST_THROTTLE_MS)
   }
 
+  /** Puts what is typed where the card's text lives now, rather than when its timer fires. */
+  persistNow(): void {
+    const editing = this.editing
+    if (!editing) return
+    if (editing.persistTimer !== null) this.core.context.getWindow().clearTimeout(editing.persistTimer)
+    editing.persistTimer = null
+    this.commitCardText(editing.nodeId, editing.editor.getValue(), editing.historyKey)
+  }
+
   /** Writes a card's text to wherever that card's content lives — the note
    * file for a note card, the board for a text card. */
   private commitCardText(id: NodeId, text: string, historyKey?: string): void {
@@ -550,6 +559,7 @@ export class EditingController {
       this.core.context.getWindow().clearTimeout(editing.persistTimer)
     }
     editing.scopeDisposer()
+    this.deps.unpin(editing.nodeId)
     const action = planNodeCommit(this.core.getBoard(), editing.nodeId, editing.editor.getValue())
     if (action.kind === 'writeNoteFile') {
       void this.core.host.vault.writeText(action.file, action.markdown).catch((error: unknown) => this.core.reportError('writeText', error))

@@ -3413,17 +3413,22 @@ export class WhiteboardCanvas {
   /**
    * Something else changed the file while it is shown: what it changed
    * happens on the board, as an edit made here would, and can be undone. A
-   * card being typed in, or a file that is no board, is started over with.
+   * card being typed in stays open unless it is the one that changed. A file
+   * that is no board is started over with.
    */
   followViewData(data: string): void {
-    const before = this.sources.ownBoard
-    if (!before || this.parseFailed || !data.trim() || this.editing.editingNodeId() !== null || !parseBoard(data).ok) {
+    if (!this.sources.ownBoard || this.parseFailed || !data.trim() || !parseBoard(data).ok) {
       this.setViewData(data)
       return
     }
+    // what is typed is on the board first, so that it is not told as a change
+    this.editing.persistNow()
+    const before = this.sources.ownBoard
     this.lastRawData = data
     const changes = boardChanges(before, this.sources.load(data)!)
     if (!changes) return
+    const typedIn = this.editing.editingNodeId()
+    if (typedIn !== null && changes.nodes.get(typedIn)) this.editing.endEditForIncomingBoard()
     this.history.push(new Map([[this.sourcePathForBoard(), changes]]))
     this.refreshFromSources({ clearSelection: false })
   }

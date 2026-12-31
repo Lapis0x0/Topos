@@ -126,6 +126,21 @@ test('shows what another program wrote into the board, and keeps fields it does 
   expect(await saved(app)).toMatchObject({ madeBy: 'another app' })
 })
 
+test('goes on typing in a card while another program adds one', async ({ app }) => {
+  const { page } = app
+  const viewport = await openBoard(app, [text('a', 100, 100, 'One')])
+  await viewport.dblclick({ position: { x: 200, y: 150 } })
+  await expect(cardEditor(page)).toBeFocused()
+  await page.keyboard.press('ControlOrMeta+a')
+  await page.keyboard.type('Mine')
+  await app.write('Board.yoloboard', board([text('a', 100, 100, 'One'), text('b', 400, 100, 'Theirs')]))
+  await expect(viewport.locator('.topos-whiteboard-card', { hasText: 'Theirs' })).toBeVisible()
+  await page.keyboard.type(' and more')
+  await expect(cardEditor(page)).toHaveText('Mine and more')
+  await page.keyboard.press('Escape')
+  await expect.poll(async () => (await saved(app)).nodes.map((node) => node.text)).toEqual(['Mine and more', 'Theirs'])
+})
+
 test('zooms with the wheel and fits the board', async ({ app }) => {
   const { page } = app
   const viewport = await openBoard(app, [text('a', 100, 100, 'One'), text('b', 2000, 1200, 'Far')])

@@ -120,6 +120,18 @@ describe('a board file open as a page', () => {
     expect(one.text).toBe(files.get('a.yoloboard'))
   })
 
+  it('keeps what a card is being typed, which the view has not told of yet', async () => {
+    const { boards, files, outside } = setup({ 'a.yoloboard': board([card('a')]) })
+    const file = boards.get('a.yoloboard')
+    const one = view()
+    await file.open(one)
+    one.text = board([card('a', 'typing')])
+    outside('a.yoloboard', board([card('a'), card('b')]))
+    await settle()
+    expect(texts(files.get('a.yoloboard')!)).toEqual(['typing', 'b'])
+    expect(one.text).toBe(files.get('a.yoloboard'))
+  })
+
   it('keeps a card moved here and the new name its note was given meanwhile', async () => {
     const note = (x: number, file: string): BoardNode => ({ id: 'n', type: 'file', x, y: 0, w: 100, h: 50, file, extra: {} })
     const { boards, files, outside } = setup({ 'a.yoloboard': board([note(0, 'Target.md')]) })
