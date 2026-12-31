@@ -66,6 +66,8 @@ export class AcpChildProcess implements AcpProcessLike {
         this.signalExit(null, null)
       })
     })
+    // a write that meets a dead process fails here; its end is told by 'close'
+    child.stdin?.on('error', () => undefined)
     child.stderr?.on('data', (chunk: Buffer | string) => {
       const text = Buffer.isBuffer(chunk) ? chunk.toString('utf8') : String(chunk)
       this.stderr = `${this.stderr}${text}`.slice(-8192)
