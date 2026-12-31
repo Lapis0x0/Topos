@@ -55,7 +55,7 @@ export function summarizeBoard(board: Board, { path, previews = new Map() }: Boa
   const lines: string[] = [
     `board: ${path}`,
     countLine(cards.length, groups.length, board.edges.length),
-    `card text below is the first ${CARD_PREVIEW_CHARS} characters; read one in full with "${path}#<card id>"`,
+    `card text below is the first ${CARD_PREVIEW_CHARS} characters; read one in full with read_board and its id as "card"`,
   ]
 
   if (groups.length > 0) {

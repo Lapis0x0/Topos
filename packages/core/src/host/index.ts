@@ -1,5 +1,6 @@
 import { basename, resolve } from 'node:path'
 import type { Context } from '@topos/cordis'
+import { AgentTools, metadataAgentTools } from './agent-tools.ts'
 import { NodeFileSystem } from './node-fs.ts'
 import { RpcServer } from './rpc-server.ts'
 import { HostServer, type HostServerConfig } from './server.ts'
@@ -9,6 +10,7 @@ import { MetadataIndex, type MetadataIndexConfig } from './metadata.ts'
 import { VaultOperations } from './vault-ops.ts'
 
 export * from '../shared/index.ts'
+export { AgentTools, type AgentTool, type AgentToolEdit, type AgentToolKind, type AgentToolResult } from './agent-tools.ts'
 export { NodeFileSystem, type NodeFileSystemConfig } from './node-fs.ts'
 export { RpcServer } from './rpc-server.ts'
 export { HostServer, type HostServerConfig } from './server.ts'
@@ -29,6 +31,8 @@ export function coreHost(ctx: Context, config: CoreHostConfig) {
   ctx.use(RpcServer)
   ctx.use(MetadataIndex, config.metadata ?? {})
   ctx.use(HostLinkResolver)
+  ctx.use(AgentTools)
+  ctx.use(metadataAgentTools)
   ctx.use(VaultOperations)
   ctx.use(fsRemote)
   ctx.use(linksRemote)

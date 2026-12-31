@@ -3,6 +3,7 @@ import { emptyMetadata, type FileMetadata, type TextEdit } from '@topos/core/hos
 import { extractMarkdown, type HostMarkdownSyntax } from '@topos/markdown/host'
 import { boardText, rewriteBoardText } from '../domain/boardText.ts'
 import type { WhiteboardRemoteApi } from '../shared/remote.ts'
+import { boardAgentTools } from './board-tools.ts'
 import { fetchWebImage } from './web-images.ts'
 
 declare module '@topos/core/host' {
@@ -61,4 +62,5 @@ whiteboardRemote.inject = ['rpc']
 export function whiteboardHost(ctx: Context) {
   ctx.use(whiteboardMetadata)
   ctx.use(whiteboardRemote)
+  ctx.use(boardAgentTools)
 }

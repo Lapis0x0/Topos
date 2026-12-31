@@ -49,7 +49,7 @@ describe('summarizeBoard', () => {
     const summary = summarizeBoard(boardWith([text('c-1', 'a')]), {
       path: 'b.yoloboard',
     })
-    expect(summary).toContain('b.yoloboard#<card id>')
+    expect(summary).toContain('its id as "card"')
   })
 
   it('previews a note card from the text it was given', () => {
