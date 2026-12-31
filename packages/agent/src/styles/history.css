@@ -1,0 +1,693 @@
+/* 对话历史列表（YOLO Chat 侧边栏）。 */
+
+.topos-agent-chat-history li .topos-agent-chat-list-dropdown-item-icon {
+  visibility: visible;
+  opacity: 0;
+  transform: translateX(5px) scale(0.96);
+  pointer-events: none;
+  /* L2 显隐（opacity/transform）＋ 常规状态色；顺序被下面的错峰延迟按位引用 */
+  transition:
+    opacity var(--topos-agent-chat-list-presence-duration) var(--topos-agent-chat-list-presence-ease),
+    transform var(--topos-agent-chat-list-presence-duration) var(--topos-agent-chat-list-presence-ease),
+    color var(--topos-duration-feedback) ease,
+    background-color var(--topos-duration-feedback) ease;
+}
+
+/* issue #567 Step 5：键盘高亮行（data-highlighted）与鼠标悬停同权显形操作
+   图标——纯键盘操作（Mod+Shift+P 置顶、Mod+Backspace 删除）的状态反馈不能
+   依赖鼠标恰好悬停在该行上，否则星标点亮/删除变红发生在不可见的图标上，
+   操作看起来像没生效。 */
+.topos-agent-chat-history li:is(:hover, :focus-within, [data-highlighted='true']) .topos-agent-chat-list-dropdown-item-icon {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.topos-agent-chat-history li .topos-agent-chat-list-dropdown-item-icon:hover {
+  background-color: var(--topos-hover);
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-agent-chat-list-dropdown-item-icon:disabled {
+  cursor: default;
+  opacity: 0.9;
+}
+
+.topos-agent-chat-list-dropdown-empty {
+  background: transparent;
+  cursor: default;
+  color: var(--topos-text-faint);
+}
+
+/*
+ * 侧边栏里的对话历史列表。对话换位置、出现、消失的动画见 sidebarListMotion.ts。
+ *
+ * --topos-agent-chat-history-surface 是列表所在面的底色：操作区遮罩要「状态色图层 +
+ * 底色打底」叠成不透明，底色必须和侧边栏一致。
+ */
+.topos-agent-chat-history {
+  --topos-agent-chat-list-response-duration: 0s;
+  --topos-agent-chat-list-presence-duration: var(--topos-duration-exit);
+  --topos-agent-chat-list-presence-ease: var(--topos-ease-out);
+  --topos-agent-chat-history-surface: var(--topos-agent-chat-sidebar-background);
+
+  /* 不自己滚动：和项目区同在侧边栏的一个滚动区里（.topos-agent-chat-sidebar-scroll） */
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  outline: none;
+}
+
+.topos-agent-chat-history-list {
+  margin: 0;
+  padding: 0 0 var(--topos-space-2);
+  list-style: none;
+  /* 消失的条目留在原处淡出的替身以这里为定位参照 */
+  position: relative;
+}
+
+.topos-agent-chat-list-dropdown-item {
+  /*
+   * 打开性能：弹层子树 ~1700 个 DOM 节点（每行 ~35 个，操作按钮的 SVG 图标
+   * 是大头），但滚动区一屏只露出十来行。挂载后 Radix Presence 的
+   * getComputedStyle 强制整文档样式重算（实测 ~100ms，占「点击→呈现」
+   * ~260ms 的最大单项），成本 ∝ 新节点数 × 全文档规则数。
+   * content-visibility: auto 让视口外的行跳过 style/layout/paint，滚到
+   * 才渲染——浏览器原生的按需渲染。intrinsic-size 用实测行高 34px 占位，
+   * 保证滚动条与 popper 测量稳定；auto 关键字让渲染过的行记住真实尺寸。
+   * 不支持的引擎（老 iOS WebKit）忽略该属性，退回全量渲染，无行为差异。
+   */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 34px;
+}
+
+/*
+ * 置顶重排会在视口上方插入一行（置顶区在列表顶端），内容高度的变化落在滚动
+ * 视口之外——浏览器的滚动锚定会自作主张地补偿 scrollTop 来「稳住」画面，而
+ * 落位动画的旧位置是补偿之前量的，一旦被补偿就和真实的对不上，重排会在落位
+ * 时抖一下。关掉锚定，这段几何由我们自己负责。
+ */
+.topos-agent-chat-history-list {
+  overflow-anchor: none;
+}
+
+.topos-agent-chat-history li,
+.topos-agent-chat-list-dropdown-item {
+  /*
+   * 行的状态色（hover / 高亮），半透明，叠在侧边栏底色之上。
+   *
+   * 需要不透明版本的地方（操作区浮层的遮罩）一律用
+   * 「状态色图层 + --topos-agent-chat-history-surface 打底」两层叠出来，不要写
+   * color-mix(状态色 92%, 底色)：--background-modifier-hover 自身就是半透明的
+   * （默认主题 rgba(0,0,0,0.075)），与不透明色 92:8 混合后 alpha 只剩 ~0.13，
+   * 看着像没生效。混色改不了 alpha 不足的事实，叠层才能。
+   */
+  --topos-agent-chat-list-row-tint: transparent;
+
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  min-height: var(--topos-agent-chat-sidebar-row-height, 30px);
+  padding: 0 10px;
+  border-radius: var(--topos-radius-md);
+  margin: 0 10px;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui-emphasis);
+  width: auto;
+  box-sizing: border-box;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+
+.topos-agent-chat-list-dropdown-item-title {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* 搜索结果右侧的项目名 */
+.topos-agent-chat-list-dropdown-item-project {
+  flex: 0 1 auto;
+  max-width: 40%;
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-chat-list-dropdown-item-title-group {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+/*
+ * issue #567 Step 4：中间截断。ghost/overlay 结构（原理与测量逻辑见
+ * ChatHistoryList.tsx 的 useMiddleTruncatedTitle）：.title-ghost 承载完整
+ * 标题、visibility 隐藏，负责撑出容器的理想宽度——flex 收缩后容器的实际
+ * 宽度就是截断计算的可用宽度；.title-display 绝对定位铺满同一盒子，放
+ * JS 测量拼好的「头…尾」单段文本，内容变化不影响布局，无测量反馈环。
+ * 单段文本排版让整字截断的余数落在标题末尾（不可见），省略号两侧
+ * 像素级贴合，没有 text-overflow: ellipsis 的整字形残留缝隙。
+ * opacity/transform 过渡（为 is-retrying 骨架屏服务）留在外层容器上不变。
+ */
+.topos-agent-chat-list-dropdown-item-title-text {
+  position: relative;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    opacity var(--topos-duration-exit) ease,
+    transform var(--topos-duration-exit) var(--topos-ease-out);
+}
+
+.topos-agent-chat-list-dropdown-item-title-ghost {
+  visibility: hidden;
+}
+
+.topos-agent-chat-list-dropdown-item-title-display {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* 运行状态点：运行中绿色呼吸，等待确认琥珀色常亮。项目行也用同一套 */
+.topos-agent-chat-list-dropdown-item-status,
+.topos-agent-chat-run-dot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+
+.topos-agent-chat-list-dropdown-item-status.topos-agent-is-running,
+.topos-agent-chat-run-dot.topos-agent-is-running {
+  background: var(--topos-success);
+  animation: topos-agent-chat-run-pulse 1.6s ease-in-out infinite;
+}
+
+.topos-agent-chat-list-dropdown-item-status.topos-agent-is-waiting,
+.topos-agent-chat-run-dot.topos-agent-is-waiting {
+  background: var(--topos-dot-yellow);
+}
+
+@keyframes topos-agent-chat-run-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.topos-agent-chat-list-dropdown-item-title.topos-agent-is-retrying .topos-agent-chat-list-dropdown-item-title-text {
+  opacity: 0;
+  transform: translateY(-2px);
+}
+
+input[type='text'].topos-agent-chat-list-dropdown-item-title-input {
+  width: 100%;
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-chat-history li.topos-agent-chat-list-dropdown-item:hover {
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-list-dropdown-item:hover,
+.topos-agent-chat-list-dropdown-item:focus-within,
+.topos-agent-chat-history li.topos-agent-chat-list-dropdown-item:is(:hover, :focus-within) {
+  --topos-agent-chat-list-row-tint: color-mix(in srgb, var(--topos-hover) 92%, transparent);
+
+  background: var(--topos-agent-chat-list-row-tint);
+  outline: none;
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-list-dropdown-item.topos-agent-is-selected,
+.topos-agent-chat-list-dropdown-item[data-highlighted='true'],
+.topos-agent-chat-list-dropdown-item.topos-agent-is-ctx-open,
+.topos-agent-chat-history li.topos-agent-chat-list-dropdown-item.topos-agent-is-selected {
+  --topos-agent-chat-list-row-tint: color-mix(in srgb, var(--topos-hover) 96%, transparent);
+
+  background: var(--topos-agent-chat-list-row-tint);
+  box-shadow: none;
+  border: 0;
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-list-dropdown-archive-row {
+  padding: 0;
+  margin-top: 2px;
+  background: transparent;
+  cursor: default;
+}
+
+.topos-agent-chat-list-dropdown-archive-row:hover {
+  background: transparent;
+}
+
+button.topos-agent-chat-list-dropdown-archive-toggle {
+  width: 100%;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  appearance: none;
+  -webkit-appearance: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  text-align: center;
+  padding: 0 10px;
+  cursor: pointer;
+}
+
+button.topos-agent-chat-list-dropdown-archive-toggle:hover {
+  background: transparent;
+}
+
+.topos-agent-chat-list-dropdown-archive-toggle-label {
+  display: inline-block;
+  border-radius: var(--topos-radius-xs);
+  padding: 2px 6px;
+  transition:
+    color var(--topos-duration-feedback) ease,
+    text-decoration-color var(--topos-duration-feedback) ease;
+  text-decoration: underline;
+  text-decoration-skip-ink: none;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+}
+
+button.topos-agent-chat-list-dropdown-archive-toggle:hover .topos-agent-chat-list-dropdown-archive-toggle-label,
+button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-chat-list-dropdown-archive-toggle-label {
+  color: var(--topos-text);
+  text-decoration-color: color-mix(in srgb, var(--topos-text) 60%, transparent);
+}
+
+/*
+ * 操作区脱离文档流，浮在行的右端。
+ *
+ * 它原本是普通 flex 成员，四个常驻图标（改名/置顶/删除/⋯）即使 opacity: 0
+ * 也一直占着约 100px 宽度——静息态整条右侧是空的，标题却按被削掉 100px 的
+ * 宽度去算中间截断。那段空白是为「hover 不抖」付的租金：图标若按需占位，
+ * 标题盒子会随 hover 变宽变窄，useMiddleTruncatedTitle 的 ResizeObserver
+ * 每次都要重算截断，文字当场重排。
+ *
+ * 改成浮层之后租金不必再付，而且比原方案更稳：标题盒子恒为整行宽，hover
+ * 前后都不变，重排从根上不存在。代价是 hover 那一行时标题尾部（以及靠右的
+ * 徽标、运行指示点）被盖住约 100px——这段空间今天标题本来就吃不到，所以是
+ * 净赚；完整标题另有 tooltip 兜底。
+ *
+ * pointer-events: none 是必需的：浮层横跨标题尾部，若它自己参与命中测试，
+ * 这段区域会对「点击行 = 打开会话」失灵。按钮各自在显形时把命中恢复成 auto。
+ */
+.topos-agent-chat-list-dropdown-item-actions {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  bottom: 0;
+  /* z-index 而非 auto：形成层叠上下文，让底下的遮罩 ::before 只垫在按钮
+     之下，而不是掉到行背景之后（无上下文时 z-index: -1 会穿到行背景后面） */
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  pointer-events: none;
+  /* 平时始终是 1；只在侧边栏拖动落定、整块重新显出时起作用（见下方
+     li[data-sort-state]），让按钮淡入而不是蹦出来。等一拍再显：行滑走了，
+     浏览器要到落定之后才更新悬停，这时按钮可能还以为指针在这一行上 */
+  transition: opacity var(--topos-agent-chat-list-presence-duration) var(--topos-agent-chat-list-presence-ease)
+    var(--topos-duration-feedback);
+
+  svg {
+    height: 14px;
+    width: 14px;
+    stroke-width: 2;
+  }
+}
+
+/* 遮罩：向左延伸一段渐变，让被盖住的标题淡出而不是被硬切一刀。
+   :not(:empty) —— 移动端不渲染任何操作按钮，空浮层不该凭空亮出一块底色。 */
+.topos-agent-chat-list-dropdown-item-actions:not(:empty)::before {
+  content: '';
+  position: absolute;
+  /* 右侧多盖出行的 10px 内边距，左侧多出 28px 作渐变段 */
+  inset: 0 -10px 0 -28px;
+  z-index: -1;
+  /* 两层：上层是行的状态色，下层是弹层底色。合起来才不透明，理由见
+     --topos-agent-chat-list-row-tint 的注释。两层同一条 28px 渐变，一起淡出。 */
+  background:
+    linear-gradient(to right, transparent, var(--topos-agent-chat-list-row-tint) 28px),
+    linear-gradient(to right, transparent, var(--topos-agent-chat-history-surface) 28px);
+  opacity: 0;
+  transition: opacity var(--topos-agent-chat-list-presence-duration) var(--topos-agent-chat-list-presence-ease);
+}
+
+/* 遮罩跟着图标一起显形，选择器与下面那条「同权显形」保持一一对应 */
+.topos-agent-chat-history li:is(:hover, :focus-within, [data-highlighted='true']) .topos-agent-chat-list-dropdown-item-actions::before,
+.topos-agent-chat-list-dropdown-item-actions.topos-agent-is-more-open::before {
+  opacity: 1;
+}
+
+/*
+ * 显形时整个浮层恢复命中：issue #567 Step 4 修过一次「点到按钮之间的缝隙
+ * 被当成点击行」，靠的就是在这个容器上统一拦一次 mousedown——容器若始终
+ * pointer-events: none，缝隙会重新漏到行上去。静息态仍然让位（此时图标不
+ * 可见，那段区域属于标题）。
+ */
+.topos-agent-chat-history li:is(:hover, :focus-within, [data-highlighted='true']) .topos-agent-chat-list-dropdown-item-actions,
+.topos-agent-chat-list-dropdown-item-actions.topos-agent-is-more-open {
+  pointer-events: auto;
+}
+
+/*
+ * 侧边栏里正被拖动、正在落位的行（见 useSidebarConversationSort）：行尾的置顶
+ * 标识和操作按钮都不显形。行尾该是哪一个，要看落定时指针在不在这一行上，途中
+ * 还没有定论——松手时行的悬停还没恢复，刚置顶的行会先冒出图钉，悬停一恢复又
+ * 换成 ⋯。落定后由悬停规则定出一个，只淡入那一个。
+ *
+ * 行自己的悬停、当前对话底色照常：拖着时被拿起的那层不透明底盖住它，落位时
+ * 那层淡出，它从下面露出来（见 sidebar.css）。
+ */
+/* 用 opacity 而不是 visibility：图标自己写了 visibility: visible，会从隐藏的
+   容器里重新显出来；opacity 子元素抵消不了 */
+.topos-agent-chat-history li[data-sort-state] :is(.topos-agent-chat-list-dropdown-item-actions, .topos-agent-chat-list-pin-marker) {
+  opacity: 0;
+  transition-delay: 0s;
+}
+
+/* 落位是在松手那一帧接上的，图钉这一帧才出现，要直接就是看不见的 */
+.topos-agent-chat-history
+  li[data-sort-state='landing']
+  :is(.topos-agent-chat-list-dropdown-item-actions, .topos-agent-chat-list-pin-marker) {
+  transition: none;
+}
+
+/*
+ * 改名态例外：输入框要占满整行，保存按钮必须留在流内把它顶窄，不能浮在
+ * 输入框上面。
+ */
+.topos-agent-chat-list-dropdown-item.topos-agent-is-editing .topos-agent-chat-list-dropdown-item-actions {
+  position: static;
+  margin-left: auto;
+  pointer-events: auto;
+}
+
+.topos-agent-chat-list-dropdown-item.topos-agent-is-editing .topos-agent-chat-list-dropdown-item-actions::before {
+  content: none;
+}
+
+.topos-agent-chat-list-dropdown-item-actions.topos-agent-is-more-open .topos-agent-chat-list-dropdown-item-icon {
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+}
+
+.topos-agent-chat-list-more-button.topos-agent-is-open {
+  visibility: visible;
+  color: var(--topos-text);
+  background: var(--topos-hover);
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-agent-chat-list-more-button svg {
+  transition:
+    transform var(--topos-duration-feedback) var(--topos-ease-out),
+    opacity var(--topos-duration-feedback) ease;
+  transform-origin: center;
+}
+
+.topos-agent-chat-list-more-button.topos-agent-is-open svg {
+  transform: rotate(90deg) scale(0.96);
+}
+
+/*
+ * 删除的待确认态只改图标自身：变红并加粗描线。加底色会把 stroke: currentColor
+ * 的图标糊成色块，加边框则和同排的无框图标打架，两者都不是这里该有的语言。
+ *
+ * 上色是一次点击回执而不是状态过渡，必须瞬时完成；渐变会让人拿点击时刻和颜色
+ * 到位的时刻对表，中间的过渡色就被读成卡顿。复位方向保留淡出，让自动超时取消
+ * 时不突兀。duration 按 transition-property 的顺序对位覆盖，只改 color 一项。
+ *
+ * issue #567 Step 5：opacity/transform/pointer-events 强制置 1（与下面
+ * .is-pinned 同一惯例）——删除按钮平时靠 :hover/:focus-within 才显形，但
+ * Mod+Backspace 键盘快捷键触发确认态时这一行未必被鼠标悬停，待确认反馈必须
+ * 不依赖鼠标位置就可见。
+ */
+.topos-agent-chat-history li .topos-agent-chat-list-delete-button.topos-agent-is-confirming {
+  color: var(--topos-danger);
+  opacity: 1;
+  transform: translateX(0) scale(1);
+  pointer-events: auto;
+  /* L1 回执：只把 color 一项压成 0s，其余按位保留 L2 的显隐时长 */
+  transition-duration:
+    var(--topos-agent-chat-list-presence-duration), var(--topos-agent-chat-list-presence-duration),
+    var(--topos-agent-chat-list-response-duration), var(--topos-duration-feedback);
+}
+
+.topos-agent-chat-history li .topos-agent-chat-list-delete-button svg {
+  transition: stroke-width var(--topos-agent-chat-list-presence-duration) ease;
+}
+
+.topos-agent-chat-history li .topos-agent-chat-list-delete-button.topos-agent-is-confirming svg {
+  stroke-width: 2.5;
+  transition-duration: var(--topos-agent-chat-list-response-duration);
+}
+
+/*
+ * 置顶状态的静息标识。曾经是行左缘一条 accent 导轨，但一条竖线读不出「置顶」
+ * 这层意思，反而更容易被当成「当前选中的那一行」。改用星标本身：和操作区里
+ * 那颗开关同一个图标、同一个填充态，状态语言全程只有一种。
+ *
+ * 位置在行尾——静息态的行尾本来就是状态位（运行中的状态点也在这里），hover
+ * 时整块换成操作区，两者不并存：状态点由 React 侧让位（见 ChatHistoryList
+ * 里 pin-marker 的渲染条件），星标由下面的 opacity 规则让位。
+ *
+ * 绝对定位在行的内边距里（与操作区同一套做法），不占布局宽度——置顶因此不会
+ * 改变标题的可用宽度，也就不会触发一次重新截断。
+ */
+.topos-agent-chat-list-pin-marker {
+  position: absolute;
+  right: 10px;
+  top: 0;
+  bottom: 0;
+  /* z-index 而非 auto：与操作区同理，形成层叠上下文，让遮罩 ::before 只垫在
+     星标之下，而不是掉到行背景之后 */
+  z-index: 0;
+  display: flex;
+  align-items: center;
+  color: var(--topos-text-faint);
+  pointer-events: none;
+  opacity: 1;
+  transition: opacity var(--topos-agent-chat-list-presence-duration) var(--topos-agent-chat-list-presence-ease);
+}
+
+.topos-agent-chat-list-pin-marker svg {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2;
+}
+
+/* 遮罩：与操作区同一条 28px 渐变、同样的两层叠法（理由见
+   --topos-agent-chat-list-row-tint 的注释），让被盖住的长标题淡出而不是被硬切一刀。 */
+.topos-agent-chat-list-pin-marker::before {
+  content: '';
+  position: absolute;
+  inset: 0 -10px 0 -28px;
+  z-index: -1;
+  background:
+    linear-gradient(to right, transparent, var(--topos-agent-chat-list-row-tint) 28px),
+    linear-gradient(to right, transparent, var(--topos-agent-chat-history-surface) 28px);
+}
+
+/* 交给操作区里的星标按钮，选择器与操作区的显形规则一一对应 */
+.topos-agent-chat-history li:is(:hover, :focus-within, [data-highlighted='true']) .topos-agent-chat-list-pin-marker,
+.topos-agent-chat-list-dropdown-item:has(.topos-agent-chat-list-dropdown-item-actions.topos-agent-is-more-open)
+  .topos-agent-chat-list-pin-marker {
+  opacity: 0;
+}
+
+.topos-agent-chat-list-dropdown-item {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+.topos-agent-chat-list-ctx-menu {
+  /*
+   * issue #567 Step 3（追加需求）：菜单 createPortal 到 <body>（见
+   * ContextMenu.tsx），不再是列表滚动容器的 DOM 后代——
+   * 逃开了 surface.css 那条 overflow:hidden 的物理裁剪，窄弹层里靠右侧会话
+   * 弹出的菜单不会再被削掉。position 从 absolute（相对弹层内容定位）换成
+   * fixed（相对视口），top/left 也随之变成视口坐标。z-index 必须盖过
+   * --default 变体的 1000（src/styles/popover/surface.css）——Portal 后两者
+   * 是 <body> 下的兄弟节点，层叠顺序只看 z-index，不再天然继承弹层内部的
+   * 绘制顺序。
+   */
+  position: fixed;
+  z-index: 1010;
+  /*
+   * 宽度随内容自适应而不是固定死。width: max-content 让盒子撑到最长一行
+   * 文案的自然宽度；min/max 兜住两端——短文案（如「置顶」）不再空荡，长文案
+   * （如「Export conversation to vault」）到 max-width 才换行，而不是在固定
+   * 176px 里过早折断。真实渲染宽高由 ContextMenu.tsx 的 useLayoutEffect
+   * 量出来后再钳一次位置（基准是视口，不是母弹层），越界翻转同样在那处理。
+   */
+  width: max-content;
+  min-width: 148px;
+  max-width: 240px;
+  max-height: min(420px, calc(100vh - 16px));
+  overflow-y: auto;
+  background: var(--topos-bg-side);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  padding: 4px;
+  box-shadow: var(--topos-shadow-float);
+  opacity: 0;
+  transform: scale(0.9);
+  transform-origin: top center;
+  pointer-events: none;
+  outline: none;
+  transition:
+    opacity var(--topos-duration-exit) ease,
+    transform var(--topos-duration-exit) ease;
+}
+
+.topos-agent-chat-list-ctx-menu.topos-agent-is-open {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.topos-agent-chat-list-ctx-menu button {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: auto;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui);
+  font-weight: 400;
+  padding: 7px 9px;
+  border-radius: var(--topos-radius-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.topos-agent-chat-list-ctx-menu button svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.topos-agent-chat-list-ctx-menu button .topos-agent-chat-list-ctx-menu-label {
+  flex: 1;
+  min-width: 0;
+}
+
+.topos-agent-chat-list-ctx-menu button .topos-agent-chat-list-ctx-menu-chevron {
+  color: var(--topos-text-faint);
+}
+
+/* 二级菜单展开着时，展开它的那一项保持高亮 */
+.topos-agent-chat-list-ctx-menu button[aria-expanded='true'],
+.topos-agent-chat-list-ctx-menu button:hover,
+.topos-agent-chat-list-ctx-menu button:focus-visible,
+.topos-agent-chat-list-ctx-menu button:active {
+  background: var(--topos-hover);
+  outline: none;
+}
+
+.topos-agent-chat-list-ctx-menu button.topos-agent-is-danger {
+  color: var(--topos-danger);
+}
+
+/* 待确认态：文案已说明下一步，视觉上与行内按钮统一，只加粗图标描线 */
+.topos-agent-chat-list-ctx-menu button.topos-agent-is-danger.topos-agent-is-confirming svg {
+  stroke-width: 2.5;
+}
+
+.topos-agent-chat-list-ctx-menu hr {
+  border: none;
+  border-top: 1px solid var(--topos-line);
+  margin: 3px 2px;
+}
+
+/* 当前对话：静息态就有底色，和悬停同一档但不随指针离开消失 */
+.topos-agent-chat-history li.topos-agent-chat-list-dropdown-item.topos-agent-is-current {
+  --topos-agent-chat-list-row-tint: var(--topos-hover);
+
+  background: var(--topos-agent-chat-list-row-tint);
+  color: var(--topos-text);
+}
+
+/* 时间分组标题：不可交互，只是列表里的一行小字 */
+.topos-agent-chat-history li.topos-agent-chat-history-group {
+  /* 左缘与行内文字、「项目」标题对齐：外边距 10 + 内边距 10 */
+  min-height: 0;
+  padding: 16px 10px 6px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  cursor: default;
+}
+
+/* 列表底部的「任务对话」入口与任务列表顶部的返回行 */
+.topos-agent-chat-history li.topos-agent-chat-history-task-entry {
+  padding: 0;
+  margin-top: var(--topos-space-3);
+}
+
+.topos-agent-chat-history-task-entry > button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 6px var(--topos-space-2);
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  cursor: pointer;
+}
+
+.topos-agent-chat-history-task-entry > button > span:first-child {
+  flex: 1;
+  text-align: left;
+}
+
+.topos-agent-chat-history-task-entry > button:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}

@@ -1,0 +1,145 @@
+/* 文件编辑工具卡片展开后的 diff（`components/chat-view/tool-cards/EditDiffView.tsx`）。
+ *
+ * 归属：它只服务聊天卡片这一个功能模块，不是跨组件的视觉系统，所以按
+ * `src/styles/README.md` 的判断顺序落在 `chat/` 下，而不是新开目录。
+ *
+ * 配色不自带颜色：增删两色直接取 `--text-success` / `--text-error`，与卡片头部
+ * 的 `+N/-M`（`message.css` 的 `.topos-agent-toolcall-header-edit-*`）同源，主题换色时
+ * 两处一起变。底色由同一个变量 `color-mix` 出来，不写死。 */
+
+.topos-agent-edit-diff {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  min-width: 0;
+}
+
+.topos-agent-edit-diff-files {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+/* 多文件时每个文件的路径本身就是展开开关。Obsidian 全局给 button 加了底色、
+ * 阴影和内边距，这里逐项复位成一行纯文本。 */
+button.topos-agent-edit-diff-file-toggle {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+  text-align: left;
+}
+
+button.topos-agent-edit-diff-file-toggle:hover {
+  background: transparent;
+  color: var(--topos-text);
+}
+
+button.topos-agent-edit-diff-file-toggle:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--topos-ink) 55%, transparent);
+  outline-offset: 1px;
+}
+
+button.topos-agent-edit-diff-file-toggle > svg {
+  flex: 0 0 auto;
+}
+
+button.topos-agent-edit-diff-file-toggle:hover .topos-agent-edit-diff-path {
+  color: inherit;
+}
+
+.topos-agent-edit-diff-path {
+  overflow: hidden;
+  color: var(--topos-text-soft);
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-ui-emphasis);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-edit-diff-notice {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-edit-diff-body {
+  min-width: 0;
+  overflow-x: auto;
+  padding: var(--topos-space-1) 0;
+  border: 1px solid color-mix(in srgb, var(--topos-line) 85%, transparent);
+  border-radius: var(--topos-radius-xs);
+  background-color: var(--topos-fill);
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-ui-emphasis);
+  line-height: var(--topos-agent-leading-code);
+}
+
+.topos-agent-edit-diff-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--topos-space-1);
+  /* 行要能被内容撑宽，容器才有东西可横向滚动。 */
+  width: max-content;
+  min-width: 100%;
+  padding: 0 6px;
+  color: var(--topos-text);
+}
+
+.topos-agent-edit-diff-row--added {
+  background-color: color-mix(in srgb, var(--topos-success) 14%, transparent);
+}
+
+.topos-agent-edit-diff-row--removed {
+  background-color: color-mix(in srgb, var(--topos-danger-text) 14%, transparent);
+}
+
+.topos-agent-edit-diff-gutter {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  color: var(--topos-text-faint);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  user-select: none;
+}
+
+.topos-agent-edit-diff-sign {
+  flex: 0 0 auto;
+  width: 1ch;
+  user-select: none;
+  white-space: pre;
+}
+
+.topos-agent-edit-diff-row--added .topos-agent-edit-diff-sign {
+  color: var(--topos-success);
+}
+
+.topos-agent-edit-diff-row--removed .topos-agent-edit-diff-sign {
+  color: var(--topos-danger-text);
+}
+
+.topos-agent-edit-diff-text {
+  flex: 0 0 auto;
+  /* diff 行不折行：折行会让行号与内容对不上，宽度交给容器横向滚动。 */
+  white-space: pre;
+  tab-size: 4;
+}
+
+.topos-agent-edit-diff-gap {
+  padding: 0 6px;
+  color: var(--topos-text-faint);
+  user-select: none;
+}
+
+.topos-agent-edit-diff-footer {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+}

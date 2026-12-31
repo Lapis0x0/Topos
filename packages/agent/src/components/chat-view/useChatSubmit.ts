@@ -1,0 +1,195 @@
+import { type MutableRefObject, useCallback } from 'react'
+
+import { useApp } from '../../contexts/app-context.tsx'
+import { useLanguage } from '../../contexts/language-context.tsx'
+import {
+  type CliChatMode,
+  type CliConversationController,
+  type CliRuntimeId,
+  type CliRuntimeScope,
+  type CliSessionRef,
+  buildCliEnvironmentContext,
+  isFirstCliTurn,
+} from '../../core/cli-runtime/index.ts'
+import type { ConversationEntry } from '../../core/conversations/types.ts'
+import { type TFile, notice } from '../../platform/app.ts'
+import type { ChatSettings } from '../../settings/settings.ts'
+import type { ChatUserMessage } from '../../types/chat.ts'
+import type { ChatProject } from '../../types/project.types.ts'
+import { isUntitledConversationTitle, titleFromMessage } from '../../utils/chat/conversationTitle.ts'
+import { getMentionableName } from '../../utils/chat/mentionable.ts'
+
+import type { ChatUserInputProps } from './chat-input/ChatUserInput.tsx'
+import type { SlashCommand } from './chat-input/plugins/mention/SkillSlashPlugin.tsx'
+import { editorStateToPlainText } from './chat-input/utils/editor-state-to-plain-text.ts'
+import {
+  type CliChatOperationCoordinator,
+  type CliChatOperationSnapshot,
+  isCliConversationActive,
+  prepareCliConversation,
+  submitCliComposerTurn,
+} from './cliChatIntegration.ts'
+
+const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
+
+export type UseChatSubmitParams = {
+  runtimeId: CliRuntimeId
+  controller: CliConversationController
+  coordinator: CliChatOperationCoordinator
+  scope: CliRuntimeScope
+  settings: ChatSettings
+  chatMode: CliChatMode
+  yoloEnabled: boolean
+  conversationId: string
+  activeFile: TFile | null
+  conversationProjectRef: MutableRefObject<ChatProject | null>
+  chatMountedRef: MutableRefObject<boolean>
+  inputDraftRevisionRef: MutableRefObject<number>
+  getLatestInputMessage: () => ChatUserMessage
+  consumeAcceptedCliDraft: (draft: NonNullable<CliChatOperationSnapshot['acceptedDraft']>) => void
+  getConversation: (conversationId: string) => ConversationEntry | undefined
+  createOrTouchCliConversation: (conversationId: string, session: CliSessionRef) => Promise<void>
+  updateConversationTitle: (id: string, title: string) => Promise<void>
+  syncCliConversationTitle: (ref: CliSessionRef, title: string) => void
+  /** 打开插件管理、MCP 状态这类面板。 */
+  openPanel: (command: SlashCommand) => void
+}
+
+/** 发送、停止、压缩上下文，以及 `/` 菜单里的原生动作。 */
+export function useChatSubmit({
+  runtimeId,
+  controller,
+  coordinator,
+  scope,
+  settings,
+  chatMode,
+  yoloEnabled,
+  conversationId,
+  activeFile,
+  conversationProjectRef,
+  chatMountedRef,
+  inputDraftRevisionRef,
+  getLatestInputMessage,
+  consumeAcceptedCliDraft,
+  getConversation,
+  createOrTouchCliConversation,
+  updateConversationTitle,
+  syncCliConversationTitle,
+  openPanel,
+}: UseChatSubmitParams) {
+  const app = useApp()
+  const { t } = useLanguage()
+
+  const submit = async (message: ChatUserMessage) => {
+    const submission = coordinator.beginSubmission(inputDraftRevisionRef.current)
+    if (!submission) return
+    try {
+      const environmentContext = await buildCliEnvironmentContext({
+        app,
+        runtimeId,
+        currentFile: activeFile,
+        currentFileViewState: app.workspace.getActiveViewState(),
+        firstTurn: isFirstCliTurn(controller.getSnapshot().messages),
+        project: conversationProjectRef.current,
+        systemPrompt: settings.systemPrompt,
+      })
+      const result = await submitCliComposerTurn({
+        settings,
+        scope,
+        controller,
+        runtimeId,
+        userMessage: message,
+        environmentContext,
+        permissionProfile: {
+          mode: chatMode,
+          yoloEnabled: chatMode === 'plan' ? false : yoloEnabled,
+        },
+        signal: submission.signal,
+        onSendStarted: () => coordinator.markSending(submission.token),
+        onPresented: (presented) => coordinator.markPresented(submission.token, presented),
+        onAccepted: (accepted) => {
+          if (!coordinator.markAccepted(submission.token, accepted) || !chatMountedRef.current) {
+            return
+          }
+          const { acceptedDraft } = coordinator.getSnapshot()
+          if (acceptedDraft) consumeAcceptedCliDraft(acceptedDraft)
+        },
+      })
+      await createOrTouchCliConversation(conversationId, result.sessionRef)
+      if (isUntitledConversationTitle(getConversation(conversationId)?.title)) {
+        const { content, mentionables } = result.userMessage
+        const title =
+          titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
+        if (title) {
+          await updateConversationTitle(conversationId, title)
+          syncCliConversationTitle(result.sessionRef, title)
+        }
+      }
+      if (result.overlayError) {
+        console.warn('Failed to save CLI display metadata', result.overlayError)
+      }
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return
+      notice(t('chat.cliSurface.submitError', 'Could not send the CLI message: {message}').replace('{message}', messageOf(error)))
+    } finally {
+      coordinator.finishSubmission(submission.token)
+    }
+  }
+
+  const handleMainInputSubmit: ChatUserInputProps['onSubmit'] = (content) => {
+    const draft = getLatestInputMessage()
+    if (editorStateToPlainText(content).trim() === '' && draft.mentionables.length === 0 && (draft.selectedSkills?.length ?? 0) === 0) {
+      return
+    }
+    // 正在运行时输入框里的内容原样留着
+    if (isCliConversationActive(controller.getSnapshot())) return
+    void submit({ ...draft, content })
+  }
+
+  const handleMainInputAbort = useCallback(() => {
+    void coordinator.cancelCurrentOperation(controller).catch((error) => {
+      notice(t('chat.cliSurface.cancelError', 'Could not stop the CLI run: {message}').replace('{message}', messageOf(error)))
+    })
+  }, [controller, coordinator, t])
+
+  const compactContext = () => {
+    const snapshot = controller.getSnapshot()
+    if (isCliConversationActive(snapshot)) {
+      notice(t('chat.compaction.runActive', '请等待当前回复完成后再压缩上下文。'))
+      return
+    }
+    if (snapshot.messages.length === 0) {
+      notice(t('chat.compaction.empty', '当前还没有可压缩的对话内容。'))
+      return
+    }
+    void coordinator
+      .transition(controller, async (isCurrent) => {
+        await prepareCliConversation({
+          controller,
+          scope,
+          runtimeId,
+          settings,
+          permissionProfile: {
+            mode: chatMode,
+            yoloEnabled: chatMode === 'plan' ? false : yoloEnabled,
+          },
+        })
+        if (isCurrent()) await controller.compact()
+      })
+      .catch((error) => {
+        notice(t('chat.compaction.failed', '上下文压缩失败，请稍后重试。'))
+        console.error('Failed to compact native CLI context', error)
+      })
+  }
+
+  const handleMainInputRunSlashCommand = (command: SlashCommand) => {
+    if (command.id === 'compact-context') compactContext()
+    else openPanel(command)
+  }
+
+  return {
+    handleMainInputSubmit,
+    handleMainInputAbort,
+    handleMainInputRunSlashCommand,
+  }
+}

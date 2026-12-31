@@ -1,0 +1,296 @@
+/* Subagent 工具卡：Cursor 风格紧凑卡片 + 详情弹窗 */
+
+.topos-agent-subagent-card {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--topos-space-1);
+  margin: var(--topos-space-2) 0 var(--topos-space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+
+.topos-agent-subagent-card-row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--topos-space-2);
+  min-width: 0;
+}
+
+button.topos-agent-subagent-card-main {
+  all: unset;
+  box-sizing: border-box;
+  appearance: none;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  flex: 1;
+  min-width: 0;
+  padding: 2px 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+  outline: 0;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+button.topos-agent-subagent-card-main:hover,
+button.topos-agent-subagent-card-main:focus-visible {
+  background: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+.topos-agent-subagent-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-subagent-card-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.topos-agent-dotm-square-4 {
+  --topos-agent-dotm-square-4-dot-size: 2px;
+  --topos-agent-dotm-square-4-gap: 1px;
+  --topos-agent-dotm-square-4-cycle: 1.35s;
+  --topos-agent-dotm-square-4-opacity-base: 0.16;
+  --topos-agent-dotm-square-4-opacity-mid: 0.48;
+  --topos-agent-dotm-square-4-opacity-peak: 0.96;
+  display: inline-grid;
+  grid-template-columns: repeat(5, var(--topos-agent-dotm-square-4-dot-size));
+  grid-template-rows: repeat(5, var(--topos-agent-dotm-square-4-dot-size));
+  gap: var(--topos-agent-dotm-square-4-gap);
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  color: currentColor;
+}
+
+.topos-agent-dotm-square-4-dot {
+  width: var(--topos-agent-dotm-square-4-dot-size);
+  height: var(--topos-agent-dotm-square-4-dot-size);
+  border-radius: 50%;
+  background: currentColor;
+  opacity: var(--topos-agent-dotm-square-4-opacity-base);
+}
+
+.topos-agent-dotm-square-4-dot--outer {
+  animation: topos-agent-dotm-square-4-ring var(--topos-agent-dotm-square-4-cycle) linear infinite;
+  animation-delay: calc(var(--topos-agent-dotm-square-4-order, 0) * -0.0625 * var(--topos-agent-dotm-square-4-cycle));
+}
+
+.topos-agent-dotm-square-4-dot--middle {
+  animation: topos-agent-dotm-square-4-ring var(--topos-agent-dotm-square-4-cycle) linear infinite;
+  animation-delay: calc(var(--topos-agent-dotm-square-4-order, 0) * -0.125 * var(--topos-agent-dotm-square-4-cycle));
+}
+
+.topos-agent-dotm-square-4-dot--inactive {
+  visibility: hidden;
+  opacity: 0;
+  animation: none;
+}
+
+.topos-agent-subagent-card--running .topos-agent-subagent-card-icon {
+  color: var(--topos-ink);
+}
+
+.topos-agent-subagent-card--success .topos-agent-subagent-card-icon {
+  color: var(--topos-success);
+}
+
+.topos-agent-subagent-card--error .topos-agent-subagent-card-icon {
+  color: var(--topos-danger);
+}
+
+.topos-agent-subagent-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  min-width: 0;
+  flex: 1;
+}
+
+.topos-agent-subagent-card-primary {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+  min-width: 0;
+}
+
+.topos-agent-subagent-card-title {
+  min-width: 0;
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 400;
+  color: var(--topos-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-subagent-card-model {
+  flex-shrink: 0;
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-subagent-card-summary {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes topos-agent-dotm-square-4-ring {
+  0%,
+  100% {
+    opacity: calc(0.5 * var(--topos-agent-dotm-square-4-opacity-base));
+  }
+
+  10% {
+    opacity: var(--topos-agent-dotm-square-4-opacity-peak);
+  }
+
+  20% {
+    opacity: calc(
+      0.45 * var(--topos-agent-dotm-square-4-opacity-peak) + 0.45 * var(--topos-agent-dotm-square-4-opacity-mid) + 0.1 *
+        var(--topos-agent-dotm-square-4-opacity-base)
+    );
+  }
+
+  30% {
+    opacity: calc(
+      0.2 * var(--topos-agent-dotm-square-4-opacity-peak) + 0.4 * var(--topos-agent-dotm-square-4-opacity-mid) + 0.4 *
+        var(--topos-agent-dotm-square-4-opacity-base)
+    );
+  }
+
+  40% {
+    opacity: calc(0.875 * var(--topos-agent-dotm-square-4-opacity-base));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topos-agent-dotm-square-4-dot--outer,
+  .topos-agent-dotm-square-4-dot--middle {
+    opacity: 0.72;
+  }
+}
+
+/* ── 详情弹窗 ── */
+
+.topos-agent-subagent-detail-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--topos-space-5);
+  background: color-mix(in srgb, var(--topos-bg) 62%, transparent);
+}
+
+.topos-agent-subagent-detail-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100% - var(--topos-space-5) * 2));
+  /* A fixed height, not a content-sized one: the panel is centred in a flex
+   * overlay, so a content-sized panel makes every streamed chunk re-measure
+   * the whole transcript to place it — layout that grows with the text. */
+  height: min(82%, 900px);
+  border: 1px solid var(--topos-line);
+  border-radius: 12px;
+  background: var(--topos-bg);
+  box-shadow: var(--topos-shadow-dialog);
+  overflow: hidden;
+  user-select: text;
+}
+
+.topos-agent-subagent-detail-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--topos-space-3);
+  padding: var(--topos-space-4) var(--topos-space-4) var(--topos-space-3);
+  border-bottom: 1px solid var(--topos-line);
+}
+
+.topos-agent-subagent-detail-header-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.topos-agent-subagent-detail-title {
+  font-size: var(--topos-agent-font-title);
+  font-weight: 600;
+  color: var(--topos-text);
+  line-height: var(--topos-agent-leading-ui);
+}
+
+.topos-agent-subagent-detail-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--topos-space-2);
+  margin-top: var(--topos-space-1);
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-subagent-detail-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.topos-agent-subagent-detail-close {
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.topos-agent-subagent-detail-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--topos-space-3) var(--topos-space-4) var(--topos-space-4);
+  user-select: text;
+}
+
+.topos-agent-subagent-detail-prompt {
+  margin-bottom: var(--topos-space-3);
+  padding: var(--topos-space-3);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg-side);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topos-agent-subagent-detail-empty {
+  font-size: var(--topos-agent-font-ui);
+  color: var(--topos-text-soft);
+  font-style: italic;
+}
+
+.topos-agent-subagent-detail-body .topos-agent-assistant-tool-message-group {
+  margin: 0;
+}

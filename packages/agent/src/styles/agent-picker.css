@@ -1,0 +1,222 @@
+/*
+ * 统一的 Agent 选择器（agent-picker/AgentPicker.tsx）。行、图标、元信息、
+ * 页脚沿用 settings/assistants.css 里的 .topos-agent-assistant-selector-* —— 外部
+ * 主题可能 target 这些类名，不改名；这里只补选择器新增的部分。
+ */
+
+.topos-agent-agent-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: var(--topos-space-1) var(--topos-space-2) 6px;
+  margin-bottom: 2px;
+  border-bottom: 1px solid color-mix(in srgb, var(--topos-text-soft) 16%, transparent);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-agent-picker-search input[type='search'] {
+  flex: 1;
+  min-width: 0;
+  /* 输入框会裁掉超出自身的内容：高度只按文字行高给（约 15px）时，光标比它
+   * 高，上下被切掉一截。留出光标的高度，文字在框里自动竖直居中 */
+  height: 20px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+}
+
+/* 关掉浏览器的滚动锚定：滚到底时展开 Hermes，浏览器会以下方某一行为锚点
+ * 自动往下滚，把刚点的 Hermes 行顶上去。关掉后点的那一行原地不动，profile
+ * 在它下面展开 */
+.topos-agent-agent-picker .topos-agent-assistant-selector-list {
+  overflow-anchor: none;
+}
+
+.topos-agent-agent-picker li.topos-agent-agent-picker-empty {
+  padding: var(--topos-space-2);
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  cursor: default;
+  background: transparent;
+}
+
+/* 图标和侧边栏钉住的 Agent 同一套：浅底细边框，YOLO 自己的 Agent 圆形，
+ * CLI 圆角方块，品牌图标保留原色。设置里的助手列表仍是 assistants.css 的
+ * 强调色渐变方块，这里只改选择器里的 */
+.topos-agent-agent-picker .topos-agent-assistant-selector-item-icon {
+  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-agent-picker .topos-agent-assistant-selector-item-icon.topos-agent-is-yolo {
+  border-radius: 50%;
+}
+
+.topos-agent-agent-picker .topos-agent-assistant-selector-item-icon.topos-agent-is-cli {
+  border-radius: 7px;
+}
+
+.topos-agent-agent-picker .topos-agent-assistant-selector-item-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* 第二行只有一样东西，独占整行；用界面字体而不是等宽字体，模型名放得下 */
+.topos-agent-agent-picker-meta.topos-agent-assistant-selector-item-meta {
+  display: block;
+  overflow: hidden;
+  font-family: var(--topos-font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+img.topos-agent-agent-picker-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.topos-agent-agent-picker-row--nested {
+  padding-inline-start: var(--topos-space-4);
+}
+
+/* 钉住按钮：和编辑按钮同一套小方块，悬停这一行时出现。已钉住的行例外，见下面 */
+button.topos-agent-agent-picker-pin {
+  all: unset;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topos-text-soft) 22%, transparent);
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-agent-picker-pin:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+button.topos-agent-agent-picker-pin.topos-agent-is-pinned {
+  color: var(--topos-text-soft);
+}
+
+button.topos-agent-agent-picker-pin.topos-agent-is-disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* 已钉住的行常显一个淡色图钉，一眼看出钉了谁；它只是状态标记，不带按钮的
+ * 外框。悬停这一行（或键盘焦点在行内）时才换成带框的「取消钉住」，和其他
+ * 行的操作按钮一致。同在操作区的编辑按钮仍然只在悬停时出现 */
+.topos-agent-assistant-selector-item:has(.topos-agent-agent-picker-pin.topos-agent-is-pinned) .topos-agent-assistant-selector-item-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 不占位：编辑按钮排在图钉左边，悬停时才出现，图钉始终贴右不动 */
+.topos-agent-assistant-selector-item:not(:hover):not(:focus-within)
+  .topos-agent-assistant-selector-item-actions
+  > :not(.topos-agent-is-pinned, .topos-agent-agent-picker-expand) {
+  display: none;
+}
+
+.topos-agent-assistant-selector-item:not(:hover):not(:focus-within) button.topos-agent-agent-picker-pin.topos-agent-is-pinned {
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-assistant-selector-item:hover .topos-agent-agent-picker-pin-state,
+.topos-agent-assistant-selector-item:focus-within .topos-agent-agent-picker-pin-state,
+.topos-agent-assistant-selector-item:not(:hover):not(:focus-within) .topos-agent-agent-picker-pin-action {
+  display: none;
+}
+
+/* Hermes 行尾的展开箭头常显，不然看不出这一行能展开 */
+.topos-agent-assistant-selector-item:has(.topos-agent-agent-picker-expand) .topos-agent-assistant-selector-item-actions {
+  opacity: 1;
+}
+
+.topos-agent-agent-picker-expand {
+  color: var(--topos-text-soft);
+  transition: transform var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-agent-picker-expand.topos-agent-is-expanded {
+  transform: rotate(90deg);
+}
+
+.topos-agent-agent-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.topos-agent-agent-picker-footer button.topos-agent-assistant-selector-footer-btn {
+  width: auto;
+}
+
+/* 选择器的触发按钮里显示当前 Agent：头像、名字、来源与模型、箭头。对话页顶部栏
+ * 和项目主页（输入框右上角）共用，按钮本身的外形各自定义 */
+
+.topos-agent-agent-switcher-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+}
+
+.topos-agent-agent-switcher-avatar.topos-agent-is-yolo {
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--topos-ink) 20%, transparent);
+  color: var(--topos-ink);
+}
+
+.topos-agent-agent-switcher-avatar.topos-agent-is-cli {
+  border-radius: 6px;
+}
+
+.topos-agent-agent-switcher-avatar svg {
+  width: 12px;
+  height: 12px;
+}
+
+.topos-agent-agent-switcher-avatar img {
+  width: 16px;
+  height: 16px;
+}
+
+.topos-agent-agent-switcher-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 来源和模型比名字先让位 */
+.topos-agent-agent-switcher-meta {
+  flex: 0 100 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-agent-switcher-chevron {
+  flex-shrink: 0;
+  color: var(--topos-text-faint);
+}

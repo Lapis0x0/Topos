@@ -1,0 +1,456 @@
+/*
+ * Unified scope editor: the settings-page summary (`topos-agent-scope-summary`) and
+ * the editor modal (`topos-agent-scope-editor`) share the status sentence, the
+ * include/exclude badges, and the two-state colour language:
+ *   solid 2/3px bar = a rule set on this row,
+ *   translucent bar = the row follows an ancestor.
+ * Colours come from Obsidian variables only, so themes stay in charge.
+ */
+
+/* ================= shared atoms ================= */
+
+.topos-agent-scope-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: 999px;
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 600;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-badge.topos-agent-is-include {
+  background: color-mix(in srgb, var(--topos-success) 14%, transparent);
+  color: var(--topos-success);
+}
+
+.topos-agent-scope-badge.topos-agent-is-exclude {
+  background: color-mix(in srgb, var(--topos-danger) 12%, transparent);
+  color: var(--topos-danger);
+}
+
+.topos-agent-scope-badge svg {
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-status {
+  font-size: var(--topos-agent-font-ui);
+  color: var(--topos-text-soft);
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-scope-status-main {
+  color: var(--topos-text);
+  font-weight: 600;
+}
+
+.topos-agent-scope-status-dot {
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-scope-status--block {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg-side);
+  border: 1px solid var(--topos-line);
+}
+
+.topos-agent-scope-status--block .topos-agent-scope-status-icon {
+  display: inline-flex;
+  color: var(--topos-text-soft);
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-status--block.topos-agent-is-only .topos-agent-scope-status-icon {
+  color: var(--topos-ink);
+}
+
+.topos-agent-scope-status-text {
+  flex: 1;
+  min-width: 0;
+}
+
+button.topos-agent-scope-status-reset {
+  flex: 0 0 auto;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  border: none;
+  color: var(--topos-ink);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+button.topos-agent-scope-status-reset:hover {
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+}
+
+/* The one-shot pulse that makes "whole vault -> only these" visible. Scale
+ * only; the element is remounted on each flip so the animation replays. */
+.topos-agent-scope-status--block.topos-agent-is-flip {
+  animation: topos-agent-scope-status-pulse var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-scope-status-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.025);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ================= editor modal ================= */
+
+/* The modal is capped by Obsidian's max-height; let the tree absorb the
+   shrink so `.modal-content` itself never grows a scrollbar. */
+.topos-agent-scope-editor-modal .topos-agent-modal-body {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  padding-top: var(--topos-space-2);
+}
+
+.topos-agent-scope-editor {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  width: min(580px, 100%);
+}
+
+.topos-agent-scope-editor > * {
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-editor > .topos-agent-scope-tree {
+  flex: 1 1 auto;
+  min-height: 160px;
+}
+
+.topos-agent-scope-editor-title {
+  font-size: var(--topos-agent-font-heading);
+  font-weight: 600;
+  color: var(--topos-text);
+}
+
+.topos-agent-scope-editor-subtitle {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+  margin-top: 2px;
+}
+
+.topos-agent-scope-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topos-agent-scope-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-scope-search:focus-within {
+  border-color: var(--topos-ink);
+}
+
+.topos-agent-scope-search input {
+  flex: 1;
+  min-width: 0;
+  height: auto;
+  padding: 0;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-scope-search input:focus,
+.topos-agent-scope-search input:focus-visible {
+  border: none;
+  box-shadow: none;
+  outline: none;
+}
+
+button.topos-agent-scope-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 10px;
+  flex: 0 0 auto;
+  border: 1px solid var(--topos-line);
+  box-shadow: none;
+  background: transparent;
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  cursor: pointer;
+}
+
+button.topos-agent-scope-filter.topos-agent-is-active {
+  border-color: var(--topos-ink);
+  color: var(--topos-ink);
+  background: color-mix(in srgb, var(--topos-ink) 6%, transparent);
+}
+
+.topos-agent-scope-tree {
+  max-height: 340px;
+  overflow: auto;
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+
+.topos-agent-scope-tree-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.topos-agent-scope-tree-item {
+  margin: 0;
+}
+
+.topos-agent-scope-children {
+  margin-left: 20px;
+}
+
+.topos-agent-scope-tree-empty {
+  border: 1px dashed var(--topos-line-strong);
+  border-radius: var(--topos-radius-md);
+  padding: 16px;
+  text-align: center;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-scope-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px 0 4px;
+  border-radius: var(--topos-radius-xs);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-scope-row::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: transparent;
+}
+
+.topos-agent-scope-row.topos-agent-is-effective-include::before {
+  background: color-mix(in srgb, var(--topos-success) 45%, transparent);
+}
+
+.topos-agent-scope-row.topos-agent-is-effective-exclude::before {
+  background: color-mix(in srgb, var(--topos-danger) 45%, transparent);
+}
+
+.topos-agent-scope-row.topos-agent-has-rule.topos-agent-is-effective-include::before {
+  background: var(--topos-success);
+}
+
+.topos-agent-scope-row.topos-agent-has-rule.topos-agent-is-effective-exclude::before {
+  background: var(--topos-danger);
+}
+
+.topos-agent-scope-row:hover {
+  background: var(--topos-hover);
+}
+
+.topos-agent-scope-row.topos-agent-is-effective-exclude .topos-agent-scope-row-name,
+.topos-agent-scope-row.topos-agent-is-effective-exclude .topos-agent-scope-row-icon {
+  color: var(--topos-text-faint);
+}
+
+button.topos-agent-scope-row-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  margin-left: 6px;
+  flex: 0 0 auto;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text-faint);
+  cursor: pointer;
+}
+
+button.topos-agent-scope-row-toggle:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+button.topos-agent-scope-row-toggle.topos-agent-is-blank {
+  visibility: hidden;
+}
+
+.topos-agent-scope-row-icon {
+  display: inline-flex;
+  color: var(--topos-text-soft);
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-scope-highlight {
+  background: color-mix(in srgb, var(--topos-ink) 24%, transparent);
+  color: inherit;
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.topos-agent-scope-row-count {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  font-variant-numeric: tabular-nums;
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-row-follows {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-faint);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-row-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--topos-text-faint);
+  flex: 0 0 auto;
+}
+
+.topos-agent-scope-row-marks {
+  display: inline-flex;
+  flex: 0 0 auto;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  overflow: hidden;
+  background: var(--topos-bg);
+  opacity: 0;
+  transition: opacity var(--topos-duration-feedback);
+}
+
+.topos-agent-scope-row:hover .topos-agent-scope-row-marks,
+.topos-agent-scope-row:focus-within .topos-agent-scope-row-marks,
+.topos-agent-scope-row.topos-agent-has-rule .topos-agent-scope-row-marks {
+  opacity: 1;
+}
+
+button.topos-agent-scope-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 8px;
+  border: none;
+  border-left: 1px solid var(--topos-line);
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  cursor: pointer;
+}
+
+button.topos-agent-scope-mark:first-child {
+  border-left: none;
+}
+
+button.topos-agent-scope-mark:hover:not(:disabled) {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+button.topos-agent-scope-mark.topos-agent-is-include.topos-agent-is-active {
+  background: color-mix(in srgb, var(--topos-success) 16%, transparent);
+  color: var(--topos-success);
+  font-weight: 600;
+}
+
+button.topos-agent-scope-mark.topos-agent-is-exclude.topos-agent-is-active {
+  background: color-mix(in srgb, var(--topos-danger) 14%, transparent);
+  color: var(--topos-danger);
+  font-weight: 600;
+}
+
+button.topos-agent-scope-mark:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.topos-agent-scope-editor-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--topos-line);
+  flex-wrap: wrap;
+}
+
+.topos-agent-scope-editor-counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-scope-editor-estimate {
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-scope-editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
+}

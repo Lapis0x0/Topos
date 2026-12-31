@@ -1,0 +1,9 @@
+/* `ObsidianIcon` (src/components/common/ObsidianIcon.tsx): a `setIcon`-based
+ * glyph wrapper. Deliberately has no `size` prop — sizing/color are each
+ * consumer's responsibility via a `<container> svg { width; height }` rule,
+ * same convention as the other setIcon-based glyphs in this codebase. */
+.topos-agent-obsidian-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

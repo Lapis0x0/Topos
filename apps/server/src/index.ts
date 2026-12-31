@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
+import { agentHost } from '@topos/agent/host'
 import { Context } from '@topos/cordis'
 import { coreHost } from '@topos/core/host'
 import { markdownHost } from '@topos/markdown/host'
@@ -49,6 +50,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)
     ctx.use(whiteboardHost)
+    ctx.use(agentHost, { vault: resolve(options.vault) })
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

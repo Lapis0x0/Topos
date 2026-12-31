@@ -1,0 +1,259 @@
+/*
+ * ask_user_question panel — paused/awaiting state where the model asks the
+ * user 1-3 structured questions. Rendered in place of the usual tool call
+ * card. State variants:
+ *   --pending  : interactive form, primary accent strip
+ *   --answered : compact read-only echo with check icons
+ *   --rejected : "system rejected" notice
+ *   --aborted  : "stopped" notice
+ *   --error    : schema validation error from the gateway
+ */
+
+.topos-agent-ask-user-question {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-2);
+  padding: var(--topos-space-3) var(--topos-space-3) var(--topos-space-3) var(--topos-space-4);
+  margin: var(--topos-space-2) 0;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background-color: var(--topos-bg-side);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-ask-user-question::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  border-radius: var(--topos-radius-md) 0 0 var(--topos-radius-md);
+  background-color: var(--topos-ink);
+}
+
+.topos-agent-ask-user-question--answered::before {
+  background-color: var(--topos-text-soft);
+}
+
+.topos-agent-ask-user-question--rejected::before,
+.topos-agent-ask-user-question--aborted::before,
+.topos-agent-ask-user-question--error::before {
+  background-color: var(--topos-danger-text);
+}
+
+.topos-agent-ask-user-question-header {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  font-weight: 500;
+  color: var(--topos-text);
+}
+
+.topos-agent-ask-user-question--answered .topos-agent-ask-user-question-header {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-ask-user-question-body {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-ask-user-question-questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-ask-user-question-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-ask-user-question-prompt {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  font-weight: 500;
+  color: var(--topos-text);
+}
+
+.topos-agent-ask-user-question-answered-icon {
+  color: var(--topos-ink);
+}
+
+.topos-agent-ask-user-question-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-ask-user-question-chip {
+  appearance: none;
+  -webkit-appearance: none;
+  max-width: 100%;
+  height: auto;
+  padding: 2px var(--topos-space-2);
+  border-radius: var(--topos-radius-xs);
+  border: 2px solid var(--topos-line);
+  box-shadow: none;
+  background-color: transparent;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-meta);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: start;
+  cursor: pointer;
+}
+
+.topos-agent-ask-user-question-chip:hover {
+  border-color: var(--topos-line-strong);
+}
+
+.topos-agent-ask-user-question-chip--selected,
+.topos-agent-ask-user-question-chip--selected:hover {
+  background-color: transparent;
+  color: var(--topos-text);
+  border-color: var(--topos-ink);
+}
+
+.topos-agent-ask-user-question-checkboxes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-ask-user-question-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+  cursor: pointer;
+  color: var(--topos-text);
+}
+
+.topos-agent-ask-user-question-checkbox-label input[type='checkbox'] {
+  margin: 0;
+}
+
+.topos-agent-ask-user-question-textarea {
+  width: 100%;
+  min-height: 60px;
+  max-height: 160px;
+  padding: var(--topos-space-2);
+  border-radius: var(--topos-radius-xs);
+  border: 1px solid var(--topos-line);
+  background-color: var(--topos-bg);
+  color: var(--topos-text);
+  font-family: var(--topos-font-sans);
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  resize: vertical;
+}
+
+.topos-agent-ask-user-question-textarea:focus {
+  outline: none;
+  border-color: var(--topos-ink);
+}
+
+.topos-agent-ask-user-question-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--topos-space-2);
+}
+
+.topos-agent-ask-user-question-footer-hint {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-ask-user-question-footer-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+}
+
+.topos-agent-ask-user-question-cancel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  padding: var(--topos-space-1) var(--topos-space-3);
+  border-radius: var(--topos-radius-xs);
+  border: none;
+  box-shadow: none;
+  background-color: transparent;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+.topos-agent-ask-user-question-cancel:hover:not(:disabled) {
+  background-color: var(--topos-hover);
+  color: var(--topos-text);
+  box-shadow: none;
+}
+
+.topos-agent-ask-user-question-cancel:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.topos-agent-ask-user-question-submit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  padding: var(--topos-space-1) var(--topos-space-3);
+  border-radius: var(--topos-radius-xs);
+  border: none;
+  background-color: var(--topos-ink);
+  color: var(--topos-on-ink);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.topos-agent-ask-user-question-submit:hover:not(:disabled) {
+  background-color: var(--topos-ink);
+}
+
+.topos-agent-ask-user-question-submit:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.topos-agent-ask-user-question-item--answered .topos-agent-ask-user-question-answer {
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  padding-left: calc(var(--topos-space-1) + 14px);
+}
+
+.topos-agent-ask-user-question-footer-meta {
+  align-self: flex-end;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+/* "Other" escape hatch — distinguished from preset options with a dashed border. */
+.topos-agent-ask-user-question-chip--other {
+  border-style: dashed;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-ask-user-question-chip--other.topos-agent-ask-user-question-chip--selected {
+  color: var(--topos-text);
+}
+
+.topos-agent-ask-user-question-checkbox-label--other {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-ask-user-question-textarea--other {
+  min-height: 44px;
+  margin-top: var(--topos-space-1);
+}
+
+.topos-agent-ask-user-question-optional-hint {
+  margin-left: auto;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 400;
+}

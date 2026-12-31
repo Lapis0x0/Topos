@@ -1,0 +1,12 @@
+/* With less motion wanted, nothing of the chat moves. 0.01ms rather than 0, so transitionend and animationend still fire. */
+@media (prefers-reduced-motion: reduce) {
+  [class*='topos-agent-'],
+  [class*='topos-agent-']::before,
+  [class*='topos-agent-']::after {
+    animation-duration: 0.01ms;
+    animation-delay: 0ms;
+    animation-iteration-count: 1;
+    transition-duration: 0.01ms;
+    transition-delay: 0ms;
+  }
+}

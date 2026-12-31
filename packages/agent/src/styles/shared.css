@@ -1,0 +1,272 @@
+/* On touch the icon alone is a far smaller target than a fingertip. Grow the
+   hit area with a pseudo-element so the row's column widths stay put. */
+
+.topos-agent-assistant-message-metadata {
+  display: flex;
+  flex-direction: column;
+  --topos-agent-assistant-metadata-dot-size: 6px;
+  --topos-agent-assistant-metadata-dot-gap: 8px;
+  --topos-agent-assistant-metadata-line-offset: calc(var(--topos-agent-assistant-metadata-dot-size) / 2);
+  margin: 0;
+  transition:
+    transform var(--topos-duration-enter) var(--topos-ease-out),
+    opacity 180ms ease;
+}
+
+.topos-agent-assistant-message-metadata.topos-agent-is-active {
+  box-shadow: none;
+}
+
+.topos-agent-assistant-message-metadata--requesting {
+  transform: translateY(0);
+}
+
+.topos-agent-assistant-message-metadata--thinking,
+.topos-agent-assistant-message-metadata--generating {
+  transform: translateY(-1px);
+}
+
+.topos-agent-assistant-message-metadata--settled {
+  opacity: 0.96;
+}
+
+.topos-agent-assistant-message-metadata--generating .topos-agent-assistant-message-metadata-label-text,
+.topos-agent-assistant-message-metadata--settled .topos-agent-assistant-message-metadata-label-text {
+  color: color-mix(in srgb, var(--topos-text-faint) 78%, var(--topos-text-soft));
+}
+
+/*
+ * 思考全文只在展开时挂载（见 AssistantMessageReasoning），所以这里没有"折叠
+ * 态"可言：元素一出现就是终态。改为条件渲染之前，两态是靠 .is-expanded 切换
+ * opacity / transform 实现的，但那两个属性上从来没有 transition——展开一直是
+ * 瞬时的。这里保持同样的观感，不引入入场动画。
+ */
+.topos-agent-assistant-message-metadata-content {
+  color: var(--topos-text-soft);
+  min-height: 0;
+  overflow: hidden;
+  margin-left: var(--topos-agent-assistant-metadata-line-offset);
+  padding: 0 0 var(--topos-space-2) calc(var(--topos-space-2) + var(--topos-agent-assistant-metadata-dot-gap));
+  font-size: var(--topos-agent-font-ui);
+  border-left: 1px solid color-mix(in srgb, var(--topos-line) 80%, transparent);
+}
+
+.topos-agent-assistant-message-metadata-content .topos-rendered {
+  color: inherit;
+}
+
+.topos-agent-assistant-message-metadata-preview {
+  position: relative;
+  contain: layout paint;
+  height: 1.4em;
+  max-height: 0;
+  overflow: hidden;
+  margin-left: calc(
+    var(--topos-agent-assistant-metadata-line-offset) + var(--topos-space-2) + var(--topos-agent-assistant-metadata-dot-gap)
+  );
+  color: color-mix(in srgb, var(--topos-text-faint) 72%, var(--topos-text-soft));
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    max-height 240ms var(--topos-ease-out),
+    opacity 180ms ease,
+    transform var(--topos-duration-enter) var(--topos-ease-out),
+    margin-bottom var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+/*
+ * 顶部锚定：视口长高时轨道原地不动，新行由下边缘扫出来。若改锚到 bottom，
+ * 轨道会跟着正在过渡的下边缘漂移，就必须再叠一个反向 transform 去抵消它——
+ * 而 height 只能在主线程逐帧重排、transform 跑在合成线程，两者无法保持同步，
+ * 主线程一卡帧旧行就会向上窜。位移只承担封顶后的滚动量。
+ */
+.topos-agent-assistant-message-metadata-preview-track {
+  position: absolute;
+  inset-inline: 0;
+  top: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transform: translateY(calc(var(--topos-agent-assistant-metadata-preview-scroll-offset, 0px) * -1));
+  will-change: transform;
+}
+
+.topos-agent-assistant-message-metadata.topos-agent-is-expanded .topos-agent-assistant-message-metadata-preview {
+  max-height: 0;
+  margin-bottom: 0;
+  opacity: 0;
+}
+
+/*
+ * 面板式预览：user message 后的首条 thinking 用多行视口，随内容长高、
+ * 封顶后内容在顶部渐隐遮罩后上滚。高度由组件量测后写入
+ * --topos-agent-assistant-metadata-preview-viewport-height 驱动，收场时归零。
+ * 动效豁免（height 属布局属性）：视口 contain: layout paint 已隔离重排，
+ * 而“视口自身长高”无法用 transform 表达。封顶后 height 恒定、与轨道位移互斥，
+ * 不会出现两条动画争抢同一段视觉位置。
+ */
+.topos-agent-assistant-message-metadata-preview--panel {
+  height: var(--topos-agent-assistant-metadata-preview-viewport-height, 0px);
+  max-height: none;
+  transition:
+    height var(--topos-duration-enter) var(--topos-ease-out),
+    opacity 180ms ease,
+    transform var(--topos-duration-enter) var(--topos-ease-out),
+    margin-bottom var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-assistant-message-metadata.topos-agent-is-expanded .topos-agent-assistant-message-metadata-preview--panel {
+  max-height: none;
+}
+
+.topos-agent-assistant-message-metadata-preview--panel.topos-agent-is-overflowing {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, var(--topos-text) 16px);
+  mask-image: linear-gradient(to bottom, transparent 0, var(--topos-text) 16px);
+}
+
+.topos-agent-assistant-message-metadata-toggle {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--topos-space-1);
+  width: 100%;
+  height: 24px;
+  min-height: 24px;
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  color: var(--topos-text-soft);
+  background: transparent;
+  background-color: transparent;
+  cursor: pointer;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  user-select: none;
+  text-align: left;
+  transition:
+    background-color 140ms ease,
+    color 180ms ease;
+
+  &:hover {
+    background-color: transparent;
+  }
+}
+
+.topos-agent-assistant-message-metadata-toggle.topos-agent-is-static {
+  cursor: default;
+}
+
+.topos-agent-assistant-message-metadata-toggle.topos-agent-is-static:hover {
+  background-color: transparent;
+}
+
+.topos-agent-assistant-message-metadata-toggle:disabled {
+  opacity: 1;
+  background: transparent;
+  box-shadow: none;
+}
+
+.topos-agent-assistant-message-metadata-toggle:focus,
+.topos-agent-assistant-message-metadata-toggle:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+
+.topos-agent-assistant-message-metadata-label {
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.topos-agent-assistant-message-metadata-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--topos-agent-leading-ui-multiline);
+  color: color-mix(in srgb, var(--topos-text-soft) 92%, var(--topos-text));
+  transition:
+    opacity var(--topos-duration-exit) ease,
+    transform var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-assistant-message-metadata-label-title {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-assistant-message-metadata-label-detail {
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-assistant-message-metadata-loader {
+  margin-left: 2px;
+}
+
+.topos-agent-assistant-message-metadata-loader.topos-agent-dot-loader-minimal {
+  gap: 3px;
+}
+
+.topos-agent-assistant-message-metadata-loader.topos-agent-dot-loader-minimal span {
+  width: 3px;
+  height: 3px;
+}
+
+.topos-agent-assistant-message-metadata-toggle-icon {
+  width: var(--topos-agent-toolcall-status-icon-size, 16px);
+  height: var(--topos-agent-toolcall-status-icon-size, 16px);
+  flex: 0 0 auto;
+  color: color-mix(in srgb, var(--topos-text-faint) 84%, var(--topos-text-soft));
+  opacity: 0.68;
+  transition:
+    color 180ms ease,
+    transform var(--topos-duration-enter) var(--topos-ease-out),
+    opacity var(--topos-duration-exit) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .topos-agent-assistant-message-metadata-toggle-icon {
+    opacity: 0;
+  }
+
+  .topos-agent-assistant-message-metadata-toggle:hover .topos-agent-assistant-message-metadata-toggle-icon,
+  .topos-agent-assistant-message-metadata-toggle:focus-visible .topos-agent-assistant-message-metadata-toggle-icon {
+    opacity: 0.68;
+  }
+}
+
+.topos-agent-obsidian-code-block {
+  pre {
+    margin: 0;
+  }
+}
+
+/* ============== Shared utility & overrides (audit fixes) ============== */
+
+/* Typeahead menu container positioned via CSS variables */
+.topos-agent-typeahead-menu {
+  position: absolute;
+  top: var(--topos-agent-top, 0);
+  left: var(--topos-agent-left, 0);
+  width: var(--topos-agent-width, auto);
+  height: var(--topos-agent-height, auto);
+  z-index: 1000;
+}
+
+.topos-agent-split-button {
+  display: flex;
+  align-items: center;
+
+  .topos-agent-split-button-primary {
+    border-radius: var(--topos-radius-md) 0 0 var(--topos-radius-md);
+  }
+
+  .topos-agent-split-button-toggle {
+    padding: var(--topos-space-1);
+    border-radius: 0 var(--topos-radius-md) var(--topos-radius-md) 0;
+    border-left: none;
+  }
+}

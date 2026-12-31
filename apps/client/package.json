@@ -8,6 +8,7 @@
     "build": "vite build"
   },
   "dependencies": {
+    "@topos/agent": "workspace:*",
     "@topos/cordis": "workspace:*",
     "@topos/core": "workspace:*",
     "@topos/markdown": "workspace:*",

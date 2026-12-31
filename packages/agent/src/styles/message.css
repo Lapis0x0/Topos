@@ -1,0 +1,1390 @@
+.topos-agent-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.topos-agent-toolcall-container {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+}
+
+.topos-agent-toolcall-border-top {
+  border-top: none;
+}
+
+.topos-agent-toolcall {
+  --topos-agent-toolcall-status-icon-size: 16px;
+  --topos-agent-toolcall-rail-x: calc(var(--topos-agent-toolcall-status-icon-size) / 2);
+  --topos-agent-toolcall-content-gap: 14px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--topos-space-1);
+  padding: 0;
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-ui);
+}
+
+.topos-agent-toolcall-header {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  background: transparent;
+  background-color: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  border-radius: 2px;
+  cursor: pointer;
+  user-select: none;
+  min-height: 24px;
+  color: var(--topos-text-soft);
+  transition: color var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-toolcall-header:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--topos-ink) 55%, transparent);
+  outline-offset: 1px;
+  box-shadow: none;
+  background: transparent;
+}
+
+.topos-agent-toolcall-header:hover {
+  background-color: transparent;
+  color: var(--topos-text);
+}
+
+.topos-agent-toolcall-header-content {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.topos-agent-toolcall-header-icon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--topos-agent-toolcall-status-icon-size);
+  height: var(--topos-agent-toolcall-status-icon-size);
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-toolcall-header-icon--expand {
+  color: var(--topos-text-faint);
+  opacity: 0.9;
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .topos-agent-toolcall-header-icon--expand {
+    opacity: 0;
+  }
+
+  .topos-agent-toolcall-header:hover .topos-agent-toolcall-header-icon--expand,
+  .topos-agent-toolcall-header:focus-visible .topos-agent-toolcall-header-icon--expand {
+    opacity: 0.9;
+  }
+}
+
+.topos-agent-toolcall-header-tool-name {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  min-width: 0;
+  font-family: var(--topos-font-sans);
+  font-weight: 400;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+.topos-agent-toolcall-header-title,
+.topos-agent-toolcall-header-separator {
+  flex: 0 0 auto;
+  white-space: nowrap;
+}
+
+.topos-agent-toolcall-header-title {
+  color: var(--topos-text-soft);
+  font-weight: 400;
+}
+
+.topos-agent-toolcall-header-summary {
+  min-width: 0;
+  flex: 0 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-toolcall-header-summary-command {
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-toolcall-header-edit-deltas {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-left: 6px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-toolcall-header-edit-added {
+  color: var(--topos-success);
+}
+
+.topos-agent-toolcall-header-edit-removed {
+  color: var(--topos-danger-text);
+}
+
+.topos-agent-toolcall-content {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-size: var(--topos-agent-font-meta);
+  gap: var(--topos-space-1);
+  max-height: 600px;
+  overflow: auto;
+  padding: 0 6px var(--topos-space-1) var(--topos-agent-toolcall-content-gap);
+  margin-top: 2px;
+  margin-left: var(--topos-agent-toolcall-rail-x);
+  border-left: 1px solid color-mix(in srgb, var(--topos-line) 85%, transparent);
+  /* Expand animates in (L2 enter); collapse is intentionally instant
+   * (L1 receipt) — no exit animation here. */
+  animation: topos-agent-toolcall-content-enter var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-toolcall-content-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.topos-agent-toolcall-content-section {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.topos-agent-toolcall-footer {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  padding: var(--topos-space-1);
+  /* pending↔running remount animates in (L2 enter); collapse (unmount) is
+   * intentionally instant — no exit animation here. */
+  animation: topos-agent-toolcall-footer-enter var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-toolcall-footer-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.topos-agent-toolcall-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-toolcall-footer-actions button {
+  background-color: var(--topos-fill);
+  border: 1px solid var(--topos-line);
+  box-shadow: none;
+}
+
+.topos-agent-toolcall-footer-actions button:hover {
+  background-color: var(--topos-hover);
+  border: 1px solid var(--topos-line-strong);
+  box-shadow: none;
+}
+
+/* OpenAI-Style Thinking Loader - OpenAI 风格思考动画 */
+.topos-agent-thinking-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* 旋转的 Sparkles 图标 */
+.topos-agent-thinking-icon {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--topos-ink) 15%, transparent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--topos-ink) 20%, transparent),
+    0 1px 4px color-mix(in srgb, var(--topos-ink) 10%, transparent);
+}
+
+.topos-agent-thinking-icon-svg {
+  color: var(--topos-ink);
+  animation: topos-agent-thinking-icon-spin 3s linear infinite;
+}
+
+@keyframes topos-agent-thinking-icon-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* 高光流动的文字 */
+.topos-agent-thinking-text {
+  font-size: var(--topos-agent-font-title);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+  background: linear-gradient(
+    90deg,
+    var(--topos-text-soft) 0%,
+    var(--topos-text-soft) 30%,
+    var(--topos-text) 50%,
+    var(--topos-text-soft) 70%,
+    var(--topos-text-soft) 100%
+  );
+  background-size: 200% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: topos-agent-thinking-text-shimmer 2s ease-in-out infinite;
+}
+
+@keyframes topos-agent-thinking-text-shimmer {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
+}
+
+/* 流式 markdown 的显影尾巴 —— streamingReveal 的 rehype 插件按播出帧把尾窗切成
+   span，每个 span 以内联样式带上交替的动画名（-a / -b）与等于字符年龄的负
+   animation-delay。相位必须取自年龄而非挂载时刻：react-markdown 按序号复用
+   节点，同一个 DOM 节点每帧对应的段会变，交替动画名强制重启，让负 delay 重新
+   对相；帧间的透明度插值由浏览器在显示帧完成，播出循环维持 30fps 不动。
+   这个动画的目标是遮蔽 30Hz 播出的阶跃感，不是可见的显影效果：linear 而非入场
+   曲线，就是为了让尾部在任意时刻都是均匀的亮度斜坡，而不是一块一块地冒。
+   降级：JS 侧 prefers-reduced-motion 时不产生 span，CSS 全局兜底同样覆盖。 */
+.topos-agent-stream-reveal {
+  display: inline;
+  animation-duration: var(--topos-duration-feedback);
+  animation-timing-function: linear;
+  animation-fill-mode: both;
+}
+
+.topos-agent-dot-loader-minimal {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-dot-loader-minimal span {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.35;
+  animation: topos-agent-dot-loader-pulse 1s ease-in-out infinite;
+}
+
+.topos-agent-dot-loader-minimal span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+
+.topos-agent-dot-loader-minimal span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+
+@keyframes topos-agent-dot-loader-pulse {
+  0%,
+  80%,
+  100% {
+    transform: scale(0.6);
+    opacity: 0.25;
+  }
+  40% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+}
+
+.topos-agent-tooltip-content {
+  background-color: var(--topos-bg);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  padding: var(--topos-space-1) var(--topos-space-2);
+  font-size: var(--topos-agent-font-meta);
+  animation: topos-agent-fade-in var(--topos-duration-feedback) ease;
+}
+
+/* Radix 渲染的 popper wrapper 默认 z-index: auto，在 Obsidian Settings Modal
+   （--layer-modal）里会被盖住。给含 topos-agent-tooltip-content 的 wrapper 显式抬到
+   menu 层级，保证 modal 内 hover 也能看到 tooltip。 */
+[data-radix-popper-content-wrapper]:has(.topos-agent-tooltip-content) {
+  z-index: 65;
+}
+
+@keyframes topos-agent-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.topos-agent-assistant-message-actions {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: var(--topos-space-1);
+  flex: 0 0 auto;
+}
+
+.topos-agent-user-message-actions {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--topos-space-1);
+  padding: 2px var(--topos-space-1) 0;
+  box-sizing: border-box;
+  z-index: 1;
+}
+
+.topos-agent-user-message-action-btn {
+  flex-shrink: 0;
+}
+
+/*
+ * A message's actions show only while the pointer is over that message: the
+ * user's card, or the whole assistant reply. They also stay while a control
+ * among them is expanded (the reply's more-actions row) and while keyboard
+ * focus is on one of them, so Tab never lands on an invisible button; focus a
+ * mouse click leaves behind does not match :focus-visible. Touch screens have
+ * no hover, so there the actions always show.
+ */
+.topos-agent-message-hover-actions {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-2px);
+  transition:
+    opacity var(--topos-duration-exit) ease,
+    transform var(--topos-duration-exit) var(--topos-ease-out);
+}
+
+.topos-agent-user-message-card:hover ~ .topos-agent-message-hover-actions,
+.topos-agent-assistant-tool-message-group:hover > .topos-agent-assistant-message-footer > .topos-agent-message-hover-actions,
+.topos-agent-message-hover-actions:hover,
+.topos-agent-message-hover-actions:has([aria-expanded='true']),
+.topos-agent-message-hover-actions:has(:focus-visible) {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+@media (hover: none) {
+  .topos-agent-message-hover-actions {
+    opacity: 1;
+    pointer-events: auto;
+    transform: none;
+  }
+}
+
+.topos-agent-assistant-group-body {
+  --topos-agent-chat-activity-gap: 0px;
+  --topos-agent-chat-answer-gap: var(--topos-space-2);
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-agent-chat-activity-gap);
+}
+
+/* The group owns vertical rhythm. Activity rows no longer accumulate margins
+ * from their individual implementations, while prose keeps a slightly larger
+ * separation from the activity timeline. */
+.topos-agent-assistant-group-body > .topos-agent-assistant-answer-item:not(.topos-agent-has-visible-reasoning) {
+  margin-top: calc(var(--topos-agent-chat-answer-gap) - var(--topos-agent-chat-activity-gap));
+}
+
+/* A prose-bearing assistant item also creates breathing room before the next
+ * activity item (tool card, summary, or thinking row). Consecutive activity
+ * items remain flush because neither side matches this rule. */
+.topos-agent-assistant-group-body > .topos-agent-assistant-answer-item + * {
+  margin-top: var(--topos-agent-chat-answer-gap);
+}
+
+.topos-agent-assistant-answer-item.topos-agent-has-visible-reasoning {
+  gap: var(--topos-agent-chat-answer-gap);
+}
+
+.topos-agent-assistant-message-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--topos-space-2);
+  margin-top: var(--topos-space-2);
+}
+
+.topos-agent-agent-edit-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 2px;
+  padding: 8px 12px 6px;
+  border: 1px solid var(--topos-line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--topos-bg-side) 82%, var(--topos-bg));
+}
+
+.topos-agent-agent-edit-summary-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 0;
+}
+
+.topos-agent-agent-edit-summary-totals,
+.topos-agent-agent-edit-summary-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-compact);
+}
+
+.topos-agent-agent-edit-summary-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.topos-agent-agent-edit-summary-item {
+  padding-top: 6px;
+  padding-bottom: 2px;
+  border-top: 1px solid color-mix(in srgb, var(--topos-line) 75%, transparent);
+}
+
+.topos-agent-agent-edit-summary-item-trailing {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  padding-right: 10px;
+}
+
+.topos-agent-agent-edit-summary-deltas {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  text-align: right;
+}
+
+.topos-agent-agent-edit-summary-item:last-child {
+  padding-bottom: 0;
+}
+
+.topos-agent-agent-edit-summary-path {
+  all: unset;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  min-height: 0;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  appearance: none;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  color: var(--topos-text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.topos-agent-agent-edit-summary-badge {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  font-size: var(--topos-agent-font-micro);
+  line-height: var(--topos-agent-leading-ui);
+}
+
+.topos-agent-agent-edit-summary-badge--create {
+  border-color: color-mix(in srgb, var(--topos-success) 24%, transparent);
+  background: color-mix(in srgb, var(--topos-success) 14%, transparent);
+  color: color-mix(in srgb, var(--topos-success) 78%, var(--topos-text));
+}
+
+.topos-agent-agent-edit-summary-badge--delete {
+  border-color: color-mix(in srgb, var(--topos-danger) 24%, transparent);
+  background: color-mix(in srgb, var(--topos-danger) 14%, transparent);
+  color: color-mix(in srgb, var(--topos-danger) 78%, var(--topos-text));
+}
+
+.topos-agent-agent-edit-summary-path-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-agent-edit-summary-path:hover,
+.topos-agent-agent-edit-summary-path:focus-visible {
+  color: var(--topos-ink);
+  background: transparent;
+  background-image: none;
+  box-shadow: none;
+  border-color: transparent;
+  outline: none;
+}
+
+.topos-agent-agent-edit-summary-path:hover .topos-agent-agent-edit-summary-path-text,
+.topos-agent-agent-edit-summary-path:focus-visible .topos-agent-agent-edit-summary-path-text {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+}
+
+.topos-agent-agent-edit-summary-added {
+  color: var(--topos-success);
+}
+
+.topos-agent-agent-edit-summary-removed {
+  color: var(--topos-danger);
+}
+
+.topos-agent-agent-edit-summary-neutral {
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-assistant-error-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    'header header'
+    'body action';
+  align-items: start;
+  row-gap: 4px;
+  column-gap: 12px;
+  margin-top: var(--topos-space-1);
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--topos-danger) 28%, var(--topos-line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--topos-bg-side) 88%, var(--topos-bg));
+}
+
+.topos-agent-assistant-error-card-header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-compact);
+  font-weight: 500;
+}
+
+.topos-agent-assistant-error-card-header > span {
+  min-width: 0;
+}
+
+.topos-agent-assistant-error-card-header svg {
+  flex: 0 0 auto;
+  color: var(--topos-danger);
+}
+
+.topos-agent-assistant-error-card-body {
+  grid-area: body;
+  min-width: 0;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topos-agent-assistant-error-card-footer {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+button.topos-agent-assistant-error-card-details-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: auto;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-compact);
+  cursor: pointer;
+}
+
+button.topos-agent-assistant-error-card-details-toggle:hover {
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+}
+
+button.topos-agent-assistant-error-card-details-toggle:focus-visible {
+  outline: 2px solid var(--topos-ink);
+  outline-offset: 2px;
+}
+
+button.topos-agent-assistant-error-card-details-toggle {
+  margin-inline-start: auto;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-assistant-error-card-details-toggle svg {
+  transition: transform var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-assistant-error-card-details-toggle svg.topos-agent-is-open {
+  transform: rotate(180deg);
+}
+
+pre.topos-agent-assistant-error-card-details {
+  grid-column: 1 / -1;
+  max-height: 240px;
+  min-width: 0;
+  margin: 2px 0 0;
+  padding: 8px;
+  overflow: auto;
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  color: var(--topos-text-soft);
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-code);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topos-agent-assistant-tool-running-preview {
+  margin-top: var(--topos-agent-chat-answer-gap);
+  animation: topos-agent-tool-activity-row-enter var(--topos-duration-enter) var(--topos-ease-out) both;
+}
+
+.topos-agent-assistant-tool-running-preview-header {
+  cursor: default;
+}
+
+.topos-agent-assistant-tool-running-preview-header:hover {
+  background-color: transparent;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-llm-inline-info {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  flex: 1 1 auto;
+  font-size: var(--topos-agent-font-micro);
+  color: var(--topos-text-faint);
+  padding-left: var(--topos-space-2);
+}
+
+.topos-agent-llm-inline-info-content {
+  display: inline-flex;
+  align-items: center;
+  /* Sits at the footer's right edge; the reply actions own the left. */
+  justify-content: flex-end;
+  gap: var(--topos-space-2);
+  min-width: 0;
+  flex: 1 1 auto;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topos-agent-llm-inline-info-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+/*
+ * Off-screen "ghost" rows used only for measuring each compression level's
+ * natural width. Mirrors the styles of the visible row so measurements are
+ * accurate, but does not participate in layout.
+ */
+.topos-agent-llm-inline-info-ghosts {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.topos-agent-llm-inline-info-ghost {
+  visibility: hidden;
+  flex: 0 0 auto;
+  overflow: visible;
+  width: max-content;
+}
+
+/* Rich details shown in the hover tooltip — always full fidelity regardless
+ * of how aggressively the inline row has been compressed.
+ *
+ * Design goal: a single calm tone. One row per metric, icon/label/value in the
+ * same muted color family, only the numeric values tinted stronger. Cache
+ * detail folds under Input as a tight sub-line. */
+.topos-agent-llm-inline-info-tooltip-content {
+  z-index: 1000;
+  padding: var(--topos-space-3) var(--topos-space-4);
+  min-width: 360px;
+}
+
+.topos-agent-llm-inline-info-tooltip {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--topos-agent-font-ui);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-llm-inline-info-tooltip-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.topos-agent-llm-inline-info-tooltip-title {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-3);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-llm-inline-info-tooltip-title-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-3);
+  margin-left: auto;
+}
+
+.topos-agent-llm-inline-info-tooltip-divider {
+  height: 1px;
+  background: var(--topos-line);
+  margin: 2px 0;
+}
+
+/* Override Obsidian's default <button> chrome (white bg, shadow). The
+ * `button.<class>` selector is needed because Obsidian's `button { ... }`
+ * rule out-specifies a plain class. */
+/* Compact per-call grid: index + ↑(含 cached %) + ↓ + ⚡ + 🕐. Negative
+ * right-margin + matching padding-right extends the scroll track to the
+ * tooltip's right edge — otherwise the scrollbar floats mid-air and visually
+ * suggests "a box inside a box". The padding keeps the row content aligned
+ * with the title/footer above and below. */
+.topos-agent-llm-inline-info-breakdown-list {
+  display: grid;
+  /* Last column is 1fr so the duration cell extends to the grid's right edge,
+   * visually aligning with the summary block in the title (which also hugs the
+   * tooltip's right inner wall via margin-left: auto). */
+  grid-template-columns: 3ch repeat(3, max-content) 1fr;
+  column-gap: var(--topos-space-3);
+  row-gap: var(--topos-space-1);
+  /* ~8 rows visible; beyond that scrolls within the panel without flicker
+   * because Radix Tooltip keeps content alive while pointer is over it. */
+  max-height: calc(var(--topos-agent-font-ui) * 1.4 * 8 + var(--topos-space-1) * 7);
+  overflow-y: auto;
+  margin-right: calc(-1 * var(--topos-space-4));
+  padding-right: var(--topos-space-4);
+  font-size: var(--topos-agent-font-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-llm-inline-info-breakdown-row > .topos-agent-llm-inline-info-breakdown-cell:last-child {
+  justify-self: end;
+}
+
+.topos-agent-llm-inline-info-tooltip-footer {
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-llm-inline-info-breakdown-row {
+  display: contents;
+}
+
+.topos-agent-llm-inline-info-breakdown-index {
+  color: var(--topos-text-faint);
+  text-align: right;
+}
+
+.topos-agent-llm-inline-info-breakdown-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-llm-inline-info-breakdown-cell .topos-agent-llm-inline-info-icon {
+  height: var(--topos-space-3);
+  width: var(--topos-space-3);
+  opacity: 0.85;
+}
+
+.topos-agent-llm-inline-info-tooltip-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-llm-inline-info-tooltip-row .topos-agent-llm-inline-info-icon {
+  height: var(--topos-space-3);
+  width: var(--topos-space-3);
+  color: var(--topos-text-soft);
+  opacity: 0.85;
+}
+
+.topos-agent-llm-inline-info-tooltip-label {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-llm-inline-info-tooltip-value {
+  font-variant-numeric: tabular-nums;
+  color: var(--topos-text);
+}
+
+.topos-agent-llm-inline-info-tooltip-sub {
+  padding-left: calc(var(--topos-space-3) + var(--topos-space-3));
+  margin-top: calc(6px * -1);
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-agent-llm-inline-info-icon {
+  height: var(--topos-space-3);
+  width: var(--topos-space-3);
+}
+
+.topos-agent-llm-inline-info-icon--input {
+  color: inherit;
+}
+
+.topos-agent-llm-inline-info-icon--output {
+  color: inherit;
+}
+
+.topos-agent-llm-inline-info-icon--speed {
+  color: inherit;
+}
+
+.topos-agent-llm-inline-info-icon--time {
+  color: inherit;
+}
+
+.topos-agent-markdown-handoff {
+  position: relative;
+  min-width: 0;
+}
+
+.topos-agent-markdown-handoff.topos-agent-is-pending > .topos-agent-markdown-handoff-final {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.topos-agent-markdown-handoff.topos-agent-is-complete > .topos-agent-markdown-handoff-fallback {
+  display: none;
+}
+
+.topos-agent-streaming-math-pending {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * Wide content inside chat-panel markdown — tables, code blocks — must not
+ * push the chat panel itself wider than the viewport. Scoped to
+ * `.topos-agent-chat-messages` so Apply view / settings markdown (which renders
+ * inside their own width-constrained surfaces) keeps its native sizing.
+ *
+ * Two parts are required:
+ *
+ * 1. Reset `min-width: auto` along the flex chain from `.topos-agent-chat-messages`
+ *    down to `.topos-agent-markdown-rendered`. Without this, every flex ancestor
+ *    grows to fit a wide table's intrinsic width, so width constraints on
+ *    `.topos-agent-markdown-rendered` and below never bite. The `> *` selectors
+ *    target the anonymous wrapper `<div>` that `AssistantMessageContent`
+ *    puts around each markdown block.
+ * 2. Constrain wide elements themselves: tables wrap their cells to fit the
+ *    panel (no horizontal scroll); `<pre>` keeps internal horizontal scroll
+ *    because wrapping code is visually worse than scrolling it.
+ */
+.topos-agent-chat-timeline-row,
+.topos-agent-chat-messages-assistant,
+.topos-agent-chat-messages-user,
+.topos-agent-chat-messages-assistant > *,
+.topos-agent-chat-messages-user > *,
+.topos-agent-chat-messages .topos-agent-markdown-rendered {
+  min-width: 0;
+}
+
+/* Tables: fill the panel and wrap content instead of horizontally scrolling.
+ * `.table-wrapper` is what newer Obsidian wraps `<table>` in; the `table`
+ * selector is a fallback for older versions that render `<table>` directly.
+ * `display: block` is deliberately NOT applied to `table` so column-width
+ * calculation stays native. */
+.topos-agent-chat-messages .topos-agent-markdown-rendered :is(.om-table-wrap, table) {
+  max-width: 100%;
+  width: 100%;
+}
+/* Long unbreakable tokens (snake_case identifiers, URLs) would otherwise
+ * push cells beyond their container — `overflow-wrap: anywhere` lets the
+ * browser break inside such tokens as a last resort. */
+.topos-agent-chat-messages .topos-agent-markdown-rendered :is(th, td) {
+  overflow-wrap: anywhere;
+}
+
+.topos-agent-chat-messages .topos-agent-markdown-rendered pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.topos-agent-chat-messages .topos-agent-markdown-rendered .topos-agent-mermaid-viewer {
+  --topos-agent-mermaid-preview-max-width: 1200px;
+  --topos-agent-mermaid-preview-max-height: min(560px, 55vh);
+
+  position: relative;
+  max-width: 100%;
+}
+
+.topos-agent-chat-messages .topos-agent-markdown-rendered .topos-agent-mermaid {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.topos-agent-chat-messages .topos-agent-mermaid-viewer > .topos-agent-mermaid > svg {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: var(--topos-agent-mermaid-preview-max-height);
+  margin-inline: auto;
+}
+
+.topos-agent-chat-messages button.topos-agent-mermaid-open-button {
+  appearance: none;
+  position: absolute;
+  inset-block-start: var(--topos-space-1);
+  inset-inline-end: var(--topos-space-1);
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  min-width: 30px;
+  height: 30px;
+  min-height: 30px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  background: color-mix(in srgb, var(--topos-bg) 92%, transparent);
+  box-shadow: var(--topos-shadow-float);
+  color: var(--topos-text-soft);
+  cursor: pointer;
+  opacity: 1;
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-chat-messages button.topos-agent-mermaid-open-button:focus-visible {
+  outline: 2px solid var(--topos-line-strong);
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.topos-agent-chat-messages button.topos-agent-mermaid-open-button > svg {
+  width: 16px;
+  height: 16px;
+}
+
+@media (hover: hover) {
+  .topos-agent-chat-messages button.topos-agent-mermaid-open-button {
+    pointer-events: none;
+    opacity: 0;
+  }
+
+  .topos-agent-chat-messages .topos-agent-mermaid-viewer:is(:hover, :focus-within) > button.topos-agent-mermaid-open-button {
+    pointer-events: auto;
+    opacity: 1;
+  }
+}
+
+/* In the centered layout, wide diagrams may use the conversation surface
+ * beyond the 720px reading column. Intrinsically narrow diagrams keep the
+ * normal message width; wide diagrams stop short of the surface edges and
+ * continue scrolling internally. */
+@container topos-agent-chat-conversation (min-width: 768px) {
+  .topos-agent-chat-container--centered .topos-agent-chat-messages .topos-agent-markdown-rendered .topos-agent-mermaid-viewer {
+    position: relative;
+    inset-inline-start: 50%;
+    width: max-content;
+    min-width: 100%;
+    max-width: min(var(--topos-agent-mermaid-preview-max-width), calc(100cqi - var(--topos-space-5) - var(--topos-space-5) - 12px));
+    transform: translateX(-50%);
+  }
+}
+
+.topos-agent-mermaid-modal {
+  width: calc(100vw - var(--topos-space-6));
+  height: calc(100vh - var(--topos-space-6));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  overflow: hidden;
+  background: var(--topos-bg);
+}
+
+.topos-agent-mermaid-modal > .topos-agent-modal-body {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.topos-agent-mermaid-modal-content,
+.topos-agent-mermaid-canvas {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+
+.topos-agent-mermaid-modal-content {
+  position: relative;
+  overflow: hidden;
+}
+
+.topos-agent-mermaid-canvas {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  background-color: var(--topos-bg);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--topos-text-faint) 24%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.topos-agent-mermaid-canvas:active {
+  cursor: grabbing;
+}
+
+.topos-agent-mermaid-canvas:focus-visible {
+  outline: 2px solid var(--topos-line-strong);
+  outline-offset: -2px;
+}
+
+.topos-agent-mermaid-canvas-content {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  transform-origin: 0 0;
+  user-select: none;
+  will-change: transform;
+}
+
+.topos-agent-mermaid-canvas-content > svg {
+  display: block;
+  max-width: none;
+  pointer-events: none;
+}
+
+.topos-agent-mermaid-modal-controls {
+  position: absolute;
+  inset-inline-start: 50%;
+  inset-block-end: var(--topos-space-4);
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: color-mix(in srgb, var(--topos-bg) 92%, transparent);
+  box-shadow: var(--topos-shadow-float);
+  transform: translateX(-50%);
+}
+
+button.topos-agent-mermaid-modal-control {
+  appearance: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  min-width: 32px;
+  height: 32px;
+  min-height: 32px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-mermaid-modal-control:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+button.topos-agent-mermaid-modal-control:focus-visible {
+  outline: 2px solid var(--topos-line-strong);
+  outline-offset: -2px;
+}
+
+button.topos-agent-mermaid-modal-control:disabled {
+  opacity: 0.4;
+  background: transparent;
+  cursor: default;
+}
+
+.topos-agent-mermaid-modal-scale {
+  width: 52px;
+  color: var(--topos-text);
+  font-family: var(--topos-font-sans);
+  font-size: var(--topos-agent-font-ui);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.topos-agent-mermaid-modal-divider {
+  width: 1px;
+  height: 20px;
+  margin-inline: 3px;
+  background: var(--topos-line);
+}
+
+@media (max-width: 600px) {
+  .topos-agent-mermaid-modal {
+    width: 100vw;
+    height: 100vh;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .topos-agent-mermaid-modal-controls {
+    inset-block-end: max(var(--topos-space-3), env(safe-area-inset-bottom));
+  }
+}
+
+.topos-agent-chat-messages {
+  --topos-agent-chat-response-font-family: var(--topos-font-sans);
+}
+
+.topos-agent-chat-messages
+  .topos-agent-chat-messages-assistant
+  .topos-agent-markdown-rendered.topos-rendered:not(.topos-agent-assistant-message-metadata-content .topos-agent-markdown-rendered) {
+  font-family: var(--topos-agent-chat-response-font-family);
+  /* 回复正文按阅读排版；字号由 .topos-agent-markdown-rendered 的 base 档给出 */
+  line-height: var(--topos-agent-leading-reading);
+}
+
+/* ---------------------------------------------------------------------------
+ * Tool run summary — 已完成的连续工具调用（含穿插及答案前的纯思考消息）折叠
+ * 成一行摘要，点击展开还原完整卡片。布局规格对齐 .topos-agent-toolcall-header
+ * （all: unset 重置、--font-ui-smaller、2px 纵向内边距、hover 才浮现的右侧
+ * 展开箭头），使其看起来就是工具卡片体系中的一行。
+ * ------------------------------------------------------------------------- */
+
+.topos-agent-tool-run-summary {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  padding: 2px 0;
+  min-height: 24px;
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-ui);
+  color: var(--topos-text-soft);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+  user-select: none;
+  opacity: 0.96;
+  animation: topos-agent-tool-activity-row-enter var(--topos-duration-enter) var(--topos-ease-out) both;
+}
+
+.topos-agent-tool-run-summary:hover {
+  background-color: transparent;
+}
+
+.topos-agent-tool-run-summary:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--topos-ink) 55%, transparent);
+  outline-offset: 1px;
+}
+
+/* 颜色设在文字 span 而非 button 上，避免主题对 button 的颜色覆盖。折叠摘要
+ * 与工具标题、思考标题同属活动层，统一使用 text-muted；正文保持 text-normal，
+ * 参数与详情继续使用 text-faint。 */
+.topos-agent-tool-run-summary-text {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: inherit;
+  color: var(--topos-text-soft);
+}
+
+/* 计数变化时数字重新落一次位。节点靠 React 换 key 重挂来触发，参照推理强度那
+ * 个档位文字的切换（src/styles/chat/input.css 的 __header-current）。
+ *
+ * 动效例外说明：blur 不是 opacity / transform，但「散开再聚拢」是这个切换的
+ * 主体观感，去掉就只剩生硬的位移；它只触发绘制、不触发布局。reduced-motion
+ * 的全局兜底把时长压到 0.01ms，动画瞬间结束、数字直接落位，无需单独关闭块。 */
+.topos-agent-tool-run-summary-count {
+  display: inline-block;
+  /* 等宽数字：6→7 这种同位数变化不该让后面的文字左右挪一下。 */
+  font-variant-numeric: tabular-nums;
+  animation: topos-agent-tool-run-summary-count-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-tool-run-summary-count-in {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(4px);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+/* 编辑段的增删行数：放在 __text 之外的固定宽度兄弟节点，这样整行过长触发
+ * 省略号截断时，被吃掉的是前面的文字，而不是最该被看到的 +N/-M。 */
+.topos-agent-tool-run-summary-stats {
+  flex-shrink: 0;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 右侧展开箭头：默认隐藏、hover/聚焦浮现，与 .topos-agent-toolcall-header-icon--expand
+ * 同一套行为。 */
+.topos-agent-tool-run-summary-chevron {
+  flex-shrink: 0;
+  color: var(--topos-text-faint);
+  opacity: 0.9;
+  transition:
+    opacity var(--topos-duration-feedback) ease,
+    transform var(--topos-duration-feedback) ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .topos-agent-tool-run-summary-chevron {
+    opacity: 0;
+  }
+
+  .topos-agent-tool-run-summary:hover .topos-agent-tool-run-summary-chevron,
+  .topos-agent-tool-run-summary:focus-visible .topos-agent-tool-run-summary-chevron {
+    opacity: 0.9;
+  }
+}
+
+.topos-agent-tool-run-summary.topos-agent-is-expanded .topos-agent-tool-run-summary-chevron {
+  transform: rotate(90deg);
+}
+
+/* Treat the expanded calls as a detail group beneath the summary. Its leading
+ * space matches the gap between the activity group and the following prose. */
+.topos-agent-tool-run-summary.topos-agent-is-expanded + * {
+  margin-top: var(--topos-agent-chat-answer-gap);
+}
+
+@keyframes topos-agent-tool-activity-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

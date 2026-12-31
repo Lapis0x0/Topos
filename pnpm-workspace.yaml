@@ -29,3 +29,14 @@ overrides:
   '@lezer/markdown': 1.6.4
   # 公式引擎只用排版部分，它的右键菜单带着一串构建工具，不装
   '@mathjax/src>mj-context-menu': '-'
+  # Claude Agent SDK 自带的 CLI 程序不装：对话只启动用户自己装好的 Claude Code
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-darwin-arm64': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-darwin-x64': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-arm64': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-arm64-musl': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64-musl': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-arm64': '-'
+  '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-x64': '-'
+  # 新版依赖的 @floating-ui/dom 尚未发布
+  '@floating-ui/react-dom': 2.1.2

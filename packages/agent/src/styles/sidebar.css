@@ -1,0 +1,738 @@
+/*
+ * YOLO Chat 侧边栏的外壳：常驻列、窄轨、抽屉三种形态（形态判断见
+ * useChatSidebarLayout.ts）。列表本身的样式在 history.css。
+ *
+ * 外壳铺满 .topos-agent-chat-view，侧边栏用负外边距抵掉它的内边距，贴到页面的左、上、
+ * 下边缘；对话容器仍然留在原来的内边距里，排版不受影响。
+ */
+
+/* 常驻列、抽屉的宽度。用户拖出来的宽度由 useChatSidebarLayout.ts 直接写在用到它的
+ * 两个元素上：侧边栏自己，和要按它让出位置的原生标题栏（见 topbar.css）。
+ * 注册成不继承的属性：普通自定义属性会继承，拖动时每一帧改它，浏览器都要把
+ * 侧边栏里上千个节点的样式重算一遍，拖起来一卡一卡的；不继承就只重算这一个
+ * 元素。默认值在这里给，拖过之后才有行内值覆盖。 */
+@property --topos-agent-chat-sidebar-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 260px;
+}
+
+.topos-agent-chat-shell {
+  --topos-agent-chat-sidebar-background: var(--topos-bg-side);
+  --topos-agent-chat-sidebar-row-height: 34px;
+  /* .topos-agent-chat-view 的内边距，侧边栏要贴边就得逐边抵掉 */
+  --topos-agent-chat-shell-pad-block-start: var(--topos-space-3);
+  --topos-agent-chat-shell-pad-inline-start: var(--topos-space-3);
+  --topos-agent-chat-shell-pad-block-end: var(--topos-space-3);
+
+  position: relative;
+  display: flex;
+  height: 100%;
+  min-height: 0;
+}
+
+.topos-agent-chat-shell > .topos-agent-chat-container {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.topos-agent-chat-sidebar {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  min-height: 0;
+  margin-block: calc(var(--topos-agent-chat-shell-pad-block-start) * -1) calc(var(--topos-agent-chat-shell-pad-block-end) * -1);
+  margin-inline-start: calc(var(--topos-agent-chat-shell-pad-inline-start) * -1);
+}
+
+/* 面板：侧边栏的底色和全部内容。窄轨只露出它的左边一条，面板的宽度和里面
+ * 列表的排版都不变，展开、收起不用重排列表（见 sidebarToggleMotion.ts） */
+.topos-agent-chat-sidebar-panel {
+  --topos-agent-chat-sidebar-width: inherit;
+
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 0;
+  padding-inline-end: 1px;
+  background: var(--topos-agent-chat-sidebar-background);
+  /* 列表滑动时不探出面板 */
+  overflow: clip;
+}
+
+/* 右边缘的线：是伪元素而不是边框，展开、收起时它跟着右边缘走 */
+.topos-agent-chat-sidebar-panel::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  width: 1px;
+  background: var(--topos-line);
+  pointer-events: none;
+}
+
+.topos-agent-chat-sidebar--column {
+  position: relative;
+  /* 收起途中面板还没合拢，盖在对话区和原生标题栏上面 */
+  z-index: 2;
+  width: var(--topos-agent-chat-sidebar-width);
+  margin-inline-end: var(--topos-space-3);
+}
+
+/* 拖拽把手：骑在右边框上，比边框宽出一截好抓。悬停浮出一道淡淡的强调色线，
+ * 拖动时稍微加深。 */
+.topos-agent-chat-sidebar-resize-handle {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: -5px;
+  z-index: 1;
+  width: 9px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.topos-agent-chat-sidebar-resize-handle::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(50% - 3px / 2);
+  width: 3px;
+  background: color-mix(in srgb, var(--topos-ink) 30%, transparent);
+  opacity: 0;
+  transition: opacity var(--topos-duration-exit) var(--topos-ease-in);
+}
+
+.topos-agent-chat-sidebar-resize-handle:hover::after,
+.topos-agent-chat-sidebar-resize-handle.topos-agent-is-dragging::after {
+  opacity: 1;
+  transition: opacity var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-resize-handle.topos-agent-is-dragging::after {
+  background: color-mix(in srgb, var(--topos-ink) 50%, transparent);
+}
+
+/* 窄轨 ------------------------------------------------------------------ */
+
+.topos-agent-chat-sidebar--rail {
+  /* 窄轨的节奏：新对话以下，看得见的东西（新对话的边框、图标、分隔线）之间
+   * 一律空这么多。按钮的方框比看得见的图标上下各多出 inset，方框之间的距离由
+   * 这两个数算出来；新对话的边框就是它看得见的边缘，没有 inset */
+  --topos-agent-chat-sidebar-rail-gap: 14px;
+  --topos-agent-chat-sidebar-rail-inset: 4px;
+  --topos-agent-chat-sidebar-rail-box-gap: calc(var(--topos-agent-chat-sidebar-rail-gap) - 2 * var(--topos-agent-chat-sidebar-rail-inset));
+
+  position: relative;
+  z-index: 2;
+  width: var(--topos-agent-chat-sidebar-rail-width);
+  margin-inline-end: var(--topos-space-3);
+}
+
+.topos-agent-chat-sidebar--rail > .topos-agent-chat-sidebar-panel {
+  width: var(--topos-agent-chat-sidebar-width);
+  clip-path: inset(0 calc(100% - var(--topos-agent-chat-sidebar-rail-width)) 0 0);
+}
+
+.topos-agent-chat-sidebar--rail > .topos-agent-chat-sidebar-panel::after {
+  inset-inline-end: calc(100% - var(--topos-agent-chat-sidebar-rail-width));
+}
+
+/* 面板比窄轨宽，窄轨里的东西都排在露出来的那一条里 */
+.topos-agent-chat-sidebar--rail :is(.topos-agent-chat-sidebar-header, .topos-agent-chat-sidebar-actions) {
+  box-sizing: border-box;
+  width: var(--topos-agent-chat-sidebar-rail-width);
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-header {
+  position: relative;
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-title {
+  position: absolute;
+  inset-inline-start: 20px;
+  visibility: hidden;
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-scroll {
+  visibility: hidden;
+}
+
+/* 新对话：和展开时同一个按钮，缩成和 Agent 图标一样大的方块，圆角也和 CLI
+ * Agent 的一样。窄轨这一列宽 38px，方块左缘让出 (38 - 28) / 2 = 5px 居中；
+ * 图标左边的内边距同样少 5px，图标的位置和展开时一样（过渡见
+ * sidebarToggleMotion） */
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-new-chat {
+  align-self: flex-start;
+  width: 28px;
+  height: 28px;
+  margin-inline-start: 5px;
+  border-radius: 8px;
+}
+
+.topos-agent-chat-sidebar--rail button.topos-agent-chat-sidebar-new-chat-main {
+  padding-inline-start: 5px;
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-new-chat-label {
+  opacity: 0;
+}
+
+.topos-agent-chat-sidebar--rail button.topos-agent-chat-sidebar-new-chat-menu {
+  position: absolute;
+  inset-inline-end: 0;
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* 开新对话的和项目之间的那条。上下离看得见的东西都是一个节奏，挨着的是
+ * 按钮就减去它的 inset，挨着新对话就不减 */
+hr.topos-agent-chat-sidebar-rail-divider {
+  flex-shrink: 0;
+  align-self: stretch;
+  margin: calc(var(--topos-agent-chat-sidebar-rail-gap) - var(--topos-agent-chat-sidebar-rail-inset)) 4px;
+  border: 0;
+  border-top: 1px solid var(--topos-line);
+}
+
+/* 没有钉住的 Agent 时，项目上面那条直接挨着新对话 */
+.topos-agent-chat-sidebar-new-chat + hr.topos-agent-chat-sidebar-rail-divider {
+  margin-top: var(--topos-agent-chat-sidebar-rail-gap);
+}
+
+/* 窄轨里的项目多了在自己这一段滚动：actions 让出剩下的高度，自己可以缩，
+ * 缩的只有项目这一段。藏着的列表不占高度基准，只分剩下的空间 */
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-actions {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+
+.topos-agent-chat-sidebar--rail .topos-agent-chat-sidebar-scroll {
+  flex-basis: 0;
+}
+
+ul.topos-agent-chat-sidebar-rail-projects {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--topos-agent-chat-sidebar-rail-box-gap);
+  min-height: 0;
+  /* 顶上留出焦点环（这一段会滚动，裁掉超出的部分），不算进节奏 */
+  margin: -2px 0 0;
+  padding: 2px 0 var(--topos-space-2);
+  list-style: none;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+button.topos-agent-chat-sidebar-rail-project {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-rail-project:hover {
+  background: var(--topos-hover);
+}
+
+/* 和钉住的 Agent 一样大；展开时缩回项目行里的大小（见 sidebarToggleMotion） */
+.topos-agent-chat-sidebar-rail-project > .topos-agent-chat-sidebar-project-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+.topos-agent-chat-sidebar-rail-project > .topos-agent-chat-sidebar-project-icon svg {
+  width: 15px;
+  height: 15px;
+}
+
+.topos-agent-chat-sidebar-rail-project > .topos-agent-chat-run-dot {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 8px;
+  height: 8px;
+  box-shadow: 0 0 0 2px var(--topos-agent-chat-sidebar-background);
+}
+
+/* 抽屉 ------------------------------------------------------------------ */
+
+.topos-agent-chat-sidebar--drawer {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  z-index: 20;
+  width: var(--topos-agent-chat-sidebar-width);
+  box-shadow: var(--topos-shadow-dialog);
+  transform: translateX(calc(-100% - var(--topos-agent-chat-shell-pad-inline-start)));
+  /* 关着时不画：藏在屏幕外，阴影也会漏进对话区。滑出去之后才藏 */
+  visibility: hidden;
+  transition:
+    transform var(--topos-duration-exit) var(--topos-ease-in),
+    visibility 0s var(--topos-duration-exit);
+}
+
+.topos-agent-chat-sidebar--drawer.topos-agent-is-open {
+  transform: none;
+  visibility: visible;
+  transition: transform var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-scrim {
+  position: absolute;
+  inset: calc(var(--topos-agent-chat-shell-pad-block-start) * -1) calc(var(--topos-agent-chat-shell-pad-inline-start) * -1)
+    calc(var(--topos-agent-chat-shell-pad-block-end) * -1);
+  z-index: 19;
+  background: var(--topos-scrim);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--topos-duration-exit) var(--topos-ease-in);
+}
+
+.topos-agent-chat-sidebar-scrim.topos-agent-is-open {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+/* 顶部：标题 + 搜索 + 收起 ------------------------------------------------ */
+
+.topos-agent-chat-sidebar-header {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 14px 8px 6px 20px;
+}
+
+.topos-agent-chat-sidebar-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-title);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* 搜索：平时是标题栏里的一个放大镜，打开时原地向左长到标题的位置。占位的
+ * 盒子始终是放大镜那么大，搜索框浮在上面，标题和开关都不用重排 */
+.topos-agent-chat-sidebar-header {
+  container-type: inline-size;
+}
+
+.topos-agent-chat-sidebar-search-anchor {
+  position: relative;
+  flex-shrink: 0;
+  width: 28px;
+  height: 24px;
+}
+
+/* 动画豁免：搜索框是绝对定位的，变宽只重排它自己；用 transform 缩放会把圆角和
+ * 文字压扁 */
+.topos-agent-chat-sidebar-search {
+  position: absolute;
+  inset-block: -4px;
+  inset-inline-end: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 28px;
+  border: 1px solid transparent;
+  border-radius: var(--topos-radius-md);
+  overflow: hidden;
+  transition:
+    width var(--topos-duration-enter) var(--topos-ease-out),
+    background-color var(--topos-duration-feedback) ease,
+    border-color var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-chat-sidebar-search.topos-agent-is-open {
+  /* cqi 是标题栏去掉内边距的宽度：让出右边的开关（30px），左边探进内边距 10px，
+   * 和下面的新对话左缘对齐 */
+  width: calc(100cqi - 30px + 10px);
+  border-color: var(--topos-line);
+  background: var(--topos-bg);
+}
+
+.topos-agent-chat-sidebar-search > button.topos-agent-chat-sidebar-search-button {
+  flex-shrink: 0;
+  width: 26px;
+  padding: 4px 0;
+}
+
+.topos-agent-chat-sidebar-search.topos-agent-is-open > button.topos-agent-chat-sidebar-search-button {
+  pointer-events: none;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-chat-sidebar-search input[type='text'].topos-agent-chat-sidebar-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui-emphasis);
+}
+
+.topos-agent-chat-sidebar-search > button.topos-agent-chat-sidebar-search-close {
+  flex-shrink: 0;
+  margin-inline-end: 2px;
+  padding: 4px;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-chat-sidebar-search:not(.topos-agent-is-open)
+  > :is(.topos-agent-chat-sidebar-search-input, .topos-agent-chat-sidebar-search-close) {
+  visibility: hidden;
+}
+
+.topos-agent-chat-sidebar-title {
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-chat-sidebar-header.topos-agent-is-searching .topos-agent-chat-sidebar-title {
+  opacity: 0;
+}
+
+/* 搜索框里有了字，结果要紧贴搜索框：新对话和 Agent 让位，在原处淡出 */
+.topos-agent-chat-sidebar-actions {
+  transition: opacity var(--topos-duration-enter) ease;
+}
+
+.topos-agent-chat-sidebar-actions.topos-agent-is-away {
+  position: absolute;
+  inset-inline: 0;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity var(--topos-duration-feedback) ease,
+    visibility var(--topos-duration-feedback);
+}
+
+.topos-agent-chat-sidebar-actions {
+  flex-shrink: 0;
+  padding: 2px 10px 4px;
+}
+
+/* 项目区与历史同在一个滚动区里 */
+.topos-agent-chat-sidebar-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* 置顶重排的 FLIP 自己负责几何，不要浏览器的滚动锚定（见 history.css） */
+  overflow-anchor: none;
+}
+
+/* 新对话：左边开默认对话，右边 ▾ 选一个 Agent 再开 */
+.topos-agent-chat-sidebar-new-chat {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  height: 38px;
+  border: 1px solid var(--topos-line);
+  border-radius: 12px;
+  background: var(--topos-bg);
+  overflow: hidden;
+}
+
+.topos-agent-chat-sidebar-new-chat:has(button[data-state='open']) {
+  border-color: color-mix(in srgb, var(--topos-ink) 45%, transparent);
+}
+
+button.topos-agent-chat-sidebar-new-chat-main,
+button.topos-agent-chat-sidebar-new-chat-menu {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-new-chat-main {
+  flex: 1;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: 11px;
+  /* 图标正中在左起 19px 处，窄轨里的方块按它对齐 */
+  padding: 0 10px;
+  font-size: var(--topos-agent-font-ui-emphasis);
+  font-weight: 500;
+}
+
+button.topos-agent-chat-sidebar-new-chat-menu {
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+  border-inline-start: 1px solid var(--topos-line);
+  color: var(--topos-text-soft);
+}
+
+button.topos-agent-chat-sidebar-new-chat-main:hover,
+button.topos-agent-chat-sidebar-new-chat-menu:hover,
+button.topos-agent-chat-sidebar-new-chat-menu[data-state='open'] {
+  background: var(--topos-hover);
+}
+
+button.topos-agent-chat-sidebar-new-chat-main svg {
+  flex-shrink: 0;
+}
+
+.topos-agent-chat-sidebar-new-chat-label {
+  white-space: nowrap;
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+button.topos-agent-chat-sidebar-new-chat-menu {
+  transition:
+    opacity var(--topos-duration-feedback) ease,
+    visibility var(--topos-duration-feedback);
+}
+
+button.topos-agent-chat-sidebar-new-chat-menu svg {
+  transition: transform var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+button.topos-agent-chat-sidebar-new-chat-menu[data-state='open'] svg {
+  transform: rotate(180deg);
+}
+
+/* 钉住的 Agent ------------------------------------------------------------- */
+
+.topos-agent-chat-sidebar-pinned {
+  display: flex;
+  gap: 2px;
+  padding-top: 6px;
+}
+
+.topos-agent-chat-sidebar-pinned.topos-agent-is-compact {
+  flex-direction: column;
+  align-items: center;
+  gap: var(--topos-agent-chat-sidebar-rail-box-gap);
+  /* 上面挨着新对话的边框 */
+  padding-top: calc(var(--topos-agent-chat-sidebar-rail-gap) - var(--topos-agent-chat-sidebar-rail-inset));
+}
+
+button.topos-agent-chat-sidebar-pinned-agent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  width: 48px;
+  height: auto;
+  margin: 0;
+  padding: 7px 0 6px;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-pinned-agent.topos-agent-is-compact {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  justify-content: center;
+}
+
+button.topos-agent-chat-sidebar-pinned-agent:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-sidebar-pinned-agent-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+}
+
+/* YOLO 自己的 Agent 用圆形，CLI Agent 用圆角方块，一眼区分来源 */
+.topos-agent-chat-sidebar-pinned-agent-icon.topos-agent-is-yolo {
+  border-radius: 50%;
+}
+
+.topos-agent-chat-sidebar-pinned-agent-icon.topos-agent-is-cli {
+  border-radius: 8px;
+}
+
+.topos-agent-chat-sidebar-pinned-agent-name {
+  max-width: 46px;
+  overflow: hidden;
+  font-size: var(--topos-agent-font-badge);
+  /* 行高要写死：交给字体（normal）时，含中文的名字会回退到行高更大的中文
+   * 字体，这一行比纯英文名高出几像素，整条钉住栏跟着长高 */
+  line-height: var(--topos-agent-leading-compact);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 拖对话 ------------------------------------------------------------------
+ * 见 useSidebarConversationSort.ts。拖动不经过 React：被拖的行自己用
+ * transform 跟着指针走，同组的行用 transform 让位，状态都写在 data 属性上。 */
+
+/* 拖动期间指针捕获在滚动区上，行收不到悬停（见 useSidebarConversationSort） */
+.topos-agent-chat-sidebar-scroll[data-sorting] {
+  cursor: grabbing;
+  user-select: none;
+}
+
+/* 被拖的行：拿起来的样子画在行自己底下的两层伪元素上，行本身不变。
+ * ::before 是侧边栏底色加一层很淡的阴影，不透明，压过它经过的行；::after
+ * 是叠在上面的颜色：在对话列表里是悬停的浅灰，进了项目（展开的列表里，或
+ * 悬在折叠的项目上）换成那个项目的颜色，像是那张卡片里被拿起的一行。
+ * 项目色由脚本写在 --topos-agent-sort-host-color 上（见 useSidebarConversationSort）。
+ *
+ * 拿起时两层淡入；落位时跟着滑动用同一时长、同一曲线淡出，滑到位时行已经
+ * 是它本来的样子（和设置里提供商列表的拿起放下同一个做法）。z-index: -1 让
+ * 两层画在行的内容下面、行自己的底色上面：落位途中行的悬停、当前对话底色
+ * 已经恢复（见 history.css），两层淡出时它从下面露出来 */
+.topos-agent-chat-sidebar-scroll [data-sort-state] {
+  position: relative;
+  z-index: 3;
+  border-radius: var(--topos-radius-md);
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-sidebar-scroll [data-sort-state]::before,
+.topos-agent-chat-sidebar-scroll [data-sort-state]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  animation: topos-agent-chat-sidebar-sort-lift var(--topos-duration-enter) var(--topos-ease-out) both;
+}
+
+.topos-agent-chat-sidebar-scroll [data-sort-state]::before {
+  background: var(--topos-agent-chat-sidebar-background);
+  box-shadow: var(--topos-shadow-float);
+}
+
+/* 动画豁免：换列表时颜色过渡，只重画这一行 */
+.topos-agent-chat-sidebar-scroll [data-sort-state]::after {
+  background-color: var(--topos-hover);
+  transition: background-color var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-scroll [data-sort-state][data-sort-host]::after {
+  background-color: color-mix(in srgb, var(--topos-agent-sort-host-color, transparent) 16%, transparent);
+}
+
+.topos-agent-chat-sidebar-scroll [data-sort-state='landing']::before,
+.topos-agent-chat-sidebar-scroll [data-sort-state='landing']::after {
+  animation-name: topos-agent-chat-sidebar-sort-drop;
+}
+
+@keyframes topos-agent-chat-sidebar-sort-lift {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes topos-agent-chat-sidebar-sort-drop {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* 空的置顶区，拖动期间才有（见 useSidebarConversationSort）：「置顶」标题，
+ * 下面一个「拖到这里置顶」的虚线框。位置和高度由脚本写入 */
+[data-drop-history] {
+  position: relative;
+}
+
+/* 还没有置顶时拖进来，临时的标题，落位后由列表自己的接替 */
+.topos-agent-chat-history li.topos-agent-chat-sidebar-pin-title {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+  animation: topos-agent-chat-sidebar-pin-slot-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+/* 消失的行、标题留在原处淡出的替身（见 sidebarListMotion），位置和大小由脚本
+ * 写入。叠两次 class：压过替身原来那一行的样式 */
+.topos-agent-chat-sidebar-scroll .topos-agent-chat-sidebar-list-ghost.topos-agent-chat-sidebar-list-ghost {
+  position: absolute;
+  right: auto;
+  margin: 0;
+  box-sizing: border-box;
+  /* 替身是刚插入的元素，原来那一行的入场动画不能重播 */
+  animation: none;
+  pointer-events: none;
+}
+
+.topos-agent-chat-sidebar-pin-slot {
+  position: absolute;
+  right: 10px;
+  left: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px dashed var(--topos-line-strong);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-agent-chat-sidebar-background);
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+  pointer-events: none;
+  animation: topos-agent-chat-sidebar-pin-slot-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-pin-slot[data-drop-active] {
+  border-color: var(--topos-ink);
+  background: color-mix(in srgb, var(--topos-ink) 8%, var(--topos-agent-chat-sidebar-background));
+  color: var(--topos-text);
+}
+
+@keyframes topos-agent-chat-sidebar-pin-slot-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

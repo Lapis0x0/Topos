@@ -1,0 +1,725 @@
+/**
+ * ChatUserInput
+ */
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention {
+  background-color: var(--topos-fill);
+  color: var(--topos-text);
+  padding: 2px calc(2px);
+  border-radius: var(--topos-radius-xs);
+  background-color: var(--topos-fill);
+  color: var(--topos-text);
+  padding: 0 calc(2px);
+  border-radius: var(--topos-radius-xs);
+  word-break: break-all;
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-skill-mention {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  box-sizing: border-box;
+  line-height: inherit;
+  /* Make the chip's selection box coincide exactly with the line box, so the
+     selected pill is as tall as — and flush with — adjacent native text
+     selection. 1lh sizes it to the computed line-height (font-independent, no
+     guessed leading); vertical-align: bottom pins the box to the line box edges
+     instead of letting baseline alignment leave it short. */
+  min-block-size: 1lh;
+  vertical-align: bottom;
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-skill-mention::before {
+  content: '';
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3Z'/%3E%3Cpath d='M5 3v4'/%3E%3Cpath d='M3 5h4'/%3E%3Cpath d='M19 17v2'/%3E%3Cpath d='M18 18h2'/%3E%3C/svg%3E");
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+/* Typed inline mentions (file/folder/...) render a leading type icon instead
+   of an "@" prefix, mirroring the skill mention treatment above. Icons are
+   lucide SVGs from getMentionableIcon, drawn via mask so they inherit the tag
+   color.
+
+   When adding a new Mentionable.type, add a matching .topos-agent-mention--<type>
+   mask rule below. Without it the generic ::before block has no mask and
+   renders as a solid color square. */
+.topos-agent-lexical-content-editable-root .topos-agent-mention[class*='topos-agent-mention--'] {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2em;
+  box-sizing: border-box;
+  line-height: inherit;
+  /* See .topos-agent-skill-mention: 1lh + vertical-align: bottom make the chip's box
+     coincide with the line box, so its selection band is flush with adjacent
+     native text selection. */
+  min-block-size: 1lh;
+  vertical-align: bottom;
+}
+
+/* When a mention sits inside the active selection, highlight the whole pill
+   (icon + text) as one unit. The icon is a ::before background that native
+   text selection can't tint, so MentionSelectionHighlightPlugin flags the pill
+   and we carry the selection look on the pill background instead — suppressing
+   the per-glyph native highlight so it reads as a single selected chip. */
+.topos-agent-lexical-content-editable-root .topos-agent-mention.topos-agent-mention-selected {
+  background-color: color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  border-radius: 0;
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention.topos-agent-mention-selected::selection,
+.topos-agent-lexical-content-editable-root .topos-agent-mention.topos-agent-mention-selected ::selection {
+  background-color: transparent;
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention[class*='topos-agent-mention--']::before {
+  content: '';
+  width: 1.1em;
+  height: 1.1em;
+  flex-shrink: 0;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--file::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3C/svg%3E");
+}
+
+/* block = an excerpt/selection quoted out of a file (TextSelect), distinct
+   from a whole file (FileIcon) and from assistant-quote (Quote). */
+.topos-agent-lexical-content-editable-root .topos-agent-mention--block::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 3a2 2 0 0 0-2 2'/%3E%3Cpath d='M19 3a2 2 0 0 1 2 2'/%3E%3Cpath d='M21 19a2 2 0 0 1-2 2'/%3E%3Cpath d='M5 21a2 2 0 0 1-2-2'/%3E%3Cpath d='M9 3h1'/%3E%3Cpath d='M9 21h1'/%3E%3Cpath d='M14 3h1'/%3E%3Cpath d='M14 21h1'/%3E%3Cpath d='M3 9v1'/%3E%3Cpath d='M21 9v1'/%3E%3Cpath d='M3 14v1'/%3E%3Cpath d='M21 14v1'/%3E%3Cline x1='7' x2='15' y1='8' y2='8'/%3E%3Cline x1='7' x2='17' y1='12' y2='12'/%3E%3Cline x1='7' x2='13' y1='16' y2='16'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--folder::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E");
+}
+
+/* local-folder = a directory outside the vault. Same folder glyph as a vault
+   folder: it is the same kind of thing to the reader, and the badge's tooltip
+   carries the absolute path that tells them apart. */
+.topos-agent-lexical-content-editable-root .topos-agent-mention--local-folder::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z'/%3E%3Cpath d='M2 10h20'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--pdf::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--office::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--text-attachment::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z'/%3E%3Cpath d='M14 2v4a2 2 0 0 0 2 2h4'/%3E%3Cpath d='M10 9H8'/%3E%3Cpath d='M16 13H8'/%3E%3Cpath d='M16 17H8'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--image::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='18' height='18' x='3' y='3' rx='2' ry='2'/%3E%3Ccircle cx='9' cy='9' r='2'/%3E%3Cpath d='m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--url::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71'/%3E%3Cpath d='M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--web-selection::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20'/%3E%3Cpath d='M2 12h20'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--model::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect width='16' height='16' x='4' y='4' rx='2'/%3E%3Crect width='6' height='6' x='9' y='9' rx='1'/%3E%3Cpath d='M15 2v2'/%3E%3Cpath d='M15 20v2'/%3E%3Cpath d='M2 15h2'/%3E%3Cpath d='M2 9h2'/%3E%3Cpath d='M20 15h2'/%3E%3Cpath d='M20 9h2'/%3E%3Cpath d='M9 2v2'/%3E%3Cpath d='M9 20v2'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-root .topos-agent-mention--assistant-quote::before {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'/%3E%3Cpath d='M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z'/%3E%3C/svg%3E");
+}
+
+.topos-agent-lexical-content-editable-paragraph {
+  margin: 0;
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-popover-surface ul {
+  padding: 0;
+  list-style: none;
+  margin: 0;
+  max-height: 200px;
+  overflow-y: scroll;
+}
+
+.topos-agent-popover-surface ul {
+  padding: var(--topos-space-1) 0;
+}
+
+/* Shared across ModelSelect variants: let the scroll region shrink with the
+   viewport-clamped popover instead of being clipped by the outer surface. */
+.topos-agent-model-select-popover {
+  display: flex;
+  flex-direction: column;
+}
+
+.topos-agent-model-select-popover > .topos-agent-model-select-list {
+  min-height: 0;
+}
+
+/* Shared across ModelSelect variants: the search field. It sits on the edge
+   facing the trigger — the edge Radix anchors, so the one that stays put
+   while filtering shrinks the list. First in the DOM (it is what opening
+   focuses); a popover that opened upward (data-side="top", Radix's own
+   attribute, flipped with it) moves it to the bottom. */
+.topos-agent-model-select-popover > .topos-agent-model-select-search {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--topos-space-1);
+  margin: 4px 6px;
+  padding: 0 6px;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text-soft);
+  background: var(--topos-bg);
+}
+
+.topos-agent-model-select-popover[data-side='top'] > .topos-agent-model-select-search {
+  order: 1;
+}
+
+.topos-agent-model-select-popover > .topos-agent-model-select-search:focus-within {
+  border-color: var(--topos-line-strong);
+}
+
+.topos-agent-model-select-search > svg {
+  flex: 0 0 auto;
+}
+
+/* Obsidian styles every text input (height, border, shadow, focus ring);
+   the field's frame is the wrapper above, so the input itself is bare. */
+.topos-agent-model-select-search > input[type='text'] {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-model-select-search > input[type='text']:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.topos-agent-model-select-empty {
+  padding: 10px 12px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+/* default 变体下的 group-label / separator / list / item 样式集中在这里。
+   --continuation 变体的同名元素样式集中在 src/styles/panels/continuation.css。
+   两个文件按变体严格隔离，避免源码顺序决定胜者的"屎山"问题。 */
+.topos-agent-popover-surface--default .topos-agent-popover-group-label {
+  display: block;
+  margin: 0;
+  padding: 10px 14px 6px 12px;
+  color: color-mix(in srgb, var(--topos-text-soft) 75%, transparent);
+  font-size: var(--topos-agent-font-badge);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  user-select: none;
+  text-align: left;
+  opacity: 0.8;
+}
+
+.topos-agent-popover-surface--default .topos-agent-popover-group-separator {
+  height: 1px;
+  background: linear-gradient(
+    to right,
+    transparent 4px,
+    color-mix(in srgb, var(--topos-line) 50%, transparent) 16px,
+    color-mix(in srgb, var(--topos-line) 50%, transparent) calc(100% - 16px),
+    transparent calc(100% - 4px)
+  );
+  margin: 6px 0;
+}
+
+.topos-agent-popover-surface--default .topos-agent-model-select-list {
+  padding: 0;
+  max-height: 540px;
+  /* 滚动条样式见 scrollbar.css（topos-agent-scrollbar-autohide） */
+  overflow-y: auto;
+}
+
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+  margin: 0;
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui);
+  cursor: pointer;
+  outline: none;
+}
+
+/* 首/末项高亮贴面板边缘：列表不再纵向留白，圆角交给边缘项。 */
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item:first-child {
+  border-top-left-radius: var(--topos-radius-md);
+  border-top-right-radius: var(--topos-radius-md);
+}
+
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item:last-child {
+  border-bottom-left-radius: var(--topos-radius-md);
+  border-bottom-right-radius: var(--topos-radius-md);
+}
+
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item:hover,
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item[data-highlighted] {
+  background: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+}
+
+.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item[data-state='checked'] {
+  --topos-agent-popover-item-checked-inset: color-mix(in srgb, var(--topos-line) 60%, transparent);
+  background: color-mix(in srgb, var(--topos-hover) 45%, transparent);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--topos-agent-popover-item-checked-inset);
+}
+
+/* 贴边选中态：去掉与面板边框重叠的顶/底 inset 描边。 */
+.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:first-child[data-state='checked'] {
+  box-shadow:
+    inset 0 -1px 0 var(--topos-agent-popover-item-checked-inset),
+    inset 1px 0 0 var(--topos-agent-popover-item-checked-inset),
+    inset -1px 0 0 var(--topos-agent-popover-item-checked-inset);
+}
+
+.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:last-child[data-state='checked'] {
+  box-shadow:
+    inset 0 1px 0 var(--topos-agent-popover-item-checked-inset),
+    inset 1px 0 0 var(--topos-agent-popover-item-checked-inset),
+    inset -1px 0 0 var(--topos-agent-popover-item-checked-inset);
+}
+
+.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:first-child:last-child[data-state='checked'] {
+  box-shadow: inset 0 0 0 1px var(--topos-agent-popover-item-checked-inset);
+}
+
+.topos-agent-popover-item-label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-popover-item-indicator {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--topos-ink);
+  opacity: 0;
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-popover-item[data-state='checked'] .topos-agent-popover-item-indicator {
+  opacity: 1;
+}
+
+/*
+ * 模型选择器的「默认」标记与行内「设为默认 / 取消默认」按钮（目前只有 CLI
+ * runtime 的选择器传入 defaultOption）。静息态只显示标记；鼠标悬停时按钮
+ * 接替标记的位置——选中行在对钩左侧，其余行贴右（未选中行没有对钩元素）。
+ */
+.topos-agent-model-select-default-badge {
+  flex-shrink: 0;
+  font-size: var(--topos-agent-font-badge);
+  font-weight: 400;
+  line-height: var(--topos-agent-leading-compact);
+  padding: 2px 6px;
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-ink);
+  background: color-mix(in srgb, var(--topos-ink) 15%, transparent);
+}
+
+button.topos-agent-model-select-default-action {
+  display: none;
+  flex-shrink: 0;
+  height: auto;
+  margin: 0;
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--topos-radius-xs);
+  box-shadow: none;
+  background: var(--topos-hover);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-badge);
+  font-weight: 400;
+  line-height: var(--topos-agent-leading-compact);
+  cursor: pointer;
+}
+
+button.topos-agent-model-select-default-action:hover {
+  background: var(--topos-active);
+  color: var(--topos-text);
+}
+
+.topos-agent-model-select-list > .topos-agent-popover-item:hover > button.topos-agent-model-select-default-action {
+  display: inline-flex;
+}
+
+.topos-agent-model-select-list > .topos-agent-popover-item:hover > .topos-agent-model-select-default-badge {
+  display: none;
+}
+
+.topos-agent-popover-surface ul li {
+  margin: 0;
+  min-width: 180px;
+  font-size: var(--topos-agent-font-meta);
+  outline: none;
+  cursor: pointer;
+  border-radius: 0;
+  text-align: left;
+  justify-content: flex-start;
+}
+
+.topos-agent-popover-surface ul li.topos-agent-is-selected {
+  background: var(--topos-hover);
+}
+
+.topos-agent-popover-surface li {
+  z-index: 1000;
+  max-height: 300px;
+  overflow-y: auto;
+  background-color: var(--topos-bg);
+  border: 1px solid var(--topos-line);
+  margin: 0 8px 0 8px;
+  padding: 6px var(--topos-space-2);
+  color: var(--topos-text);
+  cursor: pointer;
+  line-height: var(--topos-agent-leading-ui);
+  font-size: var(--topos-agent-font-meta);
+  display: flex;
+  align-content: center;
+  flex-direction: row;
+  flex-shrink: 0;
+  background-color: var(--topos-bg);
+  border-radius: 8px;
+  border: 0;
+  min-height: 20px;
+  align-items: center;
+  gap: var(--topos-space-1);
+  align-items: start;
+}
+
+.topos-agent-popover-surface li.topos-agent-is-active {
+  display: flex;
+  width: 20px;
+  height: 20px;
+  background-size: contain;
+}
+
+.topos-agent-popover-surface li:hover {
+  background-color: var(--topos-hover);
+}
+
+.topos-agent-popover-surface li:hover {
+  background-color: var(--topos-hover);
+  cursor: pointer;
+}
+
+.topos-agent-spinner {
+  animation: topos-agent-spinner-spin 1s linear infinite;
+}
+
+@keyframes topos-agent-spinner-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* 平板：见 chat/input.css 发送按钮注释里的 `.is-tablet button:not(.clickable-icon)`。 */
+button.topos-agent-chat-input-model-select {
+  background-color: transparent;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui);
+  font-weight: 500;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+  height: auto;
+
+  &:hover {
+    color: var(--topos-text);
+  }
+
+  .topos-agent-chat-input-model-select-model-name {
+    flex-shrink: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-agent-chat-input-model-select-icon {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
+/* 上下文占用分解 popover ——purpose 类，仅承担尺寸 / 内容布局。
+   宽度跟随 anchor（即 .topos-agent-chat-user-input-container）；
+   背景 / 阴影沿用 --default 变体（见 popover/surface.css）。 */
+.topos-agent-popover-surface.topos-agent-context-breakdown-popover {
+  /* Hangs below the ring in the chat top bar. Fixed width: the content is a
+   * fixed set of rows, and a width that tracked the content would jitter as
+   * the numbers change. No max-height either — six rows plus a bar never
+   * need to scroll. */
+  width: min(420px, calc(100vw - 16px));
+  overflow: visible;
+  padding: 10px 14px 6px;
+}
+
+.topos-agent-context-breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.topos-agent-context-breakdown-header {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topos-agent-context-breakdown-title {
+  font-size: var(--topos-agent-font-title);
+  font-weight: 600;
+  color: var(--topos-text);
+}
+
+.topos-agent-context-breakdown-summary {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-context-breakdown-metrics {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topos-agent-context-breakdown-percent {
+  font-weight: 500;
+  color: var(--topos-text);
+}
+
+.topos-agent-context-breakdown-cache-hit {
+  color: var(--topos-text-soft);
+  white-space: nowrap;
+}
+
+.topos-agent-context-breakdown-totals {
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-context-breakdown-totals-suffix {
+  font-family: var(--topos-font-sans);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-context-breakdown-bar {
+  display: flex;
+  width: 100%;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--topos-line) 60%, transparent);
+  gap: 1px;
+}
+
+.topos-agent-context-breakdown-bar-segment {
+  display: block;
+  height: 100%;
+  /* Animate the dim/restore reaction to list-item hover (see :has() rules
+   * below). Width is layout, so we don't transition it. */
+  opacity: 1;
+  transition: opacity var(--topos-duration-feedback) ease;
+}
+
+/* Summary-only usage bar (CLI): single fill, same track as the segmented bar. */
+.topos-agent-context-breakdown-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--topos-ink);
+  transition:
+    width var(--topos-duration-feedback) ease,
+    background-color var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-context-breakdown-bar[data-tone='warning'] .topos-agent-context-breakdown-bar-fill {
+  background: var(--topos-warning);
+}
+
+.topos-agent-context-breakdown-bar[data-tone='danger'] .topos-agent-context-breakdown-bar-fill {
+  background: var(--topos-danger-text);
+}
+
+/* Cursor-style cross-highlight: hovering a row in the list dims every bar
+ * segment, then per-bucket selectors restore opacity for the matching one.
+ * Pure CSS via :has() — no React state needed. Bar segments and list items
+ * share the same per-bucket class (.topos-agent-context-breakdown-swatch--*), so
+ * one matching selector per bucket is enough. */
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item:hover) .topos-agent-context-breakdown-bar-segment {
+  opacity: 0.25;
+}
+
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='system']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--system,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='tools']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--tools,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='rules']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--rules,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='skills']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--skills,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='memory']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--memory,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='conversation']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--conversation,
+.topos-agent-context-breakdown:has(.topos-agent-context-breakdown-list-item[data-bucket='reasoning']:hover)
+  .topos-agent-context-breakdown-bar-segment.topos-agent-context-breakdown-swatch--reasoning {
+  opacity: 1;
+}
+
+/* Prefix with `.topos-agent-popover-surface` so specificity (0,2,0 / 0,2,1) beats the
+ * generic interactive-list rules earlier in this file (.topos-agent-popover-surface
+ * ul / .topos-agent-popover-surface ul li, specificity 0,1,1 / 0,1,2 — classes
+ * outweigh element selectors). Without this, the breakdown list inherits
+ * cursor: pointer, hover background, scrollbar, border-radius and per-item
+ * background from the dropdown-flavoured popover rules. */
+.topos-agent-popover-surface .topos-agent-context-breakdown-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  max-height: none;
+  overflow: visible;
+}
+
+.topos-agent-popover-surface .topos-agent-context-breakdown-list-item {
+  display: grid;
+  grid-template-columns: 10px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  height: 22px;
+  min-height: 22px;
+  /* Reset the dropdown-list-item `min-width: 180px` so a narrow input box
+   * doesn't force the popover to widen past its anchor. */
+  min-width: 0;
+  padding: 0 2px;
+  margin: 0;
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text);
+  background: transparent;
+  background-color: transparent;
+  border: 0;
+  border-radius: 0;
+  cursor: default;
+  overflow: visible;
+}
+
+.topos-agent-popover-surface .topos-agent-context-breakdown-list-item {
+  /* Soft transition for the hover background highlight (Cursor-style). */
+  border-radius: 4px;
+  transition: background-color var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-popover-surface .topos-agent-context-breakdown-list-item:hover {
+  /* Cursor-style row tint — just enough to mark which bucket the bar's
+   * highlighted segment corresponds to. */
+  background: color-mix(in srgb, var(--topos-hover) 70%, transparent);
+  background-color: color-mix(in srgb, var(--topos-hover) 70%, transparent);
+  cursor: default;
+}
+
+.topos-agent-context-breakdown-swatch {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.topos-agent-context-breakdown-list-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--topos-text);
+}
+
+.topos-agent-context-breakdown-list-tokens {
+  font-family: var(--topos-font-mono);
+  color: var(--topos-text-soft);
+  font-variant-numeric: tabular-nums;
+  min-width: 48px;
+  text-align: right;
+}
+
+/* Bucket colors — follow Obsidian theme variables so light/dark Just Work. */
+.topos-agent-context-breakdown-swatch--system {
+  background: color-mix(in srgb, var(--topos-text-soft) 70%, transparent);
+}
+
+.topos-agent-context-breakdown-swatch--tools {
+  background: var(--topos-dot-purple);
+}
+
+.topos-agent-context-breakdown-swatch--rules {
+  background: var(--topos-success);
+}
+
+.topos-agent-context-breakdown-swatch--skills {
+  background: var(--topos-warning);
+}
+
+.topos-agent-context-breakdown-swatch--memory {
+  background: var(--topos-dot-yellow);
+}
+
+.topos-agent-context-breakdown-swatch--conversation {
+  background: var(--topos-ink);
+}
+
+.topos-agent-context-breakdown-swatch--reasoning {
+  background: var(--topos-dot-cyan);
+}

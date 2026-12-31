@@ -1,0 +1,59 @@
+.topos-agent-acknowledgement-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-3);
+}
+
+.topos-agent-acknowledgement-modal-messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-2);
+  color: var(--topos-text);
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-acknowledgement-modal-messages p {
+  margin: 0;
+}
+
+.topos-agent-acknowledgement-modal-list {
+  margin: 0;
+  padding-left: var(--topos-space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-acknowledgement-modal-list li::marker {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-acknowledgement-modal-item-title {
+  font-weight: 600;
+}
+
+.topos-agent-acknowledgement-modal-checkbox {
+  display: flex;
+  gap: var(--topos-space-1);
+  align-items: center;
+}
+
+.topos-agent-acknowledgement-modal-checkbox input[type='checkbox'] {
+  margin: 0;
+  flex-shrink: 0;
+}
+
+.topos-agent-acknowledgement-modal-actions {
+  margin-top: var(--topos-space-1);
+}
+
+.topos-agent-acknowledgement-modal-confirm:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.topos-agent-acknowledgement-modal--centered .topos-dialog-title,
+.topos-agent-acknowledgement-modal--centered .topos-agent-acknowledgement-modal-messages {
+  text-align: center;
+}

@@ -51,6 +51,18 @@ export default tseslint.config(
     rules: restrict(node, app, outer),
   },
   {
+    // Moved over from YOLO as they were. These rules are about what React Compiler can compile, which this app does not use.
+    files: ['packages/agent/src/components/**'],
+    rules: {
+      'react-hooks/immutability': 'off',
+      'react-hooks/preserve-manual-memoization': 'off',
+      'react-hooks/purity': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/static-components': 'off',
+    },
+  },
+  {
     // Playwright fixtures receive a function named `use`, which is not React's hook
     files: ['e2e/**'],
     rules: { 'react-hooks/rules-of-hooks': 'off' },

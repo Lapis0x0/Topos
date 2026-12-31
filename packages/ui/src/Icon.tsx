@@ -72,9 +72,11 @@ export interface IconProps {
   size?: number
 }
 
+/** The path data of an icon, for one drawn outside `Icon` (on a canvas, or with its own stroke). */
+export const iconPath = (icon: IconSource): string => (typeof icon === 'string' ? PATHS[icon] : icon.path)
+
 /** Decorative: the control that holds an icon carries its accessible name. */
 export function Icon({ icon, size = 16 }: IconProps) {
-  const path = typeof icon === 'string' ? PATHS[icon] : icon.path
   // The ellipsis is three dots; a heavier stroke keeps them from reading as specks.
   // Drawn large, as in an empty page, an icon takes a finer one.
   const heavy = icon === 'more'
@@ -91,7 +93,7 @@ export function Icon({ icon, size = 16 }: IconProps) {
       strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d={path} />
+      <path d={iconPath(icon)} />
     </svg>
   )
 }

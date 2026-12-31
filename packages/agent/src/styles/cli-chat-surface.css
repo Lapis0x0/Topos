@@ -1,0 +1,9 @@
+.topos-agent-cli-chat-surface-bottom-anchor {
+  height: 1px;
+}
+
+.topos-agent-toolcall--nested {
+  margin-left: var(--topos-space-4);
+  border-left: 1px solid var(--topos-line);
+  border-radius: 0;
+}

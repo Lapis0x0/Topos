@@ -1,0 +1,128 @@
+/* 外部 Agent 工具卡：终端样式
+ * 布局：状态条 → Progress（始终展开+自动滚底） → Output → metadata chips
+ * 终端命令与实时任务卡片共用此样式。
+ */
+
+.topos-agent-external-agent-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-2);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-external-agent-card--compact {
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-external-agent-card-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px var(--topos-space-1);
+  border-radius: var(--topos-radius-xs);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 500;
+  line-height: 1;
+}
+
+.topos-agent-external-agent-card-badge--running {
+  background: var(--topos-active);
+  color: var(--topos-ink);
+}
+
+.topos-agent-external-agent-card-badge--success {
+  background: color-mix(in srgb, var(--topos-success) 15%, transparent);
+  color: var(--topos-success);
+}
+
+.topos-agent-external-agent-card-badge--aborted {
+  background: color-mix(in srgb, var(--topos-dot-yellow) 15%, transparent);
+  color: var(--topos-dot-yellow);
+}
+
+.topos-agent-external-agent-card-badge--error {
+  background: color-mix(in srgb, var(--topos-danger) 15%, transparent);
+  color: var(--topos-danger);
+}
+
+.topos-agent-external-agent-card-compact-console-wrap {
+  position: relative;
+}
+
+.topos-agent-external-agent-card-compact-status {
+  position: absolute;
+  top: var(--topos-space-2);
+  right: var(--topos-space-2);
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+button.topos-agent-external-agent-card-compact-abort-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  box-shadow: none;
+  background: var(--topos-fill);
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-external-agent-card-compact-abort-btn:hover,
+button.topos-agent-external-agent-card-compact-abort-btn:focus-visible {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-agent-external-agent-card-console {
+  margin: 0;
+  padding: var(--topos-space-2) var(--topos-space-3);
+  background: var(--topos-fill);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-code);
+  color: var(--topos-text);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topos-agent-external-agent-card--compact .topos-agent-external-agent-card-console {
+  padding-right: 92px;
+}
+
+.topos-agent-external-agent-card-console--progress {
+  color: var(--topos-text-soft);
+}
+
+/* progress 中按行渲染的容器（用于 claude 标签着色） */
+.topos-agent-external-agent-card-line {
+  display: block;
+}
+
+.topos-agent-external-agent-card-line--parse-error {
+  color: var(--topos-danger-text);
+  opacity: 0.7;
+}
+
+/* ── 截断/无输出提示 ── */
+.topos-agent-external-agent-card-truncation-notice {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-warning);
+  padding: 2px 0;
+}
+
+.topos-agent-external-agent-card-no-output {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+  font-style: italic;
+}

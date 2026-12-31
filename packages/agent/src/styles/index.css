@@ -1,0 +1,32 @@
+/*
+ * The chat's styles, ported from YOLO sheet by sheet. They sit in a layer of
+ * their own inside `views`, so `motion.css`, straight in `views`, outranks
+ * every one of them when the system asks for less motion.
+ */
+@import './base.css' layer(views.agent);
+@import './shared.css' layer(views.agent);
+@import './scope-editor.css' layer(views.agent);
+@import './selector.css' layer(views.agent);
+@import './popover-surface.css' layer(views.agent);
+@import './scrollbar.css' layer(views.agent);
+@import './acknowledgement-modal.css' layer(views.agent);
+@import './icon.css' layer(views.agent);
+@import './input.css' layer(views.agent);
+@import './topbar.css' layer(views.agent);
+@import './image-preview.css' layer(views.agent);
+@import './message.css' layer(views.agent);
+@import './popover.css' layer(views.agent);
+@import './history.css' layer(views.agent);
+@import './sidebar.css' layer(views.agent);
+@import './agent-picker.css' layer(views.agent);
+@import './projects.css' layer(views.agent);
+@import './edit-diff.css' layer(views.agent);
+@import './external-agent-card.css' layer(views.agent);
+@import './subagent-card.css' layer(views.agent);
+@import './todo-list-panel.css' layer(views.agent);
+@import './ask-user-question-panel.css' layer(views.agent);
+@import './cli-chat-surface.css' layer(views.agent);
+@import './runtime-badge.css' layer(views.agent);
+@import './rail-menu.css' layer(views.agent);
+@import './motion.css' layer(views);
+@import './markdown.css';

@@ -1,0 +1,118 @@
+import { basename } from 'node:path'
+import type { Context } from '@topos/cordis'
+import type { CliHost } from '../core/cli-runtime/cli-host.ts'
+import type { CliConversationRunSummary } from '../core/cli-runtime/conversation.ts'
+import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
+import type { AgentRemoteApi, CliInstallation } from '../shared/remote.ts'
+import { createCliRuntimeCoordinator } from './cli-runtime/coordinator.ts'
+import { agentFiles } from './agent-files.ts'
+import { ConversationHandles } from './conversation-handles.ts'
+import { ConversationStore } from './conversation-store.ts'
+import { findInstallations } from './installations.ts'
+
+const CONVERSATION = 'agent/conversation/'
+const SUBAGENT = 'agent/subagent/'
+
+/** The runtimes, the list of conversations and what the views hold, as clients call them. */
+export async function createAgentService(ctx: Context, vaultPath: string): Promise<{ api: AgentRemoteApi; dispose(): Promise<void> }> {
+  const files = agentFiles(ctx.fs, '.topos/agent')
+  // paths hold for this machine alone, and the cache is what stays on it
+  const local = agentFiles(ctx.fs, '.topos/cache/agent')
+  const cliPaths = new Map(Object.entries(((await local.read('cli-paths.json')) ?? {}) as Partial<Record<CliRuntimeId, string>>))
+  let installations: Promise<CliInstallation[]> | null = null
+  const look = () => (installations ??= findInstallations((id) => cliPaths.get(id)))
+
+  const host: CliHost = {
+    vaultPath,
+    files,
+    getCliPath: (runtimeId) => cliPaths.get(runtimeId),
+    recordEdit: async (edit) => ctx.emit('agent/edited', edit),
+  }
+  const coordinator = await createCliRuntimeCoordinator({ host })
+  const scope = coordinator.createScope()
+  const handles = new ConversationHandles(coordinator, (id, patch) => ctx.rpc.publish(`${CONVERSATION}${id}`, patch))
+  const conversations = new ConversationStore(files, (entries) => ctx.rpc.publish('agent/conversations', entries))
+  const { chatRuntimeActions: actions, sessionService: records } = scope
+
+  let runs: CliConversationRunSummary[] = []
+  const models = () => [...scope.getModelCatalogSnapshot()]
+  const watches = new Map<string, Promise<() => void>>()
+  const stops = [
+    coordinator.subscribeToRunSummaries((summaries) => {
+      runs = [...summaries.values()]
+      ctx.rpc.publish('agent/runs', runs)
+    }),
+    scope.subscribeToModelCatalog(() => ctx.rpc.publish('agent/models', models())),
+    ctx.on('rpc/unwatched', (topic) => {
+      if (topic.startsWith(CONVERSATION)) handles.unwatched(topic.slice(CONVERSATION.length))
+      if (!topic.startsWith(SUBAGENT)) return
+      const watch = topic.slice(SUBAGENT.length)
+      void watches.get(watch)?.then((stop) => stop())
+      watches.delete(watch)
+    }),
+  ]
+
+  const api: AgentRemoteApi = {
+    open: async (handle, target) => handles.open(handle, target),
+    current: async (handle) => handles.current(handle),
+    close: async (handle) => handles.close(handle),
+    call: (handle, method, args) => handles.call(handle, method, args),
+
+    approve: (conversation, toolCallId, allowForConversation) => actions.approveTool({ conversation, toolCallId, allowForConversation }),
+    reject: (conversation, toolCallId) => actions.rejectTool({ conversation, toolCallId }),
+    answer: (conversation, toolCallId, payload) =>
+      payload === null
+        ? actions.cancelQuestion({ conversation, toolCallId })
+        : actions.answerQuestion({ conversation, toolCallId, payload }),
+    cancelRun: (ref) => actions.cancelRun(ref),
+    readSubagent: async (ref) => (await actions.readSubagent?.(ref)) ?? [],
+    async watchSubagent(watch, ref) {
+      const started = actions.watchSubagent!(ref, (messages) => ctx.rpc.publish(`${SUBAGENT}${watch}`, messages))
+      watches.set(watch, started)
+      await started
+    },
+
+    getRememberedConfiguration: (ref) => records.getRememberedConfiguration(ref),
+    rememberConfiguration: (ref, configuration) => records.rememberConfiguration(ref, configuration),
+    recordOpenedSession: (ref) => records.recordOpenedSession(ref),
+    recordUserDisplay: (ref, content, message, configuration) => records.recordUserDisplay(ref, content, message, configuration),
+    rebindOverlay: (previous, next, dropped) => records.rebindOverlay(previous, next, dropped),
+
+    models: async () => models(),
+    warmModels: (runtimeId) => scope.warmModelCatalog(runtimeId),
+    warmRuntime: (runtimeId) => scope.warmConversationRuntime(runtimeId),
+    defaultConfiguration: (runtimeId) =>
+      scope.resolveRuntime(runtimeId).getConfiguration(scope.getModelCatalogSnapshot().get(runtimeId) ?? []),
+    async setSessionTitle(ref, title) {
+      await scope.resolveRuntime(ref.runtimeId).setSessionTitle?.(ref, title)
+    },
+    hermesProfiles: () => scope.listHermesProfiles(),
+    runs: async () => runs,
+
+    installations: look,
+    async setCliPath(runtimeId, path) {
+      if (path.trim()) cliPaths.set(runtimeId, path.trim())
+      else cliPaths.delete(runtimeId)
+      await local.write('cli-paths.json', Object.fromEntries(cliPaths))
+      installations = null
+      return look()
+    },
+
+    vault: async () => ({ name: basename(vaultPath), path: vaultPath }),
+
+    conversations: () => conversations.list(),
+    putConversation: (entry) => conversations.put(entry),
+    patchConversations: (patches) => conversations.patch(patches),
+    removeConversations: (ids) => conversations.remove(ids),
+  }
+
+  return {
+    api,
+    async dispose() {
+      for (const stop of stops) stop()
+      handles.dispose()
+      await scope.dispose()
+      await coordinator.dispose()
+    },
+  }
+}

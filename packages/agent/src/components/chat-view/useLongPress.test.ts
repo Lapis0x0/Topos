@@ -1,0 +1,81 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+vi.mock('react', async () => ({
+  ...(await vi.importActual<typeof ReactModule>('react')),
+  useCallback: <T>(callback: T) => callback,
+  useEffect: () => undefined,
+  useRef: <T>(initialValue: T) => ({ current: initialValue }),
+}))
+
+import type * as ReactModule from 'react'
+import type { PointerEvent } from 'react'
+
+import { useLongPress } from './useLongPress.ts'
+
+const element = {
+  ownerDocument: {
+    defaultView: {
+      setTimeout: (callback: () => void, ms: number) => setTimeout(callback, ms),
+      clearTimeout: (id: ReturnType<typeof setTimeout>) => clearTimeout(id),
+    },
+  },
+} as unknown as HTMLElement
+
+const pointer = (x = 0, y = 0) =>
+  ({
+    isPrimary: true,
+    button: 0,
+    clientX: x,
+    clientY: y,
+    currentTarget: element,
+    target: null,
+    preventDefault: vi.fn(),
+  }) as unknown as PointerEvent<HTMLElement>
+
+describe('useLongPress', () => {
+  beforeEach(() => vi.useFakeTimers())
+  afterEach(() => vi.useRealTimers())
+
+  const useSetup = () => {
+    const onLongPress = vi.fn()
+    const onTap = vi.fn()
+    const press = useLongPress({ enabled: true, onLongPress, onTap })
+    if (!press.handlers) throw new Error('expected handlers')
+    return { ...press, handlers: press.handlers, onLongPress, onTap }
+  }
+
+  it('fires after holding still and swallows the click that follows once', () => {
+    const { handlers, consumeClick, onLongPress, onTap } = useSetup()
+    handlers.onPointerDown(pointer())
+    vi.advanceTimersByTime(420)
+    expect(onLongPress).toHaveBeenCalledWith(element)
+    handlers.onPointerUp()
+    expect(onTap).not.toHaveBeenCalled()
+    expect(consumeClick()).toBe(true)
+    expect(consumeClick()).toBe(false)
+  })
+
+  it('treats a quick release as a tap', () => {
+    const { handlers, consumeClick, onLongPress, onTap } = useSetup()
+    handlers.onPointerDown(pointer())
+    vi.advanceTimersByTime(200)
+    handlers.onPointerUp()
+    vi.advanceTimersByTime(1000)
+    expect(onTap).toHaveBeenCalledTimes(1)
+    expect(onLongPress).not.toHaveBeenCalled()
+    expect(consumeClick()).toBe(false)
+  })
+
+  it('cancels when the finger moves, so scrolling never opens the menu', () => {
+    const { handlers, onLongPress, onTap } = useSetup()
+    handlers.onPointerDown(pointer())
+    handlers.onPointerMove(pointer(0, 9))
+    vi.advanceTimersByTime(1000)
+    handlers.onPointerUp()
+    expect(onLongPress).not.toHaveBeenCalled()
+    expect(onTap).not.toHaveBeenCalled()
+  })
+
+  it('attaches nothing when disabled', () => {
+    expect(useLongPress({ enabled: false, onLongPress: vi.fn() }).handlers).toBeUndefined()
+  })
+})

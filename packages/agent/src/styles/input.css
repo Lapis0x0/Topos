@@ -1,0 +1,2333 @@
+/* Chat input: outer wrapper to anchor settings button at top-right */
+.topos-agent-chat-input-wrapper {
+  position: relative;
+  width: 100%;
+}
+
+.topos-agent-chat-container {
+  display: flex;
+  position: relative;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+
+.topos-agent-chat-container--sidebar {
+  --topos-agent-chat-sidebar-inline-padding: calc(var(--topos-space-5) / 2);
+}
+
+.topos-agent-chat-container--centered {
+  --topos-agent-chat-content-max-width: min(820px, calc(100% - var(--topos-space-5)));
+  --topos-agent-chat-host-inline-padding: var(--topos-space-3);
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state {
+  /* Keep the same column-flex formatting context as an active conversation.
+   * Changing the root between grid and flex while mounting the first timeline
+   * row can leave Chromium's nested scroll item without a principal box. */
+  > .topos-agent-chat-conversation-surface {
+    flex: 3 1 0;
+  }
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state > .topos-agent-chat-footer {
+  flex: 0 0 auto;
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state::after {
+  content: '';
+  min-height: 0;
+  flex: 5 1 0;
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state .topos-agent-chat-empty-state-overlay {
+  align-items: flex-end;
+  padding-bottom: calc(var(--topos-space-5) + var(--topos-space-1));
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state .topos-agent-chat-empty-state {
+  width: min(720px, calc(100% - var(--topos-space-4)));
+  padding: 0;
+  background: transparent;
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state .topos-agent-chat-empty-state-icon,
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state .topos-agent-chat-empty-state-description {
+  display: none;
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state .topos-agent-chat-empty-state-title {
+  margin: 0;
+  /* 展示型大字：一次性的视觉尺寸，不属于文字层级（见 tokens/typography.css） */
+  font-size: clamp(22px, 2.4vw, 32px);
+  font-weight: 400;
+  line-height: var(--topos-agent-leading-compact);
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-empty-state-vault-name {
+  color: var(--topos-ink);
+  font-weight: 600;
+}
+
+.topos-agent-chat-quick-access {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  margin-top: var(--topos-space-2);
+}
+
+.topos-agent-chat-quick-access-motion {
+  width: 100%;
+  animation: topos-agent-chat-quick-access-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-chat-quick-access-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+button.topos-agent-chat-quick-access-entry,
+button.topos-agent-chat-quick-access-add {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
+  border: 1px solid var(--topos-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--topos-text-soft);
+  box-shadow: none;
+  touch-action: none;
+  transition:
+    color var(--topos-duration-feedback) ease,
+    border-color var(--topos-duration-feedback) ease,
+    background-color var(--topos-duration-feedback) ease,
+    opacity var(--topos-duration-feedback) ease;
+}
+
+/* 平板：见下方发送按钮注释里的 `.is-tablet button:not(.clickable-icon)`。 */
+button.topos-agent-chat-quick-access-entry {
+  gap: var(--topos-space-1);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--topos-space-1) var(--topos-space-3);
+  font-size: var(--topos-agent-font-ui);
+  line-height: 1;
+  cursor: grab;
+  white-space: nowrap;
+}
+
+button.topos-agent-chat-quick-access-entry span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+button.topos-agent-chat-quick-access-entry > svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+  color: var(--topos-ink);
+}
+
+button.topos-agent-chat-quick-access-entry:active,
+button.topos-agent-chat-quick-access-entry.topos-agent-is-dragging {
+  cursor: grabbing;
+}
+
+button.topos-agent-chat-quick-access-entry.topos-agent-is-dragging {
+  z-index: 2;
+  opacity: 0.72;
+}
+
+/* 平板：见下方发送按钮注释里的 `.is-tablet button:not(.clickable-icon)`。 */
+button.topos-agent-chat-quick-access-add {
+  width: 32px;
+  padding: 0;
+}
+
+@media (hover: hover) {
+  button.topos-agent-chat-quick-access-entry:hover,
+  button.topos-agent-chat-quick-access-add:hover {
+    border-color: var(--topos-line-strong);
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+}
+
+button.topos-agent-chat-quick-access-entry:focus-visible,
+button.topos-agent-chat-quick-access-add:focus-visible {
+  outline: 2px solid var(--topos-line-strong);
+  outline-offset: 2px;
+}
+
+.topos-agent-chat-quick-access-picker {
+  padding: 6px;
+}
+
+.topos-agent-chat-quick-access-picker-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: var(--topos-space-1);
+  padding: 0 var(--topos-space-2);
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text-soft);
+  background: var(--topos-bg);
+}
+
+.topos-agent-chat-quick-access-picker-search:focus-within {
+  border-color: var(--topos-line-strong);
+  box-shadow: 0 0 0 2px var(--topos-line-strong);
+}
+
+.topos-agent-chat-quick-access-picker-search > svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
+
+.topos-agent-chat-quick-access-picker-search input {
+  width: 100%;
+  height: 34px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-chat-quick-access-picker-search input:focus {
+  border: 0;
+  box-shadow: none;
+}
+
+.topos-agent-chat-quick-access-picker-list {
+  max-height: min(350px, 52vh);
+  overflow-y: auto;
+  padding: var(--topos-space-1);
+}
+
+.topos-agent-chat-quick-access-picker-section + .topos-agent-chat-quick-access-picker-section {
+  margin-top: var(--topos-space-2);
+  padding-top: var(--topos-space-2);
+  border-top: 1px solid var(--topos-line);
+}
+
+.topos-agent-chat-quick-access-picker-section-title {
+  padding: var(--topos-space-1) var(--topos-space-2);
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 500;
+}
+
+button.topos-agent-chat-quick-access-picker-row {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+  width: 100%;
+  min-height: 42px;
+  padding: 6px var(--topos-space-2);
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  color: var(--topos-text-soft);
+  box-shadow: none;
+  text-align: left;
+}
+
+button.topos-agent-chat-quick-access-picker-row:hover,
+button.topos-agent-chat-quick-access-picker-row:focus-visible {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+button.topos-agent-chat-quick-access-picker-row[data-selected='true'] {
+  color: var(--topos-text);
+}
+
+button.topos-agent-chat-quick-access-picker-row > svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+  color: var(--topos-ink);
+}
+
+.topos-agent-chat-quick-access-picker-row-text {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topos-agent-chat-quick-access-picker-row-label {
+  overflow: hidden;
+  color: inherit;
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-chat-quick-access-picker-row-description {
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-chat-quick-access-picker-row-check {
+  display: inline-flex;
+  flex: 0 0 18px;
+  align-items: center;
+  justify-content: center;
+  color: var(--topos-ink);
+}
+
+.topos-agent-chat-quick-access-picker-empty {
+  padding: var(--topos-space-4) var(--topos-space-2);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  text-align: center;
+}
+
+.topos-agent-chat-container--sidebar > .topos-agent-chat-footer,
+.topos-agent-chat-container--sidebar > .topos-agent-chat-user-input-files,
+.topos-agent-chat-container--sidebar > .topos-agent-chat-input-wrapper {
+  box-sizing: border-box;
+  padding-inline: var(--topos-agent-chat-sidebar-inline-padding);
+}
+
+.topos-agent-chat-container--sidebar .topos-agent-chat-messages .topos-agent-chat-timeline-row {
+  margin-inline-start: calc(var(--topos-agent-chat-sidebar-inline-padding) + 8px);
+  margin-inline-end: var(--topos-agent-chat-sidebar-inline-padding);
+}
+
+.topos-agent-chat-container--sidebar > .topos-agent-chat-messages {
+  margin-inline-end: calc(var(--topos-agent-chat-sidebar-inline-padding) * -1);
+}
+
+.topos-agent-chat-container--sidebar > .topos-agent-chat-conversation-surface {
+  margin-inline-end: calc(var(--topos-agent-chat-sidebar-inline-padding) * -1);
+}
+
+.topos-agent-chat-container--centered > .topos-agent-chat-footer,
+.topos-agent-chat-container--centered > .topos-agent-chat-user-input-files,
+.topos-agent-chat-container--centered > .topos-agent-chat-input-wrapper {
+  width: min(100%, var(--topos-agent-chat-content-max-width));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 消息导航条贴在对话区左侧 host 内边距处。宽 pane 里居中剩下的留白自然避开它，
+ * 窄 pane 里正文会铺到它下面，所以两侧都让出与侧边栏布局相同的 20px 间距。
+ * 侧边栏布局的这 20px 见上方 .topos-agent-chat-container--sidebar 的同名规则。 */
+.topos-agent-chat-container--centered .topos-agent-chat-messages .topos-agent-chat-timeline-row {
+  width: min(calc(100% - (var(--topos-agent-chat-host-inline-padding) + 20px) * 2), var(--topos-agent-chat-content-max-width));
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.topos-agent-chat-container--centered > .topos-agent-chat-messages {
+  margin-inline: calc(var(--topos-agent-chat-host-inline-padding) * -1);
+}
+
+.topos-agent-chat-container--centered > .topos-agent-chat-conversation-surface {
+  margin-inline: calc(var(--topos-agent-chat-host-inline-padding) * -1);
+}
+
+.topos-agent-chat-footer {
+  position: relative;
+  /* 工具栏与 Obsidian 面板底栏（词数/字符数等）之间留一点呼吸感 */
+  padding-bottom: 4px;
+}
+
+/*
+ * 输入框在三种状态之间的位移（FLIP，见 ChatConversationPane.tsx 的
+ * ComposerDock）：反推的 translateY 生效后，由这条过渡收到 0。时长走 L2 enter
+ * token：L3 的 spring 只存在于 JS，这里和会话列表补位一样是 CSS 近似，只动
+ * transform。
+ */
+.topos-agent-chat-footer--dock-flipping {
+  transition: transform var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-floating-actions {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.topos-agent-chat-scroll-to-bottom-button {
+  pointer-events: auto;
+}
+
+/* 切换对话或主页时的淡入由 useContentEnterFade.ts 按内容是否变化触发，
+ * 不随挂载播放 */
+.topos-agent-chat-conversation-surface {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: hidden;
+  container: topos-agent-chat-conversation / inline-size;
+}
+
+/* 主聊天滚动容器的高度只由会话面板的 flex 分配决定，从不取决于内容，所以可以
+ * 声明尺寸约束，让它成为独立的重排边界。不加的话，流式输出时尾段每长高一次，
+ * 重排都会沿着 flex 祖先链一路传到整个 Obsidian 工作区：每次只有几十个脏节点，
+ * 布局却要遍历上千个。实测加上后布局耗时降到原来的四分之一，无障碍树更新随之
+ * 大减。Quick Ask 也用 .topos-agent-chat-messages，但它的高度跟随内容，不能加。 */
+.topos-agent-chat-conversation-surface > .topos-agent-chat-messages {
+  contain: size;
+}
+
+.topos-agent-chat-messages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  /* `clip` (not `hidden`): prevents any descendant — wide markdown tables,
+   * long pre blocks, etc. — from forcing a panel-wide horizontal scrollbar,
+   * without making this element an implicit scroll container (which would
+   * affect sticky positioning and ResizeObserver behavior). Wide content
+   * still gets its own internal scroll via `.topos-agent-markdown-rendered`. */
+  overflow-x: clip;
+  user-select: text;
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  padding-block: var(--topos-space-1);
+  margin-block: calc(var(--topos-space-1) * -1);
+  /* Scroll position is owned exclusively by the scroll controller (see
+   * scrollController.ts) — native scroll anchoring would be an uncoordinated
+   * fourth writer of scrollTop, racing follow/anchor/jump intents. */
+  overflow-anchor: none;
+
+  > .topos-agent-chat-timeline-content {
+    display: flex;
+    flex: 0 0 auto;
+    flex-direction: column;
+    min-width: 0;
+    gap: inherit;
+  }
+
+  /* Bottom spacer reserving scroll space for the input overlay (todo panel /
+   * queued bubbles). Must keep its inline `height` regardless of flex
+   * pressure — without flex-shrink:0, an over-full message list would
+   * collapse the spacer back to 0 and re-introduce the occlusion bug. */
+  > .topos-agent-chat-timeline-content > .topos-agent-chat-timeline-bottom-spacer {
+    flex: 0 0 auto;
+  }
+
+  > .topos-agent-chat-timeline-content > .topos-agent-chat-live-edge-sentinel {
+    height: 1px;
+    flex: 0 0 1px;
+    pointer-events: none;
+  }
+
+  .topos-agent-chat-messages-user {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    align-items: flex-end;
+  }
+
+  .topos-agent-chat-messages-assistant {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topos-agent-assistant-tool-message-group {
+    padding-bottom: var(--topos-space-2);
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-1);
+  }
+}
+
+.topos-agent-chat-timeline-row {
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  min-height: 0;
+}
+
+.topos-agent-chat-timeline-row--enter {
+  animation: topos-agent-timeline-row-enter var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-timeline-row-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.topos-agent-chat-compaction-divider {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  margin: var(--topos-space-3) 0 var(--topos-space-2);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-chat-compaction-pending {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: var(--topos-space-3) 0 var(--topos-space-2);
+  animation: topos-agent-chat-compaction-pending-enter var(--topos-duration-enter) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.topos-agent-chat-compaction-pending-loader {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 20px;
+}
+
+.topos-agent-chat-compaction-pending-loader .topos-agent-thinking-loader {
+  gap: 8px;
+}
+
+.topos-agent-chat-compaction-pending-loader .topos-agent-thinking-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.topos-agent-chat-compaction-pending-loader .topos-agent-thinking-icon-svg {
+  width: 14px;
+  height: 14px;
+}
+
+.topos-agent-chat-compaction-pending-loader .topos-agent-thinking-text {
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  line-height: var(--topos-agent-leading-ui);
+}
+
+.topos-agent-chat-compaction-pending-description {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+  line-height: var(--topos-agent-leading-ui-multiline);
+  text-align: center;
+}
+
+.topos-agent-chat-compaction-divider.topos-agent-is-entering {
+  animation: topos-agent-chat-compaction-divider-enter var(--topos-duration-enter) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  .topos-agent-chat-compaction-divider-line {
+    transform-origin: center;
+    animation: topos-agent-chat-compaction-divider-line-enter var(--topos-duration-enter) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+
+.topos-agent-chat-compaction-divider-title {
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+  color: var(--topos-text);
+  line-height: var(--topos-agent-leading-ui);
+  margin-bottom: 8px;
+  text-align: center;
+}
+
+.topos-agent-chat-compaction-divider-line {
+  width: 100%;
+  height: 1px;
+  background: color-mix(in srgb, var(--topos-line) 92%, transparent);
+}
+
+.topos-agent-chat-compaction-divider-content {
+  text-align: center;
+  margin-top: 8px;
+  max-width: min(100%, 520px);
+}
+
+.topos-agent-chat-compaction-divider-description {
+  font-size: var(--topos-agent-font-meta);
+  color: var(--topos-text-soft);
+  margin-top: 4px;
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+@keyframes topos-agent-chat-compaction-divider-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes topos-agent-chat-compaction-pending-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes topos-agent-chat-compaction-divider-line-enter {
+  from {
+    opacity: 0.4;
+    transform: scaleX(0.92);
+  }
+
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+.topos-agent-chat-scroll-to-bottom-anchor {
+  position: absolute;
+  right: 8px;
+  bottom: 12px;
+}
+
+.topos-agent-chat-scroll-to-bottom-button {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--topos-ink) 22%, transparent);
+  background: color-mix(in srgb, var(--topos-bg) 90%, transparent);
+  color: var(--topos-text);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--topos-line) 18%, transparent);
+  transition:
+    transform var(--topos-duration-feedback) ease,
+    border-color var(--topos-duration-feedback) ease,
+    background-color var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-chat-scroll-to-bottom-button:hover {
+  transform: translateY(-1px);
+  border-color: color-mix(in srgb, var(--topos-ink) 40%, transparent);
+  background: color-mix(in srgb, var(--topos-bg) 82%, transparent);
+}
+
+.topos-agent-chat-scroll-to-bottom-button svg {
+  color: var(--topos-ink);
+}
+
+.topos-agent-assistant-message-selectable {
+  position: relative;
+}
+
+.topos-agent-assistant-message-selectable-content {
+  position: relative;
+  z-index: 1;
+}
+
+.topos-agent-assistant-annotation-active-range {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--topos-ink) 24%, transparent);
+}
+
+button.topos-agent-assistant-annotation-marker {
+  position: absolute;
+  z-index: 7;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--topos-ink);
+  box-shadow: none;
+  font-size: var(--topos-agent-font-micro);
+  font-weight: 600;
+  line-height: 1;
+  transform: translate(-12%, -70%);
+  animation: topos-agent-assistant-annotation-marker-in var(--topos-duration-enter) var(--topos-ease-out) backwards;
+  transition:
+    transform var(--topos-duration-feedback) ease,
+    filter var(--topos-duration-feedback) ease;
+}
+
+@keyframes topos-agent-assistant-annotation-marker-in {
+  from {
+    opacity: 0;
+    transform: translate(-12%, -55%) scale(0.82);
+  }
+
+  to {
+    opacity: 1;
+    transform: translate(-12%, -70%) scale(1);
+  }
+}
+
+.topos-agent-assistant-annotation-marker-shape {
+  position: absolute;
+  inset: 0;
+  width: 30px;
+  height: 30px;
+  fill: var(--topos-ink);
+  stroke: var(--topos-bg);
+  filter: drop-shadow(0 2px 3px color-mix(in srgb, var(--topos-line) 24%, transparent));
+}
+
+.topos-agent-assistant-annotation-marker-index {
+  position: relative;
+  z-index: 1;
+  color: var(--topos-on-ink);
+  transform: translateY(-1px);
+}
+
+.topos-agent-assistant-annotation-marker-preview {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  z-index: 10;
+  display: -webkit-box;
+  width: max-content;
+  max-width: min(240px, 60vw);
+  padding: 7px 9px;
+  overflow: hidden;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg-side);
+  color: var(--topos-text);
+  box-shadow: var(--topos-shadow-float);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 400;
+  line-height: var(--topos-agent-leading-ui);
+  text-align: start;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 3px) scale(0.98);
+  transform-origin: bottom center;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  transition:
+    opacity var(--topos-duration-feedback) ease,
+    transform var(--topos-duration-feedback) var(--topos-ease-out);
+}
+
+button.topos-agent-assistant-annotation-marker:hover .topos-agent-assistant-annotation-marker-preview,
+button.topos-agent-assistant-annotation-marker:focus-visible .topos-agent-assistant-annotation-marker-preview {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+button.topos-agent-assistant-annotation-marker:hover,
+button.topos-agent-assistant-annotation-marker:focus-visible,
+button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
+  filter: brightness(1.06);
+  transform: translate(-12%, -70%) scale(1.06);
+}
+
+.topos-agent-assistant-annotation-editor {
+  position: absolute;
+  z-index: 9;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: min(320px, calc(100% - 16px));
+  padding: 4px;
+  border: 1px solid var(--topos-line);
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-bg);
+  box-shadow: var(--topos-shadow-float);
+  animation: topos-agent-assistant-annotation-editor-in var(--topos-duration-enter) var(--topos-ease-out) backwards;
+}
+
+@keyframes topos-agent-assistant-annotation-editor-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.topos-agent-assistant-annotation-editor.topos-agent-is-new {
+  width: min(300px, calc(100% - 16px));
+}
+
+.topos-agent-assistant-annotation-editor textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  height: var(--topos-agent-annotation-editor-height, 32px);
+  min-height: 32px;
+  max-height: 160px;
+  margin: 0;
+  padding: 7px 8px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  color: var(--topos-text);
+  font: inherit;
+  line-height: var(--topos-agent-leading-ui);
+  box-shadow: none;
+  resize: none;
+}
+
+.topos-agent-assistant-annotation-editor textarea:focus {
+  box-shadow: none;
+}
+
+.topos-agent-assistant-annotation-editor-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button {
+  appearance: none;
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--topos-agent-font-ui);
+  padding: 6px 10px;
+  border: 1px solid var(--topos-line);
+  border-radius: 999px;
+  background-color: color-mix(in srgb, var(--topos-bg) 92%, transparent);
+  background-image: none;
+  color: var(--topos-text);
+  box-shadow: 0 10px 24px color-mix(in srgb, var(--topos-line) 16%, transparent);
+  z-index: 8;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-2px) scale(0.98);
+  transition:
+    opacity var(--topos-duration-feedback) var(--topos-ease-out),
+    transform var(--topos-duration-feedback) var(--topos-ease-out),
+    border-color var(--topos-duration-feedback) ease,
+    background var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button.topos-agent-is-visible {
+  pointer-events: auto;
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button:hover,
+.topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button:focus,
+.topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button:focus-visible {
+  border-color: var(--topos-line-strong);
+  background-color: color-mix(in srgb, var(--topos-fill) 94%, transparent);
+  transform: translateY(0) scale(1.03);
+}
+
+.topos-agent-chat-empty-state {
+  margin: auto;
+  width: min(560px, calc(100% - var(--topos-space-4)));
+  padding: var(--topos-space-4);
+  border-radius: 12px;
+  background: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--topos-bg-side) 90%, transparent) 0%,
+    color-mix(in srgb, var(--topos-fill) 88%, transparent) 100%
+  );
+  text-align: center;
+}
+
+.topos-agent-chat-empty-state-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--topos-space-2);
+  pointer-events: none;
+}
+
+.topos-agent-chat-empty-state-overlay-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-height: 100%;
+  width: 100%;
+  overflow-y: auto;
+  pointer-events: none;
+}
+
+.topos-agent-chat-empty-state-icon {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto var(--topos-space-1);
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--topos-ink);
+  background: color-mix(in srgb, var(--topos-ink) 14%, transparent);
+  animation: topos-agent-chat-empty-icon-in var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-empty-state-icon[data-mode='chat'] {
+  background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
+}
+
+.topos-agent-chat-empty-state-icon[data-mode='agent'] {
+  background: color-mix(in srgb, var(--topos-ink) 14%, transparent);
+}
+
+@keyframes topos-agent-chat-empty-icon-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px) scale(0.88);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.topos-agent-chat-empty-state-title {
+  /* 展示型大字：一次性的视觉尺寸，不属于文字层级（见 tokens/typography.css） */
+  font-size: var(--topos-agent-font-heading);
+  font-weight: 600;
+  color: var(--topos-text);
+  margin-bottom: var(--topos-space-1);
+}
+
+.topos-agent-chat-empty-state-description {
+  font-size: var(--topos-agent-font-title);
+  color: var(--topos-text-soft);
+  margin-bottom: var(--topos-space-2);
+}
+
+.topos-agent-obsidian-textarea {
+  -webkit-app-region: no-drag;
+  background: var(--topos-bg);
+  color: var(--topos-text);
+  font-family: inherit;
+  padding: 0;
+  font-size: var(--topos-agent-font-ui);
+  outline: none;
+  min-height: 80px;
+  max-height: 200px;
+  overflow-y: auto;
+  font-size: var(--topos-agent-font-ui);
+  padding: 2px;
+}
+
+@media (hover: hover) {
+  .topos-agent-obsidian-textarea:hover {
+    border-color: var(--topos-line-strong);
+    transition:
+      box-shadow var(--topos-duration-feedback) ease,
+      border var(--topos-duration-feedback) ease;
+  }
+}
+.topos-agent-obsidian-textarea:active {
+  border-color: var(--topos-line-strong);
+  transition:
+    box-shadow var(--topos-duration-feedback) ease,
+    border var(--topos-duration-feedback) ease;
+}
+
+/* .topos-agent-obsidian-textarea::placeholder {
+  color: var(--text-faint);
+} */
+.topos-agent-obsidian-textarea {
+  line-height: var(--topos-agent-leading-ui);
+}
+
+.topos-agent-chat-user-input-container {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  -webkit-app-region: no-drag;
+  background: var(--topos-bg);
+  border: 1px solid var(--topos-line);
+  color: var(--topos-text);
+  font-family: inherit;
+  padding: calc(6px + 1px);
+  font-size: var(--topos-agent-font-ui);
+  border-radius: var(--topos-radius-xs);
+  outline: none;
+  --topos-agent-mention-max-width: 240px;
+  --topos-agent-mention-badge-max-width: 180px;
+  transition:
+    background-color var(--topos-duration-feedback) ease,
+    border-color var(--topos-duration-feedback) ease,
+    box-shadow var(--topos-duration-feedback) ease;
+
+  &:focus-within,
+  &:focus,
+  &:focus-visible,
+  &:active {
+    box-shadow: 0 0 0 2px var(--topos-line-strong);
+    transition: box-shadow var(--topos-duration-feedback) ease;
+  }
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] {
+  background: color-mix(in srgb, var(--topos-ink) 11%, var(--topos-bg));
+  border-color: color-mix(in srgb, var(--topos-ink) 72%, transparent);
+  box-shadow:
+    0 0 0 2px color-mix(in srgb, var(--topos-ink) 28%, transparent),
+    0 10px 28px color-mix(in srgb, var(--topos-ink) 12%, transparent);
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--topos-ink) 7%, transparent);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true']::after {
+  content: '';
+  position: absolute;
+  inset: calc(6px - 1px);
+  border: 1px dashed color-mix(in srgb, var(--topos-ink) 72%, transparent);
+  border-radius: calc(var(--topos-radius-xs) - 1px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] .topos-agent-chat-user-input-editor,
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] .topos-agent-chat-user-input-send-row,
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] .topos-agent-chat-user-input-controls {
+  position: relative;
+  z-index: 2;
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] .topos-agent-chat-user-input-placeholder {
+  visibility: hidden;
+  opacity: 0;
+}
+
+.topos-agent-chat-user-input-drop-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: min(80%, 240px);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--topos-ink);
+  box-shadow: none;
+  font-size: var(--topos-agent-font-heading);
+  font-weight: 600;
+  line-height: 1;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+}
+
+.topos-agent-chat-user-input-drop-hint svg {
+  flex: 0 0 auto;
+}
+
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] .topos-agent-chat-user-input-upload-button,
+.topos-agent-chat-user-input-container[data-file-drag-active='true'] button.topos-agent-chat-user-input-submit-button-circle {
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topos-agent-chat-user-input-container[data-resizable='true'] .topos-agent-obsidian-textarea,
+.topos-agent-chat-user-input-container[data-resizable='true'] .topos-agent-content-editable {
+  min-height: var(--topos-agent-chat-user-input-height, 80px);
+  max-height: var(--topos-agent-chat-user-input-height, 80px);
+  height: var(--topos-agent-chat-user-input-height, 80px);
+}
+
+.topos-agent-chat-user-input-container[data-resizable='true'] {
+  cursor: text;
+}
+
+.topos-agent-chat-user-input-container[data-resize-hotspot-active='true'] {
+  cursor: ns-resize;
+}
+
+.topos-agent-chat-user-input-wrapper {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--topos-space-1);
+  width: 100%;
+}
+
+.topos-agent-chat-user-input-resize-hitbox {
+  position: absolute;
+  top: -6px;
+  left: 0;
+  right: 44px;
+  height: 12px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+
+.topos-agent-chat-user-input-wrapper--compact {
+  max-width: 85%;
+  align-self: flex-end;
+  width: fit-content;
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container {
+  /* ink is far darker than YOLO's accent: a smaller share of it weighs the same */
+  --topos-agent-chat-user-bubble-bg: color-mix(in srgb, var(--topos-ink) 7%, var(--topos-bg));
+  --topos-agent-chat-user-bubble-border: color-mix(in srgb, var(--topos-ink) 14%, transparent);
+  background: var(--topos-agent-chat-user-bubble-bg);
+  border-radius: 12px;
+  border: 1px solid var(--topos-agent-chat-user-bubble-border);
+  box-shadow: none;
+  padding: 6px var(--topos-space-2);
+  transition:
+    background var(--topos-duration-feedback) ease,
+    border-color var(--topos-duration-feedback) ease;
+  cursor: pointer;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:hover {
+  background: color-mix(in srgb, var(--topos-ink) 10%, var(--topos-bg));
+  border-color: color-mix(in srgb, var(--topos-ink) 24%, transparent);
+  box-shadow: none;
+}
+
+/* Disable focus effects in compact mode */
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:focus-within,
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:focus,
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:focus-visible,
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:active {
+  box-shadow: none;
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-files {
+  padding-bottom: 0;
+  gap: var(--topos-space-1);
+}
+
+/* Only add bottom margin if there are mentionables */
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-files:not(:empty) {
+  margin-bottom: var(--topos-space-1);
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-editor {
+  line-height: var(--topos-agent-leading-ui-multiline);
+  pointer-events: none;
+  min-height: unset;
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-obsidian-textarea,
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-content-editable {
+  min-height: unset;
+  max-height: none;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-lexical-content-editable-paragraph {
+  margin: 0;
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-placeholder {
+  color: var(--topos-text-soft);
+  opacity: 0.7;
+  font-size: var(--topos-agent-font-meta);
+  position: static;
+  padding: 0;
+}
+
+/* Hide delete button in badges within compact mode */
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-file-badge-delete {
+  display: none;
+}
+
+/* Make badges non-interactive in compact mode */
+.topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-file-badge {
+  cursor: default;
+  pointer-events: none;
+}
+
+.topos-agent-user-message-card {
+  display: flex;
+  flex-direction: column;
+  width: fit-content;
+  min-height: 0;
+  height: auto;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: visible;
+  white-space: normal;
+  align-items: stretch;
+  justify-content: flex-start;
+  appearance: none;
+}
+
+.topos-agent-user-message-card:focus,
+.topos-agent-user-message-card:focus-visible {
+  outline: none;
+}
+
+.topos-agent-user-message-card .topos-agent-chat-user-input-container {
+  width: fit-content;
+}
+
+.topos-agent-user-message-card-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.topos-agent-user-message-card-badges .topos-agent-chat-user-input-file-badge {
+  pointer-events: none;
+}
+
+/* 对话里的用户消息和回复正文同一套阅读排版 */
+.topos-agent-chat-messages .topos-agent-user-message-card .topos-agent-chat-user-input-container {
+  font-size: var(--topos-agent-font-reading);
+}
+
+.topos-agent-chat-messages .topos-agent-user-message-card .topos-agent-chat-user-input-editor,
+.topos-agent-chat-messages .topos-agent-user-message-card .topos-agent-lexical-content-editable-paragraph {
+  line-height: var(--topos-agent-leading-reading);
+}
+
+/* 主输入框用「需要读的界面文字」：比正文小一点，仍像一个输入控件。
+ * 占位符和输入的文字同字号同行高，并去掉为旧行高微调的下移，两者才重合 */
+.topos-agent-chat-input-wrapper .topos-agent-chat-user-input-container,
+.topos-agent-chat-input-wrapper .topos-agent-obsidian-textarea,
+.topos-agent-chat-input-wrapper .topos-agent-chat-user-input-placeholder {
+  font-size: var(--topos-agent-font-ui-emphasis);
+}
+
+.topos-agent-chat-input-wrapper .topos-agent-obsidian-textarea,
+.topos-agent-chat-input-wrapper .topos-agent-chat-user-input-placeholder {
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-chat-input-wrapper .topos-agent-chat-user-input-placeholder {
+  top: 2px;
+}
+
+.topos-agent-user-message-card-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: inherit;
+  line-height: var(--topos-agent-leading-ui-multiline);
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.topos-agent-chat-user-input-files {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  gap: var(--topos-space-1);
+  flex-wrap: wrap;
+  padding-bottom: var(--topos-space-1);
+}
+
+.topos-agent-chat-user-input-editor {
+  position: relative;
+}
+
+.topos-agent-chat-user-input-placeholder {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  top: calc(2px + 1.4px);
+  color: color-mix(in srgb, var(--topos-text-soft) 78%, transparent);
+  pointer-events: none;
+  font-size: var(--topos-agent-font-ui);
+
+  .topos-agent-placeholder-trigger {
+    pointer-events: auto;
+    display: inline-block;
+    min-width: 1.4em;
+    text-align: center;
+    padding: 0 3px;
+    border-radius: 3px;
+    background-color: var(--topos-fill);
+    color: var(--topos-text);
+    cursor: pointer;
+    transition: opacity var(--topos-duration-feedback) ease;
+
+    &:hover {
+      opacity: 0.75;
+    }
+  }
+}
+
+.topos-agent-chat-user-input-send-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin-top: auto;
+  /* 用 min-height 而非固定 height：发送圆按钮（24px）比该尺寸大时
+   * 行会自然撑高，避免按钮底边伸出行外、与容器底 padding 视觉不对称 */
+  min-height: var(--topos-space-4);
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-chat-user-input-send-row-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: 0 0 auto;
+  /* 让占用环到发送按钮的距离 = 发送按钮到输入框右边内边距 */
+  gap: calc(6px + 1px);
+}
+
+.topos-agent-chat-user-input-controls {
+  display: flex;
+  flex-direction: row;
+  gap: var(--topos-space-1);
+  align-items: center;
+  flex-wrap: nowrap;
+  /* 用 min-height 而非固定 height：发送圆按钮（24px）比该尺寸大时
+   * 行会自然撑高，避免按钮底边伸出行外、与容器底 padding 视觉不对称 */
+  min-height: var(--topos-space-4);
+}
+
+.topos-agent-chat-user-input-controls-left {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topos-agent-chat-user-input-controls-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(6px + 1px);
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.topos-agent-chat-user-input-controls-left .topos-agent-chat-input-model-select {
+  /* 上限只是「别把整行吃光」的护栏，不是常态约束：行内有空间时完整显示模型名，
+   * 空间不足时再由 flex 收缩 + 省略号处理 */
+  max-width: 320px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.topos-agent-chat-user-input-controls-left .topos-agent-reasoning-select {
+  min-width: 72px;
+  flex: 0 1 auto;
+}
+
+.topos-agent-chat-user-input-toolbar {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--topos-space-1);
+  flex-wrap: nowrap;
+  /* 与 .topos-agent-chat-user-input-container 内边距对齐，使工具栏与编辑区左缘对齐 */
+  padding-inline: calc(6px + 1px);
+}
+
+.topos-agent-chat-user-input-toolbar-left {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-3);
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topos-agent-chat-user-input-toolbar-right {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--topos-space-2);
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topos-agent-cli-runtime-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--topos-space-2);
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topos-agent-chat-user-input-toolbar-right .topos-agent-chat-input-model-select {
+  /* 同 controls__left：上限是护栏而非常态约束 */
+  max-width: 320px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.topos-agent-chat-user-input-toolbar-right .topos-agent-reasoning-select {
+  min-width: 72px;
+  flex: 0 1 auto;
+}
+
+/* 底部工具栏控件：默认用 text-muted + normal 字重，比全局 medium 略轻但仍可读 */
+.topos-agent-chat-user-input-toolbar button.topos-agent-chat-input-model-select {
+  font-weight: 400;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-chat-user-input-toolbar button.topos-agent-chat-input-model-select:hover,
+.topos-agent-chat-user-input-toolbar button.topos-agent-chat-input-model-select:focus,
+.topos-agent-chat-user-input-toolbar button.topos-agent-chat-input-model-select:focus-visible,
+.topos-agent-chat-user-input-toolbar button.topos-agent-chat-input-model-select[data-state='open'] {
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-user-input-controls .topos-agent-chat-user-input-submit-button,
+.topos-agent-chat-user-input-toolbar .topos-agent-chat-user-input-submit-button,
+.topos-agent-chat-user-input-send-row .topos-agent-chat-user-input-submit-button {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-1);
+  min-width: 0;
+  font-size: var(--topos-agent-font-micro);
+  color: var(--topos-text-soft);
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  padding: 0 2px;
+  cursor: pointer;
+  /* Narrowed from `all`: only color changes (see :hover below). */
+  transition: color var(--topos-duration-feedback) ease;
+
+  &:hover {
+    color: var(--topos-text);
+  }
+
+  .topos-agent-chat-user-input-submit-button-icons {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-shrink: 0;
+  }
+}
+
+.topos-agent-chat-user-input-controls-left .topos-agent-chat-user-input-upload-button,
+.topos-agent-chat-user-input-send-row .topos-agent-chat-user-input-upload-button {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  gap: 0;
+  border-radius: var(--topos-radius-xs);
+  flex: 0 0 auto;
+  justify-content: center;
+  color: var(--topos-text-soft);
+
+  &:hover {
+    color: var(--topos-text);
+    background: var(--topos-hover);
+  }
+}
+
+.topos-agent-chat-input-model-select-label {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+/* 圆形发送/停止按钮（ChatGPT/Claude 风格）。
+ *
+ * 按钮带 `.clickable-icon`：Obsidian 核心（含 iPad 的 `.is-tablet` 内边距）
+ * 和主题都通过 `button:not(.clickable-icon)` 给文字按钮加底色、阴影、内边距
+ * 和圆角，特异度可以任意高（Primary 是 (0,1,2)），会把 24px 圆按钮撑成圆角方块、
+ * 图标宽度挤成 0。挂上 `.clickable-icon` 就整类脱离这些规则；剩下要盖住的是
+ * `.clickable-icon` 自己的内边距、圆角，以及 hover/active 的灰底，由下面的
+ * `button.` 选择器负责。
+ *
+ * Obsidian 的全局规则 `svg { width/height: var(--icon-size) }`
+ * 会覆盖 lucide 通过 inline 属性写入的尺寸 —— 必须在选择器内显式给 svg
+ * 兜底宽高，否则图标会被撑大或缩成奇形怪状。 */
+button.topos-agent-chat-user-input-submit-button-circle {
+  /* 略大于左侧 `+` 按钮（var(--size-4-5) ≈ 20px），强化"主按钮"地位但
+   * 又不至于撑出 var(--size-4-4) 行高太多。 */
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 50%;
+  /* `.clickable-icon` 取主题的 `--corner-shape`（Primary 是超椭圆），会把圆画成圆角方。 */
+  corner-shape: round;
+  border: none;
+  /* 用 Obsidian 设计系统的「主操作按钮」语义色对，自动跟随主题。 */
+  background: var(--topos-ink);
+  color: var(--topos-on-ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background-color var(--topos-duration-feedback) ease,
+    color var(--topos-duration-feedback) ease,
+    opacity var(--topos-duration-feedback) ease,
+    transform var(--topos-duration-feedback) ease;
+  flex: 0 0 auto;
+  min-width: 0;
+  min-height: 0;
+  box-sizing: border-box;
+  box-shadow: none;
+  outline: 0;
+  line-height: 0;
+}
+
+/* `opacity: 1` 盖住核心 `.clickable-icon svg` 的 `--icon-opacity`，箭头保持纯色。 */
+button.topos-agent-chat-user-input-submit-button-circle svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  opacity: 1;
+}
+
+/* `.clickable-icon` 的 hover/active 会换成灰底和图标色，主按钮保持自己的配色；
+ * 停止、禁用两态写在后面，同特异度按顺序覆盖这里。 */
+button.topos-agent-chat-user-input-submit-button-circle:hover,
+button.topos-agent-chat-user-input-submit-button-circle:active {
+  background: var(--topos-ink);
+  color: var(--topos-on-ink);
+}
+
+button.topos-agent-chat-user-input-submit-button-circle:hover:not(:disabled) {
+  opacity: 0.85;
+}
+
+button.topos-agent-chat-user-input-submit-button-circle:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+/* 空输入：淡化态。色用 text-faint 给箭头、bg 用 background-modifier-border
+ * 既保持圆形剪影，又明显比激活态弱很多。`cursor: default` 是为了对抗
+ * `.topos-agent-quick-ask-user-message--editing button { cursor: pointer }` 的兜底。 */
+button.topos-agent-chat-user-input-submit-button-circle:disabled {
+  background: var(--topos-line);
+  color: var(--topos-text-faint);
+  cursor: default;
+}
+
+/* 生成中：方块图标比箭头略小一点（实心方块视觉重，需要瘦身） */
+button.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-generating svg,
+button.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop svg {
+  width: 10px;
+  height: 10px;
+}
+
+/* 停止按钮：用次级语义色对，避免和"主提交"撞色。 */
+button.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop {
+  background: var(--topos-line);
+  color: var(--topos-text);
+}
+
+button.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop:hover:not(:disabled) {
+  background: var(--topos-hover);
+}
+
+/* 输入框上方浮层容器：承载 queued 气泡（顶）+ Todo 清单（底，贴近输入框）。
+ * 用 absolute 浮在 .topos-agent-chat-input-wrapper 之上，不挤压输入框高度。 */
+.topos-agent-chat-input-overlay {
+  position: absolute;
+  left: var(--topos-space-3);
+  right: var(--topos-space-3);
+  bottom: calc(100% + 2px);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  pointer-events: none;
+}
+
+/* 让浮层内可交互元素恢复点击（如 Todo 折叠按钮）。 */
+.topos-agent-chat-input-overlay > * {
+  pointer-events: auto;
+}
+
+/* Chat Mode Select */
+.topos-agent-chat-mode-select {
+  flex-shrink: 0;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-chat-mode-select-item {
+  justify-content: flex-start;
+  align-items: flex-start;
+}
+
+.topos-agent-chat-mode-select-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 10px 6px 12px;
+}
+
+.topos-agent-chat-mode-select-item-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-chat-mode-select-item-icon svg {
+  width: 16px;
+  height: 16px;
+}
+
+.topos-agent-chat-mode-select-item-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  text-align: left;
+}
+
+.topos-agent-chat-mode-select-item-label {
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-mode-select-item-desc {
+  font-size: var(--topos-agent-font-micro);
+  color: var(--topos-text-soft);
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-chat-mode-select-item[data-state='checked'] .topos-agent-chat-mode-select-item-icon,
+.topos-agent-chat-mode-toggle-card[data-state='checked'] .topos-agent-chat-mode-select-item-icon,
+.topos-agent-chat-mode-select-item[data-highlighted] .topos-agent-chat-mode-select-item-icon {
+  color: var(--topos-text);
+}
+
+/* Self-drawn dropdown rows: Ask remains a plain button; every tool mode
+ * (Agent, Max — see `isToolChatMode`) hosts its own YOLO switch while the
+ * outer row keeps the same popover-item sizing as before. Cards are told
+ * apart by `data-mode`, so the shared `.topos-agent-chat-mode-toggle-card` block
+ * styles both. */
+button.topos-agent-chat-mode-select-item {
+  width: 100%;
+  height: auto;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/* 焦点环只在焦点离开选中项时出现。打开菜单会把焦点程序化地放到选中项上
+ * （见 ChatModeSelect 的 focusSelectedItem），而选中态自身已用背景与描边
+ * 指明了位置，此时再叠一圈只是重复——且 :focus-visible 是否命中取决于
+ * 浏览器对"最近交互模态"的判断，于是刚启动后的第一次打开有环、之后没有。
+ * 焦点离开选中项后，这圈环是键盘上下导航唯一的视觉反馈，不能省。 */
+button.topos-agent-chat-mode-select-item:focus-visible:not([data-state='checked']) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--topos-ink);
+  border-radius: var(--topos-radius-xs);
+}
+
+button.topos-agent-chat-mode-select-item:hover,
+button.topos-agent-chat-mode-select-item[data-highlighted] {
+  background: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+}
+
+button.topos-agent-chat-mode-select-item[data-state='checked'] {
+  background: color-mix(in srgb, var(--topos-hover) 45%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topos-line) 60%, transparent);
+}
+
+.topos-agent-chat-mode-toggle-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+/* 与 button.topos-agent-chat-mode-select-item:focus-visible 同一约定。 */
+.topos-agent-chat-mode-toggle-card:focus-visible:not([data-state='checked']) {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--topos-ink);
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-agent-chat-mode-toggle-card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.topos-agent-chat-mode-toggle-card-title-row .topos-agent-chat-mode-select-item-label {
+  flex: 0 0 auto;
+}
+
+.topos-agent-chat-mode-trust-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px var(--topos-ink);
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-agent-chat-mode-trust-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+  margin-left: auto;
+  height: 18px;
+  min-height: 0;
+  padding: 2px 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-micro);
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.topos-agent-chat-mode-trust-toggle[data-active='true'] {
+  color: var(--topos-ink);
+}
+
+.topos-agent-chat-mode-trust-toggle-label {
+  letter-spacing: 0.02em;
+}
+
+.topos-agent-chat-mode-trust-toggle-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 26px;
+  height: 15px;
+  border-radius: 999px;
+  background: var(--topos-line);
+  transition: background var(--topos-duration-feedback) ease;
+  flex-shrink: 0;
+}
+
+.topos-agent-chat-mode-trust-toggle[data-active='true'] .topos-agent-chat-mode-trust-toggle-switch {
+  background: var(--topos-ink);
+}
+
+.topos-agent-chat-mode-trust-toggle-thumb {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--topos-bg);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--topos-tooltip-bg) 25%, transparent);
+  transition: transform var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-chat-mode-trust-toggle[data-active='true'] .topos-agent-chat-mode-trust-toggle-thumb {
+  transform: translateX(11px);
+}
+
+/* Trigger badge while YOLO is on (sits between label and chevron). */
+.topos-agent-chat-mode-select-yolo-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  color: var(--topos-ink);
+}
+
+.topos-agent-chat-mode-select-yolo-badge svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* Reasoning Select */
+.topos-agent-reasoning-select {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 72px;
+  flex-shrink: 1;
+  gap: var(--topos-space-1);
+}
+
+.topos-agent-reasoning-select .topos-agent-chat-input-model-select-label {
+  flex: 0 1 auto;
+  text-align: center;
+}
+
+@media (max-width: 520px) {
+  .topos-agent-chat-user-input-controls-left .topos-agent-reasoning-select,
+  .topos-agent-chat-user-input-toolbar-right .topos-agent-reasoning-select {
+    flex-basis: auto;
+  }
+}
+
+.topos-agent-reasoning-select-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: inherit;
+  margin-right: 2px;
+}
+
+.topos-agent-reasoning-select-icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.topos-agent-reasoning-popover {
+  padding: 10px 16px 14px;
+  /* Sizing is declared via <YoloDropdownContent> props in ReasoningSelect.tsx. */
+}
+
+/* Inline reasoning panel: same content as the popover body, framed as a card
+   when used outside the popover (e.g. Sparkle sidebar's Tab completion tab).
+   When rendered inside `.topos-agent-reasoning-popover`, the popover already supplies
+   its own padding/background, so we strip the card chrome below. */
+.topos-agent-reasoning-panel {
+  display: flex;
+  flex-direction: column;
+  padding: var(--topos-space-3);
+  border-radius: var(--topos-radius-md);
+  border: 1px solid var(--topos-line);
+  background: transparent;
+}
+
+.topos-agent-reasoning-popover .topos-agent-reasoning-panel {
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.topos-agent-reasoning-popover-header {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 16px;
+  color: var(--topos-text);
+}
+
+.topos-agent-reasoning-popover-header-title {
+  font-size: var(--topos-agent-font-ui-emphasis);
+  font-weight: 400;
+  color: color-mix(in srgb, var(--topos-text-soft) 76%, transparent);
+  line-height: var(--topos-agent-leading-compact);
+}
+
+.topos-agent-reasoning-popover-header-current {
+  display: inline-block;
+  font-size: var(--topos-agent-font-ui-emphasis);
+  font-weight: 500;
+  color: color-mix(in srgb, var(--topos-text) 88%, transparent);
+  line-height: var(--topos-agent-leading-compact);
+  transition:
+    color var(--topos-duration-feedback) ease,
+    text-shadow var(--topos-duration-feedback) ease;
+}
+
+.topos-agent-reasoning-popover-header-current.topos-agent-is-max {
+  color: var(--topos-ink);
+  font-weight: 600;
+  text-shadow: none;
+}
+
+:root[data-scheme='dark'] .topos-agent-reasoning-popover-header-title,
+:root[data-scheme='dark'] .topos-agent-reasoning-popover-header-current,
+:root[data-scheme='dark'] .topos-agent-reasoning-popover-scale-labels {
+  color: var(--topos-text);
+}
+
+/* Re-assert the accent: the `.theme-dark` rule above has equal specificity and
+   would otherwise win on source order. */
+:root[data-scheme='dark'] .topos-agent-reasoning-popover-header-current.topos-agent-is-max {
+  color: var(--topos-ink);
+}
+
+.topos-agent-reasoning-popover-header-current--up {
+  animation: topos-agent-reasoning-current-slide-up var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-reasoning-popover-header-current--down {
+  animation: topos-agent-reasoning-current-slide-down var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+@keyframes topos-agent-reasoning-current-slide-up {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(7px);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@keyframes topos-agent-reasoning-current-slide-down {
+  0% {
+    opacity: 0;
+    filter: blur(2px);
+    transform: translateY(-7px);
+  }
+  55% {
+    opacity: 1;
+    filter: blur(0.5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0);
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topos-agent-reasoning-slider-spark-canvas {
+    display: none;
+  }
+}
+
+.topos-agent-reasoning-popover-scale-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 6px;
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 400;
+  line-height: var(--topos-agent-leading-compact);
+  color: color-mix(in srgb, var(--topos-text-soft) 76%, transparent);
+}
+
+.topos-agent-reasoning-slider {
+  --topos-agent-reasoning-slider-thumb-size: 24px;
+  --topos-agent-reasoning-slider-track-height: 22px;
+  --topos-agent-reasoning-slider-radius: 6px;
+  /* Max-state field. Mixing toward a dark floor rather than using the accent
+     raw guarantees the field stays darker than the white cells painted on it,
+     which is the only source of contrast the twinkle has. */
+  --topos-agent-reasoning-field: color-mix(in srgb, var(--topos-ink) 82%, var(--topos-tooltip-bg));
+  /* Shifts the field/dither dissolve toward "smarter". Inherited by the spark
+     canvas, which reads it rather than duplicating the constant. */
+  --topos-agent-reasoning-fade: 12%;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--topos-agent-segment-count, 1), minmax(0, 1fr));
+  width: 100%;
+  min-height: var(--topos-agent-reasoning-slider-track-height);
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.topos-agent-reasoning-slider:active {
+  cursor: grabbing;
+}
+
+.topos-agent-reasoning-slider-track {
+  position: absolute;
+  inset: 0;
+  height: var(--topos-agent-reasoning-slider-track-height);
+  border-radius: var(--topos-agent-reasoning-slider-radius);
+  background: var(--topos-line);
+  overflow: visible;
+  pointer-events: none;
+  transition: background 0.28s ease;
+}
+
+.topos-agent-reasoning-slider-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(
+    (var(--topos-agent-reasoning-slider-thumb-size) / 2) +
+      ((100% - var(--topos-agent-reasoning-slider-thumb-size)) * var(--topos-agent-reasoning-slider-position, 0) / 100)
+  );
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--topos-text-soft) 10%, transparent);
+  /* Exempt from opacity/transform-only rule: width is derived from a
+   * percentage position, not a fixed track length, so it can't become a
+   * translateX without a JS-measured pixel width; user-triggered
+   * (drag/click), reflow scoped to this slider only. */
+  transition: width 0.22s cubic-bezier(0.2, 0.9, 0.3, 1);
+  z-index: 0;
+}
+
+.topos-agent-reasoning-slider-spark-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  /* The canvas renders no text; `color` is how the field color reaches the
+     renderer — the platform resolves the color-mix() to a plain rgb() that can
+     go straight into fillStyle. */
+  color: var(--topos-agent-reasoning-field);
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+
+.topos-agent-reasoning-slider.topos-agent-is-max .topos-agent-reasoning-slider-spark-canvas {
+  opacity: 1;
+}
+
+.topos-agent-reasoning-slider.topos-agent-is-dragging .topos-agent-reasoning-slider-fill {
+  transition: none;
+}
+
+.topos-agent-reasoning-slider-dot {
+  position: absolute;
+  top: 50%;
+  left: calc(
+    (var(--topos-agent-reasoning-slider-thumb-size) / 2) +
+      ((100% - var(--topos-agent-reasoning-slider-thumb-size)) * var(--topos-agent-reasoning-slider-position, 0) / 100)
+  );
+  width: 4px;
+  height: 4px;
+  border-radius: 1.5px;
+  background: color-mix(in srgb, var(--topos-text-soft) 55%, transparent);
+  transform: translate(-50%, -50%);
+  transition:
+    background-color var(--topos-duration-feedback) ease,
+    opacity 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 2;
+}
+
+.topos-agent-reasoning-slider-dot.topos-agent-is-active {
+  opacity: 0;
+}
+
+.topos-agent-reasoning-slider.topos-agent-is-max .topos-agent-reasoning-slider-dot {
+  opacity: 0;
+}
+
+.topos-agent-reasoning-slider-thumb {
+  position: absolute;
+  top: 50%;
+  left: calc(
+    (var(--topos-agent-reasoning-slider-thumb-size) / 2) +
+      ((100% - var(--topos-agent-reasoning-slider-thumb-size)) * var(--topos-agent-reasoning-slider-position, 0) / 100)
+  );
+  width: var(--topos-agent-reasoning-slider-thumb-size);
+  height: var(--topos-agent-reasoning-slider-thumb-size);
+  border: 1px solid color-mix(in srgb, var(--topos-line) 80%, transparent);
+  border-radius: var(--topos-agent-reasoning-slider-radius);
+  background: var(--topos-bg);
+  box-shadow:
+    0 2px 6px color-mix(in srgb, var(--topos-tooltip-bg) 12%, transparent),
+    0 0 0 1px color-mix(in srgb, var(--topos-paper) 45%, transparent) inset;
+  transform: translate(-50%, -50%);
+  /* Exempt from opacity/transform-only rule: `left` is a percentage
+   * position (see calc() above) that already consumes the transform for
+   * centering; converting to translateX needs a JS-measured pixel offset.
+   * User-triggered (drag/click), reflow scoped to this slider only. */
+  transition:
+    left 0.22s cubic-bezier(0.2, 0.9, 0.3, 1),
+    border-color 0.3s ease,
+    box-shadow 0.35s ease;
+  z-index: 3;
+}
+
+.topos-agent-reasoning-slider.topos-agent-is-max .topos-agent-reasoning-slider-thumb {
+  border-color: color-mix(in srgb, var(--topos-line) 80%, transparent);
+  box-shadow: none;
+}
+
+:root[data-scheme='dark'] .topos-agent-reasoning-slider-thumb,
+:root[data-scheme='dark'] .topos-agent-reasoning-slider.topos-agent-is-max .topos-agent-reasoning-slider-thumb {
+  background: var(--topos-paper);
+  border-color: color-mix(in srgb, var(--topos-paper) 72%, transparent);
+}
+
+.topos-agent-reasoning-slider.topos-agent-is-dragging .topos-agent-reasoning-slider-thumb {
+  transition: none;
+}
+
+.topos-agent-reasoning-slider:not(.topos-agent-is-max):hover .topos-agent-reasoning-slider-thumb,
+.topos-agent-reasoning-slider:not(.topos-agent-is-max).topos-agent-is-dragging .topos-agent-reasoning-slider-thumb {
+  box-shadow:
+    0 2px 6px color-mix(in srgb, var(--topos-tooltip-bg) 12%, transparent),
+    0 0 0 2px color-mix(in srgb, var(--topos-ink) 45%, transparent);
+}
+
+.topos-agent-reasoning-slider-option {
+  position: relative;
+  appearance: none;
+  -webkit-appearance: none;
+  z-index: 2;
+  min-width: 0;
+  height: var(--topos-agent-reasoning-slider-track-height);
+  padding: 0;
+  background: transparent;
+  background-color: transparent;
+  background-image: none;
+  border: none;
+  box-shadow: none;
+  outline: none;
+  cursor: pointer;
+  transform: none;
+}
+
+.topos-agent-reasoning-slider-option:focus-visible {
+  box-shadow: none;
+}
+
+.topos-agent-chat-user-input-file-badge {
+  display: flex;
+  align-items: center;
+  background-color: var(--topos-bg);
+  border: 1px solid color-mix(in srgb, var(--topos-line) 60%, transparent);
+  border-radius: var(--topos-radius-xs);
+  font-size: var(--topos-agent-font-meta);
+  padding: 2px var(--topos-space-1);
+  gap: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: var(--topos-agent-mention-badge-max-width, 260px);
+  cursor: pointer;
+
+  &.topos-agent-chat-user-input-file-badge-focused {
+    border: 1px solid var(--topos-ink);
+  }
+
+  svg {
+    flex-shrink: 0;
+  }
+}
+
+.topos-agent-chat-user-input-file-badge:hover {
+  background-color: var(--topos-hover);
+}
+
+.topos-agent-chat-user-input-file-badge:hover:not(.topos-agent-chat-user-input-file-badge-focused) {
+  border-color: var(--topos-line);
+}
+
+button.topos-agent-chat-user-input-file-badge-delete,
+.topos-agent-chat-user-input-file-badge-delete {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+  border-radius: 0;
+  padding: 0;
+  margin: 0;
+  min-height: 0;
+  min-width: 0;
+  width: auto;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-user-input-file-badge-delete:hover,
+button.topos-agent-chat-user-input-file-badge-delete:focus,
+button.topos-agent-chat-user-input-file-badge-delete:focus-visible,
+.topos-agent-chat-user-input-file-badge-delete:hover,
+.topos-agent-chat-user-input-file-badge-delete:focus,
+.topos-agent-chat-user-input-file-badge-delete:focus-visible {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  outline: none;
+}
+
+/* An attached image, shown as itself rather than by its file name. */
+.topos-agent-chat-user-input-image-badge {
+  position: relative;
+  flex-shrink: 0;
+}
+
+button.topos-agent-chat-user-input-image-badge-thumbnail {
+  display: block;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  margin: 0;
+  border: 1px solid color-mix(in srgb, var(--topos-line) 60%, transparent);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-bg);
+  box-shadow: none;
+  overflow: hidden;
+  cursor: zoom-in;
+}
+
+button.topos-agent-chat-user-input-image-badge-thumbnail:hover {
+  border-color: var(--topos-line-strong);
+}
+
+button.topos-agent-chat-user-input-image-badge-thumbnail img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+button.topos-agent-chat-user-input-image-badge-delete {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 1px solid var(--topos-line);
+  border-radius: 50%;
+  background: var(--topos-bg);
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-user-input-image-badge-delete:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+@media (hover: hover) {
+  button.topos-agent-chat-user-input-image-badge-delete {
+    opacity: 0;
+  }
+
+  .topos-agent-chat-user-input-image-badge:hover button.topos-agent-chat-user-input-image-badge-delete,
+  button.topos-agent-chat-user-input-image-badge-delete:focus-visible {
+    opacity: 1;
+  }
+}
+
+.topos-agent-chat-user-input-wrapper--compact button.topos-agent-chat-user-input-image-badge-delete {
+  display: none;
+}
+
+.topos-agent-chat-user-input-file-badge-expand {
+  height: 100%;
+  display: flex;
+  align-items: center;
+  color: var(--topos-text-soft);
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: var(--topos-radius-xs);
+}
+
+.topos-agent-chat-user-input-file-badge-expand:hover {
+  color: var(--topos-text);
+  background-color: var(--topos-hover);
+}
+
+.topos-agent-chat-user-input-file-badge-name {
+  display: flex;
+  flex-direction: row;
+  gap: 2px;
+  flex-grow: 1;
+  overflow: hidden;
+  align-items: center;
+  min-width: 0;
+}
+
+.topos-agent-chat-user-input-file-badge-name-icon {
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-chat-user-input-file-badge-name span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-chat-user-input-file-badge-name-suffix {
+  color: var(--topos-text-faint);
+  flex-grow: 0;
+}

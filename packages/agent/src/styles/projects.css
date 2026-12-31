@@ -1,0 +1,1489 @@
+/*
+ * 项目：侧边栏的项目区、项目主页（项目里新对话的空状态）、新建 / 编辑项目
+ * 弹窗。项目的颜色经 --topos-agent-project-color 由组件内联给出。
+ */
+
+/* 侧边栏项目区 ------------------------------------------------------------ */
+
+/* 分组标题（「项目」）左缘 20px，与历史分组标题、行内文字对齐 */
+.topos-agent-chat-sidebar-section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 12px 6px 20px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 500;
+}
+
+button.topos-agent-chat-sidebar-section-action {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-faint);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-section-action:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+ul.topos-agent-chat-sidebar-project-list,
+ul.topos-agent-chat-sidebar-project-conversations {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+ul.topos-agent-chat-sidebar-project-list {
+  padding: 0 10px;
+}
+
+/* 展开的项目：项目行连同它的对话合成一张项目色的淡色卡片，一眼看出哪些
+ * 对话属于这个项目。折叠的项目只有图标带颜色，项目多了也不会花 */
+.topos-agent-chat-sidebar-project-item {
+  /* 卡片底色；实色版是它叠在侧边栏底色上的颜色，给要盖住下面东西的「再显示」
+   * 那一行用 */
+  --topos-agent-project-card-tint: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 8%, transparent);
+  --topos-agent-project-card-solid: color-mix(
+    in srgb,
+    var(--topos-agent-project-color, var(--topos-dot-gray)) 8%,
+    var(--topos-agent-chat-sidebar-background)
+  );
+  position: relative;
+  border-radius: var(--topos-radius-md);
+}
+
+.topos-agent-chat-sidebar-project-item.topos-agent-is-expanded {
+  margin-block: 2px;
+}
+
+/* 项目的底色只有这一块面，画在伪元素上：展开时是卡片的项目色，收起时是
+ * 这一行悬停或选中的灰色。项目行自己不画底色，展开、收起时这块面一边
+ * 变形状（useProjectCardDisclosure）一边变颜色，没有两块底色交接。
+ * 颜色看 is-open（点下去就变），形状看 is-expanded（动画播完才变）。
+ *
+ * 拖着对话进出这个项目时，底边按 --topos-agent-sort-card-extend 伸缩（见
+ * useSidebarConversationSort.ts）。不设 z-index：项目行和对话列表都是定位
+ * 元素，按文档顺序画在它上面；卡片也不成为层叠上下文，被拖的对话拖出
+ * 卡片时仍压在别的东西上面 */
+.topos-agent-chat-sidebar-project-item::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 calc(-1 * var(--topos-agent-sort-card-extend, 0px));
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.topos-agent-chat-sidebar-project-item:not(.topos-agent-is-open):has(
+    > .topos-agent-chat-sidebar-project:is(:hover, .topos-agent-is-active, .topos-agent-is-menu-open)
+  )::before {
+  background: var(--topos-hover);
+}
+
+.topos-agent-chat-sidebar-project-item.topos-agent-is-open::before {
+  background: var(--topos-agent-project-card-tint);
+}
+
+/* 展开、收起的动画期间，颜色和形状一起过渡；平时悬停照常立即变色 */
+.topos-agent-chat-sidebar-project-item[data-disclosing='open']::before {
+  transition: background-color var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-project-item[data-disclosing='close']::before {
+  transition: background-color var(--topos-duration-exit) var(--topos-ease-out);
+}
+
+/* 动画豁免：伸缩的是绝对定位的伪元素的底边，只重排它自己，不影响别的元素；
+ * 时长和缓动与让位的行一致 */
+.topos-agent-chat-sidebar-project-item[data-sort-card]::before,
+.topos-agent-chat-sidebar-project-item[data-sort-card] ul.topos-agent-chat-sidebar-project-conversations::before {
+  transition: bottom var(--topos-duration-enter) var(--topos-ease-out);
+}
+
+.topos-agent-chat-sidebar-project-item.topos-agent-is-expanded
+  button.topos-agent-chat-sidebar-project-conversation:is(:hover, .topos-agent-is-active, .topos-agent-is-menu-open) {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 14%, transparent);
+}
+
+.topos-agent-chat-sidebar-project-item.topos-agent-is-expanded ul.topos-agent-chat-sidebar-project-conversations {
+  padding-bottom: 4px;
+}
+
+.topos-agent-chat-sidebar-project-item.topos-agent-is-expanded ul.topos-agent-chat-sidebar-project-conversations::before {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 35%, transparent);
+}
+
+/* 拖着对话悬停：整个项目（展开时是整张卡片）用项目色铺底加描边，松手就
+ * 放进这个项目。见 useSidebarConversationSort.ts */
+.topos-agent-chat-sidebar-project-item[data-drop-active] {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 16%, transparent);
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 70%, transparent);
+}
+
+.topos-agent-chat-sidebar-project {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--topos-agent-chat-sidebar-row-height);
+  border-radius: var(--topos-radius-md);
+  color: var(--topos-text-soft);
+}
+
+/* 悬停、选中的底色画在项目条目的伪元素上（见上） */
+.topos-agent-chat-sidebar-project:is(:hover, .topos-agent-is-active, .topos-agent-is-menu-open) {
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-sidebar-project button {
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-project-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 0 0 8px;
+  color: inherit;
+  font-size: var(--topos-agent-font-ui-emphasis);
+  text-align: start;
+}
+
+.topos-agent-chat-sidebar-project-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 20%, transparent);
+  color: var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+.topos-agent-chat-sidebar-project-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.topos-agent-chat-sidebar-project-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 行尾：平时是对话数或状态点，悬停时换成 ⋯ 和新对话两个按钮 */
+.topos-agent-chat-sidebar-project-meta {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 28px;
+  padding-inline-end: 10px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 按钮平时不占位置，名字可以用满整行；看不见时仍能用 Tab 走到 */
+.topos-agent-chat-sidebar-project-actions {
+  position: absolute;
+  inset-inline-end: 4px;
+  display: flex;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.topos-agent-chat-sidebar-project button.topos-agent-chat-sidebar-project-action {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--topos-radius-xs);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-chat-sidebar-project button.topos-agent-chat-sidebar-project-action:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-sidebar-project:is(:hover, .topos-agent-is-menu-open, :has(.topos-agent-chat-sidebar-project-action:focus-visible))
+  .topos-agent-chat-sidebar-project-meta {
+  width: 58px;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.topos-agent-chat-sidebar-project:is(:hover, .topos-agent-is-menu-open, :has(.topos-agent-chat-sidebar-project-action:focus-visible))
+  .topos-agent-chat-sidebar-project-actions {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 触屏没有悬停：按钮常驻，排在对话数后面 */
+@media (hover: none) {
+  .topos-agent-chat-sidebar-project .topos-agent-chat-sidebar-project-meta {
+    width: auto;
+    padding-inline-end: 4px;
+    visibility: visible;
+  }
+
+  .topos-agent-chat-sidebar-project .topos-agent-chat-sidebar-project-actions {
+    position: static;
+    flex-shrink: 0;
+    margin-inline-end: 4px;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+/* 展开的对话：左侧一条细线把它们挂在项目下面 */
+ul.topos-agent-chat-sidebar-project-conversations {
+  position: relative;
+  padding: 1px 0 2px 28px;
+}
+
+ul.topos-agent-chat-sidebar-project-conversations::before {
+  content: '';
+  position: absolute;
+  inset-block: 4px calc(4px - var(--topos-agent-sort-card-extend, 0px));
+  inset-inline-start: 18px;
+  width: 1px;
+  background: var(--topos-line);
+}
+
+button.topos-agent-chat-sidebar-project-conversation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  width: 100%;
+  height: var(--topos-agent-chat-sidebar-row-height);
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui-emphasis);
+  text-align: start;
+  cursor: pointer;
+}
+
+.topos-agent-chat-sidebar-project-conversation-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+button.topos-agent-chat-sidebar-project-conversation:is(:hover, .topos-agent-is-active, .topos-agent-is-menu-open) {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-agent-chat-sidebar-project-conversation.topos-agent-is-retrying .topos-agent-chat-sidebar-project-conversation-title {
+  opacity: 0.45;
+}
+
+/* 行尾的 ⋯：悬停时出现，盖在行上，不改变标题的宽度。运行时标记、状态点让位
+ * 给它；没有这些时标题的尾部在它下面淡出。移动端没有 ⋯，都不让位 */
+li.topos-agent-chat-sidebar-project-conversation-row {
+  position: relative;
+}
+
+button.topos-agent-chat-sidebar-project-conversation {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+button.topos-agent-chat-sidebar-project-conversation-more {
+  position: absolute;
+  inset-block-start: calc((100% - 24px) / 2);
+  /* 与下面对话列表的 ⋯ 同一列 */
+  inset-inline-end: 11px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  opacity: 0;
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-project-conversation-more:is(:hover, [aria-expanded='true']) {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+body
+  .topos-agent-chat-sidebar-project-conversation-row:is(
+    :hover,
+    :has(> [aria-expanded='true']),
+    :has(> .topos-agent-chat-sidebar-project-conversation-more:focus-visible)
+  ) {
+  > .topos-agent-chat-sidebar-project-conversation-more {
+    opacity: 1;
+  }
+
+  /* 点名标识和状态点，不写成 :not(标题)：最右边没有类名可认的选择器，鼠标每
+   *移动一次，浏览器都要重算一大片元素的样式（侧边栏里扫过各行，样式计算从
+   * 约 800ms 降到约 100ms） */
+  > .topos-agent-chat-sidebar-project-conversation > :is(.topos-agent-runtime-badge, .topos-agent-chat-run-dot) {
+    opacity: 0;
+  }
+
+  > .topos-agent-chat-sidebar-project-conversation > .topos-agent-chat-sidebar-project-conversation-title:last-child {
+    mask-image: linear-gradient(to left, transparent 25px, var(--topos-text) 49px);
+  }
+}
+
+/* 指针停在 ⋯ 上时，行仍然是悬停的样子 */
+.topos-agent-chat-sidebar-project-conversation-row:hover > button.topos-agent-chat-sidebar-project-conversation {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 14%, transparent);
+  color: var(--topos-text);
+}
+
+/* 拖动、落位时不显形：被拖的行自己移动，⋯ 留在原处 */
+.topos-agent-chat-sidebar-scroll[data-sorting] button.topos-agent-chat-sidebar-project-conversation-more,
+.topos-agent-chat-sidebar-project-conversation[data-sort-state] ~ button.topos-agent-chat-sidebar-project-conversation-more {
+  opacity: 0;
+}
+
+/* 改名：输入框占住这一行，文字左缘与标题对齐 */
+.topos-agent-chat-sidebar-project-conversation-editor {
+  display: flex;
+  align-items: center;
+  height: var(--topos-agent-chat-sidebar-row-height);
+}
+
+input[type='text'].topos-agent-chat-sidebar-project-conversation-input {
+  width: 100%;
+  height: 28px;
+  padding: 0 9px;
+  font-size: var(--topos-agent-font-ui-emphasis);
+}
+
+button.topos-agent-chat-sidebar-project-more {
+  height: 30px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui);
+}
+
+/* 口袋里藏着的下一条：不占位置，叠在「再显示」那一行下面（负的下外边距
+ * 抵掉它自己的行高和行间距，下一行从它的顶上开始）。平时看不见；拖动时
+ * 「再显示」那一行有实色底、压在它上面，拖出一条时它从下面滑上来补位，
+ * 拖进一条时最后一条滑进去藏起来（见 useSidebarConversationSort）。实色底
+ * 往下多盖 4px：下一条比「再显示」那一行高，多出的部分落在列表底部留白里 */
+li.topos-agent-chat-sidebar-project-peek {
+  margin-bottom: calc(-1 * var(--topos-agent-chat-sidebar-row-height) - 1px);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* 拖动时在口袋里待命：滑出来时由脚本淡入（opacity 写在行内） */
+.topos-agent-chat-sidebar-scroll[data-sorting] li.topos-agent-chat-sidebar-project-peek {
+  visibility: visible;
+  opacity: 0;
+}
+
+.topos-agent-chat-sidebar-scroll[data-sorting] li.topos-agent-chat-sidebar-project-more-row {
+  position: relative;
+  z-index: 1;
+  /* 右下角贴着卡片的圆角，往下多盖的那 4px 不探出卡片 */
+  border-end-end-radius: var(--topos-radius-md);
+  background: var(--topos-agent-project-card-solid);
+  box-shadow: 0 4px 0 var(--topos-agent-project-card-solid);
+}
+
+.topos-agent-chat-sidebar-project-conversations-empty {
+  padding: 6px 10px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+button.topos-agent-chat-sidebar-project-empty {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  height: var(--topos-agent-chat-sidebar-row-height);
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-ui-emphasis);
+  cursor: pointer;
+}
+
+button.topos-agent-chat-sidebar-project-empty:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text-soft);
+}
+
+/* 项目主页 ----------------------------------------------------------------
+ * 项目里新对话的空状态。页头（ProjectHomeHeader）在输入框上方；主体
+ * （ProjectHomeBody：对话列表 + 右栏）宽屏时在输入框下方的
+ * .topos-agent-project-home-below 里，窄屏时接在页头下面。
+ */
+
+.topos-agent-chat-empty-state.topos-agent-chat-empty-state--custom {
+  width: min(var(--topos-agent-chat-content-max-width, 720px), 100%);
+  padding: 0;
+  background: transparent;
+  text-align: start;
+  /* 空状态浮层整体不接收指针，项目主页里有按钮和列表 */
+  pointer-events: auto;
+}
+
+/* 宽屏时和输入框同宽，「项目设定」和输入框右上角的 Agent 选择器落在输入框的
+ * 右边线上。普通空状态的宽度规则（input.css）选择器更具体，这里要压过它 */
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state
+  .topos-agent-chat-empty-state.topos-agent-chat-empty-state--custom {
+  width: var(--topos-agent-chat-content-max-width);
+}
+
+/* Agent 选择器贴着输入框：空状态浮层底部原本留给大标题的间距在这里收窄 */
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state
+  .topos-agent-chat-empty-state-overlay:has(.topos-agent-project-home-agent-row) {
+  padding-bottom: 6px;
+}
+
+.topos-agent-chat-container--sidebar .topos-agent-chat-empty-state.topos-agent-chat-empty-state--custom {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
+  padding: var(--topos-space-4) var(--topos-agent-chat-sidebar-inline-padding, 12px);
+  box-sizing: border-box;
+}
+
+/* 宽屏：页头、输入框、主体（取代空状态原本的下方留白）是同一页，一起滚动 */
+.topos-agent-chat-container--project-home {
+  /* 吸顶的东西停在原生标题栏下沿。标题栏浮在容器上沿，容器用等高的内边距让
+   * 出它（见 topbar.css），但容器自己从视图内边距之下开始，于是多让了那一段；
+   * 吸顶的位置从内边距以内算起，往回收这么多 */
+  --topos-agent-project-home-sticky-top: calc(-1 * var(--topos-space-3));
+
+  overflow: hidden auto;
+  /* 滚动条占宽时两边都留出来：内容始终居中，有没有滚动条都不移位 */
+  scrollbar-gutter: stable both-edges;
+  /* 被标题栏盖住的那一段，自动滚动和滚到焦点都不算可见 */
+  scroll-padding-top: calc(var(--topos-header-height) - var(--topos-space-3));
+}
+
+/* 没有原生标题栏时自绘的那条不跟着滚走 */
+.topos-agent-chat-container--project-home > .topos-agent-chat-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--topos-bg);
+}
+
+.topos-agent-chat-container--project-home:has(> .topos-agent-chat-topbar) {
+  --topos-agent-project-home-sticky-top: 48px;
+
+  scroll-padding-top: 48px;
+}
+
+/* 页头在会话面板里，比输入框多出面板外扩、减去浮层内边距的一截，扣掉才和
+ * 输入框、主体同宽 */
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state.topos-agent-chat-container--project-home
+  .topos-agent-chat-empty-state.topos-agent-chat-empty-state--custom {
+  width: min(var(--topos-agent-chat-content-max-width), calc(100% - var(--topos-space-5) - var(--topos-space-2)));
+}
+
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state.topos-agent-chat-container--project-home::after {
+  content: none;
+}
+
+/* 页头贴着这一块的底边。高度按容器算，不随列表长短变，输入框的位置因此固定 */
+.topos-agent-chat-container--centered.topos-agent-chat-container--empty-state.topos-agent-chat-container--project-home
+  > .topos-agent-chat-conversation-surface {
+  flex: 0 0 auto;
+  height: 25%;
+  min-height: 140px;
+}
+
+.topos-agent-project-home-below {
+  /* 和会话面板一起淡入，见 useContentEnterFade.ts */
+  flex: 0 0 auto;
+}
+
+.topos-agent-project-home-below > .topos-agent-project-home-body {
+  width: var(--topos-agent-chat-content-max-width);
+  margin: 0 auto;
+  padding: 28px 0 32px;
+}
+
+/* 不留行距：折到下一行的只有输入框右上角的 Agent 选择器，它属于输入框，
+ * 不该和标题隔出一段（见 .topos-agent-project-home-agent-row） */
+.topos-agent-project-home-header {
+  container: topos-agent-project-home-header / inline-size;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0 18px;
+}
+
+.topos-agent-project-home-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 15px;
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 18%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 30%, transparent);
+  color: var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+.topos-agent-project-home-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.topos-agent-project-home-heading {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+}
+
+h1.topos-agent-project-home-title {
+  margin: 0;
+  color: var(--topos-text);
+  /* 展示型大字：一次性的视觉尺寸，不属于文字层级（见 tokens/typography.css） */
+  font-size: 28px;
+  font-weight: 600;
+  line-height: var(--topos-agent-leading-compact);
+  letter-spacing: -0.02em;
+}
+
+.topos-agent-project-home-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0;
+  padding-top: 2px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-home-facts-separator {
+  padding: 0 7px;
+}
+
+.topos-agent-project-home-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* 页头最后一行，整行靠右，落在输入框右上角。往上伸进标题区的高度（那一段
+ * 右侧是空的），标题区到输入框仍是选择器挪来之前的 28px：选择器本身 28px
+ * 高，加上它和输入框之间的 6px，正好多出这 6px */
+.topos-agent-project-home-agent-row {
+  display: flex;
+  flex-basis: 100%;
+  justify-content: flex-end;
+  min-width: 0;
+  margin-top: calc(-1 * 6px);
+}
+
+button.topos-agent-project-home-agent {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  max-width: 60%;
+  height: 28px;
+  margin: 0;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  cursor: default;
+}
+
+button.topos-agent-project-home-agent:hover,
+button.topos-agent-project-home-agent[data-state='open'] {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+/* 窄（手机、右侧栏）：第一行图标和标题，按钮不再和标题挤一行，与 Agent 选择器
+ * 合成第二行，左右分开，下面接着输入框 */
+@container topos-agent-project-home-header (max-width: 480px) {
+  .topos-agent-project-home-heading {
+    flex-basis: calc(100% - 52px - 18px);
+  }
+
+  .topos-agent-project-home-actions,
+  .topos-agent-project-home-agent-row {
+    margin-block: 16px var(--topos-space-1);
+  }
+
+  .topos-agent-project-home-agent-row {
+    flex: 1 1 auto;
+    align-items: center;
+    align-self: stretch;
+  }
+
+  /* 和按钮同一行，剩下的宽度都给它 */
+  button.topos-agent-project-home-agent {
+    max-width: 100%;
+  }
+}
+
+button.topos-agent-project-home-button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  margin: 0;
+  padding: 0 12px;
+  border: 1px solid var(--topos-line);
+  border-radius: 10px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  cursor: pointer;
+}
+
+button.topos-agent-project-home-button.topos-agent-is-icon {
+  justify-content: center;
+  width: 34px;
+  padding: 0;
+}
+
+button.topos-agent-project-home-button:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+/* 主体：对话列表 + 右栏，空间不够时右栏换到下面 */
+.topos-agent-project-home-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 28px;
+  box-sizing: border-box;
+}
+
+.topos-agent-project-home-conversations {
+  display: flex;
+  flex: 999 1 320px;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.topos-agent-project-home-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  /* 选中后换成操作条，高度不变。上面 4px 是操作条吸顶时的留白，平时用负的
+   * 外边距抵掉，文字仍与右栏卡片的上沿齐平 */
+  box-sizing: border-box;
+  height: 38px;
+  margin-top: -4px;
+  padding: 4px 10px 0;
+  border-bottom: 1px solid var(--topos-line);
+}
+
+/* 选中后的操作条：列表往下滚时停在页面顶上。左边补一段底色，盖住留白里滚过
+ * 的复选框 */
+.topos-agent-is-selecting > .topos-agent-project-home-section-title {
+  position: sticky;
+  top: var(--topos-agent-project-home-sticky-top, 0);
+  z-index: 1;
+  align-items: flex-start;
+  background: var(--topos-bg);
+  box-shadow: -32px 0 0 var(--topos-bg);
+}
+
+.topos-agent-project-home-selection-actions {
+  display: flex;
+  flex: 1;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  /* 按钮比文字高，往上收，文字仍与左边的「已选」同一行 */
+  margin-block: -2px;
+  margin-inline-end: -8px;
+}
+
+.topos-agent-project-home-selection-actions button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 26px;
+  margin: 0;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  cursor: pointer;
+}
+
+.topos-agent-project-home-selection-actions button:is(:hover, [aria-expanded='true']) {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+.topos-agent-project-home-selection-actions button.topos-agent-is-danger:is(:hover, .topos-agent-is-confirming) {
+  color: var(--topos-danger);
+}
+
+.topos-agent-project-home-selection-actions button svg {
+  flex-shrink: 0;
+}
+
+.topos-agent-project-home-selection-actions button span {
+  overflow: hidden;
+  color: inherit;
+  font-size: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-project-home-section-title h2 {
+  margin: 0;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 600;
+}
+
+.topos-agent-project-home-section-title span,
+.topos-agent-project-home-empty {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-home-empty {
+  padding: 14px 10px;
+}
+
+.topos-agent-project-home-conversation-list {
+  display: flex;
+  flex-direction: column;
+}
+
+button.topos-agent-project-home-conversation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--topos-line);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text);
+  text-align: start;
+  cursor: pointer;
+}
+
+.topos-agent-project-home-conversation-row {
+  position: relative;
+}
+
+/* 指针停在 ⋯ 上、菜单开着时，行仍然是悬停的样子 */
+.topos-agent-project-home-conversation-row:is(:hover, :has(> [aria-expanded='true'])) > button.topos-agent-project-home-conversation {
+  background: var(--topos-hover);
+}
+
+button.topos-agent-project-home-conversation {
+  touch-action: manipulation;
+  -webkit-touch-callout: none;
+}
+
+button.topos-agent-project-home-conversation.topos-agent-is-retrying .topos-agent-project-home-conversation-title {
+  opacity: 0.45;
+}
+
+/* 复选框：在列表左侧的留白里，悬停时浮出，选择状态下常驻，标题不移位。留白
+ * 不够时（窄屏）平时没有，选择状态下放进行里，各行一起让出位置 */
+button.topos-agent-project-home-conversation-check {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: -32px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.topos-agent-project-home-conversations:not(.topos-agent-has-gutter) button.topos-agent-project-home-conversation-check {
+  display: none;
+  inset-inline-start: 0;
+}
+
+.topos-agent-project-home-conversations.topos-agent-is-selecting:not(.topos-agent-has-gutter) {
+  button.topos-agent-project-home-conversation-check {
+    display: grid;
+  }
+
+  button.topos-agent-project-home-conversation {
+    padding-inline-start: 32px;
+  }
+}
+
+.topos-agent-project-home-conversation-check > span {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--topos-text-faint);
+  border-radius: 4px;
+  color: transparent;
+}
+
+.topos-agent-project-home-conversation-row.topos-agent-is-selected .topos-agent-project-home-conversation-check > span {
+  border-color: var(--topos-agent-project-color, var(--topos-dot-gray));
+  background: var(--topos-agent-project-color, var(--topos-dot-gray));
+  color: var(--topos-bg);
+}
+
+.topos-agent-is-selecting button.topos-agent-project-home-conversation-check,
+.topos-agent-project-home-conversation-row:hover > button.topos-agent-project-home-conversation-check,
+button.topos-agent-project-home-conversation-check:focus-visible {
+  opacity: 1;
+}
+
+.topos-agent-project-home-conversation-row.topos-agent-is-editing > button.topos-agent-project-home-conversation-check {
+  visibility: hidden;
+}
+
+.topos-agent-project-home-conversation-row.topos-agent-is-selected > button.topos-agent-project-home-conversation {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 12%, transparent);
+}
+
+/* 框选的框，挂在 body 上，见 marqueeSelection.ts */
+.topos-agent-marquee {
+  position: fixed;
+  z-index: 1000;
+  border: 1px solid color-mix(in srgb, var(--topos-ink) 60%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--topos-ink) 10%, transparent);
+  pointer-events: none;
+}
+
+/* 行尾的 ⋯：悬停时出现在时间的位置上。移动端没有 ⋯，点过的行会一直算悬停，
+ * 时间不能因此消失 */
+button.topos-agent-project-home-conversation-more {
+  position: absolute;
+  inset-block-start: calc((100% - 26px) / 2);
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-text-soft);
+  opacity: 0;
+  cursor: pointer;
+}
+
+button.topos-agent-project-home-conversation-more:is(:hover, [aria-expanded='true']) {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
+body
+  .topos-agent-project-home-conversation-row:is(
+    :hover,
+    :has(> [aria-expanded='true']),
+    :has(> .topos-agent-project-home-conversation-more:focus-visible)
+  ) {
+  > .topos-agent-project-home-conversation-more {
+    opacity: 1;
+  }
+
+  > .topos-agent-project-home-conversation:has(+ .topos-agent-project-home-conversation-more) .topos-agent-project-home-conversation-time {
+    opacity: 0;
+  }
+}
+
+/* 改名：输入框盖在原来的行上，行高不变，文字左缘与标题对齐 */
+.topos-agent-project-home-conversation-row.topos-agent-is-editing > button.topos-agent-project-home-conversation > * {
+  visibility: hidden;
+}
+
+input[type='text'].topos-agent-project-home-conversation-input {
+  position: absolute;
+  inset: 5px 0 6px;
+  width: 100%;
+  height: auto;
+  padding: 0 9px;
+  font-size: var(--topos-agent-font-title);
+}
+
+.topos-agent-project-home-conversation-title {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: var(--topos-agent-font-title);
+}
+
+.topos-agent-project-home-conversation-title > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-project-home-conversation-time {
+  flex-shrink: 0;
+  min-width: 64px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  text-align: end;
+}
+
+/* 右栏卡片 */
+.topos-agent-project-home-aside {
+  display: flex;
+  flex: 1 1 240px;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 220px;
+  max-width: 340px;
+}
+
+.topos-agent-chat-container--sidebar .topos-agent-project-home-aside {
+  max-width: none;
+}
+
+.topos-agent-project-home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--topos-line);
+  border-radius: 14px;
+  background: var(--topos-bg-side);
+}
+
+.topos-agent-project-home-card.topos-agent-is-memory {
+  gap: 8px;
+  border-color: color-mix(in srgb, var(--topos-ink) 22%, transparent);
+  background: color-mix(in srgb, var(--topos-ink) 5%, transparent);
+}
+
+.topos-agent-project-home-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+  font-weight: 600;
+}
+
+.topos-agent-project-home-card-head button {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-ink);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.topos-agent-project-home-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.topos-agent-project-home-card-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--topos-text);
+  font-size: var(--topos-agent-font-ui);
+}
+
+.topos-agent-project-home-card-item > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-project-home-card-item svg {
+  flex-shrink: 0;
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-project-home-card-item svg.topos-agent-project-home-card-folder {
+  color: var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+.topos-agent-project-home-card-item.topos-agent-is-muted {
+  color: var(--topos-text-faint);
+}
+
+.topos-agent-project-home-card-note {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-ui-multiline);
+}
+
+.topos-agent-project-home-card-path {
+  color: var(--topos-text-faint);
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-home-card-preview {
+  max-height: 150px;
+  overflow: hidden;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--topos-bg);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-ui);
+  line-height: var(--topos-agent-leading-reading);
+  -webkit-mask-image: linear-gradient(180deg, var(--topos-text) 75%, transparent);
+  mask-image: linear-gradient(180deg, var(--topos-text) 75%, transparent);
+}
+
+.topos-agent-project-home-card-preview > .topos-agent-is-heading {
+  margin-bottom: 2px;
+  color: var(--topos-text);
+  font-weight: 600;
+}
+
+/* 新建 / 编辑项目弹窗 ------------------------------------------------------ */
+
+.topos-agent-project-modal {
+  width: min(560px, calc(100vw - 32px));
+}
+
+.topos-agent-project-form {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+/* 第一行：外观（图标块）+ 名称 */
+.topos-agent-project-form-name-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* 图标块是外观的入口（见 ProjectAppearancePicker）：右下角常驻铅笔，悬停或
+ * 面板开着时套一圈项目色 */
+button.topos-agent-project-form-icon {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 18%, transparent);
+  box-shadow: none;
+  color: var(--topos-agent-project-color, var(--topos-dot-gray));
+  cursor: pointer;
+}
+
+button.topos-agent-project-form-icon:is(:hover, [data-state='open']) {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 45%, transparent);
+}
+
+.topos-agent-project-form-icon-glyph svg {
+  width: 20px;
+  height: 20px;
+}
+
+.topos-agent-project-form-icon-badge {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-project-form-icon-badge svg {
+  width: 10px;
+  height: 10px;
+  stroke-width: 2.4;
+}
+
+/* 外观面板：上面图标、下面颜色。宽度由一行色点（8 色 + 自选）定 */
+.topos-agent-popover-project-appearance {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 250px;
+  padding: 12px;
+}
+
+.topos-agent-project-appearance-label {
+  padding-inline-start: 2px;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 500;
+}
+
+.topos-agent-project-appearance-icons {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.topos-agent-project-appearance-divider {
+  height: 1px;
+  margin-block: 2px;
+  background: var(--topos-line);
+}
+
+/* 一行九格（8 色 + 自选），两端对齐 */
+.topos-agent-project-appearance-colors {
+  display: grid;
+  grid-template-columns: repeat(9, 18px);
+  justify-content: space-between;
+  padding-block: 2px 4px;
+}
+
+input[type='text'].topos-agent-project-form-name {
+  flex: 1;
+  height: 44px;
+  padding: 0 12px;
+  border-radius: 11px;
+  font-size: var(--topos-agent-font-title);
+  font-weight: 500;
+}
+
+.topos-agent-project-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.topos-agent-project-form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.topos-agent-project-form-label {
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  font-weight: 500;
+}
+
+button.topos-agent-project-icon-option,
+button.topos-agent-project-color-option {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+button.topos-agent-project-icon-option {
+  width: 100%;
+  height: 34px;
+  border-radius: var(--topos-radius-md);
+  background: transparent;
+  color: var(--topos-text-soft);
+}
+
+button.topos-agent-project-icon-option:hover {
+  background: var(--topos-hover);
+}
+
+button.topos-agent-project-icon-option.topos-agent-is-selected {
+  background: color-mix(in srgb, var(--topos-agent-project-color, var(--topos-dot-gray)) 16%, transparent);
+  color: var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+button.topos-agent-project-icon-option svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* 色板是按钮、自选那一格是包着取色器的 label，两者要同样的特异性才压得住
+ * Obsidian 的 button 底色。macOS 上 Obsidian 给按钮的是超椭圆圆角，色点要
+ * 正圆，和 Obsidian 自己的胶囊一样用 corner-shape: round */
+:is(button, label).topos-agent-project-color-option {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+:is(button, label).topos-agent-project-color-option.topos-agent-is-selected {
+  box-shadow:
+    0 0 0 2px var(--topos-bg),
+    0 0 0 3.5px var(--topos-agent-project-color, var(--topos-dot-gray));
+}
+
+/* 自选颜色：没选过时是一圈色相环，表示「任意颜色」；选过之后和其他色块一样
+ * 显示选中的颜色。取色器本身是盖满这一格的透明 input[type=color] */
+.topos-agent-project-color-custom {
+  position: relative;
+  cursor: pointer;
+}
+
+label.topos-agent-project-color-custom:not(.topos-agent-is-selected) {
+  background: conic-gradient(
+    var(--topos-dot-red),
+    var(--topos-dot-yellow),
+    var(--topos-dot-green),
+    var(--topos-dot-cyan),
+    var(--topos-dot-purple),
+    var(--topos-dot-pink),
+    var(--topos-dot-red)
+  );
+}
+
+.topos-agent-project-color-custom input[type='color'] {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* 卡片：工作区、项目指令共用 */
+.topos-agent-project-card {
+  overflow: hidden;
+  border: 1px solid var(--topos-line);
+  border-radius: 11px;
+  background: var(--topos-bg-side);
+}
+
+.topos-agent-project-card-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: var(--topos-agent-font-ui);
+}
+
+/* 卡片里多行之间的分隔线。整张卡片只有一行时（项目指令）卡片本身就是这一行，
+ * 它的下边框是卡片的边框，不能去掉 */
+.topos-agent-project-card > .topos-agent-project-card-row:not(:last-child) {
+  border-bottom: 1px solid var(--topos-line);
+}
+
+.topos-agent-project-card.topos-agent-project-card-row {
+  padding-inline-end: 6px;
+}
+
+.topos-agent-project-card-row-icon {
+  flex-shrink: 0;
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-project-card-row-main {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-project-card-row-main.topos-agent-is-stacked {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.topos-agent-project-card-path {
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-card-row-meta {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-card-footer {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 6px 6px 12px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-card-footer > span {
+  flex: 1;
+}
+
+button.topos-agent-project-card-button {
+  flex-shrink: 0;
+  height: 28px;
+  margin: 0;
+  padding: 0 10px;
+  border-radius: var(--topos-radius-md);
+  font-size: var(--topos-agent-font-meta);
+}
+
+/* 默认 Agent：整行选择器 */
+button.topos-agent-project-agent-trigger {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  padding: 0 12px 0 8px;
+  border: 1px solid var(--topos-line);
+  border-radius: 11px;
+  background: var(--topos-bg-side);
+  box-shadow: none;
+  color: var(--topos-text);
+  cursor: pointer;
+}
+
+button.topos-agent-project-agent-trigger:hover {
+  background: var(--topos-hover);
+}
+
+.topos-agent-project-agent-avatar {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--topos-bg);
+  box-shadow: 0 0 0 1px var(--topos-line);
+  color: var(--topos-text-soft);
+}
+
+.topos-agent-project-agent-avatar.topos-agent-is-cli {
+  border-radius: 8px;
+}
+
+.topos-agent-project-agent-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: var(--topos-agent-font-ui);
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topos-agent-project-agent-source {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-agent-font-meta);
+}
+
+.topos-agent-project-agent-chevron {
+  flex-shrink: 0;
+  color: var(--topos-text-faint);
+}
+
+button.topos-agent-project-form-link {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--topos-ink);
+  font-size: var(--topos-agent-font-meta);
+  cursor: pointer;
+}
+
+.topos-agent-project-form-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 calc(var(--topos-space-4) * -1);
+  padding: 14px var(--topos-space-4) 0;
+  border-top: 1px solid var(--topos-line);
+}
+
+.topos-agent-project-form-actions-spacer {
+  flex: 1;
+}

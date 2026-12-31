@@ -1,0 +1,127 @@
+/*
+ * Unlayered on purpose: it restyles what the Markdown renderer paints from its
+ * own unlayered sheet (see packages/markdown/src/client/styles.css). Answers
+ * read as they do in YOLO: the chat's type size, a line's height between
+ * blocks, lists and code sized with the text.
+ */
+.topos-agent-markdown-rendered.om-doc.om-doc {
+  --topos-agent-render-scale: 1;
+  --topos-agent-render-size: calc(var(--topos-agent-render-scale) * var(--topos-agent-font-reading));
+  --ome-bg: transparent;
+  --ome-line-height: var(--topos-agent-leading-ui-multiline);
+  --ome-radius: var(--topos-radius-xs);
+
+  padding: 0;
+  background: transparent;
+  font-size: var(--topos-agent-render-size);
+}
+
+/* an answer is set for reading; the reasoning folded into it is not */
+.topos-agent-chat-messages-assistant .topos-agent-markdown-rendered.om-doc:not(.topos-agent-assistant-message-metadata-content *) {
+  --ome-line-height: var(--topos-agent-leading-reading);
+}
+
+.topos-agent-markdown-rendered.om-doc.topos-agent-scale-xs {
+  --topos-agent-render-scale: 0.85;
+}
+
+.topos-agent-markdown-rendered.om-doc.topos-agent-scale-sm {
+  --topos-agent-render-scale: 0.9;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(p, ul, ol, pre, table, blockquote, h1, h2, h3, h4, h5, h6, .om-table-wrap, .om-math-block) {
+  margin-block: var(--topos-agent-render-size);
+}
+
+.topos-agent-markdown-rendered.om-doc :is(h1, h2, h3, h4, h5, h6) {
+  font-weight: 600;
+}
+
+.topos-agent-markdown-rendered.om-doc h1 {
+  font-size: 2em;
+}
+
+.topos-agent-markdown-rendered.om-doc h2 {
+  font-size: 1.6em;
+}
+
+.topos-agent-markdown-rendered.om-doc h3 {
+  font-size: 1.267em;
+}
+
+.topos-agent-markdown-rendered.om-doc h4 {
+  font-size: 1.133em;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(ul, ol) {
+  padding-inline-start: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(ul, ol) > li {
+  margin-inline-start: 3ch;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(ul, ol) :is(ul, ol) {
+  margin-block: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(ul, ol) :is(ul, ol) > li {
+  margin-inline-start: 1.5em;
+}
+
+.topos-agent-markdown-rendered.om-doc li > p:first-of-type {
+  margin-block-start: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc li > p:last-of-type {
+  margin-block-end: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc blockquote {
+  padding: 0;
+  padding-inline-start: calc(1.5 * var(--topos-agent-render-size));
+  border-inline-start: 2px solid var(--topos-ink);
+  color: inherit;
+}
+
+.topos-agent-markdown-rendered.om-doc blockquote > :first-child {
+  margin-top: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc pre {
+  padding: calc(0.75 * var(--topos-agent-render-size)) var(--topos-agent-render-size);
+  border-radius: var(--topos-radius-md);
+}
+
+.topos-agent-markdown-rendered.om-doc pre code {
+  white-space: pre-wrap;
+}
+
+.topos-agent-markdown-rendered.om-doc :not(pre) > code {
+  word-break: break-all;
+}
+
+.topos-agent-markdown-rendered.om-doc hr {
+  margin: calc(2 * var(--topos-agent-render-size)) 0;
+}
+
+.topos-agent-markdown-rendered.om-doc :is(th, td) {
+  padding: calc(0.25 * var(--topos-agent-render-size)) calc(0.5 * var(--topos-agent-render-size));
+  font-size: var(--topos-agent-render-size);
+}
+
+.topos-agent-markdown-rendered.om-doc > :first-child {
+  margin-top: 0;
+}
+
+.topos-agent-markdown-rendered.om-doc > :last-child {
+  margin-bottom: 0;
+}
+
+.topos-agent-latex-selected {
+  background: color-mix(in srgb, var(--topos-ink) 18%, transparent);
+}

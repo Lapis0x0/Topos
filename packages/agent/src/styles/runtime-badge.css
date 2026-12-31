@@ -1,0 +1,48 @@
+/*
+ * Two-letter CLI runtime mark (CC / Cx / He / Pi / Om / Gk / CB).
+ *
+ * Shared by every surface that attributes a conversation or a live run to its
+ * runtime — the chat list popover and the background activity status panel.
+ * Keep it free of positioning: each consumer owns the layout around it.
+ */
+
+.topos-agent-runtime-badge {
+  flex-shrink: 0;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-agent-font-badge);
+  font-weight: 600;
+  line-height: var(--topos-agent-leading-ui);
+  white-space: nowrap;
+}
+
+.topos-agent-runtime-badge--claude-code {
+  background: color-mix(in srgb, var(--topos-warning) 15%, transparent);
+  color: color-mix(in srgb, var(--topos-warning) 82%, var(--topos-text));
+}
+
+.topos-agent-runtime-badge--codex {
+  background: color-mix(in srgb, var(--topos-dot-cyan) 14%, transparent);
+  color: color-mix(in srgb, var(--topos-dot-cyan) 82%, var(--topos-text));
+}
+
+.topos-agent-runtime-badge--hermes {
+  background: color-mix(in srgb, var(--topos-dot-blue) 15%, transparent);
+  color: color-mix(in srgb, var(--topos-dot-blue) 82%, var(--topos-text));
+}
+
+.topos-agent-runtime-badge--pi {
+  background: color-mix(in srgb, var(--topos-dot-purple) 14%, transparent);
+  color: color-mix(in srgb, var(--topos-dot-purple) 82%, var(--topos-text));
+}
+
+.topos-agent-runtime-badge--omp {
+  background: color-mix(in srgb, var(--topos-dot-pink) 14%, transparent);
+  color: color-mix(in srgb, var(--topos-dot-pink) 82%, var(--topos-text));
+}
+
+.topos-agent-runtime-badge--grok {
+  background: color-mix(in srgb, var(--topos-text) 10%, transparent);
+  color: var(--topos-text);
+}

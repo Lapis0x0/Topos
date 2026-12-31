@@ -16,7 +16,7 @@ export {
   type SwitchProps,
   type TextFieldProps,
 } from './Field.tsx'
-export { Icon, iconNames, type IconName, type IconProps, type IconSource } from './Icon.tsx'
+export { Icon, iconNames, iconPath, type IconName, type IconProps, type IconSource } from './Icon.tsx'
 export { Logo, LOGO_CARDS } from './Logo.tsx'
 export { Menu, type MenuEntry, type MenuProps } from './Menu.tsx'
 export {

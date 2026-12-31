@@ -1,0 +1,141 @@
+import type { Context } from '@topos/cordis'
+import type {} from '@topos/core/client'
+import type { CliConversationRunSummary, CliModelCatalogSnapshot } from '../core/cli-runtime/conversation.ts'
+import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
+import { ConversationPreferencesStore } from '../core/conversations/preferences-store.ts'
+import { patchEntry, type ConversationEntry, type ConversationPatch } from '../core/conversations/types.ts'
+import type { ChatSettings } from '../settings/settings.ts'
+import type { AgentEvents, AgentRemoteApi, CliInstallation } from '../shared/remote.ts'
+import type { SnapshotPatch } from '../shared/snapshot-patch.ts'
+
+declare module '@topos/core/client' {
+  interface RemoteServices {
+    agent: AgentRemoteApi
+  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
+  interface RemoteEvents extends AgentEvents {}
+}
+
+/** A value of the host, kept up to date for React. */
+export class Followed<T> {
+  private readonly listeners = new Set<() => void>()
+
+  constructor(private value: T) {}
+
+  getSnapshot = (): T => this.value
+
+  subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener)
+    return () => this.listeners.delete(listener)
+  }
+
+  set(value: T): void {
+    this.value = value
+    for (const listener of [...this.listeners]) listener()
+  }
+}
+
+/** The chat's line to the host: its calls, and what the host tells every view. */
+export class AgentConnection {
+  readonly api: AgentRemoteApi
+  readonly models = new Followed<CliModelCatalogSnapshot>(new Map())
+  readonly runs = new Followed<readonly CliConversationRunSummary[]>([])
+  /** `null` until the list has come. */
+  readonly conversations = new Followed<readonly ConversationEntry[] | null>(null)
+  readonly vault = new Followed<{ name: string; path: string } | null>(null)
+  /** `null` until the CLIs were looked for. */
+  readonly installations = new Followed<readonly CliInstallation[] | null>(null)
+  /** Those of `installations` with a path. */
+  readonly installed = new Followed<ReadonlySet<CliRuntimeId> | null>(null)
+  readonly preferences: ConversationPreferencesStore
+  private started = false
+
+  constructor(
+    private readonly ctx: Context,
+    updateSettings: (updater: (current: ChatSettings) => ChatSettings) => Promise<void>,
+  ) {
+    this.api = ctx.remote.service('agent')
+    this.preferences = new ConversationPreferencesStore({
+      entry: (id) => this.conversation(id),
+      patch: (id, patch) => this.patchConversations([{ id, patch }]),
+      updateSettings,
+    })
+  }
+
+  /** A conversation of the list as it is now. */
+  conversation(id: string): ConversationEntry | undefined {
+    return this.conversations.getSnapshot()?.find((entry) => entry.id === id)
+  }
+
+  /*
+   * What the person does to the list shows at once, within the call: the
+   * sidebar draws a dropped row at its new place in the same frame. The
+   * host's list follows and is what counts.
+   */
+
+  putConversation(entry: ConversationEntry): Promise<void> {
+    this.conversations.set([...(this.conversations.getSnapshot() ?? []).filter(({ id }) => id !== entry.id), entry])
+    return this.api.putConversation(entry)
+  }
+
+  patchConversations(patches: { id: string; patch: ConversationPatch }[]): Promise<void> {
+    const byId = new Map(patches.map(({ id, patch }) => [id, patch]))
+    this.conversations.set(
+      (this.conversations.getSnapshot() ?? []).map((entry) => {
+        const patch = byId.get(entry.id)
+        return patch ? patchEntry(entry, patch) : entry
+      }),
+    )
+    return this.api.patchConversations(patches)
+  }
+
+  removeConversations(ids: string[]): Promise<void> {
+    this.conversations.set((this.conversations.getSnapshot() ?? []).filter(({ id }) => !ids.includes(id)))
+    return this.api.removeConversations(ids)
+  }
+
+  /** Follow the host. Until a view needs it, nothing is asked: the first call is what loads the CLIs' code there. */
+  start(): void {
+    if (this.started) return
+    this.started = true
+    const { remote } = this.ctx
+    remote.subscribe('agent/models', (models) => this.models.set(new Map(models)))
+    remote.subscribe('agent/runs', (runs) => this.runs.set(runs))
+    remote.subscribe('agent/conversations', (entries) => this.conversations.set(entries))
+    this.onReconnect(() => this.refresh())
+    this.refresh()
+  }
+
+  subscribe<K extends keyof AgentEvents>(topic: K, listener: (payload: AgentEvents[K]) => void): () => void {
+    return this.ctx.remote.subscribe(topic, listener as never)
+  }
+
+  onPatch(handle: string, listener: (patch: SnapshotPatch) => void): () => void {
+    return this.subscribe(`agent/conversation/${handle}`, listener)
+  }
+
+  onReconnect(listener: () => void): () => void {
+    return this.ctx.on('remote/status', (status) => {
+      if (status === 'open') listener()
+    }) as () => void
+  }
+
+  async setCliPath(...args: Parameters<AgentRemoteApi['setCliPath']>): Promise<void> {
+    this.setInstallations(await this.api.setCliPath(...args))
+  }
+
+  private setInstallations(found: readonly CliInstallation[]): void {
+    this.installations.set(found)
+    this.installed.set(new Set(found.filter(({ path }) => path).map(({ runtimeId }) => runtimeId)))
+  }
+
+  private refresh(): void {
+    const { api } = this
+    const warn = (error: unknown) => this.ctx.logger('agent').warn(error)
+    void api.models().then((models) => this.models.set(new Map(models)), warn)
+    void api.runs().then((runs) => this.runs.set(runs), warn)
+    void api.vault().then((vault) => this.vault.set(vault), warn)
+    void api.conversations().then((entries) => this.conversations.set(entries), warn)
+    void api.installations().then((found) => this.setInstallations(found), warn)
+  }
+}
