@@ -43,5 +43,9 @@ describe('the list of conversations', () => {
     const { conversations, kept } = store({ 'conversations.json': { version: 2 } })
     await expect(conversations.put(entry('a'))).rejects.toThrow()
     expect(kept).toEqual({ 'conversations.json': { version: 2 } })
+    // once it can be read, it is, without a restart
+    kept['conversations.json'] = { version: 1, conversations: [entry('b')] }
+    await conversations.put(entry('a'))
+    expect((await conversations.list()).map(({ id }) => id)).toEqual(['b', 'a'])
   })
 })

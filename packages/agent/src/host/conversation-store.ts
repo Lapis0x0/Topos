@@ -59,10 +59,14 @@ export class ConversationStore {
   }
 
   private load(): Promise<Map<string, ConversationEntry>> {
-    this.entries ??= this.files
+    if (this.entries) return this.entries
+    const entries = this.files
       .read(FILE_NAME)
       .then((value) => new Map(value === null ? [] : documentSchema.parse(value).conversations.map((entry) => [entry.id, entry])))
-    return this.entries
+    this.entries = entries
+    // a list that could not be read is read again the next time it is asked for
+    entries.catch(() => (this.entries = null))
+    return entries
   }
 
   private async change(edit: (entries: Map<string, ConversationEntry>) => void): Promise<void> {
