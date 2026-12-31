@@ -2,6 +2,7 @@ import { type ReactElement, memo, useSyncExternalStore } from 'react'
 
 import { useApp } from '../../contexts/app-context.tsx'
 import { useLanguage } from '../../contexts/language-context.tsx'
+import { Undo2 } from '../../platform/icons.tsx'
 import type { GroupEditSummary, GroupEditSummaryPathItem } from '../../utils/chat/editSummary.ts'
 
 const formatDelta = (value: number, sign: '+' | '-') => {
@@ -77,6 +78,7 @@ const AssistantEditSummary = memo(function AssistantEditSummary({
               className="topos-agent-agent-edit-summary-actions-button"
               onClick={() => void Promise.all(pending.map(({ path }) => pendingEdits.takeBack(path)))}
             >
+              <Undo2 size={13} />
               {t('chat.editSummary.undo', 'Undo')}
             </button>
             <button

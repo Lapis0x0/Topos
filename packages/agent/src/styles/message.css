@@ -493,6 +493,9 @@
 }
 
 button.topos-agent-agent-edit-summary-actions-button {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
   padding: 2px 8px;
   border: 0;
   border-radius: 6px;
