@@ -14,6 +14,7 @@ import { FileUndo } from './file-undo.ts'
 import { desktopUpdates } from './desktop-updates.ts'
 import { APPEARANCE_CONFIG, applyAppearance, readAppearance } from './appearance.ts'
 import { Config, Settings } from './config.ts'
+import { readRibbon, RIBBON_CONFIG } from './ribbon.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import {
   AppearanceSettings,
@@ -202,6 +203,12 @@ export function coreSettings(ctx: Context) {
       if (open) ctx.workspace.activate(open.tab.id)
       else ctx.workspace.open(settingsAddress(), { newTab: true })
     },
+  })
+  ctx.actions.register({
+    id: 'layout.toggle.ribbon',
+    title: () => ctx.i18n.t('core.layout.toggle.ribbon'),
+    group: 'open',
+    run: () => ctx.config.update(RIBBON_CONFIG, { shown: !readRibbon(ctx.config.values(RIBBON_CONFIG).getSnapshot()).shown }),
   })
   const applyLanguage = () => {
     const language = ctx.config.values('general').getSnapshot().language

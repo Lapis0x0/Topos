@@ -1,5 +1,7 @@
 import type { Context } from '@topos/cordis'
-import { Workbench } from '../layout/Workbench.tsx'
+import { Ribbon } from '../layout/Ribbon.tsx'
+import { PeekEdge, Workbench } from '../layout/Workbench.tsx'
+import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
 import { CordisContext, FrameworkContext, useObservable, useT } from './hooks.ts'
 import { DialogHost } from './DialogHost.tsx'
 import { ModalPage } from '../layout/ModalPage.tsx'
@@ -18,12 +20,15 @@ function ConnectionBanner({ ctx }: { ctx: Context }) {
 }
 
 export function App({ ctx }: { ctx: Context }) {
+  const ribbon = readRibbon(useObservable(ctx.config.values(RIBBON_CONFIG))).shown
   return (
     <FrameworkContext.Provider value={ctx}>
       {/* core's own components outside any view belong to the shell */}
       <CordisContext.Provider value={ctx}>
-        <div className="topos-app" data-platform={window.toposDesktop?.platform}>
-          <Workbench ctx={ctx} footer={<VaultFooter ctx={ctx} />} />
+        <div className="topos-app" data-platform={window.toposDesktop?.platform} data-ribbon={ribbon || undefined}>
+          {ribbon && <Ribbon ctx={ctx} />}
+          <Workbench ctx={ctx} footer={<VaultFooter ctx={ctx} settings={!ribbon} />} />
+          <PeekEdge ctx={ctx} />
           <ConnectionBanner ctx={ctx} />
           <ModalPage ctx={ctx} />
           <Notices ctx={ctx} />

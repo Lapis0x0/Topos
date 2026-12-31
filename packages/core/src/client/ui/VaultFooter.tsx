@@ -5,9 +5,10 @@ import { useObservable, useT } from './hooks.ts'
 
 /**
  * The foot of the left dock: which vault this is (on the desktop, the way to
- * the others), a mark while the host is not there to save to, and the settings.
+ * the others), a mark while the host is not there to save to, and the settings
+ * when the ribbon is not there to hold them.
  */
-export function VaultFooter({ ctx }: { ctx: Context }) {
+export function VaultFooter({ ctx, settings }: { ctx: Context; settings: boolean }) {
   const t = useT(ctx)
   const online = useObservable(ctx.remote.statusObservable) === 'open'
   const [name, setName] = useState('')
@@ -53,13 +54,15 @@ export function VaultFooter({ ctx }: { ctx: Context }) {
           </span>
         </Tooltip>
       )}
-      <IconButton
-        className="topos-settings-button"
-        icon="settings"
-        size="sm"
-        label={t('core.command.settings')}
-        onClick={() => ctx.actions.run('app.settings')}
-      />
+      {settings && (
+        <IconButton
+          className="topos-settings-button"
+          icon="settings"
+          size="sm"
+          label={t('core.command.settings')}
+          onClick={() => ctx.actions.run('app.settings')}
+        />
+      )}
     </>
   )
 }

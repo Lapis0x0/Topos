@@ -393,6 +393,42 @@ test('shows the outline of the current note and scrolls to a heading', async ({ 
   await expect.poll(() => app.read('Outlined.md')).toContain('X## Bottom')
 })
 
+test('keeps actions at hand on the ribbon, in the order and choice of the person', async ({ app }) => {
+  const { page } = app
+  const items = page.locator('.topos-ribbon-item')
+  const ids = () => items.evaluateAll((all) => all.map((item) => item.getAttribute('data-action')))
+  await expect.poll(ids).toEqual(['app.palette', 'app.switcher', 'whiteboard.new'])
+
+  await page.locator('.topos-ribbon-item[data-action="app.switcher"] button').click()
+  await expect(page.locator('.topos-palette')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.topos-palette')).toHaveCount(0)
+
+  const from = (await items.nth(2).boundingBox())!
+  const to = (await items.nth(0).boundingBox())!
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(to.x + to.width / 2, to.y + 6, { steps: 5 })
+  await page.mouse.up()
+  await expect.poll(ids).toEqual(['whiteboard.new', 'app.palette', 'app.switcher'])
+  // letting go is not a click
+  await expect(page.locator('.topos-pane[data-area="stage"][data-address$=".yoloboard"]')).toHaveCount(0)
+
+  await items.nth(1).click({ button: 'right' })
+  await page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'command palette' }).click()
+  await expect.poll(ids).toEqual(['whiteboard.new', 'app.switcher'])
+  await expect.poll(() => app.read('.topos/config/ribbon.json').catch(() => '')).toContain('app.palette')
+
+  await app.restart()
+  const again = app.page.locator('.topos-ribbon')
+  await expect(again.locator('.topos-ribbon-item')).toHaveCount(2)
+  await again.click({ button: 'right', position: { x: 20, y: 300 } })
+  await app.page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Hide the ribbon' }).click()
+  await expect(again).toHaveCount(0)
+  // the settings move to the foot of the sidebar
+  await expect(app.page.locator('.topos-dock-footer .topos-settings-button')).toBeVisible()
+})
+
 test('rebinds a hotkey in the settings', async ({ app }) => {
   const { page } = app
   await page.locator('.topos-settings-button').click()

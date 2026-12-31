@@ -1,15 +1,67 @@
 /* The workbench (layout tree, view shell) and core's views. */
 @layer views {
   .topos-app {
+    --topos-ribbon-width: 0px;
+
+    position: relative;
+    display: flex;
     height: 100%;
     /* clip, not hidden: bringing something into view inside must never scroll the window itself */
     overflow: clip;
+  }
+
+  .topos-app[data-ribbon] {
+    --topos-ribbon-width: 44px;
+  }
+
+  /* The ribbon: actions at hand, along the window's left edge */
+  .topos-ribbon {
+    display: flex;
+    box-sizing: border-box;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    width: var(--topos-ribbon-width);
+    position: relative;
+    padding-block: 4px var(--topos-space-2);
+    background: var(--topos-bg-side);
+  }
+
+  .topos-ribbon::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: var(--topos-line);
+    content: '';
+  }
+
+  /* beside the page the change of color is enough */
+  .topos-ribbon:has(+ .topos-workbench:not([data-left='open']))::after {
+    display: none;
+  }
+
+  .topos-ribbon-actions {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .topos-ribbon-item {
+    padding-block: 2px;
+  }
+
+  .topos-ribbon-item[data-held] .topos-icon-button {
+    background: var(--topos-selected);
   }
 
   /* The workbench: left and right docks full height, the stage with the bottom dock under it */
   .topos-workbench {
     position: relative;
     display: flex;
+    flex: 1;
+    min-width: 0;
     height: 100%;
     overflow: clip;
     background: var(--topos-bg-side);
@@ -99,7 +151,7 @@
   }
 
   [data-platform='darwin'] .topos-dock-toggle[data-edge='left']:not([data-open]) {
-    left: 88px;
+    left: calc(88px - var(--topos-ribbon-width));
   }
 
   .topos-dock[data-edge='bottom'] {
@@ -341,11 +393,31 @@
 
   /* macOS: the window buttons sit in this corner, and the bar's empty part moves the window */
   [data-platform='darwin'] .topos-tabbar[data-window-start] {
-    padding-inline-start: 88px;
+    padding-inline-start: calc(88px - var(--topos-ribbon-width));
   }
 
   [data-platform='darwin'] .topos-tabbar[data-area='stage'][data-window-start] {
-    padding-inline-start: 124px;
+    padding-inline-start: calc(124px - var(--topos-ribbon-width));
+  }
+
+  /* the window buttons lie over the ribbon's top, which goes on as the title bar beside it */
+  [data-platform='darwin'] .topos-ribbon {
+    padding-block-start: 0;
+  }
+
+  [data-platform='darwin'] .topos-ribbon::after {
+    inset-block-start: var(--topos-header-height);
+  }
+
+  [data-platform='darwin'] .topos-ribbon::before {
+    box-sizing: border-box;
+    flex: none;
+    width: 100%;
+    height: var(--topos-header-height);
+    margin-block-end: 2px;
+    border-block-end: 1px solid var(--topos-line);
+    content: '';
+    -webkit-app-region: drag;
   }
 
   [data-platform='darwin'] .topos-workbench:not([data-dragging]) .topos-tabbar[data-window-top] {

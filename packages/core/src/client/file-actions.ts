@@ -160,7 +160,9 @@ export function coreActions(ctx: Context) {
   register({
     id: 'app.palette',
     title: () => t('core.command.palette'),
+    icon: 'command',
     group: 'open',
+    ribbon: true,
     hotkey: 'Mod+P',
     preempt: true,
     run: () => {
@@ -188,7 +190,9 @@ export function coreActions(ctx: Context) {
   register({
     id: 'app.switcher',
     title: () => t('core.command.switcher'),
+    icon: 'fileSearch',
     group: 'open',
+    ribbon: true,
     hotkey: 'Mod+O',
     preempt: true,
     run: () => ctx.dialogs.picker(switcherOptions(ctx)),

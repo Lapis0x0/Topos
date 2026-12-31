@@ -5,10 +5,14 @@ import { useExitAnimation } from './motion.ts'
 /** How long the pointer rests before a tooltip shows. Keyboard focus shows it at once. */
 export const TOOLTIP_DELAY = 600
 
+export type TooltipSide = 'bottom' | 'right'
+
 export interface TooltipProps {
   label: string
   /** A key combination, already formatted (`⌘N`). */
   hint?: string
+  /** Where it shows. Default `bottom`; `right` for controls stacked in a column. */
+  side?: TooltipSide
   /** One focusable element; the tooltip describes it. */
   children: ReactElement
 }
@@ -18,7 +22,7 @@ export interface TooltipProps {
  * screen. It never holds anything interactive, and it adds nothing for screen
  * readers: the control already carries its name (`aria-label`).
  */
-export function Tooltip({ label, hint, children }: TooltipProps) {
+export function Tooltip({ label, hint, side = 'bottom', children }: TooltipProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const [at, setAt] = useState<{ x: number; y: number } | null>(null)
@@ -27,7 +31,8 @@ export function Tooltip({ label, hint, children }: TooltipProps) {
 
   const show = () => {
     const box = anchor.current?.getBoundingClientRect()
-    if (box) setAt({ x: box.left + box.width / 2, y: box.bottom + 6 })
+    if (!box) return
+    setAt(side === 'right' ? { x: box.right + 8, y: box.top + box.height / 2 } : { x: box.left + box.width / 2, y: box.bottom + 6 })
   }
   const hide = () => {
     clearTimeout(timer.current)
@@ -50,13 +55,23 @@ export function Tooltip({ label, hint, children }: TooltipProps) {
       onBlur={hide}
     >
       {children}
-      {at && <TooltipBubble label={label} hint={hint} at={at} />}
+      {at && <TooltipBubble label={label} hint={hint} at={at} side={side} />}
     </span>
   )
 }
 
 /** The label itself, at a point. For controls React did not make, whose view decides when it shows; anything else uses `Tooltip`. */
-export function TooltipBubble({ label, hint, at }: { label: string; hint?: string; at: { x: number; y: number } }) {
+export function TooltipBubble({
+  label,
+  hint,
+  at,
+  side = 'bottom',
+}: {
+  label: string
+  hint?: string
+  at: { x: number; y: number }
+  side?: TooltipSide
+}) {
   const ref = useRef<HTMLSpanElement>(null)
   useExitAnimation(ref, { size: 'pop' })
   const [left, setLeft] = useState(at.x)
@@ -66,7 +81,7 @@ export function TooltipBubble({ label, hint, at }: { label: string; hint?: strin
     setLeft(Math.max(half, Math.min(at.x, window.innerWidth - half)))
   }, [at.x, label, hint])
   return createPortal(
-    <span ref={ref} role="tooltip" className="topos-tooltip" style={{ left, top: at.y }}>
+    <span ref={ref} role="tooltip" className="topos-tooltip" data-side={side} style={{ left: side === 'right' ? at.x : left, top: at.y }}>
       {label}
       {hint && <span className="topos-tooltip-hint">{hint}</span>}
     </span>,

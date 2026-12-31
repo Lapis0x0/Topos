@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { Button, Kbd, Row, SegmentedControl, Switch } from '@topos/ui'
 import { toposAddress } from '../../shared/index.ts'
+import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
 import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
 import type { PageViewProps } from '../framework/views.ts'
 import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
@@ -89,6 +90,7 @@ export function GeneralSettings({ ctx }: { ctx: Context }) {
 export function AppearanceSettings({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
   const { scheme, noteSize, noteWidth } = readAppearance(useObservable(ctx.config.values(APPEARANCE_CONFIG)))
+  const ribbon = readRibbon(useObservable(ctx.config.values(RIBBON_CONFIG))).shown
   const update = (patch: Partial<Appearance>) => void ctx.config.update(APPEARANCE_CONFIG, patch)
   return (
     <>
@@ -117,6 +119,9 @@ export function AppearanceSettings({ ctx }: { ctx: Context }) {
           options={NOTE_WIDTHS.map((value) => ({ value, label: t(`core.appearance.noteWidth.${value}`) }))}
           onChange={(value) => update({ noteWidth: value })}
         />
+      </SettingRow>
+      <SettingRow label={t('core.ribbon.show')} description={t('core.ribbon.description')}>
+        <Switch label={t('core.ribbon.show')} checked={ribbon} onChange={(shown) => void ctx.config.update(RIBBON_CONFIG, { shown })} />
       </SettingRow>
     </>
   )

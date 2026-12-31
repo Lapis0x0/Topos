@@ -80,7 +80,6 @@ export function Workbench({ ctx, footer }: { ctx: Context; footer?: ReactNode })
       <StatusBar ctx={ctx} />
       <DockToggle ctx={ctx} edge="left" />
       <DockToggle ctx={ctx} edge="right" />
-      <PeekEdge ctx={ctx} />
       {drag && EDGES.map((edge) => <EdgeTarget key={edge} ctx={ctx} edge={edge} />)}
       <Floats ctx={ctx} />
       <ActionMenuHost />
@@ -101,9 +100,9 @@ const PEEK_SLACK = 28
 /**
  * While the left dock is hidden, the window's left edge brings it out over
  * the stage; it goes when the pointer moves away over the stage. Pointers over
- * its menus and dialogs, which are outside the workbench, keep it.
+ * its menus and dialogs, which are outside the app, keep it.
  */
-function PeekEdge({ ctx }: { ctx: Context }) {
+export function PeekEdge({ ctx }: { ctx: Context }) {
   const state = useSelector(ctx.workspace.docks, (docks) => docks.left)
   const size = useSelector(ctx.workspace.layout, (layout) => layout.docks.left.size)
   const edge = useRef<HTMLDivElement>(null)
@@ -112,12 +111,13 @@ function PeekEdge({ ctx }: { ctx: Context }) {
   if (peeking && state !== 'float') setPeeking(false)
   useEffect(() => {
     if (!peeking) return
-    const workbench = edge.current!.parentElement!
+    const app = edge.current!.parentElement!
+    const workbench = app.querySelector('.topos-workbench')!
     const away = (event: PointerEvent) => {
       if (event.buttons === 0 && event.clientX - workbench.getBoundingClientRect().left > size + PEEK_SLACK) ctx.workspace.floatDock(null)
     }
-    workbench.addEventListener('pointermove', away)
-    return () => workbench.removeEventListener('pointermove', away)
+    app.addEventListener('pointermove', away)
+    return () => app.removeEventListener('pointermove', away)
   }, [ctx, peeking, size])
   if (state !== 'hidden' && state !== 'float') return null
   return (

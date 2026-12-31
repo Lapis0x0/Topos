@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Icon, type IconSource } from './Icon.tsx'
-import { Tooltip } from './Tooltip.tsx'
+import { Tooltip, type TooltipSide } from './Tooltip.tsx'
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   /** primary: ink fill, one per surface; secondary: outlined; ghost: text only; danger: destructive confirm. Default secondary. */
@@ -28,12 +28,14 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   hint?: string
   /** For toggles: whether it is on. Omit for plain buttons. */
   pressed?: boolean
+  /** The side its tooltip shows on. */
+  tooltip?: TooltipSide
   size?: 'md' | 'sm'
 }
 
-export function IconButton({ icon, label, hint, pressed, size = 'md', className, type = 'button', ...rest }: IconButtonProps) {
+export function IconButton({ icon, label, hint, pressed, tooltip, size = 'md', className, type = 'button', ...rest }: IconButtonProps) {
   return (
-    <Tooltip label={label} hint={hint}>
+    <Tooltip label={label} hint={hint} side={tooltip}>
       <button
         {...rest}
         type={type}

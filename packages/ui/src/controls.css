@@ -130,6 +130,10 @@
     animation: topos-fade-in var(--topos-duration-pop-in) var(--topos-ease-out);
   }
 
+  .topos-tooltip[data-side='right'] {
+    transform: translateY(-50%);
+  }
+
   .topos-tooltip-hint {
     margin-inline-start: 8px;
     color: var(--topos-tooltip-hint);
