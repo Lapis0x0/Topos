@@ -44,6 +44,9 @@ const messages = {
     'markdown.mode.reading': 'Reading',
     'markdown.view.page': 'Markdown editor',
     'markdown.view.card': 'Markdown note',
+    'markdown.pending.keep': 'Keep',
+    'markdown.pending.undo': 'Undo',
+    'markdown.pending.place': 'Change by the AI · {index} of {count}',
     'markdown.card.noSection': 'This note has no “{name}”.',
   },
   zh: {
@@ -64,6 +67,9 @@ const messages = {
     'markdown.mode.reading': '阅读',
     'markdown.view.page': 'Markdown 编辑器',
     'markdown.view.card': 'Markdown 笔记',
+    'markdown.pending.keep': '留下',
+    'markdown.pending.undo': '撤回',
+    'markdown.pending.place': 'AI 的改动 · 第 {index} 处，共 {count} 处',
     'markdown.card.noSection': '这篇笔记里没有「{name}」',
   },
 }
@@ -88,7 +94,19 @@ export function markdownView(ctx: Context) {
   })
   ctx.markdown.registerPostProcessor('markdown.links', linkPostProcessor(ctx))
 }
-markdownView.inject = ['i18n', 'views', 'markdown', 'markdownFiles', 'fs', 'vault', 'vaultOps', 'workspace', 'remote', 'actions']
+markdownView.inject = [
+  'i18n',
+  'views',
+  'markdown',
+  'markdownFiles',
+  'fs',
+  'vault',
+  'vaultOps',
+  'workspace',
+  'remote',
+  'actions',
+  'pendingEdits',
+]
 
 /**
  * How notes are described wherever they show: the note icon, no `.md` in

@@ -210,6 +210,11 @@ function blockLanding(state: EditorState): LandingShown | null {
   return out;
 }
 
+/** The block drawn in place of the text at `pos` (a table, a formula), if one is. (Topos local change.) */
+export function renderedBlockAt(state: EditorState, pos: number): { from: number; to: number } | null {
+  return blockRanges(state).find(({ from, to }) => from <= pos && pos <= to) ?? null;
+}
+
 /** The A / B blocks currently rendered, in document order. */
 export function blockRanges(state: EditorState): BlockRange[] {
   const out: BlockRange[] = [];

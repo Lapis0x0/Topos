@@ -70,6 +70,8 @@ export const en: Record<string, string> = {
   'chat.editSummary.filesChanged': '{count} file(s) changed',
   'chat.editSummary.operationCreate': 'Created',
   'chat.editSummary.operationDelete': 'Deleted',
+  'chat.editSummary.review': 'Review',
+  'chat.editSummary.undo': 'Undo',
   'chat.editSummary.outsideVault': 'This file is outside the vault.',
   'chat.emptyState.workspaceTitle': 'What would you like to do in {vaultName} today?',
   'chat.errorCard.diagnosis.auth': 'The API key is invalid. Check it and reconfigure the provider.',

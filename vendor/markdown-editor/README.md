@@ -27,6 +27,7 @@ Topos 的 Markdown 编辑器：[OpenMarkdown editor](https://github.com/OpenMark
 - **P8 · 属性区的显示**：新增 `src/editor/propValue.ts`。不在编辑时，属性名前有类型图标（`controls.ts` 多了六个 `prop*` 图形），列表（`- 项` 或 `[a, b]`）按项显示，网址是可点的链接。宿主语法通过新导出的 `propertyText` facet 接管某个值的显示，例如双链。只影响显示，写回的字节和编辑方式不变。`theme.ts` 的 `.om-prop-*` 多了图标一列，文字左边和正文对齐；删除按钮浮在行尾，不占宽度，编辑和阅读时换行位置相同。测试在 `propValue.test.ts`。
 - **P9 · 白板卡片用的排版**：标题的字号和 h1、h2 的行高改为令牌（`--ome-h1-size` 等，默认值仍取自 `TYPE_SCALE`），卡片可以有自己的字号。`renderHTML` 新增两个选项。`sections` 让输出带上按编辑器的行来排版所需的信息：每个顶层块放进 `div.om-section`，写明它从源码第几行开始；块、列表项写明后面有几个空行；列表带上编辑器给标记留的宽度（`insets/metrics.ts`）；标注带图标和折叠标记；缩进代码保留缩进。`breaks` 把段落里的换行显示为换行，与编辑器一致。`callout.ts` 作为 `./callout` 单独导出，供不能加载编辑器的地方（排版用的 worker）识别标注。测试在 `render/renderHtml.test.ts`。
 - **P10 · 紧挨中文的强调标记**：新增 `src/editor/flanking.ts`，决定 `**`、`*`、`_`、`~~` 能否开始或结束；`==` 也用它，所以作为 `./flanking` 单独导出。标记外侧是中日韩文字时按空格看待，内侧是中文标点时按文字看待（markdown-cjk-friendly 的规则），`他说**“你好”**然后` 因此能加粗；不含中日韩文字的文本仍按 CommonMark。`src/editor/emphasis.ts` 沿用 `@lezer/markdown` 自己的强调解析，只改它判定的两侧，用到了类型里没有的内部字段，升级该库时要看 `flanking.test.ts`。
+- **P11 · 查询某处画成的块**：三个入口导出 `renderedBlockAt(state, pos)`，给出该位置被哪个块（表格、公式等）整体替换显示，供宿主在块的外侧放自己的部件。
 - **B4 · README**：本文件开头是 Topos 的说明，下面保留上游 README 原文，上游的样式约定测试会读取其中的主题变量表。
 
 ---

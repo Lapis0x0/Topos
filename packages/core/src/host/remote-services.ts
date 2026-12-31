@@ -31,6 +31,16 @@ export function metadataRemote(ctx: Context) {
 }
 metadataRemote.inject = ['rpc', 'metadata']
 
+/** Expose what agents changed to clients, and forward its change events. */
+export function pendingEditsRemote(ctx: Context) {
+  ctx.rpc.expose('pendingEdits', {
+    all: () => ctx.agentEdits.all(),
+    set: (path, original) => ctx.agentEdits.set(path, original),
+  })
+  ctx.on('pending-edits/changed', (changed) => ctx.rpc.publish('pending-edits/changed', changed))
+}
+pendingEditsRemote.inject = ['rpc', 'agentEdits']
+
 /** Expose the vault operations to clients. */
 export function vaultRemote(ctx: Context) {
   ctx.rpc.expose('vault', {

@@ -134,3 +134,31 @@ test('quotes a part of an answer with a remark', async ({ app }) => {
   await expect(view.locator('.topos-agent-assistant-annotation-marker')).toHaveCount(1)
   await expect(input).toContainText('1')
 })
+
+test('marks what the AI changed in the note, to keep or take back place by place @smoke', async ({ app }) => {
+  await app.write('plan.md', 'Every evening.\n\nIn between, untouched.\n\nThe end.')
+  await openChat(app)
+  await app.page.locator('.topos-files').getByText('plan', { exact: true }).click()
+  const { stop, answers } = chat(app.page)
+  await chat(app.page).say('改 plan.md Every evening. => After 1, 3 and 8 days.')
+  await expect(answers.first()).toBeVisible({ timeout: 15_000 })
+  await expect(stop).toHaveCount(0)
+  const note = app.page.locator('.topos-markdown-editor')
+  const choices = note.locator('.topos-markdown-pending-choice')
+  await expect(note.locator('.topos-markdown-pending-removed')).toHaveText('Every evening.')
+  await expect(note.locator('.topos-markdown-pending-added')).toHaveText('After 1, 3 and 8 days.')
+
+  // what the person writes elsewhere is theirs
+  await note.getByText('The end.').click()
+  await app.page.keyboard.press('End')
+  await app.page.keyboard.type(' Mine.')
+  await expect(choices).toHaveCount(1)
+  await expect.poll(() => app.read('plan.md')).toContain('The end. Mine.')
+
+  await app.restart()
+  const again = app.page.locator('.topos-markdown-pending-choice')
+  await expect(again).toHaveCount(1, { timeout: 15_000 })
+  await again.locator('button').nth(1).click()
+  await expect(again).toHaveCount(0)
+  await expect.poll(() => app.read('plan.md')).toBe('Every evening.\n\nIn between, untouched.\n\nThe end. Mine.')
+})

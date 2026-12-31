@@ -1,7 +1,8 @@
 import type { Context } from '@topos/cordis'
 import { EditorView } from '@codemirror/view'
-import { createEditorState, mountEditor, type EditorMode, type MarkdownEditor } from '@topos/markdown-editor'
+import { createEditorState, mountEditor, openMarkdownText, type EditorMode, type MarkdownEditor } from '@topos/markdown-editor'
 import type { MarkdownFileModel } from './files.ts'
+import { pendingMarks, showPending } from './pending-marks.ts'
 import { configureEnvironment, ownEnvironment, vaultHost } from './editor-host.ts'
 
 /** What a Markdown tab remembers between sessions. */
@@ -69,6 +70,14 @@ export class MarkdownDocument {
       selection: state && state.head <= text.length && state.anchor <= text.length ? { anchor: state.anchor, head: state.head } : undefined,
       syntax: ctx.markdown.syntaxes.getSnapshot(),
       environment: ownEnvironment(ctx),
+      extensions: pendingMarks({
+        labels: () => ({
+          keep: ctx.i18n.t('markdown.pending.keep'),
+          undo: ctx.i18n.t('markdown.pending.undo'),
+          place: (index, count) => ctx.i18n.t('markdown.pending.place', { index, count }),
+        }),
+        onChange: (original) => ctx.pendingEdits.set(this.path, original && original.toString()),
+      }),
       host: {
         onChange: (doc, isUserEdit) => {
           // Only transactions carrying a `userEvent` count as edits; anything that changes
@@ -96,6 +105,12 @@ export class MarkdownDocument {
     if (this.pendingFocus) this.focus()
     // a mode taken over from the tab's last page is not in this one's state yet
     if (this.mode !== 'live') this.reportState()
+    const follow = () => {
+      const original = ctx.pendingEdits.originals.getSnapshot().get(this.path)
+      showPending(editor.view, original === undefined ? null : this.model.originalOf(openMarkdownText(original).text))
+    }
+    follow()
+    this.cleanups.push(ctx.pendingEdits.originals.subscribe(follow))
     this.cleanups.push(ctx.markdown.syntaxes.subscribe(() => editor.setSyntax(ctx.markdown.syntaxes.getSnapshot())))
   }
 

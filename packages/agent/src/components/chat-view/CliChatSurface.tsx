@@ -619,6 +619,7 @@ export function CliChatSurface({
           assistantQuotes,
           onDeleteAssistantQuote,
           onOpenEditSummaryFile: handleOpenEditSummaryFile,
+          offersUndo: timelineItem.messageIds.includes(snapshot.messages.at(-1)?.id ?? ''),
         }
       },
       getAssistantActionOverrides: (_messageGroup, timelineItem) => ({

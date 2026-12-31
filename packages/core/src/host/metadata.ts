@@ -162,6 +162,11 @@ export class MetadataIndex extends Service implements MetadataApi {
     return this.entries.get(path)?.meta ?? null
   }
 
+  /** The text of `path` as last indexed: while a change of it is being told, still the one before. */
+  indexedText(path: string): string | null {
+    return this.entries.get(path)?.meta.text ?? null
+  }
+
   /** Resolve a link written in `sourcePath`, by its kind. */
   resolveLink(link: LinkRef, sourcePath: string): string | null {
     if (link.kind === 'path') return this.files.includes(link.link) ? link.link : null

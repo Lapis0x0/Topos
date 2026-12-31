@@ -1,5 +1,6 @@
 import { Service, type Context } from '@topos/cordis'
 import { openMarkdownFile, saveMarkdownFile, type MarkdownEditor, type MarkdownFile } from '@topos/markdown-editor'
+import { mergeText } from './merge-text.ts'
 import type { FsChange } from '@topos/core/client'
 
 declare module '@topos/cordis' {
@@ -37,6 +38,8 @@ export class MarkdownFileModel {
   private saveTimer?: ReturnType<typeof setTimeout>
   private saving?: Promise<void>
   private dirty = false
+  /** The text another program last wrote over, as the file had it and as the editors had it, when those were not the same. */
+  private ahead?: { file: string; editors: string }
   /** How many views hold the model; it is dropped when the last one lets go. */
   users = 0
 
@@ -111,12 +114,13 @@ export class MarkdownFileModel {
       await this.saving
       if (!this.dirty) return
     }
-    const file = this.file
-    if (!file) return
-    const text = this.text
-    this.dirty = false
+    if (!this.file) return
+    let text = this.text
     this.saving = (async () => {
-      const bytes = saveMarkdownFile(text, file)
+      await this.takeFile()
+      text = this.text
+      this.dirty = false
+      const bytes = saveMarkdownFile(text, this.file!)
       try {
         await this.ctx.fs.write(this.path, bytes)
         this.file = openMarkdownFile(bytes)
@@ -134,22 +138,37 @@ export class MarkdownFileModel {
   }
 
   /**
-   * Another client or program changed the file. Without unsaved edits, every
-   * editor shows the new content in place (caret and scroll stay); with
-   * unsaved edits, they are kept, and the next save wins.
+   * Another client or program changed the file: every editor shows the new
+   * content in place (caret and scroll stay), with the edits not saved yet
+   * put on it.
    */
   async followChange(): Promise<void> {
-    if (this.dirty || this.saving || !this.file) return
+    // a save looks at the file itself
+    if (!this.saving) await this.takeFile()
+  }
+
+  private async takeFile(): Promise<void> {
     let bytes: Uint8Array
     try {
       bytes = await this.ctx.fs.read(this.path)
     } catch {
       return
     }
-    if (this.dirty || this.saving || !this.file || sameBytes(bytes, this.file.bytes)) return
+    if (!this.file || sameBytes(bytes, this.file.bytes)) return
+    const base = this.file.text
     this.file = openMarkdownFile(bytes)
-    this.current = this.file.text
+    if (this.dirty) this.ahead = { file: base, editors: this.current }
+    this.current = this.dirty ? mergeText(base, this.current, this.file.text) : this.file.text
     for (const editor of this.editors) editor.setDoc(this.current)
+  }
+
+  /**
+   * An agent changed the file that had `original` in it. What the person had
+   * written by then and not saved is not the agent's doing: the text it is
+   * told from has it too.
+   */
+  originalOf(original: string): string {
+    return this.ahead?.file === original ? this.ahead.editors : original
   }
 }
 

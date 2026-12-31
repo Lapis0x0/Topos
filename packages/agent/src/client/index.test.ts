@@ -9,13 +9,14 @@ import {
   Dialogs,
   I18n,
   Notifications,
+  PendingEditsClient,
   Settings,
   Vault,
   Views,
   Workspace,
 } from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
-import { MarkdownService } from '@topos/markdown/client'
+import { MarkdownFiles, MarkdownService } from '@topos/markdown/client'
 import { agentClient } from './index.ts'
 
 class StubRemote extends Service {
@@ -26,7 +27,7 @@ class StubRemote extends Service {
   }
 
   service() {
-    return { runs: async () => [] }
+    return { runs: async () => [], all: async () => ({}) }
   }
 
   subscribe(topic: string, listener: (payload: unknown) => void) {
@@ -52,6 +53,8 @@ async function app() {
     ctx.use(Notifications)
     ctx.use(Actions)
     ctx.use(MarkdownService)
+    ctx.use(MarkdownFiles)
+    ctx.use(PendingEditsClient)
   })
   for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 0))
   return root

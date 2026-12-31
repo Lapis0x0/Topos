@@ -24,6 +24,7 @@ export { parseProps, type ParsedProps, type Prop } from "./editor/frontmatterPro
 export { renderHTML, collectAssets, type RenderOptions, type RenderAssets } from "./editor/render/renderHtml";
 export { renderStylesheet, DOC_CLASS } from "./editor/render/renderStyle";
 export { editorConfigOf } from "./editor/host";
+export { renderedBlockAt } from "./editor/blocks/field";
 export { propertyText, type PropertyTextRenderer } from "./editor/propValue";
 export { configureEditorEnvironment } from "./editor/environment";
 export type { EditorEnvironment, EditorOwnEnvironment, ColorScheme, ColorSchemeSource, SpellService, SpellMiss, MathRenderer, DiagramRenderer } from "./editor/environment";

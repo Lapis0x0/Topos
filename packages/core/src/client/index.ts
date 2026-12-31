@@ -4,6 +4,7 @@ import type { Context } from '@topos/cordis'
 import { I18n, type I18nConfig } from './i18n.ts'
 import { coreMessages } from './messages.ts'
 import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
+import { PendingEditsClient } from './pending-edits.ts'
 import { RemoteFileSystem, RemoteLinkResolver, RemoteVaultOps } from './remote-services.ts'
 import { Actions } from './framework/actions.ts'
 import { Dialogs } from './dialogs.ts'
@@ -45,6 +46,7 @@ export * from '../shared/index.ts'
 export * from './i18n.ts'
 export * from './rpc-client.ts'
 export * from './remote-services.ts'
+export { PendingEditsClient } from './pending-edits.ts'
 export * from './store.ts'
 export * from './vault.ts'
 export * from './workspace.ts'
@@ -297,6 +299,7 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(RemoteClient, config.remote)
   ctx.use(RemoteFileSystem)
   ctx.use(RemoteLinkResolver)
+  ctx.use(PendingEditsClient)
   ctx.use(RemoteVaultOps)
   ctx.use(Actions)
   ctx.use(Dialogs)

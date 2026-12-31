@@ -1,6 +1,7 @@
+import { isAbsolute } from 'node:path'
 import { basename } from 'node:path'
 import type { Context } from '@topos/cordis'
-import type { CliHost } from '../core/cli-runtime/cli-host.ts'
+import type { CliHost, RecordedEdit } from '../core/cli-runtime/cli-host.ts'
 import type { CliConversationRunSummary } from '../core/cli-runtime/conversation.ts'
 import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
 import type { AgentRemoteApi, CliInstallation } from '../shared/remote.ts'
@@ -8,6 +9,7 @@ import { createCliRuntimeCoordinator } from './cli-runtime/coordinator.ts'
 import { agentFiles } from './agent-files.ts'
 import { ConversationHandles } from './conversation-handles.ts'
 import { ConversationStore } from './conversation-store.ts'
+import { UnreportedEdits } from './unreported-edits.ts'
 import { ToolBox } from './tools/tool-box.ts'
 import { findInstallations } from './installations.ts'
 
@@ -23,13 +25,19 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
   let installations: Promise<CliInstallation[]> | null = null
   const look = () => (installations ??= findInstallations((id) => cliPaths.get(id)))
 
-  const tools = new ToolBox(ctx, vaultPath, (edit) => ctx.emit('agent/edited', edit))
+  // a file the agent made has nothing of the person's in it to compare with
+  const recordEdit = async ({ path, beforeContent, afterContent }: RecordedEdit) => {
+    if (beforeContent !== null && !isAbsolute(path)) await ctx.agentEdits.record(path, beforeContent, afterContent)
+  }
+  const edits = new UnreportedEdits(ctx, recordEdit)
+  const tools = new ToolBox(ctx, vaultPath, recordEdit)
   const host: CliHost = {
     vaultPath,
     files,
     getCliPath: (runtimeId) => cliPaths.get(runtimeId),
-    recordEdit: async (edit) => ctx.emit('agent/edited', edit),
+    recordEdit,
     tools,
+    followRuntime: (runtime) => edits.follow(runtime),
   }
   const coordinator = await createCliRuntimeCoordinator({ host })
   const scope = coordinator.createScope()

@@ -1,6 +1,6 @@
 import type { OwnToolKind } from './own-tools.ts'
 import { fileAt, folderAt, type TFile, type TFolder } from '../../platform/app.ts'
-import type { CliRuntimeId } from './types.ts'
+import type { CliRuntime, CliRuntimeId } from './types.ts'
 
 /** One file as an agent found it and as it left it, checked against the disk. */
 export type RecordedEdit = {
@@ -54,6 +54,8 @@ export interface CliHost {
   getCliPath(runtimeId: CliRuntimeId): string | undefined
   recordEdit(edit: RecordedEdit): Promise<void>
   tools: CliTools
+  /** A runtime was made: what it runs from now on can be followed. */
+  followRuntime?(runtime: CliRuntime): void
 }
 
 /** Names a message mentions, turned back into files without looking at the disk: the message shows them even when they are gone. */

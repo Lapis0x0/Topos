@@ -13,7 +13,21 @@ declare module '@topos/cordis' {
 
 /** What every chat view shares (`ctx.agent`): the line to the host, and the application as the chat sees it. */
 export class Agent extends Service {
-  static inject = ['actions', 'config', 'dialogs', 'fs', 'i18n', 'markdown', 'notifications', 'remote', 'vault', 'views', 'workspace']
+  static inject = [
+    'actions',
+    'config',
+    'dialogs',
+    'fs',
+    'i18n',
+    'markdown',
+    'markdownFiles',
+    'notifications',
+    'pendingEdits',
+    'remote',
+    'vault',
+    'views',
+    'workspace',
+  ]
 
   readonly connection: AgentConnection
   readonly createApp: (modals?: Modals) => App

@@ -18,7 +18,7 @@ export class ToolBox implements CliTools {
   constructor(
     private readonly ctx: Context,
     private readonly vaultPath: string,
-    private readonly onEdit: (edit: RecordedEdit) => void,
+    private readonly onEdit: (edit: RecordedEdit) => Promise<void>,
   ) {}
 
   list() {
@@ -30,7 +30,7 @@ export class ToolBox implements CliTools {
     if (!tool) return { text: `There is no tool named ${name}.`, isError: true }
     try {
       const { text, isError, edits = [] } = await tool.run(this.inVault((input ?? {}) as Record<string, unknown>))
-      for (const { path, before, after } of edits) this.onEdit({ path, beforeContent: before, afterContent: after })
+      for (const { path, before, after } of edits) await this.onEdit({ path, beforeContent: before, afterContent: after })
       return { text, isError }
     } catch (error) {
       this.ctx.logger('agent').warn('the tool %s failed: %s', name, error)

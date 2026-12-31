@@ -440,6 +440,7 @@ class HostCliRuntimeWorkspace {
     if (runtime.runtimeId !== runtimeId) {
       throw new Error(`CLI runtime factory returned ${runtime.runtimeId} for ${runtimeId}.`)
     }
+    this.options.host.followRuntime?.(runtime)
     return runtime
   }
 }

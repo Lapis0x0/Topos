@@ -69,6 +69,8 @@ export const zh: Record<string, string> = {
   'chat.editSummary.filesChanged': '{count} 个文件已更改',
   'chat.editSummary.operationCreate': '新建',
   'chat.editSummary.operationDelete': '删除',
+  'chat.editSummary.review': '逐处看',
+  'chat.editSummary.undo': '撤回',
   'chat.editSummary.outsideVault': '这个文件不在库里。',
   'chat.emptyState.workspaceTitle': '今天想在 {vaultName} 中做点什么？',
   'chat.errorCard.diagnosis.auth': 'API Key 无效，请检查并重新配置',

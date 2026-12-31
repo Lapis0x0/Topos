@@ -331,6 +331,8 @@ export type AssistantToolMessageGroupItemProps = {
   assistantQuotes?: readonly MentionableAssistantQuote[]
   onDeleteAssistantQuote?: (id: string) => void
   onOpenEditSummaryFile: (file: GroupEditSummary['files'][number]) => void
+  /** What it changed can be taken back from its summary. */
+  offersUndo?: boolean
   hidePendingAssistantPlaceholders?: boolean
   showRunningToolFooter?: boolean
 }
@@ -350,6 +352,7 @@ function AssistantToolMessageGroupItem({
   assistantQuotes,
   onDeleteAssistantQuote,
   onOpenEditSummaryFile,
+  offersUndo = false,
   hidePendingAssistantPlaceholders = false,
   showRunningToolFooter = true,
 }: AssistantToolMessageGroupItemProps) {
@@ -628,7 +631,7 @@ function AssistantToolMessageGroupItem({
         })}
       </div>
       {groupEditSummary && isTurnEnd && !suppressFooter && !hasPendingAssistantShell && !isRunActive && (
-        <AssistantEditSummary summary={groupEditSummary} onOpenFile={onOpenEditSummaryFile} />
+        <AssistantEditSummary summary={groupEditSummary} offersUndo={offersUndo} onOpenFile={onOpenEditSummaryFile} />
       )}
       {displayedMessages.length > 0 && isTurnEnd && !hasPendingAssistantShell && !isRunActive && !suppressFooter && (
         <div className="topos-agent-assistant-message-footer">

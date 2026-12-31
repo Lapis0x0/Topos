@@ -1,5 +1,6 @@
-import { type ReactElement, memo } from 'react'
+import { type ReactElement, memo, useSyncExternalStore } from 'react'
 
+import { useApp } from '../../contexts/app-context.tsx'
 import { useLanguage } from '../../contexts/language-context.tsx'
 import type { GroupEditSummary, GroupEditSummaryPathItem } from '../../utils/chat/editSummary.ts'
 
@@ -50,12 +51,18 @@ const getOperationLabelKey = (operation: GroupEditSummaryPathItem['operation']) 
 
 const AssistantEditSummary = memo(function AssistantEditSummary({
   summary,
+  offersUndo,
   onOpenFile,
 }: {
   summary: GroupEditSummary
+  /** The conversation's last turn: what is still pending in these files can be taken back here at once. */
+  offersUndo: boolean
   onOpenFile: (file: GroupEditSummaryPathItem) => void
 }) {
   const { t } = useLanguage()
+  const { pendingEdits } = useApp()
+  const originals = useSyncExternalStore(pendingEdits.subscribe, pendingEdits.getSnapshot)
+  const pending = offersUndo ? summary.files.filter(({ path }) => originals.has(path)) : []
   return (
     <div className="topos-agent-agent-edit-summary">
       <div className="topos-agent-agent-edit-summary-header">
@@ -63,6 +70,24 @@ const AssistantEditSummary = memo(function AssistantEditSummary({
           <span>{t('chat.editSummary.filesChanged', '{count} file(s) changed').replace('{count}', String(summary.totalFiles))}</span>
           {summary.totalLineStatsAvailable ? renderDeltaPair(summary.totalAddedLines, summary.totalRemovedLines) : null}
         </div>
+        {pending.length > 0 && (
+          <div className="topos-agent-agent-edit-summary-actions">
+            <button
+              type="button"
+              className="topos-agent-agent-edit-summary-actions-button"
+              onClick={() => void Promise.all(pending.map(({ path }) => pendingEdits.takeBack(path)))}
+            >
+              {t('chat.editSummary.undo', 'Undo')}
+            </button>
+            <button
+              type="button"
+              className="topos-agent-agent-edit-summary-actions-button"
+              onClick={() => void pendingEdits.show(pending[0].path)}
+            >
+              {t('chat.editSummary.review', 'Review')}
+            </button>
+          </div>
+        )}
       </div>
       <div className="topos-agent-agent-edit-summary-list">
         {summary.files.map((file) => (

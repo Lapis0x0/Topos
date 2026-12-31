@@ -41,7 +41,7 @@ describe.skipIf(CLIS.length === 0)('the tools in a real CLI', () => {
         return { text: number }
       },
     })
-    const tools = new ToolBox(root, vaultPath, () => undefined)
+    const tools = new ToolBox(root, vaultPath, async () => undefined)
     const files = new Map<string, unknown>()
     const coordinator = await createCliRuntimeCoordinator({
       host: {

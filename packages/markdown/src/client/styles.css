@@ -174,3 +174,45 @@
   padding: 5px 10px;
   border-radius: var(--topos-radius-sm);
 }
+
+/* What an agent changed and the person has not looked at yet: the lines gone above, the lines written, and the choice below. */
+.topos-markdown-pending-removed,
+.topos-markdown-pending-added {
+  --topos-pending: var(--topos-success);
+}
+
+.topos-markdown-pending-removed {
+  --topos-pending: var(--topos-danger);
+
+  width: fit-content;
+  max-width: 100%;
+  color: var(--topos-text-soft);
+  text-decoration: line-through;
+  text-decoration-color: var(--topos-danger-text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.topos-markdown-pending-removed,
+.topos-markdown-editor .cm-line.topos-markdown-pending-added {
+  background-color: color-mix(in srgb, var(--topos-pending) 12%, transparent);
+}
+
+.topos-markdown-pending-removed del,
+.topos-markdown-pending-added-text {
+  background-color: color-mix(in srgb, var(--topos-pending) 20%, transparent);
+}
+
+.topos-markdown-pending-choice {
+  display: flex;
+  gap: var(--topos-space-1);
+  align-items: center;
+  padding: var(--topos-space-1) 0 var(--topos-space-2);
+  font-size: var(--topos-text-sm);
+  line-height: 1.5;
+  color: var(--topos-text-faint);
+}
+
+.topos-markdown-pending-choice > span {
+  margin-inline-start: var(--topos-space-1);
+}

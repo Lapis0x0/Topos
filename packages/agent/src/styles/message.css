@@ -486,6 +486,27 @@
   min-height: 0;
 }
 
+.topos-agent-agent-edit-summary-actions {
+  display: flex;
+  gap: 4px;
+  margin-right: -4px;
+}
+
+button.topos-agent-agent-edit-summary-actions-button {
+  padding: 2px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--topos-text-soft);
+  font-size: var(--topos-agent-font-meta);
+  line-height: var(--topos-agent-leading-compact);
+}
+
+button.topos-agent-agent-edit-summary-actions-button:hover {
+  background: var(--topos-hover);
+  color: var(--topos-text);
+}
+
 .topos-agent-agent-edit-summary-totals,
 .topos-agent-agent-edit-summary-item {
   display: flex;

@@ -23,7 +23,7 @@ async function box() {
       return { text: `heard ${String(path)}`, edits: [{ path: String(path), before: null, after: 'x' }] }
     },
   })
-  const made = new ToolBox(root, '/vault', (edit) => edits.push(edit))
+  const made = new ToolBox(root, '/vault', async (edit) => void edits.push(edit))
   boxes.push(made)
   return { tools: made, edits }
 }

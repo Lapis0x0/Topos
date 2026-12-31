@@ -10,7 +10,7 @@ import {
   type FileEntry,
 } from '@topos/core/client'
 import { mountRendered } from '@topos/markdown/client'
-import { ensureMath, importTemml, isMathReady, renderHTML } from '@topos/markdown-editor'
+import { ensureMath, importTemml, isMathReady, openMarkdownText, renderHTML } from '@topos/markdown-editor'
 import type { MenuEntry } from '@topos/ui'
 import { chatIconPath } from '../../platform/icon-paths.ts'
 import { fileAt, folderAt, Keymap, type App, type TFile } from '../../platform/app.ts'
@@ -108,6 +108,25 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
         const path = resolveLinkpath(linkpath, sourcePath, vault.files())
         if (path === null) shared.notice(i18n.t('agent.chat.linkMissing', { link: linkpath }))
         else workspace.open(subpath ? `${path}#${subpath}` : path, { newTab, reveal: { focus: true } })
+      },
+    },
+    pendingEdits: {
+      subscribe: ctx.pendingEdits.originals.subscribe,
+      getSnapshot: ctx.pendingEdits.originals.getSnapshot,
+      show: async (path) => {
+        const original = ctx.pendingEdits.originals.getSnapshot().get(path)
+        if (!path.endsWith('.md') || original === undefined) return void workspace.open(path, { reveal: { focus: true } })
+        const before = openMarkdownText(original).text.split('\n')
+        const now = (await ctx.markdownFiles.read(path)).split('\n')
+        const line = now.findIndex((text, index) => text !== before[index])
+        workspace.open(path, { reveal: { line: line === -1 ? now.length - 1 : line, focus: true } })
+      },
+      takeBack: async (path) => {
+        const original = ctx.pendingEdits.originals.getSnapshot().get(path)
+        if (original === undefined) return
+        if (path.endsWith('.md')) await ctx.markdownFiles.write(path, openMarkdownText(original).text)
+        else await ctx.fs.write(path, new TextEncoder().encode(original))
+        ctx.pendingEdits.set(path, null)
       },
     },
     notice: (message) => void notifications.show({ message }),

@@ -86,7 +86,19 @@ export interface MenuItem {
   onClick(): void
 }
 
+/** What agents changed and the person has not kept or taken back yet. */
+export interface AppPendingEdits {
+  subscribe(listener: () => void): () => void
+  /** By path. */
+  getSnapshot(): ReadonlyMap<string, string>
+  /** Open the file at the first change. */
+  show(path: string): Promise<void>
+  /** Put the file back to what it was before them. */
+  takeBack(path: string): Promise<void>
+}
+
 export interface App {
+  pendingEdits: AppPendingEdits
   vault: AppVault
   workspace: AppWorkspace
   keymap: Keymap

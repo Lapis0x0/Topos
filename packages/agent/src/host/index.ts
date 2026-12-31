@@ -1,13 +1,5 @@
 import type { Context } from '@topos/cordis'
-import type { RecordedEdit } from '../core/cli-runtime/cli-host.ts'
 import type { AgentEvents, AgentRemoteApi } from '../shared/remote.ts'
-
-declare module '@topos/cordis' {
-  interface Events {
-    /** An agent changed a file, and the disk bears it out. */
-    'agent/edited'(edit: RecordedEdit): void
-  }
-}
 
 declare module '@topos/core/host' {
   interface RemoteServices {
@@ -45,4 +37,4 @@ export function agentHost(ctx: Context, config: AgentHostConfig) {
     await (await service)?.dispose()
   })
 }
-agentHost.inject = ['rpc', 'fs', 'agentTools']
+agentHost.inject = ['rpc', 'fs', 'agentTools', 'agentEdits', 'metadata']

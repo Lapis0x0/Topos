@@ -72,6 +72,21 @@ describe('Markdown file models', () => {
     expect(await read(fs, 'a.md')).toBe('three')
   })
 
+  it('put what is not saved yet on what another program wrote meanwhile, whichever is noticed first', async () => {
+    const { fs, files } = await setup({ 'a.md': 'one\ntwo\n' })
+    const model = files.acquire('a.md')
+    const view = editor(await model.load())
+    model.attach(view)
+    view.text = 'one, typed\ntwo\n'
+    model.edited(view, view.text)
+    fs.externalWrite('a.md', 'one\ntwo\nthree\n')
+    await model.flush()
+    expect(view.text).toBe('one, typed\ntwo\nthree\n')
+    expect(await read(fs, 'a.md')).toBe(view.text)
+    // the text an agent says it found has what was typed
+    expect(model.originalOf('one\ntwo\n')).toBe('one, typed\ntwo\n')
+  })
+
   it('follow a rename, of the file or a folder above it, in the model and its editors', async () => {
     const { fs, files } = await setup({ 'dir/a.md': 'a' })
     const model = files.acquire('dir/a.md')

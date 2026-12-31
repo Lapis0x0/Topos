@@ -2,6 +2,7 @@ import { decode as decodeMsgpack, encode as encodeMsgpack } from '@msgpack/msgpa
 import type { FileSystemApi, FsChange } from './fs.ts'
 import type { LinkResolverApi } from './links.ts'
 import type { MetadataApi } from './metadata.ts'
+import type { PendingEditsApi } from './pending-edits.ts'
 import type { VaultOperationsApi } from './vault-ops.ts'
 import type { ToposErrorCode } from './errors.ts'
 
@@ -21,6 +22,7 @@ export interface RemoteServices {
   fs: FileSystemApi
   links: LinkResolverApi
   metadata: MetadataApi
+  pendingEdits: PendingEditsApi
   vault: VaultOperationsApi
   vaultInfo: VaultInfoApi
 }
@@ -30,6 +32,8 @@ export interface RemoteEvents {
   'fs/changed': FsChange[]
   /** Paths whose metadata changed (or was removed). */
   'metadata/changed': string[]
+  /** Files whose pending changes are others now (see `PendingEditsApi`): their text before, null when none are pending. */
+  'pending-edits/changed': Record<string, string | null>
 }
 
 /** The client-side shape of a remote service: every method returns a promise. */
