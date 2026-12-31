@@ -131,6 +131,11 @@ export class AgentConnection {
     }) as () => void
   }
 
+  /** Look for the CLIs again: one was just installed. */
+  async lookForClis(): Promise<void> {
+    this.setInstallations(await this.api.installations(true))
+  }
+
   async setCliPath(...args: Parameters<AgentRemoteApi['setCliPath']>): Promise<void> {
     this.setInstallations(await this.api.setCliPath(...args))
   }

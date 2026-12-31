@@ -96,6 +96,13 @@ const parseSubmittedAnswers = (text: string): AnswerUserQuestionPayload | null =
   }
 }
 
+/** Claude Code 自己记下的回答，以问题的原文为键；选项的 id 就是它的文字。 */
+const nativeAnswer = (cliToolResult: unknown, questionId: string): string | null => {
+  const answers = (cliToolResult as { answers?: Record<string, string | string[]> } | undefined)?.answers
+  const answer = answers?.[questionId]
+  return Array.isArray(answer) ? answer.join(' / ') : (answer ?? null)
+}
+
 export function AskUserQuestionPanel({ request, response, conversationId }: AskUserQuestionPanelProps) {
   const { t } = useLanguage()
   const { actions, conversation } = useChatRuntimeActions(conversationId)
@@ -229,7 +236,9 @@ export function AskUserQuestionPanel({ request, response, conversationId }: AskU
                   <Check size={12} className="topos-agent-ask-user-question-answered-icon" />
                   <span>{question.prompt}</span>
                 </div>
-                <div className="topos-agent-ask-user-question-answer">{renderAnsweredValue(question, answer, t)}</div>
+                <div className="topos-agent-ask-user-question-answer">
+                  {nativeAnswer(response.data.metadata?.cliToolResult, question.id) ?? renderAnsweredValue(question, answer, t)}
+                </div>
               </div>
             )
           })}

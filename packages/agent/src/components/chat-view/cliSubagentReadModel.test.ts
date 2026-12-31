@@ -99,6 +99,34 @@ describe('buildCliSubagentReadModel', () => {
     })
   })
 
+  it('finds a Claude subagent again in a session read back from its file', () => {
+    const request = assistantRequest({
+      id: 'agent-call',
+      runtimeId: 'claude-code',
+      name: 'Agent',
+      eventType: 'tool_use',
+      args: { description: 'Add' },
+    })
+    const result: ChatMessage = {
+      role: 'tool',
+      id: 'agent-result',
+      toolCalls: [
+        {
+          request: request.role === 'assistant' ? request.toolCallRequests![0] : (null as never),
+          response: {
+            status: ToolCallResponseStatus.Success,
+            data: {
+              type: 'text',
+              text: 'The report follows:\n  2\nagentId: ab46 (use SendMessage)\n<usage>subagent_tokens: 345\ntool_uses: 1\nduration_ms: 3508</usage>',
+            },
+          },
+        },
+      ],
+    }
+    const card = buildCliSubagentReadModel([request, result], 'claude-code').presentationsByToolCallId.get('agent-call')
+    expect(card).toMatchObject({ taskId: 'ab46', detailStats: { totalTokens: 345, toolUseCount: 1, durationMs: 3508 } })
+  })
+
   it('keeps Codex wait in the main timeline while its agent state updates spawnAgent', () => {
     const spawn = assistantRequest({
       id: 'spawn-call',

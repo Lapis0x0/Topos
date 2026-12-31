@@ -93,7 +93,10 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
     claudePlugins: async () => (await claudePlugins()).listPlugins({ configuredCliPath: cliPaths.get('claude-code') }),
     changeClaudePlugin: async (change) => (await claudePlugins()).changePlugin(change, { configuredCliPath: cliPaths.get('claude-code') }),
 
-    installations: look,
+    installations(again) {
+      if (again) installations = null
+      return look()
+    },
     async setCliPath(runtimeId, path) {
       if (path.trim()) cliPaths.set(runtimeId, path.trim())
       else cliPaths.delete(runtimeId)

@@ -1,7 +1,19 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import { Context, Service } from '@topos/cordis'
-import { Actions, Addresses, Config, Decorations, Dialogs, I18n, Notifications, Vault, Views, Workspace } from '@topos/core/client'
+import {
+  Actions,
+  Addresses,
+  Config,
+  Decorations,
+  Dialogs,
+  I18n,
+  Notifications,
+  Settings,
+  Vault,
+  Views,
+  Workspace,
+} from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { MarkdownService } from '@topos/markdown/client'
 import { agentClient } from './index.ts'
@@ -34,6 +46,7 @@ async function app() {
     ctx.use(Vault)
     ctx.use(Decorations)
     ctx.use(Config)
+    ctx.use(Settings)
     ctx.use(Workspace, { clientKind: 'test' })
     ctx.use(Dialogs)
     ctx.use(Notifications)

@@ -482,7 +482,7 @@ const ChatListItem = memo(function ChatListItem({
           {projectName ? <span className="topos-agent-chat-list-dropdown-item-project">{projectName}</span> : null}
           {runSummary?.isActive ? (
             spellOutRun ? (
-              <ChatRunState waiting={runSummary.isWaitingApproval} />
+              <ChatRunState run={runSummary} />
             ) : (
               <span
                 className={`topos-agent-chat-list-dropdown-item-status${
@@ -574,9 +574,15 @@ const ChatListItem = memo(function ChatListItem({
 })
 
 /** 「进行中」那一组的行尾：在跑的转圈，停下来等你的写出来 */
-function ChatRunState({ waiting }: { waiting: boolean }) {
+function ChatRunState({ run }: { run: AgentConversationRunSummary }) {
   const { t } = useLanguage()
-  if (waiting) return <span className="topos-agent-chat-run-waiting">{t('sidebar.chatList.waiting', 'Waiting for you')}</span>
+  if (run.isWaitingApproval) {
+    return (
+      <span className="topos-agent-chat-run-waiting">
+        {run.isWaitingUserInput ? t('sidebar.chatList.waitingAnswer', 'Asks you') : t('sidebar.chatList.waiting', 'Waiting for you')}
+      </span>
+    )
+  }
   return (
     <span className="topos-agent-chat-run-spinner" role="img" aria-label={t('sidebar.chatList.running', 'Running')}>
       <Loader2 size={13} className="topos-agent-spinner" />

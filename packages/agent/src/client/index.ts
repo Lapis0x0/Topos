@@ -3,6 +3,8 @@ import { parseAddress, type Descriptor } from '@topos/core/client'
 import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
+import { AgentSettings } from './AgentSettings.tsx'
+import { AGENT_CONFIG } from './settings.ts'
 import { chatAddress, ChatPage, CHAT_TYPE } from './ChatPage.tsx'
 import { Agent } from './service.ts'
 
@@ -59,6 +61,7 @@ export function agentView(ctx: Context) {
       return () => stops.forEach((stop) => stop())
     },
   })
+  ctx.settings.register({ id: AGENT_CONFIG, title: () => t('settings.title'), component: AgentSettings, order: 50 })
   ctx.actions.register({
     id: 'agent.open',
     title: () => t('command.open'),
@@ -69,7 +72,7 @@ export function agentView(ctx: Context) {
     run: () => openChat(ctx),
   })
 }
-agentView.inject = ['agent', 'actions', 'addresses', 'config', 'decorations', 'i18n', 'views', 'workspace']
+agentView.inject = ['agent', 'actions', 'addresses', 'config', 'decorations', 'i18n', 'settings', 'views', 'workspace']
 
 /** The agent package's client side: the `ctx.agent` service, the chat window and the way to it. */
 export function agentClient(ctx: Context) {

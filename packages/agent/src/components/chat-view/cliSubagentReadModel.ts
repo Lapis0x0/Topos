@@ -151,16 +151,17 @@ const buildClaudePresentations = (
             : structuredStatus === 'failed' || structuredStatus === 'errored'
               ? 'error'
               : toBaseStatus(response)
-      const totalTokens = typeof structured?.totalTokens === 'number' ? structured.totalTokens : undefined
-      const toolUseCount = typeof structured?.totalToolUseCount === 'number' ? structured.totalToolUseCount : undefined
-      const durationMs = typeof structured?.totalDurationMs === 'number' ? structured.totalDurationMs : undefined
+      const trailer = readClaudeAgentTrailer(response)
+      const totalTokens = typeof structured?.totalTokens === 'number' ? structured.totalTokens : trailer.totalTokens
+      const toolUseCount = typeof structured?.totalToolUseCount === 'number' ? structured.totalToolUseCount : trailer.toolUseCount
+      const durationMs = typeof structured?.totalDurationMs === 'number' ? structured.totalDurationMs : trailer.durationMs
       presentations.set(request.id, {
         toolCallId: request.id,
         runtimeId: 'claude-code',
         title: typeof args.description === 'string' ? args.description.trim() : undefined,
         prompt: typeof args.prompt === 'string' ? args.prompt : undefined,
         modelName: readString(structured, 'resolvedModel') ?? (typeof args.model === 'string' ? args.model : undefined),
-        taskId: readString(structured, 'agentId'),
+        taskId: readString(structured, 'agentId') ?? trailer.taskId,
         status,
         subtitle: latestAssistantText(transcript) ?? extractStructuredText(structured),
         transcript,
@@ -169,6 +170,24 @@ const buildClaudePresentations = (
     }
   }
   return presentations
+}
+
+/**
+ * What Claude Code writes at the end of a subagent's report. A session read
+ * back from its file has only this: the structured result is not kept there.
+ */
+const readClaudeAgentTrailer = (response: ToolCallResponse) => {
+  const text = response.status === ToolCallResponseStatus.Success ? response.data.text : ''
+  const count = (name: string) => {
+    const found = new RegExp(`${name}: (\\d+)`).exec(text.slice(text.lastIndexOf('<usage>')))?.[1]
+    return found ? Number(found) : undefined
+  }
+  return {
+    taskId: /^agentId: (\w+)/m.exec(text)?.[1],
+    totalTokens: count('subagent_tokens'),
+    toolUseCount: count('tool_uses'),
+    durationMs: count('duration_ms'),
+  }
 }
 
 type CodexAgentState = { status?: string; message?: string }

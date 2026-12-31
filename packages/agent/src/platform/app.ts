@@ -52,6 +52,14 @@ export interface AppVault {
   onChange(listener: (paths: readonly string[]) => void): () => void
 }
 
+/** Lines count from 1. */
+export interface NoteSelection {
+  file: TFile
+  content: string
+  startLine: number
+  endLine: number
+}
+
 export interface AppWorkspace {
   /** The note, board or other file in front on the stage. */
   getActiveFile(): TFile | null
@@ -60,6 +68,8 @@ export interface AppWorkspace {
   /** Extensions of the files some page shows, besides notes. */
   openableExtensions(): readonly string[]
   onActiveFileChange(listener: () => void): () => void
+  /** Calls back with what the person selects in the note in front, `null` when they take the selection away there. */
+  onNoteSelection(listener: (selection: NoteSelection | null) => void): () => void
   /** Files open in tabs, the current one first. */
   getOpenFiles(): TFile[]
   openFile(path: string, options?: { newTab?: boolean; at?: LocationTarget }): void

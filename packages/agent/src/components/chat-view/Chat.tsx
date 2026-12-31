@@ -134,7 +134,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     handleMainInputMentionablesChange,
     handleMainInputMentionableDelete,
     handleMainInputSkillsChange,
-  } = useChatInput(activeRuntimeId)
+  } = useChatInput(app, activeRuntimeId)
 
   const activeFile = useActiveFile()
   const conversationProjectRef = useRef<ChatProject | null>(null)
@@ -427,7 +427,8 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
   )
 
   // === 空白页和项目主页 ===
-  const isEmpty = (activeCliConversationSnapshot?.messages.length ?? 0) === 0 && !isCliRunActive
+  // 已有的对话正在读回来时也没有消息，但不是空白页
+  const isEmpty = !isPersisted && (activeCliConversationSnapshot?.messages.length ?? 0) === 0 && !isCliRunActive
   const workspaceTitleParts = t('chat.emptyState.workspaceTitle', '今天想在 {vaultName} 中做点什么？').split('{vaultName}')
   const emptyStateTitle = isNarrow ? (
     t('chat.cliSurface.emptyTitle', '使用 CLI Agent')

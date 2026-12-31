@@ -318,3 +318,8 @@ button.topos-agent-assistant-selector-footer-btn:hover {
 }
 
 /* Assistants Section */
+
+/* 这台电脑上没装的 CLI */
+.topos-agent-assistant-selector-item.topos-agent-is-disabled {
+  opacity: 0.5;
+}

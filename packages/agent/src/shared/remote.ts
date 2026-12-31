@@ -55,6 +55,8 @@ export interface CliInstallation {
   path: string | null
   /** Where the person said it is. */
   override: string | null
+  /** There is nothing to run there. */
+  overrideMissing: boolean
 }
 
 type Async<T> = { [K in keyof T]: T[K] extends (...args: infer A) => infer R ? (...args: A) => Promise<Awaited<R>> : never }
@@ -99,7 +101,8 @@ export interface AgentRemoteApi {
   claudePlugins(): Promise<ClaudePluginCliResult<ClaudePluginList>>
   changeClaudePlugin(change: ClaudePluginChange): Promise<ClaudePluginCliResult<string>>
 
-  installations(): Promise<CliInstallation[]>
+  /** `again` looks at the machine anew. */
+  installations(again?: boolean): Promise<CliInstallation[]>
   /** An empty path looks for the program again. */
   setCliPath(runtimeId: CliRuntimeId, path: string): Promise<CliInstallation[]>
 

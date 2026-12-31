@@ -93,19 +93,19 @@ export function SubagentDetailModal({
             <div className="topos-agent-subagent-detail-meta">
               {modelName && <span className="topos-agent-subagent-detail-meta-item">{modelName}</span>}
               <span className="topos-agent-subagent-detail-meta-item">{getStatusLabel(status, t)}</span>
-              {detailStats?.durationMs && detailStats.durationMs > 0 && (
+              {!!detailStats?.durationMs && (
                 <span className="topos-agent-subagent-detail-meta-item">
                   <Clock size={12} />
                   {formatDuration(detailStats.durationMs)}
                 </span>
               )}
-              {detailStats?.toolUseCount && detailStats.toolUseCount > 0 && (
+              {!!detailStats?.toolUseCount && (
                 <span className="topos-agent-subagent-detail-meta-item">
                   <Wrench size={12} />
                   {t('chat.subagent.toolUseCount', '{count} tools').replace('{count}', String(detailStats.toolUseCount))}
                 </span>
               )}
-              {detailStats?.totalTokens && detailStats.totalTokens > 0 && (
+              {!!detailStats?.totalTokens && (
                 <span className="topos-agent-subagent-detail-meta-item">
                   <Coins size={12} />
                   {t('chat.subagent.tokenCount', '{count} tokens').replace('{count}', formatTokenCount(detailStats.totalTokens))}

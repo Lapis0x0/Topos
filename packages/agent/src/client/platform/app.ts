@@ -17,7 +17,7 @@ import { fileAt, folderAt, Keymap, type App, type TFile } from '../../platform/a
 import { Modals } from '../../platform/modals.ts'
 import type { AgentConnection } from '../connection.ts'
 import { drawDiagrams } from './diagrams.ts'
-import { noteViewState } from './editor.ts'
+import { followSelection, noteViewState } from './editor.ts'
 
 const LOCAL = 'topos.agent.'
 
@@ -91,6 +91,7 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
         ),
       ],
       onActiveFileChange: (listener) => workspace.layout.subscribe(listener),
+      onNoteSelection: (listener) => followSelection(ctx, activePath, listener),
       getOpenFiles: () => {
         const open = new Set(allTabs(workspace.layout.getSnapshot()).map(({ tab }) => fileOf(tab.address)))
         const active = activePath()

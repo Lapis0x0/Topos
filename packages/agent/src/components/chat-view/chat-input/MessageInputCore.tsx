@@ -221,6 +221,23 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
       onEnter()
     }, [onEnter])
 
+    // 一次选了几种文件时，各种文件先后读完，中间没有渲染：接着上一次加完的往后加
+    const latestMentionablesRef = useRef(mentionables)
+    useEffect(() => {
+      latestMentionablesRef.current = mentionables
+    }, [mentionables])
+    const replaceMentionables = useCallback(
+      (next: Mentionable[]) => {
+        latestMentionablesRef.current = next
+        setMentionables(next)
+      },
+      [setMentionables],
+    )
+    const addMentionables = useCallback(
+      (added: Mentionable[]) => replaceMentionables([...latestMentionablesRef.current, ...added]),
+      [replaceMentionables],
+    )
+
     const handleCreateImageMentionables = useCallback(
       (mentionableImages: MentionableImage[]) => {
         if (mentionableImages.length > 0 && !allowImageAttachments) {
@@ -268,9 +285,9 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             })
           })
         }
-        setMentionables([...mentionables, ...newMentionableImages])
+        addMentionables(newMentionableImages)
       },
-      [allowImageAttachments, mentionableUnitLabels, mentionables, setMentionables, t],
+      [allowImageAttachments, mentionableUnitLabels, mentionables, addMentionables, t],
     )
 
     const handleCreatePdfMentionables = useCallback(
@@ -316,9 +333,9 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             })
           })
         }
-        setMentionables([...mentionables, ...newMentionablePdfs])
+        addMentionables(newMentionablePdfs)
       },
-      [mentionableUnitLabels, mentionables, setMentionables],
+      [mentionableUnitLabels, mentionables, addMentionables],
     )
 
     const handleCreateOfficeMentionables = useCallback(
@@ -364,9 +381,9 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             })
           })
         }
-        setMentionables([...mentionables, ...newMentionableOffices])
+        addMentionables(newMentionableOffices)
       },
-      [mentionableUnitLabels, mentionables, setMentionables],
+      [mentionableUnitLabels, mentionables, addMentionables],
     )
 
     const handleCreateTextAttachmentMentionables = useCallback(
@@ -412,9 +429,9 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             })
           })
         }
-        setMentionables([...mentionables, ...newMentionables])
+        addMentionables(newMentionables)
       },
-      [mentionableUnitLabels, mentionables, setMentionables],
+      [mentionableUnitLabels, mentionables, addMentionables],
     )
 
     const handleUploadFiles = useCallback(
@@ -645,7 +662,9 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             }
           } else if (mutation.mutation === 'created') {
             if (mentionable.type === 'block' && typeof mentionable.content !== 'string') {
-              const existsInMentionables = mentionables.some((m) => getMentionableKey(serializeMentionable(m)) === mentionableKey)
+              const existsInMentionables = latestMentionablesRef.current.some(
+                (m) => getMentionableKey(serializeMentionable(m)) === mentionableKey,
+              )
               if (!existsInMentionables) {
                 hasDanglingLightweightBlockToken = true
               }
@@ -653,7 +672,7 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
             }
 
             if (
-              mentionables.some((m) => getMentionableKey(serializeMentionable(m)) === mentionableKey) ||
+              latestMentionablesRef.current.some((m) => getMentionableKey(serializeMentionable(m)) === mentionableKey) ||
               addedMentionables.some((m) => getMentionableKey(m) === mentionableKey)
             ) {
               // do nothing if mentionable is already added
@@ -678,14 +697,14 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
         }
 
         if (!onDeleteFromAll || addedMentionables.length > 0) {
-          setMentionables(
-            mentionables
+          replaceMentionables(
+            latestMentionablesRef.current
               .filter((m) => !destroyedMentionableKeys.includes(getMentionableKey(serializeMentionable(m))))
               .concat(addedMentionables.map((m) => deserializeMentionable(m, app)).filter((v) => !!v)),
           )
         }
       },
-      [app, effectiveMentionables, mentionables, onDeleteFromAll, setMentionables],
+      [app, effectiveMentionables, onDeleteFromAll, replaceMentionables],
     )
 
     const handleSkillNodeMutation = useCallback(

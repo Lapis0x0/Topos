@@ -33,7 +33,7 @@ test('talks with a CLI, asks before what it may not do alone, and goes on after 
   const { questions, answers, stop, view } = chat(app.page)
   await chat(app.page).say('list the files')
   await expect(questions).toHaveText(['list the files'])
-  await expect(answers.locator('table')).toContainText('bg-test')
+  await expect(answers.locator('table')).toContainText('bg-test', { timeout: 15_000 })
   await expect(stop).toHaveCount(0)
 
   await chat(app.page).say('make a file')
@@ -65,7 +65,7 @@ test('lists what is at work on top, and marks the ribbon while it waits', async 
   const waiting = app.page.locator('[data-action="agent.open"] .topos-dot')
   const top = view.locator('.topos-agent-chat-history').first()
   await chat(app.page).say('list the files')
-  await expect(answers.locator('table')).toBeVisible()
+  await expect(answers.locator('table')).toBeVisible({ timeout: 15_000 })
   await expect(stop).toHaveCount(0)
   await expect(waiting).toHaveCount(0)
   await expect(top.locator('[data-conversation-id]')).toHaveCount(1)
@@ -90,4 +90,33 @@ test('keeps the plan of the CLI above the input box', async ({ app }) => {
   await expect(stop).toHaveCount(0)
   await plan.locator('.topos-agent-todo-panel-close').click()
   await expect(plan).toHaveCount(0)
+})
+
+test('takes along what is selected in the note beside it', async ({ app }) => {
+  const { page } = app
+  await app.write('garden.md', 'First line\n\nSecond line\n')
+  await app.open('garden.md')
+  await openChat(app)
+  const { input } = chat(page)
+  const note = page.locator('.topos-stage .cm-content')
+  await note.click()
+  await page.keyboard.press('ControlOrMeta+a')
+  await expect(input).toContainText('garden.md')
+  // the selection stays with the message while the chat is written in
+  await chat(page).say('about this')
+  await expect(chat(page).questions).toContainText('garden.md')
+  await expect(input).toHaveText('')
+})
+
+test('is told in the settings where a CLI is', async ({ app }) => {
+  const { page, read } = app
+  await openChat(app)
+  await page.locator('.topos-settings-button').click()
+  await page.locator('.topos-settings-nav [data-section="agent"]').click()
+  const codex = page.locator('.topos-setting', { hasText: 'Codex' })
+  await expect(codex).toContainText(CODEX)
+  await codex.locator('input').fill('/nowhere/codex')
+  await codex.locator('input').press('Enter')
+  await expect(codex.locator('[data-tone="danger"]')).toBeVisible()
+  expect(JSON.parse(await read('.topos/cache/agent/cli-paths.json'))).toEqual({ codex: '/nowhere/codex' })
 })

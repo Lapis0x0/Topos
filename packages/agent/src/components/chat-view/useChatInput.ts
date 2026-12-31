@@ -2,6 +2,7 @@ import { type MutableRefObject, useCallback, useEffect, useRef, useState } from 
 import { v4 as uuidv4 } from 'uuid'
 
 import type { CliRuntimeId } from '../../core/cli-runtime/index.ts'
+import type { App } from '../../platform/app.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { Mentionable, MentionableAssistantQuote, MentionableBlockData } from '../../types/mentionable.ts'
 import { getMentionableKey, serializeMentionable } from '../../utils/chat/mentionable.ts'
@@ -31,7 +32,7 @@ const keyOf = (mentionable: Mentionable): string => getMentionableKey(serializeM
  * 输入栏的草稿：正文、mentionable、批注和选中的技能，以及 ChatUserInput 里
  * 只改草稿的那些事件处理器。发送、停止和斜杠命令见 useChatSubmit。
  */
-export function useChatInput(activeRuntimeId: CliRuntimeId) {
+export function useChatInput(app: App, activeRuntimeId: CliRuntimeId) {
   const [inputMessage, setInputMessageState] = useState(newInputMessage)
   const inputDraftHolderRef = useRef<ChatInputDraftHolder | null>(null)
   inputDraftHolderRef.current ??= new ChatInputDraftHolder(inputMessage)
@@ -149,6 +150,10 @@ export function useChatInput(activeRuntimeId: CliRuntimeId) {
       }),
     [setMentionables],
   )
+  useEffect(
+    () => app.workspace.onNoteSelection((selection) => syncSelection(selection && { ...selection, source: 'selection-sync' })),
+    [app, syncSelection],
+  )
 
   // === ChatUserInput 的事件 ===
 
@@ -194,7 +199,6 @@ export function useChatInput(activeRuntimeId: CliRuntimeId) {
     setInputMessage,
     replaceInputMessage,
     focusMainInput,
-    syncSelection,
     handleQuoteAssistantSelection,
     handleDeleteAssistantQuote,
     handleMainInputChange,

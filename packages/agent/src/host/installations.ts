@@ -38,7 +38,12 @@ export async function findInstallations(overrideOf: (runtimeId: CliRuntimeId) =>
     CLI_RUNTIME_IDS.map(async (runtimeId) => {
       const override = overrideOf(runtimeId)
       const configured = override && (await resolveConfiguredExecutable(override, home, platform))
-      return { runtimeId, path: configured || ((await FIND[runtimeId](env, platform)) ?? null), override: override ?? null }
+      return {
+        runtimeId,
+        path: configured || ((await FIND[runtimeId](env, platform)) ?? null),
+        override: override ?? null,
+        overrideMissing: !!override && !configured,
+      }
     }),
   )
 }
