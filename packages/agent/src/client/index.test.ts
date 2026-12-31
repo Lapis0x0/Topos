@@ -77,6 +77,7 @@ describe('the agent plugin', () => {
     const { docks } = root.workspace.layout.getSnapshot()
     expect(JSON.stringify(docks.right).match(/"address":"topos:chat"/g)).toHaveLength(1)
     expect(docks.right.collapsed).toBe(false)
+    expect(docks.right.size).toBe(360)
   })
 
   it('marks the way to the chat while a conversation waits for the person', async () => {
