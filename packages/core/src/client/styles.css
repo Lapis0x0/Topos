@@ -793,6 +793,24 @@
     white-space: nowrap;
   }
 
+  /* a view's own title and controls, in place of the breadcrumb (usePageHeader) */
+  .topos-pane-header-title,
+  .topos-pane-header-actions {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .topos-pane-header-title {
+    flex: 1;
+  }
+
+  .topos-pane-header-title:empty,
+  .topos-pane-header-actions:empty,
+  .topos-pane-header-title:not(:empty) + .topos-pane-breadcrumb {
+    display: none;
+  }
+
   .topos-pane-crumb {
     overflow: hidden;
     text-overflow: ellipsis;

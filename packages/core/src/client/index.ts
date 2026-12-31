@@ -53,6 +53,7 @@ export {
   PageFooter,
   PageStatus,
   PageToolbar,
+  usePageHeader,
   usePageTitleShown,
   usePageMode,
   useReportReading,

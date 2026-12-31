@@ -17,13 +17,23 @@ import { currentAddress, type Area, type TabState } from './tree.ts'
 interface Slots {
   /** The tab the page is in. */
   tab?: { ctx: Context; id: string }
+  /** Absent while the page has no header, as a view docked by itself. */
+  headerTitle: HTMLElement | null
+  headerActions: HTMLElement | null
   toolbar: HTMLElement | null
   footer: HTMLElement | null
   setTitleShown(shown: boolean): void
   setReading(line: number): void
 }
 
-const SlotsContext = createContext<Slots>({ toolbar: null, footer: null, setTitleShown: () => {}, setReading: () => {} })
+const SlotsContext = createContext<Slots>({
+  headerTitle: null,
+  headerActions: null,
+  toolbar: null,
+  footer: null,
+  setTitleShown: () => {},
+  setReading: () => {},
+})
 
 /**
  * A page view's toolbar: one row under the view's header, built from shared
@@ -38,6 +48,17 @@ export function PageToolbar({ children }: { children: ReactNode }) {
 export function PageFooter({ children }: { children: ReactNode }) {
   const { footer } = useContext(SlotsContext)
   return footer ? createPortal(children, footer) : null
+}
+
+/**
+ * For a page view with a bar of its own, such as a chat: the two places in the
+ * page's header it can put it, with a portal. What is in `title` takes the
+ * place of the breadcrumb; `actions` come before the header's own. Null while
+ * the page has no header: the view then draws the bar itself.
+ */
+export function usePageHeader(): { title: HTMLElement; actions: HTMLElement } | null {
+  const { headerTitle, headerActions } = useContext(SlotsContext)
+  return useMemo(() => (headerTitle && headerActions ? { title: headerTitle, actions: headerActions } : null), [headerTitle, headerActions])
 }
 
 /**
@@ -185,13 +206,15 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
   const reveal = useSelector(ctx.workspace.reveals, (reveals) => reveals.get(tab.id))
   const onStateChange = useCallback((state: unknown) => ctx.workspace.setViewState(tab.id, state), [ctx, tab.id])
   const setAddress = useCallback((address: string) => ctx.workspace.replaceAddress(tab.id, address), [ctx, tab.id])
+  const [headerTitle, setHeaderTitle] = useState<HTMLElement | null>(null)
+  const [headerActions, setHeaderActions] = useState<HTMLElement | null>(null)
   const [toolbar, setToolbar] = useState<HTMLElement | null>(null)
   const [footer, setFooter] = useState<HTMLElement | null>(null)
   const [titleShown, setTitleShown] = useState(false)
   const setReading = useCallback((line: number) => ctx.workspace.setReading(tab.id, line), [ctx, tab.id])
   const slots = useMemo(
-    () => ({ tab: { ctx, id: tab.id }, toolbar, footer, setTitleShown, setReading }),
-    [ctx, tab.id, toolbar, footer, setReading],
+    () => ({ tab: { ctx, id: tab.id }, headerTitle, headerActions, toolbar, footer, setTitleShown, setReading }),
+    [ctx, tab.id, headerTitle, headerActions, toolbar, footer, setReading],
   )
   const { target, takesSubject, following, shown, current } = useShownAddress(ctx, tab)
   const shownTarget = shown === undefined ? undefined : parseAddress(shown)
@@ -277,7 +300,9 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
             </>
           )}
           {takesSubject && <FollowButton ctx={ctx} tab={tab} following={following} />}
+          <div ref={setHeaderTitle} className="topos-pane-header-title" />
           <Breadcrumb ctx={ctx} address={tab.address} target={target} following={following} titleShown={titleShown} />
+          <div ref={setHeaderActions} className="topos-pane-header-actions" />
           {shown !== undefined && (
             <span {...flip('actions')}>
               <HeaderActions ctx={ctx} address={shown} before={<ModeButton ctx={ctx} tab={tab.id} />} />
