@@ -161,6 +161,9 @@ test('marks what the AI changed in the note, to keep or take back place by place
   await expect(choices).toHaveCount(1)
   await expect.poll(() => app.read('plan.md')).toContain('The end. Mine.')
 
+  // let the workspace write its layout
+  await expect.poll(() => app.read(`.topos/workspace/${app.kind}.json`).catch(() => '')).toContain('plan.md')
+  await app.page.waitForTimeout(800)
   await app.restart()
   const again = app.page.locator('.topos-markdown-pending-choice')
   await expect(again).toHaveCount(1, { timeout: 15_000 })
