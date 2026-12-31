@@ -54,6 +54,18 @@
     padding-block: 1px;
   }
 
+  .topos-ribbon-button {
+    position: relative;
+    display: block;
+  }
+
+  .topos-ribbon-button > .topos-dot {
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    pointer-events: none;
+  }
+
   .topos-ribbon-item > * {
     transition: transform var(--topos-duration-feedback) var(--topos-ease-out);
   }

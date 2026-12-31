@@ -58,6 +58,8 @@ export interface Action {
   header?: boolean
   /** Keep it at hand on the ribbon, the strip along the window's left edge. For a global action with an `icon`. */
   ribbon?: boolean
+  /** The address it leads to. Dots other plugins put on that address show on its ribbon button. */
+  opens?: string
   /**
    * Offer it when its targets are dragged onto an address matching `onto`;
    * the run gets that address as `destination`. `title` names it at the drop point.

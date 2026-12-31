@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Context } from '@topos/cordis'
 import { IconButton, useFlip } from '@topos/ui'
+import type { Action } from '../framework/actions.ts'
+import { useMarks } from '../framework/AddressViews.tsx'
 import { hotkeyLabel } from '../hotkeys.ts'
 import { arrange, mergeOrder, readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
 import { useObservable, useT } from '../ui/hooks.ts'
@@ -91,11 +93,9 @@ export function Ribbon({ ctx }: { ctx: Context }) {
     if (!action?.icon) return null
     const hotkey = overrides[id] === null ? undefined : ctx.actions.hotkeyOf(action)
     return (
-      <IconButton
-        icon={action.icon}
-        size="sm"
-        tooltip="right"
-        label={action.title({ targets: [] })}
+      <RibbonButton
+        ctx={ctx}
+        action={action}
         hint={hotkey ? hotkeyLabel(hotkey) : undefined}
         onClick={() => {
           if (!dragged.current) ctx.actions.run(id)
@@ -132,5 +132,24 @@ export function Ribbon({ ctx }: { ctx: Context }) {
       </div>
       <div className="topos-settings-button">{button('app.settings')}</div>
     </nav>
+  )
+}
+
+/** The button of an action, with the dot of the address it leads to. */
+function RibbonButton({ ctx, action, hint, onClick }: { ctx: Context; action: Action; hint?: string; onClick(): void }) {
+  const dot = useMarks(ctx, action.opens).find((mark) => mark.kind === 'dot')
+  const title = action.title({ targets: [] })
+  return (
+    <span className="topos-ribbon-button">
+      <IconButton
+        icon={action.icon!}
+        size="sm"
+        tooltip="right"
+        label={dot ? `${title} · ${dot.label}` : title}
+        hint={hint}
+        onClick={onClick}
+      />
+      {dot && <span className="topos-dot" data-color={dot.color} aria-hidden="true" />}
+    </span>
   )
 }
