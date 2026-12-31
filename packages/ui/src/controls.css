@@ -540,9 +540,9 @@
 
   .topos-row-extension {
     flex: none;
-    color: var(--topos-text-faint);
-    font-size: 10px;
-    font-weight: 500;
+    color: color-mix(in srgb, var(--topos-text-faint) 60%, transparent);
+    font-size: 9px;
+    font-weight: 600;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
