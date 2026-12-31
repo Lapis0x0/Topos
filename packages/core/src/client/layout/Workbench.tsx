@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent as ReactMouseEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactNode,
 } from 'react'
@@ -19,7 +20,7 @@ import { pressTab, tabDrag } from './tab-drag.ts'
 import { DockFollowButton, PageShell } from './PageShell.tsx'
 import { StatusBar } from './StatusBar.tsx'
 import { EDGES, stacksOf, type Area, type Edge, type LayoutNode, type SplitNode, type StackNode, type TabState } from './tree.ts'
-import { NEW_TAB, type FloatState, type Side } from '../workspace.ts'
+import { DEFAULT_DOCKED, NEW_TAB, type FloatState, type Side } from '../workspace.ts'
 
 /** The narrowest window, in pixels, with each side dock beside the stage. */
 const ROOM = { left: 720, right: 1080 }
@@ -578,7 +579,7 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
         )}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
-      {menu && <TabMenu ctx={ctx} stack={stack} tab={menu.tab} at={menu} onClose={() => setMenu(null)} />}
+      {menu && <TabMenu ctx={ctx} area={area} stack={stack} tab={menu.tab} at={menu} onClose={() => setMenu(null)} />}
       {list && <TabList ctx={ctx} stack={stack} titles={list.titles} at={list} onClose={() => setList(null)} />}
     </div>
   )
@@ -623,15 +624,17 @@ function TabList({
   )
 }
 
-/** What can be done with a stage tab, its neighbours, and the file it shows. */
+/** What can be done with a tab; in the stage also with its neighbours, and with the file it shows. */
 function TabMenu({
   ctx,
+  area,
   stack,
   tab,
   at,
   onClose,
 }: {
   ctx: Context
+  area: Area
   stack: StackNode
   tab: string
   at: { x: number; y: number }
@@ -654,13 +657,15 @@ function TabMenu({
     if (!which.includes(tab)) ctx.workspace.activate(tab)
     which.forEach((id) => ctx.workspace.close(id))
   }
+  const closeThis = { id: 'close', label: t('core.tabs.closeThis'), icon: 'close' as const, run: () => close([tab]) }
+  if (area !== 'stage') return <Menu label={t('core.tabs.menu')} at={at} onClose={onClose} entries={[closeThis]} />
   return (
     <Menu
       label={t('core.tabs.menu')}
       at={at}
       onClose={onClose}
       entries={[
-        { id: 'close', label: t('core.tabs.closeThis'), icon: 'close', run: () => close([tab]) },
+        closeThis,
         { id: 'others', label: t('core.tabs.closeOthers'), disabled: others.length === 0, run: () => close(others) },
         { id: 'right', label: t('core.tabs.closeRight'), disabled: right.length === 0, run: () => close(right) },
         ...(address === undefined || address === NEW_TAB
@@ -675,6 +680,9 @@ function TabMenu({
     />
   )
 }
+
+/** The views every layout has in its docks: nothing else would bring them back. */
+const stays = (address: string) => Object.values<string>(DEFAULT_DOCKED).includes(address)
 
 function TabHandle({
   ctx,
@@ -710,9 +718,20 @@ function TabHandle({
     'data-active': selected || undefined,
     onPointerDown: (event: ReactPointerEvent<HTMLElement>) => pressTab(ctx, event, tab.id),
   }
+  const closing = {
+    onAuxClick: (event: ReactMouseEvent<HTMLElement>) => {
+      if (event.button !== 1) return
+      onClosing(event.currentTarget.offsetWidth)
+      ctx.workspace.close(tab.id)
+    },
+    onContextMenu: (event: ReactMouseEvent<HTMLElement>) => {
+      event.preventDefault()
+      onMenu({ x: event.clientX, y: event.clientY })
+    },
+  }
   if (area !== 'stage') {
     return (
-      <span className="topos-dock-tab" {...common}>
+      <span className="topos-dock-tab" {...common} {...(stays(tab.address) ? {} : closing)}>
         <Tooltip label={title}>
           <button
             type="button"
@@ -730,19 +749,7 @@ function TabHandle({
     )
   }
   return (
-    <span
-      className="topos-tab"
-      {...common}
-      onAuxClick={(event) => {
-        if (event.button !== 1) return
-        onClosing(event.currentTarget.offsetWidth)
-        ctx.workspace.close(tab.id)
-      }}
-      onContextMenu={(event) => {
-        event.preventDefault()
-        onMenu({ x: event.clientX, y: event.clientY })
-      }}
-    >
+    <span className="topos-tab" {...common} {...closing}>
       <Tooltip label={title}>
         <button
           type="button"

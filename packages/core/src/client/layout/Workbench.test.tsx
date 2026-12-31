@@ -164,6 +164,18 @@ describe('workbench', () => {
     expect(dock.dataset.state).toBe('open')
   })
 
+  it('closes a tab added to a dock with the middle button, but none that every layout has', async () => {
+    const { root, host } = await setup()
+    act(() => root.workspace.move(root.workspace.open('a.md', { newTab: true }), { kind: 'edge', edge: 'right' }))
+    const tabs = () => [...host.querySelectorAll('.topos-dock-tab')].map((tab) => tab.getAttribute('data-address'))
+    const before = tabs()
+    expect(before).toHaveLength(4)
+    for (const tab of host.querySelectorAll('.topos-dock-tab')) {
+      act(() => void tab.dispatchEvent(new MouseEvent('auxclick', { bubbles: true, button: 1 })))
+    }
+    expect(tabs()).toEqual(before.slice(0, 3))
+  })
+
   it('hides a side dock dragged far past its smallest size, keeping the size it had', async () => {
     const { root, host } = await setup()
     act(() => {
