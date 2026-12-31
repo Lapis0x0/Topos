@@ -2,7 +2,8 @@ import { extname, matchesHotkey, stem } from '@topos/core/client'
 import { boardText, nodeAtLine } from '../domain/boardText.ts'
 import type { BoardViewContext, KeymapBinding } from '../platform/types.ts'
 import type { WhiteboardCanvas } from '../ui/canvas.ts'
-import type { BoardFile } from '../stores/boardFiles.ts'
+import type { BoardFile, BoardFileView } from '../stores/boardFiles.ts'
+import type { PendingBoard } from './pending-board.ts'
 import type { Whiteboard } from './service.ts'
 
 const hotkeyOf = ({ modifiers, key }: KeymapBinding) => [...modifiers, key].join('+')
@@ -10,6 +11,9 @@ const hotkeyOf = ({ modifiers, key }: KeymapBinding) => [...modifiers, key].join
 /** One board shown in one tab: its canvas, its keys, and its file. */
 export class BoardView {
   readonly canvas: WhiteboardCanvas
+  readonly pending: PendingBoard
+  /** The board as its file sees it. */
+  private readonly shown: BoardFileView
   private readonly file: BoardFile
   private readonly bindings = new Set<readonly KeymapBinding[]>()
   private readonly cleanups: (() => void)[] = []
@@ -22,6 +26,15 @@ export class BoardView {
   ) {
     this.file = boards.files.get(path)
     this.canvas = boards.canvas(this.context())
+    this.pending = boards.pending(this.canvas, this.file)
+    this.cleanups.push(() => this.pending.dispose())
+    this.shown = {
+      setViewData: (text) => {
+        this.canvas.followViewData(text)
+        this.pending.sync()
+      },
+      getViewData: () => this.canvas.getViewData(),
+    }
     this.cleanups.push(boards.open.add(this.canvas))
     const listen = <K extends keyof HTMLElementEventMap>(type: K, on: (event: HTMLElementEventMap[K]) => void, capture = false) => {
       element.addEventListener(type, on, capture)
@@ -49,8 +62,8 @@ export class BoardView {
 
   /** Read the file and show it. Rejects with the read error. */
   async open(): Promise<void> {
-    await this.file.open(this.canvas)
-    if (this.disposed) await this.file.close(this.canvas)
+    await this.file.open(this.shown)
+    if (this.disposed) await this.file.close(this.shown)
   }
 
   /** Go to the card that line `line` of the board's text is on (domain/boardText.ts). */
@@ -65,7 +78,7 @@ export class BoardView {
     for (const cleanup of this.cleanups.splice(0)) cleanup()
     const { file, boards } = this
     void file
-      .close(this.canvas)
+      .close(this.shown)
       .catch((error: unknown) => boards.report('board write', error))
       .then(() => boards.files.drop(file))
     this.canvas.dispose()
@@ -92,7 +105,10 @@ export class BoardView {
       getFile: () => ({ path: file.path, basename: stem(file.path), extension: extname(file.path) }),
       getDocument: () => element.ownerDocument,
       getWindow: () => element.ownerDocument.defaultView!,
-      requestSave: () => file.requestSave(),
+      requestSave: () => {
+        file.requestSave()
+        this.pending.edited()
+      },
       registerKeymap: (bindings) => {
         this.bindings.add(bindings)
         return () => this.bindings.delete(bindings)

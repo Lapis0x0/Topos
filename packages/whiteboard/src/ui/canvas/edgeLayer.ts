@@ -32,6 +32,7 @@ import { applyColorToElement } from '../selectionToolbar.ts'
 
 const EDGE_PATH_CLASS = 'topos-whiteboard-edge-path'
 const EDGE_SELECTED_CLASS = 'topos-whiteboard-edge-selected'
+const EDGE_MARKED_CLASS = 'topos-whiteboard-edge-marked'
 /** The mark on an end that reaches a passage inside its card rather than
  * the whole card — drawn wherever that end is, placed or not. */
 const EDGE_PASSAGE_END_CLASS = 'topos-whiteboard-edge-passage-end'
@@ -567,6 +568,14 @@ export class EdgeLayer {
     dom?.path.classList.toggle(EDGE_SELECTED_CLASS, selected)
     dom?.fromRun?.group.classList.toggle(EDGE_SELECTED_CLASS, selected)
     dom?.toRun?.group.classList.toggle(EDGE_SELECTED_CLASS, selected)
+  }
+
+  /** Toggles the styling of an edge an agent put there or changed. */
+  setEdgeMarked(id: EdgeId, marked: boolean): void {
+    const dom = this.edgeElsById.get(id)
+    dom?.path.classList.toggle(EDGE_MARKED_CLASS, marked)
+    dom?.fromRun?.group.classList.toggle(EDGE_MARKED_CLASS, marked)
+    dom?.toRun?.group.classList.toggle(EDGE_MARKED_CLASS, marked)
   }
 
   /** Board-data rect for `id`, or its live drag position from `overrides`

@@ -23,6 +23,7 @@ import {
   CARD_BODY_SCROLLS_CLASS,
   CARD_FOCUSED_CLASS,
   CARD_HANDOFF_CLASS,
+  CARD_MARKED_CLASS,
   CARD_SELECTED_CLASS,
   NODE_EXIT_EASING,
   NODE_EXIT_MS,
@@ -240,6 +241,7 @@ export type CardRendererCallbacks = Readonly<{
   /** The passages edges reach in a PDF card, to mark on its pages. */
   passageMarks: (id: NodeId) => readonly ReaderPassageMark[]
   isSelected: (id: NodeId) => boolean
+  isMarked: (id: NodeId) => boolean
   isFocused: (id: NodeId) => boolean
   isEditing: (id: NodeId) => boolean
   isRenamingGroup: (id: NodeId) => boolean
@@ -713,6 +715,7 @@ export class CardRenderer {
     // Re-apply selection state — a selected node can unmount (scrolled
     // off-screen) and remount without its selection ever changing.
     if (this.callbacks.isSelected(id)) el.classList.add(CARD_SELECTED_CLASS)
+    if (this.callbacks.isMarked(id)) el.classList.add(CARD_MARKED_CLASS)
     if (this.callbacks.isFocused(id)) el.classList.add(CARD_FOCUSED_CLASS)
 
     // A group is a labelled frame behind the cards, not a card: it has no
@@ -1035,6 +1038,7 @@ export class CardRenderer {
       if (runtime.contentRenderer !== null) this.releaseTextSize(id)
     }
     runtime.el.classList.toggle(CARD_SELECTED_CLASS, this.callbacks.isSelected(id))
+    runtime.el.classList.toggle(CARD_MARKED_CLASS, this.callbacks.isMarked(id))
     runtime.el.classList.toggle(CARD_FOCUSED_CLASS, this.callbacks.isFocused(id))
     if (runtime.pdfReader) {
       // The camera kept moving while the card was away; its pages are redrawn

@@ -1,6 +1,18 @@
 import { describe, expect, it, vi } from 'vitest'
 import { Context, Service } from '@topos/cordis'
-import { Actions, Addresses, Dialogs, FileUndo, I18n, Notifications, Vault, VaultOps, Views, Workspace } from '@topos/core/client'
+import {
+  Actions,
+  Addresses,
+  Dialogs,
+  FileUndo,
+  I18n,
+  Notifications,
+  PendingEditsClient,
+  Vault,
+  VaultOps,
+  Views,
+  Workspace,
+} from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { MarkdownFiles, MarkdownService } from '@topos/markdown/client'
 import { whiteboardClient } from './index.ts'
@@ -8,6 +20,14 @@ import { whiteboardClient } from './index.ts'
 class StubRemote extends Service {
   constructor(ctx: Context) {
     super(ctx, 'remote')
+  }
+
+  service() {
+    return { all: async () => ({}) }
+  }
+
+  subscribe() {
+    return () => undefined
   }
 }
 
@@ -34,6 +54,7 @@ async function app(files: Record<string, string> = {}) {
     ctx.use(StubVaultOps)
     ctx.use(MarkdownService)
     ctx.use(MarkdownFiles)
+    ctx.use(PendingEditsClient)
   })
   for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 0))
   return root

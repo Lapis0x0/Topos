@@ -38,6 +38,12 @@
   cursor: grab;
 }
 
+/* What an agent put there or changed: the same ring in its colour, until the person keeps it. */
+.topos-whiteboard-card.topos-whiteboard-card-marked {
+  border-color: var(--topos-whiteboard-marked);
+  box-shadow: 0 0 0 1px var(--topos-whiteboard-marked);
+}
+
 /* One accent ring, at one weight, for both states: the border turns accent
  * and a 1px ring outside it makes the band 2px — the weight of the sheet
  * being picked up, against the hairline at rest. A ring is chrome: what

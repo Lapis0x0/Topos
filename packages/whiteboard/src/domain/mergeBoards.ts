@@ -4,7 +4,7 @@
 // node of its own, whatever group it is folded into.
 
 import { type Board, parseBoard, serializeBoard } from './fileFormat.ts'
-import { applyChanges, changesBetween } from './portals.ts'
+import { type FileChanges, applyChanges, changesBetween } from './portals.ts'
 
 /**
  * `mine`, a board made from `base`, put on `theirs`, what something else made
@@ -15,13 +15,18 @@ import { applyChanges, changesBetween } from './portals.ts'
 export function mergeBoards(base: string, mine: string, theirs: string): string {
   const [from, to, onto] = [base, mine, theirs].map((text) => parseBoard(text))
   if (!from?.ok || !to?.ok || !onto?.ok || theirs.trim() === '') return mine
-  const changes = changesBetween({ board: from.board, portals: new Map() }, sameWhereEqual(from.board, to.board), '').get('')
+  const changes = boardChanges(from.board, to.board)
   const board = changes ? applyChanges(onto.board, changes) : onto.board
   return serializeBoard({ ...board, camera: to.board.camera })
 }
 
+/** What going from one board of a file to another changes; null when nothing. */
+export function boardChanges(before: Board, after: Board): FileChanges | null {
+  return changesBetween({ board: before, portals: new Map() }, sameWhereEqual(before, after), '').get('') ?? null
+}
+
 /** `next` with every node and edge that is as it was in `before` being the same object: changes are told by identity. */
-function sameWhereEqual(before: Board, next: Board): Board {
+export function sameWhereEqual(before: Board, next: Board): Board {
   const keep = <T extends { id: string }>(was: readonly T[], is: readonly T[]): T[] => {
     const known = new Map(was.map((item) => [item.id, item]))
     return is.map((item) => {

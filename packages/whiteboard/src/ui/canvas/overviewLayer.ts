@@ -177,6 +177,8 @@ type Palette = Readonly<{
   neutral: string
   border: string
   accent: string
+  /** Around what an agent changed (`isMarked`). */
+  marked: string
   text: string
   muted: string
   background: string
@@ -237,6 +239,9 @@ export type OverviewLayerCallbacks = Readonly<{
   getNode: (id: NodeId) => BoardNode | undefined
   isSelected: (id: NodeId) => boolean
   isEdgeSelected: (id: EdgeId) => boolean
+  /** What an agent put there or changed, and the person has not kept yet. */
+  isMarked: (id: NodeId) => boolean
+  isEdgeMarked: (id: EdgeId) => boolean
   /** The edge whose label is being typed, or null. That one label stays in
    * the DOM for the length of the rename (canvas.ts's `syncEdgeRenameChrome`)
    * because a canvas holds no caret, so this is the one this layer must not
@@ -505,25 +510,40 @@ export class OverviewLayer {
       frames.push({ node, x, y, w, h })
     }
     if (frames.length === 0) return false
-    const isSelected = (id: NodeId): boolean => surface.selection && this.callbacks.isSelected(id)
+    const ringOf = this.ringsOf(palette, surface.selection)
     // A card's border, and a selected card's ring (`drawCards`).
     ctx.globalAlpha = 1
     ctx.lineWidth = 1
     ctx.strokeStyle = palette.border
     ctx.beginPath()
     for (const frame of frames) {
-      if (!isSelected(frame.node.id)) this.strokeRectPath(ctx, frame)
+      if (ringOf(frame.node.id) === null) this.strokeRectPath(ctx, frame)
     }
     ctx.stroke()
-    ctx.strokeStyle = palette.accent
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    for (const frame of frames) {
-      if (isSelected(frame.node.id)) this.strokeRectPath(ctx, frame)
-    }
-    ctx.stroke()
-    ctx.lineWidth = 1
+    this.strokeRings(ctx, frames, ringOf)
     return true
+  }
+
+  /** The colour of the ring around a node: selected, or changed by an agent; null for neither. */
+  private ringsOf(palette: Palette, selection: boolean): (id: NodeId) => string | null {
+    return (id) =>
+      selection && this.callbacks.isSelected(id) ? palette.accent : selection && this.callbacks.isMarked(id) ? palette.marked : null
+  }
+
+  private strokeRings(
+    ctx: CanvasRenderingContext2D,
+    cards: readonly (Readonly<{ node: BoardNode }> & Readonly<{ x: number; y: number; w: number; h: number }>)[],
+    ringOf: (id: NodeId) => string | null,
+  ): void {
+    ctx.lineWidth = 2
+    for (const color of new Set(cards.map(({ node }) => ringOf(node.id)))) {
+      if (color === null) continue
+      ctx.strokeStyle = color
+      ctx.beginPath()
+      for (const card of cards) if (ringOf(card.node.id) === color) this.strokeRectPath(ctx, card)
+      ctx.stroke()
+    }
+    ctx.lineWidth = 1
   }
 
   /** Runs `draw` for each open portal, with the context cut to its frame;
@@ -801,11 +821,11 @@ export class OverviewLayer {
       ctx.globalAlpha = alpha
       const pictured = this.drawPicture(ctx, node, { x, y, w, h }, palette.dark, view.scale, picture)
       ctx.restore()
-      const selected = this.callbacks.isSelected(node.id)
-      const ofSelected = !selected && node.type === 'pdf-page' && this.callbacks.isSelected(node.parent)
+      const ring = this.ringsOf(palette, true)(node.id)
+      const ofSelected = ring === null && node.type === 'pdf-page' && this.callbacks.isSelected(node.parent)
       ctx.globalAlpha = ofSelected ? alpha * 0.45 : alpha
-      ctx.lineWidth = selected ? 2 : 1
-      ctx.strokeStyle = selected || ofSelected ? palette.accent : palette.border
+      ctx.lineWidth = ring === null ? 1 : 2
+      ctx.strokeStyle = ring ?? (ofSelected ? palette.accent : palette.border)
       const inset = ctx.lineWidth / 2
       ctx.beginPath()
       ctx.roundRect(x + inset, y + inset, Math.max(0, w - ctx.lineWidth), Math.max(0, h - ctx.lineWidth), Math.max(0, radius - inset))
@@ -875,6 +895,7 @@ export class OverviewLayer {
       neutral: read('--topos-whiteboard-color', '#c0c0c0'),
       border: read('--topos-whiteboard-card-border', '#e8e8e8'),
       accent: read('--topos-whiteboard-accent', '#7c3aed'),
+      marked: read('--topos-whiteboard-marked', '#7c3aed'),
       text: read('--topos-text', '#222222'),
       muted: read('--topos-text-soft', '#5c5c5c'),
       background: read('--topos-whiteboard-card-background', '#ffffff'),
@@ -1038,6 +1059,7 @@ export class OverviewLayer {
     const isSelected = (id: NodeId): boolean => surface.selection && this.callbacks.isSelected(id)
     const palette = this.palette
     if (!palette) return false
+    const ringOf = this.ringsOf(palette, surface.selection)
     // What a world unit inside these cards measures on screen: behind a
     // portal at another scale (`PortalLayer`), type is drawn that much
     // larger or smaller.
@@ -1121,17 +1143,7 @@ export class OverviewLayer {
         ctx.fillRect(text.x, text.y, text.w, text.h)
       }
       ctx.globalAlpha = 1
-      ctx.strokeStyle = palette.accent
-      ctx.lineWidth = 2
-      ctx.beginPath()
-      let anySelected = false
-      for (const text of texts) {
-        if (!isSelected(text.node.id)) continue
-        this.strokeRectPath(ctx, text)
-        anySelected = true
-      }
-      if (anySelected) ctx.stroke()
-      ctx.lineWidth = 1
+      this.strokeRings(ctx, texts, ringOf)
     }
     const drew = texts.length > 0 || (surface.text && titles.length > 0)
     if (visible.length === 0) {
@@ -1204,7 +1216,7 @@ export class OverviewLayer {
     ctx.beginPath()
     for (const card of visible) {
       if (this.colorOf(card.node, palette) !== null) continue
-      if (isSelected(card.node.id)) continue
+      if (ringOf(card.node.id) !== null) continue
       this.strokeRectPath(ctx, card)
     }
     ctx.stroke()
@@ -1215,31 +1227,22 @@ export class OverviewLayer {
       let any = false
       for (const card of cards) {
         if (this.colorOf(card.node, palette) === null) continue
-        if (isSelected(card.node.id)) continue
+        if (ringOf(card.node.id) !== null) continue
         this.strokeRectPath(ctx, card)
         any = true
       }
       if (any) ctx.stroke()
     }
 
-    // 4. Selection, over everything: one ring, in the accent, at the weight the
-    //    stylesheet gives a selected card.
+    // 4. Rings, over everything: what is selected, in the accent, and what an
+    //    agent changed, at the weight the stylesheet gives both.
     ctx.globalAlpha = 1
-    ctx.strokeStyle = palette.accent
-    ctx.lineWidth = 2
-    ctx.beginPath()
-    let anySelected = false
-    for (const card of visible) {
-      if (!isSelected(card.node.id)) continue
-      this.strokeRectPath(ctx, card)
-      anySelected = true
-    }
-    if (anySelected) ctx.stroke()
-    ctx.lineWidth = 1
+    this.strokeRings(ctx, visible, ringOf)
 
     // 4b. The sheets of a selected spread, lit faintly — the stylesheet's
     //     `.topos-whiteboard-spread-sheet-of-selected`.
     ctx.globalAlpha = 0.45
+    ctx.strokeStyle = palette.accent
     ctx.beginPath()
     let anyLit = false
     for (const card of visible) {
@@ -1343,10 +1346,11 @@ export class OverviewLayer {
       }
       ctx.globalAlpha = alpha
       // No surface of its own; the selection's ring when it is selected.
-      if (this.callbacks.isSelected(line.node.id)) {
+      const ring = this.ringsOf(palette, true)(line.node.id)
+      if (ring !== null) {
         ctx.beginPath()
         ctx.roundRect(box.x, box.y, box.w, box.h, look.radius * u)
-        ctx.strokeStyle = palette.accent
+        ctx.strokeStyle = ring
         ctx.lineWidth = 2
         ctx.stroke()
       }
@@ -1635,7 +1639,8 @@ export class OverviewLayer {
         continue
       }
       const selected = surface.selection && this.callbacks.isEdgeSelected(edge.id)
-      const color = selected ? palette.accent : this.colorOfEdge(edge, palette)
+      const marked = surface.selection && this.callbacks.isEdgeMarked(edge.id)
+      const color = selected ? palette.accent : marked ? palette.marked : this.colorOfEdge(edge, palette)
       const segment: Segment = {
         start,
         c1,

@@ -72,6 +72,10 @@
   stroke-width: calc(3 * var(--topos-whiteboard-zoom-multiplier, 1) * var(--topos-whiteboard-portal-weight, 1));
 }
 
+.topos-whiteboard-edge-path.topos-whiteboard-edge-marked {
+  stroke: var(--topos-whiteboard-marked);
+}
+
 .topos-whiteboard-edge-path.topos-whiteboard-edge-selected {
   stroke: var(--topos-whiteboard-accent);
 }

@@ -34,6 +34,7 @@
 @import './toolbar/creation-bar.css' layer(views);
 @import './toolbar/controls.css' layer(views);
 @import './toolbar/find.css' layer(views);
+@import './toolbar/pending.css' layer(views);
 @import './canvas/minimap.css' layer(views);
 @import './toolbar/creation-prompt.css' layer(views);
 @import './canvas/parked.css' layer(views);

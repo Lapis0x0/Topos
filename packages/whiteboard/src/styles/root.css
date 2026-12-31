@@ -30,6 +30,7 @@
   overflow: hidden;
   /* What marks the thing being worked on: selection rings, guides, handles. */
   --topos-whiteboard-accent: var(--topos-ink);
+  --topos-whiteboard-marked: var(--topos-brand);
   --topos-whiteboard-board-background: var(--topos-bg-side);
   --topos-whiteboard-card-background: var(--topos-bg);
   --topos-whiteboard-card-border: color-mix(in srgb, var(--topos-text) 9%, transparent);

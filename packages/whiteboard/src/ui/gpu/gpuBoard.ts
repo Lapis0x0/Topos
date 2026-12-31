@@ -97,6 +97,8 @@ export type GpuBoardDeps = Readonly<{
    * layer's drawing, so a mounted card is dropped here. */
   isMounted: (id: string) => boolean
   isSelected: (id: string) => boolean
+  /** What an agent put there or changed, and the person has not kept yet. */
+  isMarked: (id: string) => boolean
   /** Cards were typeset anew: what reaches a passage in them is placed
    * again (./passages.ts). */
   onTypeset: (ids: readonly string[]) => void
@@ -635,7 +637,7 @@ export class GpuBoard implements ContentLayer {
         y: rect.y,
         w: rect.w,
         h: rect.h,
-        frame: this.frameOf(node, this.deps.isSelected(node.id)),
+        frame: this.frameOf(node),
         fade: 0,
         clip: { left: 0, right: 0 },
         content: null,
@@ -729,7 +731,7 @@ export class GpuBoard implements ContentLayer {
         this.scene.setImages(id, start ? pdfCardImages(pdf, rect.w, rect.h, (page) => this.deps.pagePicture(start.file, page)) : [])
         this.dirty = true
       }
-      const frame = this.frameOf(node, this.deps.isSelected(id))
+      const frame = this.frameOf(node)
       if (
         card.x !== rect.x ||
         card.y !== rect.y ||
@@ -1224,17 +1226,19 @@ export class GpuBoard implements ContentLayer {
    * A card's frame as the overview draws it (../canvas/overviewLayer.ts's
    * `drawCards`): its surface, washed with its colour when it has one; its
    * border in the theme's border colour, or its own colour faintly; the
-   * accent, wider, when it is selected. Bare text has only the selection.
+   * accent, wider, when it is selected, and the agent's when that changed it.
+   * Bare text has only these.
    */
-  private frameOf(node: BoardNode, selected: boolean): SceneFrame | null {
+  private frameOf(node: BoardNode): SceneFrame | null {
     const palette = (this.palette ??= this.readPalette())
+    const ring = this.deps.isSelected(node.id) ? palette.accent : this.deps.isMarked(node.id) ? palette.marked : null
     const tint = node.color !== undefined ? this.nodeColor(node.color) : null
     const tintWord = tint === null ? null : this.pack(tint)
     if (isPlainText(node)) {
-      return selected
+      return ring !== null
         ? {
             fill: 0,
-            border: palette.accent,
+            border: ring,
             borderWidth: SELECTED_BORDER,
             radius: 0,
           }
@@ -1242,8 +1246,8 @@ export class GpuBoard implements ContentLayer {
     }
     return {
       fill: tintWord === null ? palette.background : mix(palette.background, tintWord, palette.wash),
-      border: selected ? palette.accent : tintWord === null ? palette.border : withAlpha(tintWord, OVERVIEW_THEMED_BORDER_ALPHA),
-      borderWidth: selected ? SELECTED_BORDER : CARD_BORDER,
+      border: ring !== null ? ring : tintWord === null ? palette.border : withAlpha(tintWord, OVERVIEW_THEMED_BORDER_ALPHA),
+      borderWidth: ring !== null ? SELECTED_BORDER : CARD_BORDER,
       radius: cardRadius(node),
     }
   }
@@ -1256,6 +1260,7 @@ export class GpuBoard implements ContentLayer {
       background: this.pack(read('--topos-whiteboard-card-background', '#ffffff')),
       border: this.pack(read('--topos-whiteboard-card-border', '#e8e8e8')),
       accent: this.pack(read('--topos-whiteboard-accent', '#7c3aed')),
+      marked: this.pack(read('--topos-whiteboard-marked', '#7c3aed')),
       wash: dark ? OVERVIEW_THEMED_CARD_WASH_ALPHA.dark : OVERVIEW_THEMED_CARD_WASH_ALPHA.light,
     }
   }
@@ -1342,6 +1347,8 @@ type Palette = Readonly<{
   background: number
   border: number
   accent: number
+  /** Around what an agent changed (`isMarked`). */
+  marked: number
   /** How strongly a coloured card's surface takes its colour. */
   wash: number
 }>

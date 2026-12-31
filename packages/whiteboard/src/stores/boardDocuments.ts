@@ -23,7 +23,7 @@
 import type { BoardHost } from '../platform/types.ts'
 import { type Board, parseBoard, serializeBoard } from '../domain/fileFormat.ts'
 import { boardShape, fileShape } from '../domain/groupFold.ts'
-import { mergeBoards } from '../domain/mergeBoards.ts'
+import { mergeBoards, sameWhereEqual } from '../domain/mergeBoards.ts'
 import { type FileChanges, applyChanges, mergeChanges } from '../domain/portals.ts'
 
 /** How long after a change a document no tab owns waits to write it. */
@@ -132,7 +132,8 @@ export class BoardDocument {
       this.set(null, origin)
       return null
     }
-    const board = boardShape(result.board)
+    const read = boardShape(result.board)
+    const board = this.boardValue ? sameWhereEqual(this.boardValue, read) : read
     this.statusValue = 'ready'
     this.set(board, origin)
     return board

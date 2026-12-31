@@ -3,7 +3,7 @@ import { AnnotationPrefs } from '../stores/annotationPrefs.ts'
 import { AnnotationStores } from '../stores/annotationStore.ts'
 import { BoardCameras } from '../stores/boardCameras.ts'
 import { BoardDocuments } from '../stores/boardDocuments.ts'
-import { BoardFiles } from '../stores/boardFiles.ts'
+import { BoardFiles, type BoardFile } from '../stores/boardFiles.ts'
 import { MinimapPrefs } from '../stores/minimapPrefs.ts'
 import { OpenBoards } from '../stores/openBoards.ts'
 import { PictureStore, type PictureStores } from '../stores/pictureStore.ts'
@@ -11,6 +11,7 @@ import { ReaderPanelPrefs } from '../stores/readerPanelPrefs.ts'
 import { RemoteImages } from '../stores/remoteImages.ts'
 import type { BoardHost, BoardViewContext } from '../platform/types.ts'
 import { WhiteboardCanvas } from '../ui/canvas.ts'
+import { PendingBoard } from './pending-board.ts'
 import { createBoardHost } from './platform/host.ts'
 
 declare module '@topos/cordis' {
@@ -33,6 +34,7 @@ export class Whiteboard extends Service {
     'markdown',
     'markdownFiles',
     'notifications',
+    'pendingEdits',
     'remote',
     'vault',
     'vaultOps',
@@ -94,6 +96,11 @@ export class Whiteboard extends Service {
       this.documents,
       this.remoteImages,
     )
+  }
+
+  /** What agents changed on a board shown on `canvas`. */
+  pending(canvas: WhiteboardCanvas, file: BoardFile): PendingBoard {
+    return new PendingBoard(this.ctx.pendingEdits, canvas, file)
   }
 
   *[Service.init]() {

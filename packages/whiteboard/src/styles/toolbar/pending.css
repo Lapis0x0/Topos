@@ -1,0 +1,30 @@
+/* What an agent changed on the board, to keep or take back (client/PendingBar.tsx): bottom middle, over the creation bar. */
+.topos-whiteboard-pending {
+  position: absolute;
+  /* clear of the creation bar */
+  bottom: 72px;
+  left: 50%;
+  z-index: 5;
+  display: flex;
+  gap: var(--topos-space-1);
+  align-items: center;
+  max-width: calc(100% - var(--topos-space-4) * 2);
+  padding: var(--topos-space-1);
+  border-radius: var(--topos-radius-lg);
+  background: var(--topos-bg);
+  box-shadow:
+    var(--topos-shadow-float),
+    0 0 0 1px var(--topos-line);
+  font-size: var(--topos-text-sm);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+button.topos-whiteboard-pending-what {
+  overflow: hidden;
+  padding: 0 var(--topos-space-2);
+  border: 0;
+  background: transparent;
+  color: var(--topos-text);
+  text-overflow: ellipsis;
+}

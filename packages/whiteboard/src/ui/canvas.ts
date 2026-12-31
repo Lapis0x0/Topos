@@ -89,7 +89,10 @@ import {
   portalScale,
   portalWeight,
   tidy,
+  type FileChanges,
 } from '../domain/portals.ts'
+import { boardChanges } from '../domain/mergeBoards.ts'
+import { type BoardMarks, NO_MARKS } from '../domain/agentEdits.ts'
 import type { CardRect } from '../domain/resize.ts'
 import { type MissingFileNode, planFileNodeSelfHeal } from '../domain/selfHeal.ts'
 import { splitOff } from '../domain/split.ts'
@@ -166,6 +169,7 @@ import {
   CAMERA_GLIDE_EPSILON_DOUBLINGS,
   CAMERA_GLIDE_TAU_MS,
   CARD_FOCUSED_CLASS,
+  CARD_MARKED_CLASS,
   CARD_SELECTED_CLASS,
   CONTENT_BUILDS_PER_MOVING_FRAME,
   CONTENT_BUILD_START_CAP_PER_FRAME,
@@ -494,6 +498,8 @@ export class WhiteboardCanvas {
    * Delete acting on "whatever was selected last" is the only reading of a
    * mixed selection anyone would expect. */
   private selectedEdgeIds = new Set<EdgeId>()
+  /** What an agent put there or changed (`mark`). */
+  private marked: BoardMarks = NO_MARKS
   /**
    * The lone selected card, when exactly one is selected — Obsidian Canvas's
    * `is-focused`, derived from the selection rather than tracked beside it.
@@ -1632,6 +1638,11 @@ export class WhiteboardCanvas {
     this.setSelection([id])
   }
 
+  /** Brings these cards into view, all of them. */
+  showNodes(ids: readonly NodeId[]): void {
+    this.cameraController.fitCameraToNodes(ids.flatMap((id) => this.nodesById.get(id) ?? []))
+  }
+
   onResize(): void {
     this.viewportSize = null
     // The page can be laid out before its file has been read.
@@ -1975,7 +1986,9 @@ export class WhiteboardCanvas {
       getPortalLayers: () => this.livePortalLayers(),
       getNode: this.core.getNode,
       isSelected: (id) => this.selectedIds.has(id),
+      isMarked: (id) => this.marked.nodes.has(id),
       isEdgeSelected: (id) => this.selectedEdgeIds.has(id),
+      isEdgeMarked: (id) => this.marked.edges.has(id),
       getRenamingEdgeId: () => this.editing.renamingEdgeId,
       isMounted: (id) => this.shownByDom(id),
       isKeptUp: (id) => this.overviewPages.has(id) && this.shownByDom(id),
@@ -2014,6 +2027,7 @@ export class WhiteboardCanvas {
       viewportSize: () => this.getViewportSize(),
       isMounted: (id) => this.shownByDom(id),
       isSelected: (id) => this.selectedIds.has(id),
+      isMarked: (id) => this.marked.nodes.has(id),
       cache: {
         store: this.pictureStores.typeset,
         group: () => this.sourcePathForBoard(),
@@ -2222,6 +2236,7 @@ export class WhiteboardCanvas {
         if (this.passagePoints?.isOn(id)) this.passagePoints.sync()
       },
       isSelected: (id) => this.selectedIds.has(id),
+      isMarked: (id) => this.marked.nodes.has(id),
       isFocused: (id) => this.focusedNodeId === id,
       isEditing: (id) => this.editing.isEditing(id),
       isRenamingGroup: (id) => this.editing.isRenaming({ kind: 'group', id }),
@@ -3369,6 +3384,48 @@ export class WhiteboardCanvas {
 
   private markEdgeSelected(id: EdgeId, selected: boolean): void {
     this.edgeLayer.setEdgeSelected(id, selected)
+  }
+
+  /** The board of the file itself, without what is behind its portals; null until it is read. */
+  fileBoard(): Board | null {
+    return this.sources.ownBoard
+  }
+
+  /** Marks these of the file's cards and edges, and no others. */
+  mark(marks: BoardMarks): void {
+    const before = this.marked
+    this.marked = marks
+    for (const id of new Set([...before.nodes, ...marks.nodes])) {
+      this.cardRenderer.getRuntime(id)?.el?.classList.toggle(CARD_MARKED_CLASS, marks.nodes.has(id))
+    }
+    for (const id of new Set([...before.edges, ...marks.edges])) this.edgeLayer.setEdgeMarked(id, marks.edges.has(id))
+    this.overviewLayer?.markDirty()
+  }
+
+  /** Makes these changes to the file's board, as one step that can be undone. */
+  change(changes: FileChanges): void {
+    const step = new Map([[this.sourcePathForBoard(), changes]])
+    this.sources.apply(step)
+    this.history.push(step)
+    this.refreshFromSources({ clearSelection: false })
+  }
+
+  /**
+   * Something else changed the file while it is shown: what it changed
+   * happens on the board, as an edit made here would, and can be undone. A
+   * card being typed in, or a file that is no board, is started over with.
+   */
+  followViewData(data: string): void {
+    const before = this.sources.ownBoard
+    if (!before || this.parseFailed || !data.trim() || this.editing.editingNodeId() !== null || !parseBoard(data).ok) {
+      this.setViewData(data)
+      return
+    }
+    this.lastRawData = data
+    const changes = boardChanges(before, this.sources.load(data)!)
+    if (!changes) return
+    this.history.push(new Map([[this.sourcePathForBoard(), changes]]))
+    this.refreshFromSources({ clearSelection: false })
   }
 
   /** Clears both kinds of selection — what a click on empty canvas, or
@@ -5348,6 +5405,7 @@ export class WhiteboardCanvas {
     const surviving = Array.from(this.selectedEdgeIds).filter((id) => this.boardEdgesById.has(id))
     this.selectedEdgeIds = new Set(surviving)
     for (const id of surviving) this.markEdgeSelected(id, true)
+    for (const id of this.marked.edges) this.edgeLayer.setEdgeMarked(id, true)
     this.keymap.syncSelectionScope()
     this.toolbarController.refreshToolbar()
   }

@@ -861,6 +861,8 @@ export const SVG_NS = 'http://www.w3.org/2000/svg'
 export const WEB_URL_PATTERN = /^https?:\/\//i
 
 export const CARD_SELECTED_CLASS = 'topos-whiteboard-card-selected'
+/** What an agent put there or changed, and the person has not kept yet. */
+export const CARD_MARKED_CLASS = 'topos-whiteboard-card-marked'
 /** The single-selected card, mirroring Obsidian Canvas's `is-focused`. */
 export const CARD_FOCUSED_CLASS = 'topos-whiteboard-card-focused'
 /** On every sheet of a spread whose title is selected: where the document

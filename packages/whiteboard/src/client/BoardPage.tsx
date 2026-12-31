@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import { PageStatus, isToposError, useT, type PageViewProps } from '@topos/core/client'
 import { BoardTooltips } from './BoardTooltips.tsx'
+import { PendingBar } from './PendingBar.tsx'
+import type { PendingBoard } from './pending-board.ts'
 import { BoardView } from './board-view.ts'
 
 /** The page view of a `.yoloboard` file. */
@@ -11,10 +13,12 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
   const [error, setError] = useState<string | null>(null)
   /** The file has been read. */
   const [shown, setShown] = useState(false)
+  const [pending, setPending] = useState<PendingBoard | null>(null)
 
   useEffect(() => {
     const board = new BoardView(ctx.whiteboard, element.current!, path)
     view.current = board
+    setPending(board.pending)
     board.open().then(
       () => view.current === board && setShown(true),
       (e: unknown) => {
@@ -28,6 +32,7 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
     )
     return () => {
       setShown(false)
+      setPending(null)
       view.current = null
       board.dispose()
     }
@@ -52,6 +57,7 @@ export function BoardPage({ ctx, path, active, reveal }: PageViewProps) {
     <>
       {error !== null && <PageStatus status="error" title={error} />}
       <div ref={element} className="topos-whiteboard-page" hidden={error !== null} />
+      {pending && error === null && <PendingBar ctx={ctx} pending={pending} />}
       <BoardTooltips board={element} />
     </>
   )

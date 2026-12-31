@@ -26,6 +26,8 @@ export class BoardFile {
   /** The file as last read or written here. */
   private disk: string | null = null
   private dirty = false
+  /** The file another program last wrote over, and what the views had made of it by then. */
+  private ahead?: { file: string; views: string }
   private timer: ReturnType<typeof setTimeout> | undefined
   /** Reads and writes, one after another. */
   private queue: Promise<void> = Promise.resolve()
@@ -99,6 +101,11 @@ export class BoardFile {
     })
   }
 
+  /** An agent changed the file that had `original` in it: with what the person had changed and not saved by then, which is not its doing. */
+  originalOf(original: string): string {
+    return this.ahead?.file === original ? this.ahead.views : original
+  }
+
   private run(step: () => Promise<void>): Promise<void> {
     const done = this.queue.then(step)
     this.queue = done.catch(() => {})
@@ -125,6 +132,7 @@ export class BoardFile {
       }
       const theirs = await this.host.vault.readTextSnapshot(this.path)
       if (theirs) {
+        this.ahead = { file: this.disk ?? '', views: text }
         const merged = mergeBoards(this.disk ?? '', text, theirs.content)
         this.disk = theirs.content
         for (const view of this.views) view.setViewData(merged)
