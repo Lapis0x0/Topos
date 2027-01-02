@@ -1,8 +1,12 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { createServer, type IncomingMessage, type RequestListener, type Server } from 'node:http'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { McpServer as TestServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { fauxAssistantMessage as answer, fauxToolCall as call } from '@earendil-works/pi-ai'
 import type { McpServer } from '../core/mcp/servers.ts'
 import { openTestVault } from './cli-runtime/topos/testing.ts'
@@ -92,5 +96,54 @@ describe('MCP servers', () => {
     } finally {
       await vault.close()
     }
+  })
+})
+
+describe('MCP servers elsewhere', () => {
+  const listening: Server[] = []
+  const listen = async (answer: RequestListener) => {
+    const server = createServer(answer)
+    listening.push(server)
+    await new Promise<void>((done) => server.listen(0, '127.0.0.1', done))
+    return `http://127.0.0.1:${(server.address() as AddressInfo).port}`
+  }
+  afterEach(() => {
+    for (const server of listening.splice(0)) {
+      server.closeAllConnections()
+      server.close()
+    }
+  })
+  const remote = (transport: 'http' | 'sse', url: string): McpServer => ({
+    name: 'far',
+    enabled: true,
+    connection: { transport, url, headers: { 'X-Api-Key': 'secret' } },
+  })
+
+  it('are reached with the headers given for them, also where they point to on the same host', async () => {
+    const keys: IncomingMessage['headers'][string][] = []
+    const url = await listen((request, response) => {
+      if (request.url === '/old') return void response.writeHead(307, { location: '/mcp' }).end()
+      keys.push(request.headers['x-api-key'])
+      const server = new TestServer({ name: 'far', version: '1' })
+      server.registerTool('hello', {}, () => ({ content: [{ type: 'text', text: 'Hello' }] }))
+      const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined })
+      void server.connect(transport as Parameters<typeof server.connect>[0]).then(() => transport.handleRequest(request, response))
+    })
+    await servers.save(null, remote('http', `${url}/old`))
+    expect(await run('mcp__far__hello')).toMatchObject({ content: [{ text: 'Hello' }] })
+    expect(new Set(keys)).toEqual(new Set(['secret']))
+  })
+
+  it.each(['http', 'sse'] as const)('do not pass those headers on to another host (%s)', async (transport) => {
+    const asked = vi.fn()
+    const other = await listen((request, response) => {
+      asked(request.headers)
+      response.writeHead(404).end()
+    })
+    const url = await listen((_, response) => void response.writeHead(307, { location: `${other}/mcp` }).end())
+    await servers.save(null, remote(transport, url))
+    await servers.tools()
+    expect((await servers.states())[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('not followed') as string })
+    expect(asked).not.toHaveBeenCalled()
   })
 })
