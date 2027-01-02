@@ -2,13 +2,24 @@ import { fakeEmbeddings, type FakeEmbeddings } from '../../packages/knowledge/sr
 import { editor, expect, test, type ToposApp } from '../fixtures.ts'
 
 let embeddings: FakeEmbeddings
+
+/** What of the app's root context (the development and test handle) these tests use. */
+interface Handle {
+  topos: {
+    root: {
+      config: { update(namespace: string, values: object): Promise<void> }
+      workspace: { open(address: string): string }
+      actions: { run(id: string): boolean }
+    }
+  }
+}
 test.beforeEach(async () => void (embeddings = await fakeEmbeddings()))
 test.afterEach(() => embeddings.close())
 
 /** Set up a provider with an embedding model, as the Models tab would, and open the knowledge base tab. */
 async function openSettings({ page }: ToposApp) {
   await page.evaluate(async (url) => {
-    const root = (window as unknown as { topos: { root: import('@topos/cordis').Context } }).topos.root
+    const { root } = (window as unknown as Handle).topos
     await root.config.update('models', {
       providers: [{ id: 'fake', name: 'Fake', preset: 'custom', api: 'openai-compatible', baseUrl: url }],
       embeddingModels: [{ providerId: 'fake', model: 'bag', dimension: 64 }],
@@ -51,9 +62,7 @@ test('builds a knowledge base, updates what changed, keeps it over a restart and
 
   await app.restart()
   await app.open('notes/Orchard.md')
-  await app.page.evaluate(() =>
-    (window as unknown as { topos: { root: import('@topos/cordis').Context } }).topos.root.actions.run('knowledge.similar'),
-  )
+  await app.page.evaluate(() => (window as unknown as Handle).topos.root.actions.run('knowledge.similar'))
   const cards = similar(app).locator('.topos-knowledge-card')
   await app.page.waitForTimeout(2500)
   await app.page.screenshot({ path: '/private/tmp/claude-501/s/726599329913/scratchpad/similar.png' })
