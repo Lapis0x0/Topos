@@ -1238,6 +1238,10 @@
     z-index: 2;
   }
 
+  .topos-modal-page:has(.topos-settings-page) .topos-pane-corner {
+    top: 16px;
+  }
+
   .topos-modal-page[open] {
     display: flex;
   }
@@ -1497,12 +1501,11 @@
 
   /*
    * Settings: a search and the sections on the left, the chosen one on the
-   * right, on one sheet with a faint line between. Both columns begin with a
-   * strip of the same height: on macOS the window's buttons and its title bar,
-   * which the line starts below.
+   * right, on one sheet with a faint line between. The search and what heads the
+   * page stand in one row.
    */
   .topos-settings-page {
-    --topos-settings-top: 52px;
+    --topos-settings-top: 60px;
     /* from the edge of the list to its text */
     --topos-settings-inset: 10px;
 
@@ -1512,12 +1515,36 @@
   }
 
   .topos-settings-window {
+    display: flex;
+    flex-direction: column;
     height: 100%;
   }
 
-  .topos-settings-window > .topos-pane,
+  .topos-settings-window > .topos-pane {
+    position: relative;
+    inset: auto;
+    flex: 1;
+    min-height: 0;
+  }
+
   .topos-modal-page:has(.topos-settings-page) .topos-pane-body {
     height: 100%;
+  }
+
+  /* the title bar on macOS, with the window's buttons at its start; elsewhere the system draws one */
+  .topos-settings-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    border-block-end: 1px solid var(--topos-line);
+    background: var(--topos-bg-side);
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-sm);
+    font-weight: 600;
+    user-select: none;
+    -webkit-app-region: drag;
   }
 
   .topos-settings-side {
@@ -1526,7 +1553,7 @@
     flex: none;
     flex-direction: column;
     width: 232px;
-    padding-top: 10px;
+    padding-top: 14px;
   }
 
   .topos-settings-side::after {
@@ -1535,22 +1562,6 @@
     width: 1px;
     background: var(--topos-line);
     content: '';
-  }
-
-  [data-platform='darwin'] .topos-settings-side {
-    padding-top: 0;
-  }
-
-  [data-platform='darwin'] .topos-settings-side::after {
-    top: var(--topos-settings-top);
-  }
-
-  /* under the window's buttons; the page moves the window by it */
-  [data-platform='darwin'] .topos-settings-side::before {
-    flex: none;
-    height: var(--topos-settings-top);
-    content: '';
-    -webkit-app-region: drag;
   }
 
   .topos-settings-side > .topos-search-input {
@@ -1676,14 +1687,6 @@
   /* the dialog's button is at the end of it */
   .topos-modal-page .topos-settings-header[data-tabs] {
     padding-inline: max(48px, calc((100% - 720px) / 2));
-  }
-
-  [data-platform='darwin'] .topos-settings-header {
-    -webkit-app-region: drag;
-  }
-
-  [data-platform='darwin'] .topos-settings-tabs {
-    -webkit-app-region: no-drag;
   }
 
   /* what scrolls fades out below the title */

@@ -63,6 +63,7 @@ export function SettingsWindow({ ctx }: { ctx: Context }) {
     <FrameworkContext.Provider value={ctx}>
       <CordisContext.Provider value={ctx}>
         <div className="topos-settings-window" data-platform={window.toposDesktop?.platform}>
+          {window.toposDesktop?.platform === 'darwin' && <header className="topos-settings-bar">{t('core.settings.title')}</header>}
           {tab && there && <PageShell ctx={ctx} tab={tab} area="modal" active />}
           <ActionMenuHost />
           <ConnectionBanner ctx={ctx} />

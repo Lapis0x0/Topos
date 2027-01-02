@@ -240,7 +240,7 @@ async function openSettings(section: string): Promise<void> {
     title: 'Topos',
     icon,
     titleBarStyle: mac ? 'hiddenInset' : 'default',
-    ...(mac ? { trafficLightPosition: { x: 18, y: 19 } } : {}),
+    ...(mac ? { trafficLightPosition: { x: 12, y: 9 } } : {}),
     fullscreenable: false,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1d1a' : '#ffffff',
     webPreferences,
