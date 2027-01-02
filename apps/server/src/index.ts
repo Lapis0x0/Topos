@@ -1,13 +1,10 @@
 import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
-import { agentHost } from '@topos/agent/host'
 import { Context } from '@topos/cordis'
-import { coreHost, type NetConfig } from '@topos/core/host'
-import { knowledgeHost } from '@topos/knowledge/host'
+import { coreHost, type HostPlugin, type NetConfig } from '@topos/core/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
-import { modelsHost } from '@topos/models/host'
-import { whiteboardHost } from '@topos/whiteboard/host'
+import { whiteboardMetadata } from '@topos/whiteboard/host/metadata'
 import { defaultDataDir } from './data-dir.ts'
 
 export interface HostOptions {
@@ -38,6 +35,23 @@ export interface RunningHost {
   stop(): Promise<void>
 }
 
+/** The host's side of what the settings switch off, by the ids of the client's catalog (`apps/client/src/main.ts`). */
+const catalog = (local: { vault: string; data: string }): HostPlugin[] => [
+  {
+    id: 'yolo',
+    services: ['models', 'agent', 'knowledge'],
+    load: async () => {
+      const { yoloHost } = await import('./plugins/yolo.ts')
+      return (ctx) => yoloHost(ctx, local)
+    },
+  },
+  {
+    id: 'whiteboard',
+    services: ['whiteboard'],
+    load: async () => (await import('@topos/whiteboard/host')).whiteboardHost,
+  },
+]
+
 /**
  * Start a Topos host: the host-side plugins over `vault`, serving the web
  * client and RPC. The self-hosted server and the desktop app both run this.
@@ -45,23 +59,21 @@ export interface RunningHost {
 export async function startHost(options: HostOptions): Promise<RunningHost> {
   const token = options.token ?? randomBytes(24).toString('base64url')
   const root = new Context()
-  // The host's plugins: core, then each format's host side.
+  const local = { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) }
+  // The host's plugins: core with what can be switched off, then what each format adds to the index.
   const fiber = root.use((ctx: Context) => {
     ctx.use(coreHost, {
-      vault: resolve(options.vault),
+      vault: local.vault,
       port: options.port ?? 3080,
       host: options.host ?? '127.0.0.1',
       token,
       staticDir: options.staticDir,
       net: options.net,
+      plugins: catalog(local),
     })
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)
-    ctx.use(whiteboardHost)
-    const local = { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) }
-    ctx.use(modelsHost, local)
-    ctx.use(agentHost, local)
-    ctx.use(knowledgeHost, local)
+    ctx.use(whiteboardMetadata)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

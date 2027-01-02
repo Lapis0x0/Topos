@@ -69,6 +69,8 @@ export interface AddressProvider {
    * When a file is renamed, these follow it.
    */
   addressParams?: readonly string[]
+  /** Describes it for as long as nobody else does: what stands for a plugin that is switched off. */
+  standIn?: boolean
   /** Shows it, when it has a place of its own and is never a tab, as the settings are. */
   open?(address: ParsedAddress): void
   /**
@@ -106,7 +108,7 @@ const NO_ADDRESS: LiveSource<DescriptorState> = { getSnapshot: () => UNCLAIMED, 
 /**
  * The address registry (`ctx.addresses`): which plugin describes which kind
  * of address, and the live descriptions everyone shows. A kind of address
- * belongs to one provider; a second claim is an error.
+ * belongs to one provider, stand-ins aside; a second claim is an error.
  */
 export class Addresses extends Service {
   readonly providers = new Observable<readonly Registered<AddressProvider>[]>([])
@@ -134,8 +136,9 @@ export class Addresses extends Service {
   /** Claim a kind of address. Returns a disposer; unloading the caller also removes it. */
   register(provider: AddressProvider): () => void {
     const key = schemeKey(provider.scheme)
-    const taken = this.providers.getSnapshot().find((entry) => schemeKey(entry.value.scheme) === key)
-    if (taken) throw new Error(`"${provider.id}" claims ${key}, which "${taken.value.id}" already describes`)
+    const taken = this.provider(key)
+    if (taken && !taken.standIn && !provider.standIn)
+      throw new Error(`"${provider.id}" claims ${key}, which "${taken.id}" already describes`)
     const entry = { value: provider }
     return this.ctx.effect(() => {
       this.providers.set([...this.providers.getSnapshot(), entry])
@@ -167,7 +170,8 @@ export class Addresses extends Service {
   }
 
   private provider(key: string): AddressProvider | undefined {
-    return this.providers.getSnapshot().find((entry) => schemeKey(entry.value.scheme) === key)?.value
+    const claims = this.providers.getSnapshot().filter(({ value }) => schemeKey(value.scheme) === key)
+    return (claims.find(({ value }) => !value.standIn) ?? claims[0])?.value
   }
 
   /** The file type for a path, by its extension. */
@@ -192,8 +196,7 @@ export class Addresses extends Service {
       set({ status: 'invalid' })
       return () => {}
     }
-    const wanted = parsed.scheme === 'path' ? 'path' : `topos:${parsed.type}`
-    const provider = this.providers.getSnapshot().find((entry) => schemeKey(entry.value.scheme) === wanted)?.value
+    const provider = this.provider(parsed.scheme === 'path' ? 'path' : `topos:${parsed.type}`)
     if (!provider) {
       set({ status: 'unclaimed' })
       return () => {}

@@ -5,7 +5,7 @@ import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
 import { boardText, nodeAtLine, rewriteBoardText } from '../domain/boardText.ts'
-import { whiteboardMetadata } from './index.ts'
+import { whiteboardMetadata } from './metadata.ts'
 
 const BOARD = {
   version: 1,

@@ -6,7 +6,8 @@
   "exports": {
     "./client": "./src/client/index.ts",
     "./client/styles.css": "./src/styles/index.css",
-    "./host": "./src/host/index.ts"
+    "./host": "./src/host/index.ts",
+    "./icon": "./src/shared/icon.ts"
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "1.3.0",

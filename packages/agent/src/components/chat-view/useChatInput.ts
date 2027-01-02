@@ -4,8 +4,8 @@ import { v4 as uuidv4 } from 'uuid'
 import type { CliRuntimeId } from '../../core/cli-runtime/index.ts'
 import type { App } from '../../platform/app.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
-import type { Mentionable, MentionableAssistantQuote, MentionableBlockData } from '../../types/mentionable.ts'
-import { getMentionableKey, serializeMentionable } from '../../utils/chat/mentionable.ts'
+import type { Mentionable, MentionableAssistantQuote, MentionableBlockData, SerializedMentionable } from '../../types/mentionable.ts'
+import { deserializeMentionable, getMentionableKey, serializeMentionable } from '../../utils/chat/mentionable.ts'
 import {
   addOrUpdateMentionable,
   createAssistantQuoteMentionable,
@@ -15,6 +15,7 @@ import {
 } from '../../utils/chat/selection-mentionables.ts'
 
 import { ChatInputDraftHolder } from './chat-input/chatInputDraft.ts'
+import { editorStateToPlainText } from './chat-input/utils/editor-state-to-plain-text.ts'
 import type { ChatUserInputProps, ChatUserInputRef } from './chat-input/ChatUserInput.tsx'
 
 export const newInputMessage = (): ChatUserMessage => ({
@@ -26,14 +27,42 @@ export const newInputMessage = (): ChatUserMessage => ({
   selectedSkills: [],
 })
 
+/** 没发出去的草稿，随视图的状态保存，下次打开时放回输入框。附件的内容太大，不在里面。 */
+export interface SavedDraft {
+  content: ChatUserMessage['content']
+  mentionables: SerializedMentionable[]
+}
+
+const ATTACHMENTS: ReadonlySet<Mentionable['type']> = new Set(['image', 'pdf', 'office', 'text-attachment'])
+
+const saveDraft = ({ content, mentionables }: ChatUserMessage): SavedDraft | undefined => {
+  const kept = mentionables.filter((mentionable) => !ATTACHMENTS.has(mentionable.type) && !isSyncSelectionMentionable(mentionable))
+  const empty = kept.length === 0 && (!content || editorStateToPlainText(content).trim() === '')
+  return empty ? undefined : { content, mentionables: kept.map(serializeMentionable) }
+}
+
+const restoreDraft = (app: App, { content, mentionables }: SavedDraft): ChatUserMessage => ({
+  ...newInputMessage(),
+  content,
+  mentionables: mentionables.map((mentionable) => deserializeMentionable(mentionable, app)).filter((mentionable) => mentionable !== null),
+})
+
 const keyOf = (mentionable: Mentionable): string => getMentionableKey(serializeMentionable(mentionable))
 
 /**
  * 输入栏的草稿：正文、mentionable、批注和选中的技能，以及 ChatUserInput 里
  * 只改草稿的那些事件处理器。发送、停止和斜杠命令见 useChatSubmit。
  */
-export function useChatInput(app: App, activeRuntimeId: CliRuntimeId, { followsSelection = true } = {}) {
-  const [inputMessage, setInputMessageState] = useState(newInputMessage)
+export function useChatInput(
+  app: App,
+  activeRuntimeId: CliRuntimeId,
+  {
+    followsSelection = true,
+    savedDraft,
+    onDraftChange,
+  }: { followsSelection?: boolean; savedDraft?: SavedDraft; onDraftChange?: (draft: SavedDraft | undefined) => void } = {},
+) {
+  const [inputMessage, setInputMessageState] = useState(() => (savedDraft ? restoreDraft(app, savedDraft) : newInputMessage()))
   const inputDraftHolderRef = useRef<ChatInputDraftHolder | null>(null)
   inputDraftHolderRef.current ??= new ChatInputDraftHolder(inputMessage)
   const inputDraftHolder = inputDraftHolderRef.current
@@ -59,6 +88,8 @@ export function useChatInput(app: App, activeRuntimeId: CliRuntimeId, { followsS
     },
     [inputDraftHolder],
   )
+
+  useEffect(() => onDraftChange?.(saveDraft(inputDraftHolder.get())), [inputDraftHolder, inputMessage, onDraftChange])
 
   // 技能是各个 CLI 自己的，换了 CLI 就不再成立
   const previousRuntimeIdRef = useRef(activeRuntimeId)
@@ -166,8 +197,9 @@ export function useChatInput(app: App, activeRuntimeId: CliRuntimeId, { followsS
     (content) => {
       inputDraftHolder.updateContent(content)
       inputDraftRevisionRef.current += 1
+      onDraftChange?.(saveDraft(inputDraftHolder.get()))
     },
-    [inputDraftHolder],
+    [inputDraftHolder, onDraftChange],
   )
   const handleMainInputMentionablesChange = useCallback<ChatUserInputProps['setMentionables']>(
     (mentionables) => setInputMessage((message) => ({ ...message, mentionables })),

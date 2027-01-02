@@ -105,6 +105,18 @@ export class Whiteboard extends Service {
 
   *[Service.init]() {
     this.ctx.on('client/saving', () => this.files.flush())
+    // the models are another plugin's, which may be switched on and off while boards are open
+    this.ctx.inject(['models'], (ctx) => {
+      const follow = () => this.open.all().forEach((canvas) => canvas.followWriter())
+      ctx.effect(() => {
+        follow()
+        return () => {
+          for (const canvas of this.open.all()) canvas.finishGenerations()
+          // once they are gone
+          setTimeout(follow)
+        }
+      }, 'the models come and go')
+    })
     yield () => this.dispose()
   }
 

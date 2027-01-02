@@ -84,6 +84,11 @@
     min-width: 0;
   }
 
+  .topos-setting > .topos-icon {
+    flex: none;
+    color: var(--topos-text-soft);
+  }
+
   .topos-setting > .topos-setting-text {
     flex: 1 1 150px;
   }

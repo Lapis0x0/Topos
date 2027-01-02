@@ -34,7 +34,7 @@ export interface SettingsSection {
   title: (t?: Translate) => string
   /** Of a page, for the list of them. */
   icon?: IconSource
-  /** Where a page is listed: with the app's own options, or with what its features offer. Default `features`. */
+  /** Where a page is listed: with the app's own options, or with those of the plugins. Default `plugins`. */
   group?: SettingsGroup
   /** Left out by a page that is only its tabs. Give one from `lazy`, so that the app starts without it. */
   component?: ComponentType<SettingsSectionProps>
@@ -44,7 +44,7 @@ export interface SettingsSection {
   order?: number
 }
 
-export const SETTINGS_GROUPS = ['options', 'features'] as const
+export const SETTINGS_GROUPS = ['options', 'plugins'] as const
 export type SettingsGroup = (typeof SETTINGS_GROUPS)[number]
 
 export interface RegisteredSection extends SettingsSection {
@@ -163,7 +163,9 @@ export function showSettings({ settings, workspace }: Context, section = '', ite
   if (settings.config.window) return settings.config.window(section)
   const open = workspace.modal.getSnapshot()
   let id = open && isSettings(open.address) ? open.id : undefined
-  if (id === undefined) id = workspace.openModal(settingsAddress(section || settings.last))
+  // where they were last may have gone with its plugin
+  const last = settingsAt(settings.sections.getSnapshot(), settings.last).page ? settings.last : ''
+  if (id === undefined) id = workspace.openModal(settingsAddress(section || last))
   else if (section) workspace.replaceAddress(id, settingsAddress(section))
   if (item) workspace.reveal(id, { setting: item })
 }

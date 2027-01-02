@@ -38,6 +38,8 @@ interface Connection {
 export class RpcServer extends Service {
   private handlers = new Map<string, object>()
   private connections = new Set<Connection>()
+  /** Who waits for a service, told when it is there. */
+  private awaited = new Map<string, Set<() => void>>()
 
   constructor(ctx: Context) {
     super(ctx, 'rpc')
@@ -48,10 +50,28 @@ export class RpcServer extends Service {
     return this.ctx.effect(() => {
       if (this.handlers.has(name)) throw new Error(`remote service "${name}" is already exposed`)
       this.handlers.set(name, impl as object)
+      for (const tell of this.awaited.get(name) ?? []) tell()
       return () => {
         this.handlers.delete(name)
       }
     }, `rpc.expose(${name})`) as () => void
+  }
+
+  /** Wait until `name` is exposed, for `patience` milliseconds at most. */
+  async whenExposed(name: string, patience: number): Promise<void> {
+    if (this.handlers.has(name)) return
+    const waiting = this.awaited.get(name) ?? new Set()
+    this.awaited.set(name, waiting)
+    await new Promise<void>((done) => {
+      const end = () => {
+        clearTimeout(timer)
+        waiting.delete(end)
+        if (waiting.size === 0) this.awaited.delete(name)
+        done()
+      }
+      const timer = setTimeout(end, patience)
+      waiting.add(end)
+    })
   }
 
   /** Send an event to every client subscribed to `topic`. */
@@ -129,6 +149,7 @@ export class RpcServer extends Service {
   private async call(connection: Connection, message: Extract<ClientMessage, { t: 'call' }>): Promise<void> {
     let reply: HostMessage
     try {
+      if (!this.handlers.has(message.service)) await this.ctx.parallel('rpc/missing', message.service)
       const impl = this.handlers.get(message.service) as Record<string, unknown> | undefined
       const method = impl && !message.method.startsWith('_') ? impl[message.method] : undefined
       if (typeof method !== 'function') {

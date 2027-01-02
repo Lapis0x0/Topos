@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { ModelError, OPEN_MODEL_SETTINGS, type Models } from '@topos/models/client'
+import { ModelError, OPEN_MODEL_SETTINGS, type Models } from '@topos/models/shared'
 import type { WriterHost } from '../../platform/types.ts'
 
 /** The model the person chose for writing. The models may be switched off, and a board does without them then. */

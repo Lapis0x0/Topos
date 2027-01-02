@@ -438,14 +438,14 @@ test('keeps actions at hand on the ribbon, in the order and choice of the person
 test('rebinds a hotkey in the settings', async ({ app }) => {
   const { page } = app
   await app.settings('hotkeys')
-  await page.locator('.topos-hotkey-filter input').fill('search in all')
+  await page.locator('.topos-list-filter input').fill('search in all')
   await expect(page.locator('.topos-hotkey')).toHaveCount(1)
   const search = page.locator('.topos-hotkey[data-action="app.search"]')
   await search.getByRole('button', { name: 'Change' }).click()
   await page.keyboard.press('Alt+KeyK')
   await expect.poll(() => app.read('.topos/config/hotkeys.json').catch(() => '')).toContain('"app.search": "Alt+')
-  await page.locator('.topos-hotkey-filter input').fill('')
-  await page.locator('.topos-hotkey-filter [data-value="changed"]').click()
+  await page.locator('.topos-list-filter input').fill('')
+  await page.locator('.topos-list-filter [data-value="changed"]').click()
   await expect(page.locator('.topos-hotkey')).toHaveCount(1)
   // while keys are waited for, Escape is not the dialog's
   await search.getByRole('button', { name: 'Change' }).click()

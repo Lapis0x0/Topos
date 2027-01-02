@@ -119,3 +119,6 @@ export function modelFor({ chatModels, defaults }: ModelsConfig, slot: ModelSlot
   }
   return usable[0]
 }
+
+/** The client's action that opens where models are set up, for whoever finds that there is none to ask. */
+export const OPEN_MODEL_SETTINGS = 'models.settings'

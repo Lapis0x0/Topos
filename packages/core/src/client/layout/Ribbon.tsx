@@ -9,6 +9,8 @@ import { useObservable, useT } from '../ui/hooks.ts'
 
 const DRAG_FROM = 4
 
+const placeOf = ({ ribbon }: Action) => (typeof ribbon === 'number' ? ribbon : 0)
+
 /**
  * The strip along the window's left edge: the actions that ask for a place on
  * it, in the person's order, and the settings at its foot. It stays when the
@@ -18,7 +20,10 @@ export function Ribbon({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
   const config = readRibbon(useObservable(ctx.config.values(RIBBON_CONFIG)))
   const overrides = useObservable(ctx.actions.overrides)
-  const offered = useObservable(ctx.actions.list).filter((action) => action.ribbon && action.icon && !action.patterns)
+  // by a place of their own: a plugin may come at any time
+  const offered = useObservable(ctx.actions.list)
+    .filter((action) => action.ribbon !== undefined && action.ribbon !== false && action.icon && !action.patterns)
+    .sort((a, b) => placeOf(a) - placeOf(b))
   const all = arrange(
     offered.map((action) => action.id),
     config.order,

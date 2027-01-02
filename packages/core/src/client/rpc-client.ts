@@ -4,9 +4,11 @@ import {
   FILES_PATH,
   RPC_PATH,
   ToposError,
+  callerContext,
   decodeMessage,
   encodeMessage,
   inspectRegistrations,
+  isToposError,
   type ClientMessage,
   type HostMessage,
   type Remote,
@@ -41,6 +43,9 @@ export interface RemoteClientConfig {
   /** Reconnect delays in milliseconds, used in order; the last one repeats. */
   backoff?: number[]
 }
+
+/** By how much the host may be ahead of a window in unloading a plugin, in milliseconds. */
+const PARTING = 1000
 
 interface PendingCall {
   resolve(value: unknown): void
@@ -95,12 +100,27 @@ export class RemoteClient extends Service {
     return this.statusObservable.getSnapshot()
   }
 
-  /** A typed proxy for the host service `name`. */
+  /**
+   * A typed proxy for the host service `name`. A plugin that is switched off
+   * goes from the host and from each window in no fixed order: what it asked
+   * on its way out has no answer, and nobody is told so.
+   */
   service<K extends keyof RemoteServices>(name: K): Remote<RemoteServices[K]> {
+    const { fiber } = callerContext(this.ctx)
+    const call = async (method: string, args: unknown[]) => {
+      try {
+        return await this.call(name, method, args)
+      } catch (error) {
+        if (!isToposError(error, 'UNKNOWN_METHOD')) throw error
+        if (fiber.uid !== null) await new Promise((done) => setTimeout(done, PARTING))
+        if (fiber.uid !== null) throw error
+        return new Promise(() => {})
+      }
+    }
     return new Proxy({} as Remote<RemoteServices[K]>, {
       get: (_, method) => {
         if (typeof method !== 'string' || method === 'then') return undefined
-        return (...args: unknown[]) => this.call(name, method, args)
+        return (...args: unknown[]) => call(method, args)
       },
     })
   }

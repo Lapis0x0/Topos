@@ -1,4 +1,4 @@
-import { Service, type Context } from '@topos/cordis'
+import { Service, type Context, type Fiber } from '@topos/cordis'
 import { createElement, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import {
@@ -165,6 +165,15 @@ export class Views extends Service {
       this.definitions.set([...this.definitions.getSnapshot(), entry])
       return () => this.definitions.set(this.definitions.getSnapshot().filter((other) => other !== entry))
     }, `views.register(${definition.id})`) as () => void
+  }
+
+  /**
+   * Take away the views registered under `fiber`, whose plugin is about to be
+   * unloaded: their pages close while everything they save with still works.
+   */
+  withdraw(fiber: Fiber): void {
+    const under = (from: Fiber): boolean => from === fiber || (from.parent.fiber !== from && under(from.parent.fiber))
+    this.definitions.set(this.definitions.getSnapshot().filter((view) => !under(view.ctx.fiber)))
   }
 
   /**

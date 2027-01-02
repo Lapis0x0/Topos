@@ -26,9 +26,10 @@ export function agentHost(ctx: Context, config: AgentHostConfig) {
         return (api[method] as (...args: unknown[]) => Promise<unknown>)(...args)
       },
   })
-  ctx.rpc.expose('agent', api)
   ctx.effect(() => async () => {
     await (await service)?.dispose()
   })
+  // after that one, to be undone before it: nothing new starts while the rest is being stopped
+  ctx.rpc.expose('agent', api)
 }
 agentHost.inject = ['rpc', 'fs', 'agentTools', 'agentEdits', 'metadata', 'models', 'net']

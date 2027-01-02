@@ -2,11 +2,14 @@ import { useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { Button, IconButton, SearchField, SegmentedControl, SettingCard, SettingRow, Switch } from '@topos/ui'
 import type { DesktopUpdateState } from '../../shared/desktop.ts'
+import { PLUGINS_CONFIG } from '../../shared/plugins.ts'
 import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
 import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
 import type { Locale } from '../i18n.ts'
 import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
-import type { SettingsSectionProps } from '../settings.ts'
+import { naming } from '../framework/PluginAbsent.tsx'
+import type { OptionalPlugin } from '../plugins.ts'
+import { showSettings, type SettingsSectionProps } from '../settings.ts'
 import { useObservable, useT } from '../ui/hooks.ts'
 
 const PROJECT = 'https://github.com/Lapis0x0/Topos'
@@ -182,25 +185,135 @@ export function AppearanceSettings({ ctx }: SettingsSectionProps) {
   )
 }
 
-/** Plugins: switch each optional plugin on or off. */
-export function PluginSettings({ ctx }: SettingsSectionProps) {
+/** The words of a query, all of which something has to have in it to be shown. */
+const wordsOf = (query: string) => query.toLowerCase().split(/\s+/).filter(Boolean)
+
+/** Above a long list: a field that narrows it down by name, and which kinds of entries it shows. */
+function ListFilter<T extends string>({
+  ctx,
+  label,
+  query,
+  onQuery,
+  by,
+  value,
+  options,
+  onChange,
+}: {
+  ctx: Context
+  label: string
+  query: string
+  onQuery(query: string): void
+  by: string
+  value: T
+  options: readonly { value: T; label: string }[]
+  onChange(value: T): void
+}) {
   const t = useT(ctx)
-  useObservable(ctx.config.values('plugins'))
-  useObservable(ctx.plugins.loaded)
   return (
-    <SettingCard description={t('core.settings.plugins.about')}>
-      {ctx.plugins.catalog.length === 0 && <p className="topos-setting-empty">{t('core.settings.noPlugins')}</p>}
-      {ctx.plugins.catalog.map((plugin) => (
-        <SettingRow key={plugin.id} label={plugin.title()} description={plugin.description?.()}>
-          <Switch
+    <div className="topos-list-filter">
+      <SearchField
+        label={label}
+        placeholder={label}
+        clearLabel={t('core.settings.searchClear')}
+        value={query}
+        onChange={onQuery}
+        onKeyDown={(event) => {
+          if (event.key !== 'Escape' || !query) return
+          event.preventDefault()
+          onQuery('')
+        }}
+      />
+      <SegmentedControl<T> label={by} value={value} options={options} onChange={onChange} />
+    </div>
+  )
+}
+
+/** A filter's state. What was searched for in the settings is not to be filtered out. */
+function useListFilter<T extends string>(sought: string | undefined, all: T) {
+  const [query, setQuery] = useState('')
+  const [filter, setFilter] = useState<T>(all)
+  const [led, setLed] = useState(sought)
+  if (led !== sought) {
+    setLed(sought)
+    setQuery('')
+    setFilter(all)
+  }
+  return { query, setQuery, filter, setFilter }
+}
+
+const PLUGIN_FILTERS = ['all', 'on', 'off'] as const
+type PluginFilter = (typeof PLUGIN_FILTERS)[number]
+
+/** So many plugins are seen at a glance, without a filter. */
+const AT_A_GLANCE = 8
+
+/** Plugins: switch each optional plugin on or off, and the way to its settings. */
+export function PluginSettings({ ctx, sought }: SettingsSectionProps) {
+  const t = useT(ctx)
+  useObservable(ctx.config.values(PLUGINS_CONFIG))
+  const states = useObservable(ctx.plugins.states)
+  const { query, setQuery, filter, setFilter } = useListFilter<PluginFilter>(sought, 'all')
+  const { catalog } = ctx.plugins
+  const words = wordsOf(query)
+  const shown = catalog.filter(
+    ({ id, title, description }) =>
+      (filter === 'all' || ctx.plugins.isEnabled(id) === (filter === 'on')) &&
+      words.every((word) => `${title()}\n${description?.() ?? ''}`.toLowerCase().includes(word)),
+  )
+  const change = async (plugin: OptionalPlugin, on: boolean) => {
+    const work = on ? [] : ctx.plugins.underway(plugin.id)
+    const sure =
+      work.length === 0 ||
+      (await ctx.dialogs.confirm({
+        title: naming(t, 'core.plugins.disable', plugin),
+        message: t('core.plugins.disable.stops', { work: work.join('') }),
+        confirmLabel: t('core.plugins.disable.confirm'),
+      }))
+    if (sure) await ctx.plugins.setEnabled(plugin.id, on)
+  }
+  return (
+    <>
+      {catalog.length > AT_A_GLANCE && (
+        <ListFilter<PluginFilter>
+          ctx={ctx}
+          label={t('core.plugins.filter')}
+          query={query}
+          onQuery={setQuery}
+          by={t('core.plugins.filterBy')}
+          value={filter}
+          options={PLUGIN_FILTERS.map((value) => ({ value, label: t(`core.plugins.filter.${value}`) }))}
+          onChange={setFilter}
+        />
+      )}
+      <SettingCard description={t('core.settings.plugins.about')}>
+        {shown.length === 0 && (
+          <p className="topos-setting-empty">{t(catalog.length === 0 ? 'core.settings.noPlugins' : 'core.plugins.none')}</p>
+        )}
+        {shown.map((plugin) => (
+          <SettingRow
+            key={plugin.id}
+            icon={plugin.icon}
             label={plugin.title()}
-            data-plugin={plugin.id}
-            checked={ctx.plugins.isEnabled(plugin.id)}
-            onChange={(checked) => void ctx.plugins.setEnabled(plugin.id, checked)}
-          />
-        </SettingRow>
-      ))}
-    </SettingCard>
+            description={states.get(plugin.id) === 'failed' ? naming(t, 'core.placeholder.failed', plugin) : plugin.description?.()}
+          >
+            {plugin.settings !== undefined && states.get(plugin.id) === 'on' && (
+              <IconButton
+                icon="settings"
+                size="sm"
+                label={naming(t, 'core.plugins.settings', plugin)}
+                onClick={() => showSettings(ctx, plugin.settings)}
+              />
+            )}
+            <Switch
+              label={plugin.title()}
+              data-plugin={plugin.id}
+              checked={ctx.plugins.isEnabled(plugin.id)}
+              onChange={(checked) => void change(plugin, checked)}
+            />
+          </SettingRow>
+        ))}
+      </SettingCard>
+    </>
   )
 }
 
@@ -228,15 +341,7 @@ export function HotkeySettings({ ctx, sought }: SettingsSectionProps) {
   const actions = useObservable(ctx.actions.list)
   const overrides = useObservable(ctx.actions.overrides)
   const [recording, setRecording] = useState<string | null>(null)
-  const [query, setQuery] = useState('')
-  const [filter, setFilter] = useState<HotkeyFilter>('all')
-  // what was searched for is not to be filtered out
-  const [led, setLed] = useState(sought)
-  if (led !== sought) {
-    setLed(sought)
-    setQuery('')
-    setFilter('all')
-  }
+  const { query, setQuery, filter, setFilter } = useListFilter<HotkeyFilter>(sought, 'all')
   const lost = new Map(ctx.actions.conflicts().map((conflict) => [conflict.lost, conflict.kept]))
 
   useEffect(() => {
@@ -255,7 +360,7 @@ export function HotkeySettings({ ctx, sought }: SettingsSectionProps) {
     return () => window.removeEventListener('keydown', onKey, true)
   }, [ctx, recording])
 
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean)
+  const words = wordsOf(query)
   const all = actions
     .map((action) => {
       const hotkey = ctx.actions.hotkeyOf(action)
@@ -281,26 +386,16 @@ export function HotkeySettings({ ctx, sought }: SettingsSectionProps) {
   const filters = HOTKEY_FILTERS.filter((by) => by !== 'conflict' || by === filter || lost.size > 0)
   return (
     <>
-      <div className="topos-hotkey-filter">
-        <SearchField
-          label={t('core.hotkeys.filter')}
-          placeholder={t('core.hotkeys.filter')}
-          clearLabel={t('core.settings.searchClear')}
-          value={query}
-          onChange={setQuery}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape' || !query) return
-            event.preventDefault()
-            setQuery('')
-          }}
-        />
-        <SegmentedControl<HotkeyFilter>
-          label={t('core.hotkeys.filterBy')}
-          value={filter}
-          options={filters.map((value) => ({ value, label: t(`core.hotkeys.filter.${value}`) }))}
-          onChange={setFilter}
-        />
-      </div>
+      <ListFilter<HotkeyFilter>
+        ctx={ctx}
+        label={t('core.hotkeys.filter')}
+        query={query}
+        onQuery={setQuery}
+        by={t('core.hotkeys.filterBy')}
+        value={filter}
+        options={filters.map((value) => ({ value, label: t(`core.hotkeys.filter.${value}`) }))}
+        onChange={setFilter}
+      />
       <SettingCard>
         {shown.length === 0 && <p className="topos-setting-empty">{t('core.hotkeys.none')}</p>}
         <div className="topos-hotkeys" role="list">

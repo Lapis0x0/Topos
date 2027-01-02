@@ -67,6 +67,25 @@ describe('host and client over a real WebSocket', () => {
     expect([...(await client.fs.read('blob.bin'))]).toEqual([...bytes])
   })
 
+  it('leaves a plugin without an answer that was unloaded while it asked, and no other', async () => {
+    await startClient()
+    const settled: string[] = []
+    const plugin = (ctx: Context) => {
+      const gone = ctx.remote.service('gone' as never) as unknown as Record<string, () => Promise<unknown>>
+      gone.ask!().then(
+        () => settled.push('answered'),
+        () => settled.push('failed'),
+      )
+    }
+    plugin.inject = ['remote']
+    const leaving = client.use(plugin)
+    await leaving
+    await leaving.dispose()
+    await client.use(plugin)
+    await waitFor(() => settled.length > 0)
+    expect(settled).toEqual(['failed'])
+  })
+
   it('passes typed errors through', async () => {
     await startClient()
     await expect(client.fs.read('missing.md')).rejects.toSatisfy((e) => isToposError(e, 'NOT_FOUND'))

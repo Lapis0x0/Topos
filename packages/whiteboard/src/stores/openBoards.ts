@@ -24,6 +24,10 @@ export class OpenBoards {
     }
   }
 
+  all(): readonly WhiteboardCanvas[] {
+    return [...this.canvases]
+  }
+
   /** `canvas` was just used: pressed, or focused. */
   touch(canvas: WhiteboardCanvas): void {
     if (!this.canvases.has(canvas)) return

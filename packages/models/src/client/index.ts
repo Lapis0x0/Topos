@@ -1,6 +1,7 @@
 import type { Context } from '@topos/cordis'
 import { showSettings } from '@topos/core/client'
 import { modelsMessages } from '../i18n/index.ts'
+import { OPEN_MODEL_SETTINGS } from '../shared/index.ts'
 import { RemoteModels } from './service.ts'
 import { MODELS_SECTION } from './settings/section.ts'
 
@@ -9,9 +10,6 @@ export { editModels } from './edits.ts'
 export { MODELS_SECTION } from './settings/section.ts'
 export { modelsConfig, modelsValues, RemoteModels } from './service.ts'
 export { ModelSelect, NoModels, useModelsConfig, type ModelSelectProps } from './settings/controls.tsx'
-
-/** The action that opens where models are set up, for whoever finds that there is none to ask. */
-export const OPEN_MODEL_SETTINGS = 'models.settings'
 
 function openSettings(ctx: Context) {
   ctx.actions.register({

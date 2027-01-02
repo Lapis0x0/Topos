@@ -11,6 +11,7 @@ import {
 } from 'react'
 import type { Context } from '@topos/cordis'
 import { Icon, Row, SearchField, SegmentedControl } from '@topos/ui'
+import { PluginAbsent } from '../framework/PluginAbsent.tsx'
 import type { PageViewProps, RevealRequest } from '../framework/views.ts'
 import { LOCALES } from '../i18n.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
@@ -31,12 +32,15 @@ import { useObservable, useT } from '../ui/hooks.ts'
  * shown in the desktop app's settings window or in a dialog, never in a tab,
  * and draws up to its own top edge.
  */
-export function SettingsView({ ctx, target, setAddress, reveal }: PageViewProps) {
+export function SettingsView({ ctx, address, target, setAddress, reveal }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
   const asked = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
   // a section loads when it is first opened: the one before stays until it is there, so that no empty page comes between
-  const { page, tabs, shown } = settingsAt(sections, useDeferredValue(asked.shown?.id ?? ''))
+  const there = settingsAt(sections, useDeferredValue(asked.shown?.id ?? ''))
+  const { page, tabs, shown } = asked.page ? there : asked
+  // the page of a plugin that is switched off, or has not registered all of it yet
+  const owner = shown?.component ? undefined : ctx.plugins.ownerOf(address)
   const body = useRef<HTMLDivElement>(null)
   const at = tabs.findIndex(({ id }) => id === shown?.id)
   const [entered, setEntered] = useState<{ id?: string; page?: string; at: number; from?: 'left' | 'right' }>({
@@ -78,6 +82,8 @@ export function SettingsView({ ctx, target, setAddress, reveal }: PageViewProps)
                 <shown.component ctx={shown.ctx} sought={sought?.label} />
               </div>
             </Suspense>
+          ) : owner ? (
+            <PluginAbsent ctx={ctx} plugin={owner} />
           ) : (
             <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />
           )}
@@ -221,7 +227,7 @@ function SettingsNav({ ctx, current }: { ctx: Context; current?: string }) {
       ) : (
         <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
           {SETTINGS_GROUPS.map((group) => {
-            const listed = pages.filter((page) => (page.group ?? 'features') === group)
+            const listed = pages.filter((page) => (page.group ?? 'plugins') === group)
             if (listed.length === 0) return null
             return (
               <Fragment key={group}>

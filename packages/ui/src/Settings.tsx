@@ -10,7 +10,7 @@ import {
 } from 'react'
 import { cx } from './Button.tsx'
 import { TextField } from './Field.tsx'
-import { Icon } from './Icon.tsx'
+import { Icon, type IconSource } from './Icon.tsx'
 
 /** Settings that belong together: a name and what they are for if the page does not say, then a panel with a row for each. */
 export function SettingCard({
@@ -46,6 +46,7 @@ export function SettingCard({
 export function SettingRow({
   label,
   name = label,
+  icon,
   description,
   aside,
   stacked,
@@ -54,6 +55,8 @@ export function SettingRow({
   label: string
   /** What the search of the settings knows it by, where the label says more, such as a version. */
   name?: string
+  /** Before the name, in a list of things that each have one. */
+  icon?: IconSource
   description?: string
   /** At the right of the name of a stacked setting. */
   aside?: ReactNode
@@ -62,6 +65,7 @@ export function SettingRow({
 }) {
   return (
     <div className="topos-setting" data-setting={name} data-stacked={stacked || undefined}>
+      {icon && <Icon icon={icon} size={20} />}
       <div className="topos-setting-text">
         <div className="topos-setting-label">{label}</div>
         {description && <div className="topos-setting-description">{description}</div>}

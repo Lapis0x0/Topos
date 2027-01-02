@@ -1,6 +1,7 @@
 import { usePageHeader, type PageViewProps } from '@topos/core/client'
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Chat } from '../components/chat-view/Chat.tsx'
+import type { SavedDraft } from '../components/chat-view/useChatInput.ts'
 import { ChatProviders, useChatSettings } from './ChatProviders.tsx'
 import { AGENT_CONFIG } from './settings.ts'
 import { Modals } from '../platform/modals.ts'
@@ -8,7 +9,9 @@ import { chatAddress } from './open-chat.ts'
 import { RemoteScope } from './remote-scope.ts'
 
 /** `topos:chat/<conversation>`: a chat window. Without a conversation it starts a new one. */
-export function ChatPage({ ctx, target, setAddress }: PageViewProps) {
+export function ChatPage({ ctx, target, setAddress, state, onStateChange }: PageViewProps<{ draft?: SavedDraft }>) {
+  const [savedDraft] = useState(state?.draft)
+  const onDraftChange = useCallback((draft: SavedDraft | undefined) => onStateChange({ draft }), [onStateChange])
   const pageHeader = usePageHeader()
   const { connection } = ctx.agent
   const [app] = useState(() => ctx.agent.createApp(new Modals()))
@@ -47,6 +50,8 @@ export function ChatPage({ ctx, target, setAddress }: PageViewProps) {
             initialConversation={initial}
             requestedConversationId={requested}
             pageHeader={pageHeader}
+            savedDraft={savedDraft}
+            onDraftChange={onDraftChange}
             onConversationChange={onConversationChange}
           />
         </ChatProviders>

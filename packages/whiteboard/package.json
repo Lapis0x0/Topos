@@ -6,7 +6,8 @@
   "exports": {
     "./client": "./src/client/index.ts",
     "./client/styles.css": "./src/styles/index.css",
-    "./host": "./src/host/index.ts"
+    "./host": "./src/host/index.ts",
+    "./host/metadata": "./src/host/metadata.ts"
   },
   "dependencies": {
     "@codemirror/view": "6.43.4",

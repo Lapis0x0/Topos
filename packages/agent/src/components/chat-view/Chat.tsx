@@ -36,7 +36,7 @@ import { confirmDeleteProject, openProjectSettings as showProjectSettings } from
 import { useConversationProject } from './projects/useConversationProject.ts'
 import { ChatSidebar, type ChatSidebarHandle } from './sidebar/ChatSidebar.tsx'
 import { useChatSidebarLayout } from './sidebar/useChatSidebarLayout.ts'
-import { newInputMessage, useChatInput } from './useChatInput.ts'
+import { newInputMessage, type SavedDraft, useChatInput } from './useChatInput.ts'
 import { useChatNavigation } from './useChatNavigation.ts'
 import { useMentionableName } from './chat-input/useMentionableName.ts'
 import { useComposedDrafts } from './useComposedDrafts.ts'
@@ -69,6 +69,9 @@ export type ChatProps = {
   /** 视图的地址指着的对话；地址从外面换了就去打开它。 */
   requestedConversationId: string | undefined
   pageHeader: ChatHeaderProps['pageHeader']
+  /** 上次关上时输入框里还没发出去的内容，以及它变了之后怎么记下来。 */
+  savedDraft: SavedDraft | undefined
+  onDraftChange: (draft: SavedDraft | undefined) => void
   /** 显示着的对话换了，还没发出第一条消息的新对话是 undefined。 */
   onConversationChange: (conversationId: string | undefined) => void
 }
@@ -80,6 +83,8 @@ export function Chat({
   initialConversation,
   requestedConversationId,
   pageHeader,
+  savedDraft,
+  onDraftChange,
   onConversationChange,
 }: ChatProps) {
   const app = useApp()
@@ -146,7 +151,7 @@ export function Chat({
     handleMainInputMentionablesChange,
     handleMainInputMentionableDelete,
     handleMainInputSkillsChange,
-  } = useChatInput(app, activeRuntimeId)
+  } = useChatInput(app, activeRuntimeId, { savedDraft, onDraftChange })
 
   const activeFile = useActiveFile()
   const conversationProjectRef = useRef<ChatProject | null>(null)

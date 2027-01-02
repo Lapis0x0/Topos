@@ -3,7 +3,9 @@ import { act, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@topos/cordis'
+import { Config } from '../config.ts'
 import { I18n } from '../i18n.ts'
+import { PluginManager } from '../plugins.ts'
 import { useCtx } from '../ui/hooks.ts'
 import { FrameworkContext } from '../ui/hooks.ts'
 import { coreMessages } from '../messages.ts'
@@ -37,8 +39,10 @@ async function setup() {
   root.i18n.define(coreMessages)
   await root.use(Vault)
   await root.use(Addresses)
+  await root.use(Config)
   await root.use(Decorations)
   await root.use(Views)
+  await root.use(PluginManager, { catalog: [] })
   await root.use(fileAddresses)
   root.addresses.registerFileType({ id: 'md', extensions: ['md'], icon: 'note', hideExtension: true })
   return root

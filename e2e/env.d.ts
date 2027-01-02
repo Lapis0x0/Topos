@@ -1,27 +1,32 @@
 // The development and test handle the client installs (apps/client/src/main.ts).
 interface Window {
   topos?: {
-    enable(name: 'wikilinks'): Promise<void>
-    disable(name: 'wikilinks'): Promise<void>
-    enabled(name: 'wikilinks'): boolean
+    enable(name: 'wikilinks' | 'yolo' | 'whiteboard'): Promise<void>
+    disable(name: 'wikilinks' | 'yolo' | 'whiteboard'): Promise<void>
+    enabled(name: 'wikilinks' | 'yolo' | 'whiteboard'): boolean
     /** As much of the app's context as a test uses to set something up. */
     root: {
       workspace: { open(address: string): unknown; openModal(address: string): unknown }
       settings: {
         sections: {
-          getSnapshot(): {
+          getSnapshot(): readonly {
             id: string
             component?: unknown
             items?: (t: (key: string, params?: Record<string, string | number>) => string) => { label: string; under?: string }[]
           }[]
         }
       }
+      actions: { list: { getSnapshot(): readonly { id: string }[] } }
+      views: { definitions: { getSnapshot(): readonly { id: string }[] } }
+      events: object
+      vaultOps: { rename(from: string, to: string): Promise<unknown> }
       i18n: { t(key: string, params?: Record<string, string | number>): string }
       config: { update(namespace: string, patch: Readonly<Record<string, unknown>>): Promise<void> }
       remote: {
         service(name: 'models'): {
           setSecrets(providerId: string, change: { baseUrl: string; key: string; headers: [] }): Promise<void>
         }
+        service(name: 'agent'): { tools(): Promise<readonly { name: string }[]> }
       }
       agent: {
         compose(draft: object): void

@@ -8,6 +8,7 @@ import { coreMessages } from '../messages.ts'
 import { I18n } from '../i18n.ts'
 import { Vault } from '../vault.ts'
 import { Config } from '../config.ts'
+import { PluginManager } from '../plugins.ts'
 import { Workspace } from '../workspace.ts'
 import { Addresses } from '../framework/addresses.ts'
 import { Decorations } from '../framework/decorations.ts'
@@ -49,6 +50,7 @@ async function setup() {
   await root.use(Addresses)
   await root.use(Decorations)
   await root.use(Views)
+  await root.use(PluginManager, { catalog: [] })
   await root.use(Actions)
   // the status bar counts the links to the current note
   root.provide('remote', { subscribe: () => () => {}, service: () => ({ backlinks: async () => [] }) } as never)

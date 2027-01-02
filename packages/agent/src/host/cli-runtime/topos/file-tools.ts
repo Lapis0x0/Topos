@@ -23,6 +23,9 @@ const STRUCTURED: Record<string, { read: string; edit: string; create: string }>
   yoloboard: { read: 'read_board', edit: 'edit_board', create: 'create_board' },
 }
 
+/** A plugin that is off has taken its tools along. */
+const WITHOUT = 'Without such a tool, whiteboards are switched off: say so, and that the settings switch them on under Plugins.'
+
 const extensionOf = (path: string) => /\.([^./\\]+)$/.exec(path)?.[1]?.toLowerCase() ?? ''
 
 export interface FileToolsHost {
@@ -128,7 +131,7 @@ export function fileTools({ fs, vault }: FileToolsHost): ToposTool[] {
       async run({ path, offset, limit }) {
         const target = await look(path)
         const structured = STRUCTURED[extensionOf(target.absolute)]
-        if (structured) throw new Error(`${show(target)} is a whiteboard. Read it with ${structured.read}.`)
+        if (structured) throw new Error(`${show(target)} is a whiteboard. Read it with ${structured.read}. ${WITHOUT}`)
         const mimeType = IMAGES[extensionOf(target.absolute)]
         if (mimeType) {
           const data = await readFile(target.absolute)
@@ -267,7 +270,7 @@ function refuseStructured(path: string): void {
   const own = STRUCTURED[extensionOf(path)]
   if (own)
     throw new Error(
-      `${path} is a whiteboard, and changing it as text would break it. Change it with ${own.edit}, or make a new one with ${own.create}.`,
+      `${path} is a whiteboard, and changing it as text would break it. Change it with ${own.edit}, or make a new one with ${own.create}. ${WITHOUT}`,
     )
 }
 

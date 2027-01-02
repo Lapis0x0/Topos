@@ -56,8 +56,8 @@ export interface Action {
   multiple?: boolean
   /** Show it as a button in the header of pages whose address it applies to. Needs `icon`. */
   header?: boolean
-  /** Keep it at hand on the ribbon, the strip along the window's left edge. For a global action with an `icon`. */
-  ribbon?: boolean
+  /** Keep it at hand on the ribbon, the strip along the window's left edge. For a global action with an `icon`. A number is its place there until the person drags it, lower first; `true` is 0. */
+  ribbon?: boolean | number
   /** The address it leads to. Dots other plugins put on that address show on its ribbon button. */
   opens?: string
   /**

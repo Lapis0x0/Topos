@@ -198,6 +198,17 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
     }
   }
 
+  // before what brings in work, to be undone after it
+  ctx.effect(() => async () => {
+    disposed = true
+    clearTimeout(publishTimer)
+    auto.dispose()
+    await service.dispose()
+    await models.dispose()
+    await embedder?.value.dispose?.()
+    await chain
+  })
+
   ctx.rpc.expose('knowledge', {
     state: async () => {
       await ready
@@ -249,14 +260,5 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
   })
 
   ctx.on('fs/changed', onChanges)
-  ctx.effect(() => async () => {
-    disposed = true
-    clearTimeout(publishTimer)
-    auto.dispose()
-    await service.dispose()
-    await models.dispose()
-    await embedder?.value.dispose?.()
-    await chain
-  })
 }
 knowledgeHost.inject = ['fs', 'metadata', 'rpc', 'agentTools', 'net']

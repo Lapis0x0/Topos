@@ -9,6 +9,7 @@ import { HostLinkResolver } from './links.ts'
 import { AgentEdits } from './agent-edits.ts'
 import { fsRemote, linksRemote, metadataRemote, pendingEditsRemote, vaultInfoRemote, vaultRemote } from './remote-services.ts'
 import { MetadataIndex, type MetadataIndexConfig } from './metadata.ts'
+import { HostPlugins, type HostPlugin } from './plugins.ts'
 import { VaultOperations } from './vault-ops.ts'
 
 export * from '../shared/index.ts'
@@ -21,6 +22,7 @@ export { HostLinkResolver } from './links.ts'
 export { AgentEdits } from './agent-edits.ts'
 export { fsRemote, linksRemote, metadataRemote, vaultInfoRemote, vaultRemote } from './remote-services.ts'
 export { MetadataIndex, type MetadataExtractor, type MetadataIndexConfig } from './metadata.ts'
+export { HostPlugins, type HostPlugin } from './plugins.ts'
 export { VaultOperations, type VaultOperationsApi } from './vault-ops.ts'
 
 export interface CoreHostConfig extends HostServerConfig {
@@ -28,6 +30,8 @@ export interface CoreHostConfig extends HostServerConfig {
   vault: string
   metadata?: MetadataIndexConfig
   net?: NetConfig
+  /** What can be switched off in the settings, loaded while it is on. */
+  plugins?: readonly HostPlugin[]
 }
 
 /** Every core host plugin, in one call: file system, link resolution, RPC and the HTTP server. */
@@ -47,5 +51,7 @@ export function coreHost(ctx: Context, config: CoreHostConfig) {
   ctx.use(pendingEditsRemote)
   ctx.use(vaultRemote)
   ctx.use(vaultInfoRemote, { name: basename(resolve(config.vault)) })
+  // before anyone can call: a call waits for the plugin that answers it
+  ctx.use(HostPlugins, { catalog: config.plugins ?? [] })
   ctx.use(HostServer, config)
 }

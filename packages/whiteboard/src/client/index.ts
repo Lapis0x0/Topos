@@ -23,7 +23,7 @@ export function whiteboardView(ctx: Context) {
     title: () => t('command.newWhiteboard'),
     icon: 'board',
     group: 'edit',
-    ribbon: true,
+    ribbon: 10,
     run: () => {
       const current = ctx.workspace.current()?.address
       const target = current === undefined ? undefined : parseAddress(current)

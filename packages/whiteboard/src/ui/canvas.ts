@@ -3473,6 +3473,19 @@ export class WhiteboardCanvas {
     if (this.domReady) this.cardGeneration.stop()
   }
 
+  /** A model to write with came or went: the card selected, or typed in, offers what there is now. */
+  followWriter(): void {
+    if (!this.domReady) return
+    const selected = [...this.selectedIds]
+    if (selected.length === 1) {
+      // what a selected card shows, and whether it has a DOM to show it in, is settled as it is selected
+      this.setSelection([])
+      this.setSelection(selected)
+    }
+    const editing = this.editing.editingNodeId()
+    if (editing !== null) this.cardGeneration.syncCard(editing)
+  }
+
   /** Clears both kinds of selection — what a click on empty canvas, or
    * entering a card's editor, means. */
   private clearSelection(): void {
