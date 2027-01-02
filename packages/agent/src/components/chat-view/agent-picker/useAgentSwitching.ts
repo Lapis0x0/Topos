@@ -2,7 +2,7 @@ import { useCallback, useMemo } from 'react'
 
 import type { CliRuntimeId } from '../../../core/cli-runtime/index.ts'
 
-import { type AgentRef, getAgentRuntimeId, resolveCurrentAgentRef } from './agentRef.ts'
+import { type AgentRef, getAgentRuntimeId, agentOf } from './agentRef.ts'
 
 /** 切换运行时时要落在哪个对话上。 */
 export type CliConversationTarget = {
@@ -21,33 +21,33 @@ export type CliConversationTarget = {
  */
 export function useAgentSwitching({
   activeRuntimeId,
-  hermesProfileId,
+  activeProfileId,
   handleRuntimeChange,
   handleNewChat,
-  switchHermesProfile,
+  switchProfile,
 }: {
   activeRuntimeId: CliRuntimeId
-  hermesProfileId: string | undefined
+  activeProfileId: string | undefined
   handleRuntimeChange: (runtimeId: CliRuntimeId, target?: CliConversationTarget) => void
   handleNewChat: () => void
-  switchHermesProfile: (profileId: string | undefined) => void
+  switchProfile: (profileId: string | undefined) => void
 }) {
-  const currentAgent = useMemo(() => resolveCurrentAgentRef(activeRuntimeId, hermesProfileId), [activeRuntimeId, hermesProfileId])
+  const currentAgent = useMemo(() => agentOf(activeRuntimeId, activeProfileId), [activeRuntimeId, activeProfileId])
 
   const run = useCallback(
     (ref: AgentRef, newChat: boolean) => {
       const runtimeId = getAgentRuntimeId(ref)
-      const profileId = ref.kind === 'hermes' ? ref.profileId : undefined
+      const profileId = ref.kind === 'cli' ? undefined : ref.profileId
       if (runtimeId !== activeRuntimeId) {
         handleRuntimeChange(runtimeId, { newConversation: newChat, profileId })
-      } else if (ref.kind === 'hermes' && profileId !== hermesProfileId) {
+      } else if (ref.kind !== 'cli' && profileId !== activeProfileId) {
         // 换 profile 本身就开一个该 profile 下的新对话
-        switchHermesProfile(profileId)
+        switchProfile(profileId)
       } else if (newChat) {
         handleNewChat()
       }
     },
-    [activeRuntimeId, handleNewChat, handleRuntimeChange, hermesProfileId, switchHermesProfile],
+    [activeRuntimeId, handleNewChat, handleRuntimeChange, activeProfileId, switchProfile],
   )
 
   const switchAgent = useCallback((ref: AgentRef) => run(ref, false), [run])

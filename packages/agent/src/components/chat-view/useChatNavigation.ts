@@ -1,6 +1,7 @@
 import { type Dispatch, type MutableRefObject, type SetStateAction, useCallback, useRef } from 'react'
 import { v4 as uuidv4 } from 'uuid'
 
+import { hasProfiles } from '../../core/cli-runtime/types.ts'
 import { useLanguage } from '../../contexts/language-context.tsx'
 import type {
   CliConversationController,
@@ -41,8 +42,8 @@ export type UseChatNavigationParams = {
   preferencesStore: ConversationPreferencesStore
   cliPreferenceSettingsRef: MutableRefObject<ChatSettings>
   cliModelCatalog: ReadonlyMap<CliRuntimeId, readonly CliRuntimeModel[]>
-  hermesProfileId: string | undefined
-  setHermesProfileId: (profileId: string | undefined) => void
+  activeProfileId: string | undefined
+  setActiveProfileId: (profileId: string | undefined) => void
   setCliConversationController: (controller: CliConversationController) => void
   setCliConversationId: (conversationId: string) => void
   transitionCliSession: (action: (isCurrent: () => boolean) => void | Promise<void>) => Promise<boolean>
@@ -64,8 +65,8 @@ export function useChatNavigation({
   preferencesStore,
   cliPreferenceSettingsRef,
   cliModelCatalog,
-  hermesProfileId,
-  setHermesProfileId,
+  activeProfileId,
+  setActiveProfileId,
   setCliConversationController,
   setCliConversationId,
   transitionCliSession,
@@ -107,7 +108,7 @@ export function useChatNavigation({
             resolveCliRuntimePreference(cliPreferenceSettingsRef.current, runtimeId, cliModelCatalog.get(runtimeId) ?? []),
           )
         }
-        if (runtimeId === 'hermes') setHermesProfileId(profileId)
+        setActiveProfileId(hasProfiles(runtimeId) ? profileId : undefined)
         setCliConversationController(controller)
         setCliConversationId(uuidv4())
         showRuntime(runtimeId)
@@ -121,20 +122,20 @@ export function useChatNavigation({
       scope,
       setCliConversationController,
       setCliConversationId,
-      setHermesProfileId,
+      setActiveProfileId,
       showRuntime,
       transitionCliSession,
     ],
   )
 
-  /** 开新对话，留在此刻的 CLI（和 Hermes 的 profile）上；草稿留在输入框里。 */
+  /** 开新对话，留在此刻的 Agent 上；草稿留在输入框里。 */
   const handleNewChat = useCallback(() => {
     const isLatest = beginNavigation()
     void transitionCliSession((isCurrent) => {
       if (!isCurrent() || !isLatest()) return
-      createFreshCliConversation(activeRuntimeId, activeRuntimeId === 'hermes' ? hermesProfileId : undefined)
+      createFreshCliConversation(activeRuntimeId, activeProfileId)
     })
-  }, [activeRuntimeId, beginNavigation, createFreshCliConversation, hermesProfileId, transitionCliSession])
+  }, [activeRuntimeId, beginNavigation, createFreshCliConversation, activeProfileId, transitionCliSession])
 
   const handleLoadConversation = useCallback(
     async (conversationId: string) => {
@@ -173,7 +174,7 @@ export function useChatNavigation({
           // under, unless that profile is gone and a session of the default
           // one took its place (see `resolveHermesSessionFallbackUpdate`).
           const fallback = resolveHermesSessionFallbackUpdate(runtimeId, result.controller.getSnapshot())
-          setHermesProfileId(fallback ? fallback.hermesProfileId : runtimeId === 'hermes' ? ref.profileId : undefined)
+          setActiveProfileId(fallback ? fallback.hermesProfileId : ref.profileId)
           prunePrePlanCliMode(prePlanCliModeByConversationRef, conversationId, runtimeId, modePreference.mode)
           if (fallback) {
             void createOrTouchCliConversation(conversationId, fallback.cliSession).catch((error: unknown) => {
@@ -197,7 +198,7 @@ export function useChatNavigation({
       scope,
       setCliConversationController,
       setCliConversationId,
-      setHermesProfileId,
+      setActiveProfileId,
       settings,
       showRuntime,
       t,

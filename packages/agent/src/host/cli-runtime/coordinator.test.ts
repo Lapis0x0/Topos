@@ -39,6 +39,9 @@ const createHost = (vaultPath: string): CliHost => {
   }
 }
 
+/** These tests bring their own factories. */
+const NO_AGENT = { create: () => new TestRuntime('topos') }
+
 class TestRuntime implements CliRuntime {
   readonly listeners = new Set<CliRuntimeEventListener>()
   readonly cancel = vi.fn(async () => undefined)
@@ -131,6 +134,7 @@ const runtimeHarness = () => {
   const createAntigravityRuntime = vi.fn(() => new TestRuntime('antigravity'))
   const createOpencodeRuntime = vi.fn(() => new TestRuntime('opencode'))
   const factories: CliRuntimeFactories = {
+    topos: { create: () => new TestRuntime('topos') },
     'claude-code': { create: createClaudeRuntime },
     codex: { create: createCodexRuntime },
     hermes: { create: createHermesRuntime },
@@ -160,6 +164,7 @@ const runtimeHarness = () => {
 const createCoordinator = async (harness = runtimeHarness()) => ({
   harness,
   coordinator: await createCliRuntimeCoordinator({
+    topos: NO_AGENT,
     host: createHost('/vault/root'),
     loadRuntimeFactories: () => harness.factories,
   }),
@@ -179,6 +184,7 @@ describe('CLI runtime coordinator', () => {
     const loadRuntimeFactories = vi.fn(() => harness.factories)
 
     await createCliRuntimeCoordinator({
+      topos: NO_AGENT,
       host,
       getClaudeRuntimeOptions,
       getCodexRuntimeOptions,
@@ -187,6 +193,7 @@ describe('CLI runtime coordinator', () => {
 
     expect(loadRuntimeFactories).toHaveBeenCalledWith({
       host,
+      topos: NO_AGENT,
       vaultPath: '/vault/loader',
       getClaudeRuntimeOptions,
       getCodexRuntimeOptions,
@@ -197,6 +204,7 @@ describe('CLI runtime coordinator', () => {
     const harness = runtimeHarness()
     const host = createHost('/vault/current')
     const coordinator = await createCliRuntimeCoordinator({
+      topos: NO_AGENT,
       host,
       loadRuntimeFactories: () => harness.factories,
     })

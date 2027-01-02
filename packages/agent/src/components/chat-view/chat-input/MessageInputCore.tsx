@@ -29,7 +29,7 @@ import {
 import { useApp } from '../../../contexts/app-context.tsx'
 import { useLanguage } from '../../../contexts/language-context.tsx'
 import { useSettings } from '../../../contexts/settings-context.tsx'
-import type { ChatMode } from '../../../core/agent/chat-mode.ts'
+import type { ChatModeSelectValue } from '../../../core/agent/chat-mode.ts'
 import { type LiteSkillEntry } from '../../../core/skills/skills.ts'
 import { type SnippetEntry } from '../../../core/snippets/snippets.ts'
 import { type ChatSelectedSkill } from '../../../types/chat.ts'
@@ -94,9 +94,9 @@ export type MessageInputCoreProps = {
   allowImageAttachments?: boolean
 
   mentionMenuMode?: 'direct-search' | 'entry'
-  currentChatMode?: ChatMode
-  chatModeOptions?: readonly ChatMode[]
-  onSelectChatMode?: (mode: ChatMode) => void
+  currentChatMode?: ChatModeSelectValue
+  chatModeOptions?: readonly ChatModeSelectValue[]
+  onSelectChatMode?: (mode: ChatModeSelectValue) => void
   skills?: LiteSkillEntry[]
   snippets?: SnippetEntry[]
   onCreateSnippetsFile?: () => void

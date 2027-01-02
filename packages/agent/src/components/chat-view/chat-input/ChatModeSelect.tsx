@@ -1,9 +1,10 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Bot, ChevronDown, ChevronUp, InfinityIcon, ListTodo } from '../../../platform/icons.tsx'
+import { Bot, ChevronDown, ChevronUp, InfinityIcon, ListTodo, MessageSquare } from '../../../platform/icons.tsx'
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useLanguage } from '../../../contexts/language-context.tsx'
 import type { ChatModeSelectValue, ToolChatMode } from '../../../core/agent/chat-mode.ts'
+import type { ChatRuntimeCapabilities } from '../../../core/cli-runtime/capabilities.ts'
 import { isToolChatMode } from '../../../core/agent/chat-mode.ts'
 import { getNodeWindow } from '../../../utils/dom/window-context.ts'
 import { YoloDropdownContent } from '../../common/popover/index.ts'
@@ -11,6 +12,12 @@ import { YoloDropdownContent } from '../../common/popover/index.ts'
 export const CLAUDE_CODE_CHAT_MODES: readonly ChatModeSelectValue[] = ['agent', 'plan']
 
 export const CODEX_CHAT_MODES: readonly ChatModeSelectValue[] = ['agent']
+
+/** Topos's own agent: approving everything is a mode of its own, by name, rather than a switch on Agent. */
+export const TOPOS_CHAT_MODES: readonly ChatModeSelectValue[] = ['ask', 'agent', 'agent-yolo']
+
+export const chatModesOf = ({ supportsAskMode, supportsPlanMode }: ChatRuntimeCapabilities): readonly ChatModeSelectValue[] =>
+  supportsAskMode ? TOPOS_CHAT_MODES : supportsPlanMode ? CLAUDE_CODE_CHAT_MODES : CODEX_CHAT_MODES
 
 /**
  * Whether the menu shows YOLO switches at all. Each tool mode owns its own
@@ -45,12 +52,28 @@ type ModeOption = {
 
 const MODE_OPTIONS: ModeOption[] = [
   {
+    value: 'ask',
+    labelKey: 'chatMode.ask',
+    labelFallback: 'Ask',
+    descKey: 'chatMode.askDesc',
+    descFallback: 'Looks things up, changes nothing',
+    icon: <MessageSquare size={16} />,
+  },
+  {
     value: 'agent',
     labelKey: 'chatMode.agent',
     labelFallback: 'Agent',
     descKey: 'chatMode.agentDesc',
     descFallback: 'Tools for complex tasks',
     icon: <Bot size={16} />,
+  },
+  {
+    value: 'agent-yolo',
+    labelKey: 'chatMode.agentYolo',
+    labelFallback: 'Agent (YOLO)',
+    descKey: 'chatMode.agentYoloDesc',
+    descFallback: 'Changes files and runs commands without asking',
+    icon: <InfinityIcon size={16} />,
   },
   {
     value: 'plan',

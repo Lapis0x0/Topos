@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import {
   type AgentRef,
   MAX_PINNED_AGENTS,
+  agentOf,
   getAgentRuntimeId,
   parseAgentRef,
-  resolveCurrentAgentRef,
   serializeAgentRef,
   togglePinnedAgent,
 } from './agentRef.ts'
@@ -13,6 +13,8 @@ describe('agentRef', () => {
   const refs: AgentRef[] = [
     { kind: 'cli', runtimeId: 'claude-code' },
     { kind: 'cli', runtimeId: 'omp' },
+    { kind: 'topos', profileId: undefined },
+    { kind: 'topos', profileId: 'writer' },
     { kind: 'hermes', profileId: undefined },
     { kind: 'hermes', profileId: 'research' },
   ]
@@ -26,21 +28,22 @@ describe('agentRef', () => {
   it('skips entries it does not recognise instead of guessing', () => {
     expect(parseAgentRef('cli:some-future-runtime')).toBeNull()
     expect(parseAgentRef('cli:hermes')).toBeNull()
+    expect(parseAgentRef('cli:topos')).toBeNull()
     expect(parseAgentRef('assistant:writer')).toBeNull()
     expect(parseAgentRef('module:x')).toBeNull()
     expect(parseAgentRef('no-prefix')).toBeNull()
   })
 
   it('maps agents to the runtime they run on', () => {
-    expect(refs.map(getAgentRuntimeId)).toEqual(['claude-code', 'omp', 'hermes', 'hermes'])
+    expect(refs.map(getAgentRuntimeId)).toEqual(['claude-code', 'omp', 'topos', 'topos', 'hermes', 'hermes'])
   })
 
   it('derives the current agent from the conversation runtime state', () => {
-    expect(resolveCurrentAgentRef('hermes', 'research')).toEqual({
+    expect(agentOf('hermes', 'research')).toEqual({
       kind: 'hermes',
       profileId: 'research',
     })
-    expect(resolveCurrentAgentRef('codex', 'research')).toEqual({
+    expect(agentOf('codex', 'research')).toEqual({
       kind: 'cli',
       runtimeId: 'codex',
     })

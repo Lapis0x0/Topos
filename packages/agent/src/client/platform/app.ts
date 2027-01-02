@@ -1,3 +1,4 @@
+import { assistantSettings } from '../assistants.ts'
 import type { Context } from '@topos/cordis'
 import {
   ADDRESSES_MIME,
@@ -195,6 +196,7 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
     },
     isDragged: (data) => data?.types.includes(ADDRESSES_MIME) ?? false,
     pathOfDropped: (file) => window.toposDesktop?.pathForFile(file) || null,
+    assistants: assistantSettings(ctx),
     openSettings: () => void workspace.openModal(settingsAddress('agent')),
   }
   return (modals = new Modals()) => ({ ...shared, modals })

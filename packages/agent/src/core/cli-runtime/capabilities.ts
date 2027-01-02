@@ -9,6 +9,8 @@ import type { CliRuntimeId } from './types.ts'
  * ahead of an actual guard that needs it.
  */
 export type ChatRuntimeCapabilities = Readonly<{
+  /** Ask mode: looks things up, changes nothing. */
+  supportsAskMode: boolean
   /** Shift+Tab plan-mode shortcut and plan/agent mode switching. */
   supportsPlanMode: boolean
   /** Shows the YOLO auto-approval toggle for this runtime. */
@@ -37,7 +39,21 @@ export type ChatRuntimeCapabilities = Readonly<{
 }>
 
 export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities> = {
+  topos: {
+    supportsAskMode: true,
+    supportsPlanMode: false,
+    showsYoloToggle: true,
+    needsWarmup: false,
+    hasNativeSkills: true,
+    hasNativeMcpPanel: true,
+    hasPluginManagement: false,
+    supportsMessageRewrite: true,
+    supportsContextCompaction: true,
+    supportsSubagentWatch: false,
+    supportsImageAttachments: true,
+  },
   'claude-code': {
+    supportsAskMode: false,
     supportsPlanMode: true,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -50,6 +66,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
     supportsImageAttachments: true,
   },
   codex: {
+    supportsAskMode: false,
     supportsPlanMode: false,
     showsYoloToggle: true,
     needsWarmup: true,
@@ -62,6 +79,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
     supportsImageAttachments: true,
   },
   hermes: {
+    supportsAskMode: false,
     supportsPlanMode: false,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -74,6 +92,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
     supportsImageAttachments: true,
   },
   pi: {
+    supportsAskMode: false,
     supportsPlanMode: false,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -89,6 +108,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
   // exposes exactly the same product surface — kept field-for-field identical
   // to `pi` above rather than guessing at extra capabilities.
   omp: {
+    supportsAskMode: false,
     supportsPlanMode: false,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -109,6 +129,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
   // it. Native skills are on: CodeBuddy marks which advertised commands are
   // skills (`isSkillCommand` in its profile).
   codebuddy: {
+    supportsAskMode: false,
     supportsPlanMode: true,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -125,6 +146,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
     supportsImageAttachments: true,
   },
   grok: {
+    supportsAskMode: false,
     supportsPlanMode: false,
     showsYoloToggle: false,
     needsWarmup: false,
@@ -141,6 +163,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
   // (offered together with its own workflow commands, which it does not
   // tell apart — see its profile).
   antigravity: {
+    supportsAskMode: false,
     supportsPlanMode: true,
     showsYoloToggle: true,
     needsWarmup: false,
@@ -157,6 +180,7 @@ export const RUNTIME_CAPABILITIES: Record<CliRuntimeId, ChatRuntimeCapabilities>
   // together with its own commands. It declares model, mode and reasoning
   // level as ACP config options.
   opencode: {
+    supportsAskMode: false,
     supportsPlanMode: true,
     showsYoloToggle: true,
     needsWarmup: false,

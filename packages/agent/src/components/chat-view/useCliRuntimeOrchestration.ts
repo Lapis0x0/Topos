@@ -51,6 +51,7 @@ import {
   shouldClearAcceptedCliDraft,
   shouldHydrateSeededCliSession,
 } from './cliChatIntegration.ts'
+import { knowsTime, seesCurrentFile } from './useChatSubmit.ts'
 import {
   type PrePlanCliModeMemory,
   normalizeCliModeForRuntime,
@@ -78,6 +79,8 @@ export type UseCliRuntimeOrchestrationParams = {
 
   activeRuntimeId: CliRuntimeId
   initialActiveRuntimeId: CliRuntimeId
+  /** The assistant a new conversation starts with. */
+  initialProfileId: string | undefined
   activeRuntimeIdRef: MutableRefObject<CliRuntimeId>
   setActiveRuntimeId: Dispatch<SetStateAction<CliRuntimeId>>
   cliModeRequestGenerationRef: MutableRefObject<number>
@@ -115,6 +118,7 @@ export function useCliRuntimeOrchestration({
   createOrTouchCliConversation,
   activeRuntimeId,
   initialActiveRuntimeId,
+  initialProfileId,
   activeRuntimeIdRef,
   setActiveRuntimeId,
   cliModeRequestGenerationRef,
@@ -149,7 +153,8 @@ export function useCliRuntimeOrchestration({
     const controller =
       seededCliSessionRef?.runtimeId === initialActiveRuntimeId
         ? cliRuntimeScope.selectConversationSession(seededCliSessionRef)
-        : cliRuntimeScope.selectConversationRuntime(initialActiveRuntimeId)
+        : cliRuntimeScope.selectConversationRuntime(initialActiveRuntimeId, initialProfileId)
+    if (!seededCliSessionRef && initialProfileId) registerCliConversationProfileId(controller, initialProfileId)
     if (!controller.getSnapshot().sessionRef && !controller.getSnapshot().configuration) {
       controller.stageConfiguration(
         resolveCliRuntimePreference(
@@ -178,16 +183,14 @@ export function useCliRuntimeOrchestration({
     mode: cliChatMode,
     yoloEnabled: cliYoloEnabled,
   })
-  // Which Hermes profile the current conversation is (or will be, once a
+  // Which assistant or Hermes profile the current conversation is (or will be, once a
   // session binds) tied to. `undefined` means the default profile — the
   // whole feature is designed so a single-profile user never has this
   // state deviate from "undefined", matching `CliSessionRef.profileId`'s
   // own convention. Synced from a resumed session's stored profile on
-  // seeded restore / history load (see `setHermesProfileId` below), and
-  // set explicitly by `switchHermesProfile`.
-  const [hermesProfileId, setHermesProfileId] = useState<string | undefined>(() =>
-    initialActiveRuntimeId === 'hermes' ? seededCliSessionRef?.profileId : undefined,
-  )
+  // seeded restore / history load (see `setActiveProfileId` below), and
+  // set explicitly by `switchProfile`.
+  const [activeProfileId, setActiveProfileId] = useState<string | undefined>(() => seededCliSessionRef?.profileId ?? initialProfileId)
   const [cliConversationSnapshot, setCliConversationSnapshot] = useState<CliConversationSnapshot>(() =>
     cliConversationController.getSnapshot(),
   )
@@ -363,9 +366,7 @@ export function useCliRuntimeOrchestration({
           // settled snapshot, not just the first load, to catch a
           // fallback from either load (see `resolveHermesSessionFallbackUpdate`).
           const fallbackUpdate = resolveHermesSessionFallbackUpdate(seededRef.runtimeId, result.controller.getSnapshot())
-          setHermesProfileId(
-            fallbackUpdate ? fallbackUpdate.hermesProfileId : seededRef.runtimeId === 'hermes' ? seededRef.profileId : undefined,
-          )
+          setActiveProfileId(fallbackUpdate ? fallbackUpdate.hermesProfileId : seededRef.profileId)
           if (fallbackUpdate) {
             void createOrTouchCliConversation(restoredConversationId, fallbackUpdate.cliSession).catch((error: unknown) => {
               console.error('Failed to persist Hermes fallback session', error)
@@ -431,10 +432,8 @@ export function useCliRuntimeOrchestration({
   const createFreshCliConversation = useCallback(
     (runtimeId: CliRuntimeId, profileId?: string): CliConversationController => {
       const controller = cliRuntimeScope.createConversationRuntime(runtimeId, profileId)
-      if (runtimeId === 'hermes') {
-        if (profileId) registerCliConversationProfileId(controller, profileId)
-        setHermesProfileId(profileId)
-      }
+      if (profileId) registerCliConversationProfileId(controller, profileId)
+      setActiveProfileId(profileId)
       controller.stageConfiguration(
         resolveCliRuntimePreference(cliPreferenceSettingsRef.current, runtimeId, cliModelCatalog.get(runtimeId) ?? []),
       )
@@ -456,31 +455,31 @@ export function useCliRuntimeOrchestration({
    * memories (separate `HERMES_HOME` directories/session databases), so
    * there is no in-place history migration to perform.
    */
-  const switchHermesProfile = useCallback(
+  const switchProfile = useCallback(
     (profileId: string | undefined) => {
       const action = resolveHermesProfileSwitchAction({
         activeRuntimeId,
         requestedProfileId: profileId,
-        currentProfileId: hermesProfileId,
+        currentProfileId: activeProfileId,
         hasMessages: (cliConversationController.getSnapshot().messages.length ?? 0) > 0,
       })
       if (action === 'noop') return
       if (action === 'new-conversation') {
         void transitionCliSession((isCurrent) => {
           if (!isCurrent()) return
-          createFreshCliConversation('hermes', profileId)
+          createFreshCliConversation(activeRuntimeId, profileId)
         })
         return
       }
       void transitionCliSession((isCurrent) => {
         if (!isCurrent()) return
-        const controller = cliRuntimeScope.createConversationRuntime('hermes', profileId)
+        const controller = cliRuntimeScope.createConversationRuntime(activeRuntimeId, profileId)
         if (profileId) registerCliConversationProfileId(controller, profileId)
         controller.stageConfiguration(
-          resolveCliRuntimePreference(cliPreferenceSettingsRef.current, 'hermes', cliModelCatalog.get('hermes') ?? []),
+          resolveCliRuntimePreference(cliPreferenceSettingsRef.current, activeRuntimeId, cliModelCatalog.get(activeRuntimeId) ?? []),
         )
         setCliConversationController(controller)
-        setHermesProfileId(profileId)
+        setActiveProfileId(profileId)
       })
     },
     [
@@ -489,7 +488,7 @@ export function useCliRuntimeOrchestration({
       cliModelCatalog,
       cliRuntimeScope,
       createFreshCliConversation,
-      hermesProfileId,
+      activeProfileId,
       transitionCliSession,
     ],
   )
@@ -588,24 +587,6 @@ export function useCliRuntimeOrchestration({
     void applyCliModePreference('claude-code', readPrePlanCliMode(prePlanCliModeByConversationRef, cliConversationId))
   }, [applyCliModePreference, cliConversationId, prePlanCliModeByConversationRef])
 
-  const handleCliModeSelectChange = useCallback(
-    (nextMode: ChatModeSelectValue) => {
-      if (activeRuntimeId === 'claude-code' && cliChatMode === 'plan' && nextMode === 'agent') {
-        restoreClaudeAgentMode()
-        return
-      }
-      void applyCliModePreference(
-        activeRuntimeId,
-        {
-          mode: nextMode,
-          yoloEnabled: nextMode === 'plan' ? false : cliYoloEnabled,
-        },
-        { rememberPrePlan: nextMode === 'plan' },
-      )
-    },
-    [activeRuntimeId, applyCliModePreference, cliChatMode, cliYoloEnabled, restoreClaudeAgentMode],
-  )
-
   const handleCliYoloChange = useCallback(
     (enabled: boolean) => {
       if (cliChatMode === 'plan') return
@@ -619,10 +600,15 @@ export function useCliRuntimeOrchestration({
             ),
           ],
           items: [
-            t(
-              'chatMode.fullAccessWarning.permission',
-              'Tools run without per-call approval. Dangerous command prefixes are still blocked.',
-            ),
+            activeRuntimeId === 'topos'
+              ? t(
+                  'chatMode.fullAccessWarning.everything',
+                  'Everything runs without asking: file changes, commands and the tools of MCP servers.',
+                )
+              : t(
+                  'chatMode.fullAccessWarning.permission',
+                  'Tools run without per-call approval. Dangerous command prefixes are still blocked.',
+                ),
             t('chatMode.fullAccessWarning.cost', 'Autonomous runs may consume significant model resources and incur higher costs.'),
             t('chatMode.fullAccessWarning.backup', 'Back up important content in advance to avoid unintended changes.'),
           ],
@@ -648,12 +634,33 @@ export function useCliRuntimeOrchestration({
         })
         return
       }
-      void applyCliModePreference(activeRuntimeId, {
-        mode: cliChatMode,
-        yoloEnabled: enabled,
-      })
+      void applyCliModePreference(activeRuntimeId, { mode: 'agent', yoloEnabled: enabled })
     },
     [activeRuntimeId, app, applyCliModePreference, cliChatMode, settings.chatOptions.fullAccessWarningConfirmed, t, updateSettings],
+  )
+
+  const handleCliModeSelectChange = useCallback(
+    (nextMode: ChatModeSelectValue) => {
+      if (RUNTIME_CAPABILITIES[activeRuntimeId].supportsAskMode) {
+        if (nextMode === 'agent-yolo') handleCliYoloChange(true)
+        else void applyCliModePreference(activeRuntimeId, { mode: nextMode, yoloEnabled: false })
+        return
+      }
+      if (nextMode === 'agent-yolo') return
+      if (activeRuntimeId === 'claude-code' && cliChatMode === 'plan' && nextMode === 'agent') {
+        restoreClaudeAgentMode()
+        return
+      }
+      void applyCliModePreference(
+        activeRuntimeId,
+        {
+          mode: nextMode,
+          yoloEnabled: nextMode === 'plan' ? false : cliYoloEnabled,
+        },
+        { rememberPrePlan: nextMode === 'plan' },
+      )
+    },
+    [activeRuntimeId, applyCliModePreference, cliChatMode, cliYoloEnabled, handleCliYoloChange, restoreClaudeAgentMode],
   )
 
   const handleClaudePlanShortcut = useCallback(
@@ -799,7 +806,7 @@ export function useCliRuntimeOrchestration({
           const environmentContext = await buildCliEnvironmentContext({
             app,
             runtimeId: activeRuntimeId,
-            currentFile: activeFile,
+            currentFile: seesCurrentFile(app, activeRuntimeId, activeProfileId) ? activeFile : null,
             currentFileViewState: app.workspace.getActiveViewState(),
             firstTurn: isFirstCliTurn(cliConversationController.getSnapshot().messages, sourceMessage.id),
             project: getConversationProject(),
@@ -812,6 +819,7 @@ export function useCliRuntimeOrchestration({
             runtimeId: activeRuntimeId,
             sourceUserMessageId: sourceMessage.id,
             environmentContext,
+            tellsTime: knowsTime(app, activeRuntimeId, activeProfileId),
             permissionProfile: cliPermissionProfileRef.current,
             configuration: turnConfiguration,
             userMessage: {
@@ -841,6 +849,7 @@ export function useCliRuntimeOrchestration({
     },
     [
       activeRuntimeId,
+      activeProfileId,
       activeFile,
       getConversationProject,
       app,
@@ -861,6 +870,9 @@ export function useCliRuntimeOrchestration({
 
     cliChatMode,
     cliYoloEnabled,
+    shownChatMode: (RUNTIME_CAPABILITIES[activeRuntimeId].supportsAskMode && cliChatMode === 'agent' && cliYoloEnabled
+      ? 'agent-yolo'
+      : cliChatMode) satisfies ChatModeSelectValue as ChatModeSelectValue,
 
     cliConversationController,
     setCliConversationController,
@@ -879,9 +891,9 @@ export function useCliRuntimeOrchestration({
     transitionCliSession,
     createFreshCliConversation,
 
-    hermesProfileId,
-    setHermesProfileId,
-    switchHermesProfile,
+    activeProfileId,
+    setActiveProfileId,
+    switchProfile,
 
     consumeAcceptedCliDraft,
     consumePresentedCliDraft,

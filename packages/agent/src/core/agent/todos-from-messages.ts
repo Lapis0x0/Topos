@@ -47,7 +47,7 @@ export function findLatestCompletedTodoWriteId(messages: ReadonlyArray<ChatMessa
 
 /**
  * Every successful write of the list, oldest first. Claude Code writes it
- * whole (`TodoWrite`) or task by task (`TaskCreate`, `TaskUpdate`), Codex
+ * whole (`TodoWrite`, as Topos's own agent with `todo_write`) or task by task (`TaskCreate`, `TaskUpdate`), Codex
  * whole (`update_plan`).
  */
 function readTodoWrites(messages: ReadonlyArray<ChatMessage>): TodoWrite[] {
@@ -58,7 +58,8 @@ function readTodoWrites(messages: ReadonlyArray<ChatMessage>): TodoWrite[] {
     for (const { request, response } of message.toolCalls) {
       if (response.status !== ToolCallResponseStatus.Success) continue
       const args = getToolCallArgumentsObject(request.arguments) ?? {}
-      if (request.name === 'TodoWrite') writes.push({ id: request.id, todos: parseTodos(args.todos, 'content') })
+      if (request.name === 'TodoWrite' || request.name === 'todo_write')
+        writes.push({ id: request.id, todos: parseTodos(args.todos, 'content') })
       else if (request.name === 'update_plan') writes.push({ id: request.id, todos: parseTodos(args.plan, 'step') })
       else if (request.name === 'TaskCreate' || request.name === 'TaskUpdate') {
         if (request.name === 'TaskCreate' && [...tasks.values()].every((task) => task.status === 'completed')) tasks = new Map()

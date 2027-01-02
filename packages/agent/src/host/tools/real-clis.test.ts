@@ -1,7 +1,7 @@
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it } from 'vitest'
+import { assert, describe, expect, it } from 'vitest'
 import { Context } from '@topos/cordis'
 import { AgentTools } from '@topos/core/host'
 import type { CliRuntimeId } from '../../core/cli-runtime/types.ts'
@@ -46,6 +46,7 @@ describe.skipIf(CLIS.length === 0)('the tools in a real CLI', () => {
     const tools = new ToolBox(root, vaultPath, async () => undefined)
     const files = new Map<string, unknown>()
     const coordinator = await createCliRuntimeCoordinator({
+      topos: { create: () => assert.fail('not one of the CLIs') },
       host: {
         vaultPath,
         files: { read: async (name) => files.get(name) ?? null, write: async (name, value) => void files.set(name, value) },

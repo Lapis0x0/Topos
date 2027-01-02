@@ -86,6 +86,7 @@ img.topos-agent-agent-picker-logo {
 /* These logos are one dark ink; an image does not take the text's colour. */
 [data-scheme='dark']
   img.topos-agent-agent-picker-logo:is(
+    [data-provider='topos'],
     [data-provider='openai'],
     [data-provider='hermes'],
     [data-provider='pi'],

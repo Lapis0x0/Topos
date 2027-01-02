@@ -9,7 +9,7 @@ import type {
   CliSessionRef,
   CliTurnConfiguration,
 } from '../../core/cli-runtime/index.ts'
-import { buildCliTurnContent } from '../../core/cli-runtime/index.ts'
+import { buildCliTurnContent, hasProfiles } from '../../core/cli-runtime/index.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { ContentPart } from '../../types/llm/request.ts'
@@ -461,7 +461,7 @@ export const shouldClearAcceptedCliDraft = ({
  * conversation that already has messages instead starts a brand new one
  * under the chosen profile, since a Hermes profile is a separate memory
  * store (separate `HERMES_HOME`), not a label that can be relabelled onto
- * existing history. `'noop'` covers both "not on Hermes" and "already on
+ * existing history. `'noop'` covers both "no profiles here" and "already on
  * the requested profile".
  */
 export const resolveHermesProfileSwitchAction = ({
@@ -475,7 +475,7 @@ export const resolveHermesProfileSwitchAction = ({
   currentProfileId: string | undefined
   hasMessages: boolean
 }): 'noop' | 'swap-in-place' | 'new-conversation' => {
-  if (activeRuntimeId !== 'hermes') return 'noop'
+  if (!hasProfiles(activeRuntimeId)) return 'noop'
   if (requestedProfileId === currentProfileId) return 'noop'
   return hasMessages ? 'new-conversation' : 'swap-in-place'
 }
@@ -544,6 +544,8 @@ export type SubmitCliComposerTurnInput = {
   runtimeId: CliRuntimeId
   userMessage: ChatUserMessage
   environmentContext: readonly ContentPart[]
+  /** Whether the agent is told the current time; it is unless this says no. */
+  tellsTime?: boolean
   permissionProfile?: CliPermissionProfileUpdate
   signal?: AbortSignal
   onSendStarted?: () => boolean | undefined
@@ -559,6 +561,7 @@ export const submitCliComposerTurn = async ({
   runtimeId,
   userMessage,
   environmentContext,
+  tellsTime = true,
   permissionProfile,
   signal,
   onSendStarted,
@@ -576,7 +579,7 @@ export const submitCliComposerTurn = async ({
     }
   }
   throwIfAborted()
-  const stampedUserMessage = stampUserMessageTimeContext(userMessage, true)
+  const stampedUserMessage = stampUserMessageTimeContext(userMessage, tellsTime)
   const content = encodeTurnContent({
     runtimeId,
     text: stampedUserMessage.content ? editorStateToPlainText(stampedUserMessage.content) : '',
@@ -645,6 +648,8 @@ export type RewriteCliConversationTurnInput = {
   sourceUserMessageId: string
   userMessage: ChatUserMessage
   environmentContext: readonly ContentPart[]
+  /** Whether the agent is told the current time; it is unless this says no. */
+  tellsTime?: boolean
   configuration?: CliTurnConfiguration
   permissionProfile?: CliPermissionProfileUpdate
   encodeTurnContent?: typeof buildCliTurnContent
@@ -658,6 +663,7 @@ export const rewriteCliConversationTurn = async ({
   sourceUserMessageId,
   userMessage,
   environmentContext,
+  tellsTime = true,
   configuration,
   permissionProfile,
   encodeTurnContent = buildCliTurnContent,
@@ -688,7 +694,7 @@ export const rewriteCliConversationTurn = async ({
       throw new Error('CLI runtime did not accept the edited turn configuration.')
     }
   }
-  const stampedUserMessage = stampUserMessageTimeContext(userMessage, true)
+  const stampedUserMessage = stampUserMessageTimeContext(userMessage, tellsTime)
   const content = encodeTurnContent({
     runtimeId,
     text: stampedUserMessage.content ? editorStateToPlainText(stampedUserMessage.content) : '',

@@ -11,8 +11,9 @@ import {
   buildCliEnvironmentContext,
   isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
+import { findAssistant } from '../../core/assistants/types.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
-import { type TFile, notice } from '../../platform/app.ts'
+import { type App, type TFile, notice } from '../../platform/app.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { ChatProject } from '../../types/project.types.ts'
@@ -30,10 +31,20 @@ import {
   submitCliComposerTurn,
 } from './cliChatIntegration.ts'
 
+/** 是否告诉 Agent 正在看哪个文件：自带 Agent 由助手的设置决定，各家 CLI 一直带上。 */
+export const seesCurrentFile = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
+  runtimeId !== 'topos' || findAssistant(app.assistants.getSnapshot(), assistantId).includeCurrentFile !== false
+
+/** 是否告诉 Agent 当前时间，同上。 */
+export const knowsTime = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
+  runtimeId !== 'topos' || findAssistant(app.assistants.getSnapshot(), assistantId).includeTime !== false
+
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
 export type UseChatSubmitParams = {
   runtimeId: CliRuntimeId
+  /** 自带 Agent 的助手。 */
+  profileId: string | undefined
   controller: CliConversationController
   coordinator: CliChatOperationCoordinator
   scope: CliRuntimeScope
@@ -58,6 +69,7 @@ export type UseChatSubmitParams = {
 /** 发送、停止、压缩上下文，以及 `/` 菜单里的原生动作。 */
 export function useChatSubmit({
   runtimeId,
+  profileId,
   controller,
   coordinator,
   scope,
@@ -97,7 +109,7 @@ export function useChatSubmit({
       const environmentContext = await buildCliEnvironmentContext({
         app,
         runtimeId,
-        currentFile: activeFile,
+        currentFile: seesCurrentFile(app, runtimeId, profileId) ? activeFile : null,
         currentFileViewState: app.workspace.getActiveViewState(),
         firstTurn: isFirstCliTurn(controller.getSnapshot().messages),
         project: conversationProjectRef.current,
@@ -110,6 +122,7 @@ export function useChatSubmit({
         runtimeId,
         userMessage: message,
         environmentContext,
+        tellsTime: knowsTime(app, runtimeId, profileId),
         permissionProfile: {
           mode: chatMode,
           yoloEnabled: chatMode === 'plan' ? false : yoloEnabled,

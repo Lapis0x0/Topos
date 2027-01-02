@@ -22,7 +22,7 @@ const entrySchema = z.object({
     sessionPathHint: z.string().optional(),
     profileId: z.string().optional(),
   }),
-  cliModeByRuntime: z.partialRecord(runtimeId, z.enum(['agent', 'plan'])).optional(),
+  cliModeByRuntime: z.partialRecord(runtimeId, z.enum(['ask', 'agent', 'plan'])).optional(),
   cliYoloByRuntime: z.partialRecord(runtimeId, z.boolean()).optional(),
 })
 

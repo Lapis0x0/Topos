@@ -13,17 +13,32 @@ import type { CliChatMode } from './permission-profile.ts'
  * never drift; adding a runtime means adding one entry here (plus a
  * `CliRuntimeDescriptor` in `registry.ts` and a factory in `coordinator.ts`).
  */
-export const CLI_RUNTIME_IDS = ['claude-code', 'codex', 'hermes', 'pi', 'omp', 'grok', 'codebuddy', 'antigravity', 'opencode'] as const
+export const CLI_RUNTIME_IDS = [
+  'topos',
+  'claude-code',
+  'codex',
+  'hermes',
+  'pi',
+  'omp',
+  'grok',
+  'codebuddy',
+  'antigravity',
+  'opencode',
+] as const
 export type CliRuntimeId = (typeof CLI_RUNTIME_IDS)[number]
+
+/** The runtimes that are several agents in one: Hermes's profiles, Topos's assistants. `undefined` is the default one. */
+export type ProfiledRuntimeId = Extract<CliRuntimeId, 'topos' | 'hermes'>
+export const hasProfiles = (id: CliRuntimeId): id is ProfiledRuntimeId => id === 'topos' || id === 'hermes'
 
 export type CliSessionRef = {
   runtimeId: CliRuntimeId
   nativeSessionId: string
   sessionPathHint?: string
   /**
-   * Hermes profile this session lives under (its `HERMES_HOME/profiles/<id>`
-   * directory, or `'default'` for the root profile). Undefined for runtimes
-   * without a profile concept.
+   * The assistant of Topos's own agent, or the Hermes profile this session
+   * lives under (its `HERMES_HOME/profiles/<id>` directory, or `'default'`
+   * for the root profile). Undefined for runtimes without a profile concept.
    */
   profileId?: string
 }
@@ -115,6 +130,8 @@ export type CliRuntimeModel = {
   id: string
   label: string
   description?: string
+  /** Whose it is, where one runtime has models of several providers. */
+  group?: string
   reasoningEfforts: CliReasoningEffortOption[]
   defaultReasoningEffort?: string
   isDefault?: boolean

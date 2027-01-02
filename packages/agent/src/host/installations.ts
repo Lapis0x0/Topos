@@ -1,4 +1,4 @@
-import { CLI_RUNTIME_IDS, type CliRuntimeId } from '../core/cli-runtime/types.ts'
+import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
 import type { CliInstallation } from '../shared/remote.ts'
 import { findAntigravityExecutable } from './cli-runtime/antigravity/resolve-command.ts'
 import { resolveClaudeProcessSupport } from './cli-runtime/claude/process.ts'
@@ -13,7 +13,8 @@ import { findPiExecutable } from './cli-runtime/pi/resolve-command.ts'
 
 type Find = (env: NodeJS.ProcessEnv, platform: NodeJS.Platform) => Promise<string | null | undefined>
 
-const FIND: Record<CliRuntimeId, Find> = {
+/** The programs; the agent that comes with Topos is none. */
+const FIND: Record<Exclude<CliRuntimeId, 'topos'>, Find> = {
   'claude-code': (env, platform) =>
     resolveClaudeProcessSupport({ loadEnvironment: () => Promise.resolve(env), platform }).then(
       ({ cliPath }) => cliPath,
@@ -35,7 +36,7 @@ export async function findInstallations(overrideOf: (runtimeId: CliRuntimeId) =>
   const { platform } = process
   const home = resolveUserHome(env, platform)
   return Promise.all(
-    CLI_RUNTIME_IDS.map(async (runtimeId) => {
+    (Object.keys(FIND) as (keyof typeof FIND)[]).map(async (runtimeId) => {
       const override = overrideOf(runtimeId)
       const configured = override && (await resolveConfiguredExecutable(override, home, platform))
       return {

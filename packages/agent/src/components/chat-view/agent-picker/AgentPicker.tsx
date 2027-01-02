@@ -1,4 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
+import { DEFAULT_ASSISTANT_ID, findAssistant } from '../../../core/assistants/types.ts'
 import { Bot, Check, ChevronRight, Pin, PinOff, Search, Settings } from '../../../platform/icons.tsx'
 import { Scope } from '../../../platform/app.ts'
 import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from 'react'
@@ -9,13 +10,15 @@ import { useSettings } from '../../../contexts/settings-context.tsx'
 import {
   CLI_RUNTIME_DESCRIPTORS,
   type CliRuntimeId,
+  hasProfiles,
   type CliRuntimeScope,
   type HermesProfile,
   getCliRuntimeDescriptor,
 } from '../../../core/cli-runtime/index.ts'
 import { YoloPopoverContent } from '../../common/popover/index.ts'
 
-import { type AgentRef, MAX_PINNED_AGENTS, isSameAgentRef, serializeAgentRef, togglePinnedAgent } from './agentRef.ts'
+import { AssistantIcon } from './AssistantIcon.tsx'
+import { type AgentRef, MAX_PINNED_AGENTS, agentOf, isSameAgentRef, serializeAgentRef, togglePinnedAgent } from './agentRef.ts'
 
 /** As `HERMES_DEFAULT_PROFILE_ID` of the host's `hermes/profiles.ts`. */
 const DEFAULT_HERMES_PROFILE_ID = 'default'
@@ -93,6 +96,8 @@ export function AgentPicker({
   // 还没查完时都当作装了：先灰一下再亮起来，比点了才发现没装更像坏了
   const isInstalled = (runtimeId: CliRuntimeId) => installed === null || installed.has(runtimeId)
 
+  const { assistants } = useSyncExternalStore(app.assistants.subscribe, app.assistants.getSnapshot)
+
   const pinned = settings.chatOptions.pinnedAgents ?? []
   const isPinned = (ref: AgentRef) => pinned.includes(serializeAgentRef(ref))
   const pinsFull = pinned.length >= MAX_PINNED_AGENTS
@@ -125,8 +130,10 @@ export function AgentPicker({
   // 搜到某个 Hermes profile 时，它所在的 Hermes 行也要留着，profile 挂在它下面
   const cliRows = CLI_RUNTIME_DESCRIPTORS.filter(
     (descriptor) =>
-      matches(t(descriptor.labelKey, descriptor.defaultLabel)) || (descriptor.id === 'hermes' && hermesProfileRows.length > 0),
+      descriptor.id !== 'topos' &&
+      (matches(t(descriptor.labelKey, descriptor.defaultLabel)) || (descriptor.id === 'hermes' && hermesProfileRows.length > 0)),
   )
+  const assistantRows = assistants.filter(({ name }) => matches(name))
   // 搜索时 profile 命中就自动展开，不用再点一下
   const showHermesProfiles = hermesProfileRows.length > 0 && (hermesExpanded || normalizedQuery !== '')
 
@@ -267,6 +274,17 @@ export function AgentPicker({
           />
         </div>
         <ul className="topos-agent-assistant-selector-list topos-agent-model-select-list topos-agent-scrollbar-autohide">
+          {assistantRows.map(({ id, name, description, icon }) => {
+            const ref: AgentRef = { kind: 'topos', profileId: id === DEFAULT_ASSISTANT_ID ? undefined : id }
+            return renderRow({
+              key: serializeAgentRef(ref),
+              ref,
+              name,
+              icon: <AssistantIcon icon={icon} />,
+              meta: description ? renderMeta(description) : undefined,
+              onSelect: () => pick(ref),
+            })
+          })}
           {cliRows.flatMap((descriptor) => {
             const name = t(descriptor.labelKey, descriptor.defaultLabel)
             const logo = (
@@ -282,7 +300,7 @@ export function AgentPicker({
               return [
                 renderRow({
                   key: descriptor.id,
-                  ref: descriptor.id === 'hermes' ? { kind: 'hermes', profileId: undefined } : { kind: 'cli', runtimeId: descriptor.id },
+                  ref: agentOf(descriptor.id),
                   name,
                   icon: logo,
                   meta: renderMeta(t('chat.agentPicker.notInstalled', 'Not installed')),
@@ -291,7 +309,7 @@ export function AgentPicker({
                 }),
               ]
             }
-            if (descriptor.id !== 'hermes') {
+            if (!hasProfiles(descriptor.id)) {
               const ref: AgentRef = { kind: 'cli', runtimeId: descriptor.id }
               return [
                 renderRow({
@@ -352,7 +370,9 @@ export function AgentPicker({
                 : []),
             ]
           })}
-          {cliRows.length === 0 ? <li className="topos-agent-agent-picker-empty">{t('common.noResults', 'No matches found')}</li> : null}
+          {cliRows.length + assistantRows.length === 0 ? (
+            <li className="topos-agent-agent-picker-empty">{t('common.noResults', 'No matches found')}</li>
+          ) : null}
         </ul>
 
         <div className="topos-agent-assistant-selector-footer topos-agent-agent-picker-footer">
@@ -382,6 +402,8 @@ export function useAgentDisplay(
   icon: ReactNode
 } {
   const { t } = useLanguage()
+  const app = useApp()
+  const assistants = useSyncExternalStore(app.assistants.subscribe, app.assistants.getSnapshot)
   const hermesProfileId = ref.kind === 'hermes' ? ref.profileId : undefined
   const [hermesProfileName, setHermesProfileName] = useState<string | null>(null)
 
@@ -406,6 +428,10 @@ export function useAgentDisplay(
   }, [cliRuntimeScope, hermesProfileId])
 
   switch (ref.kind) {
+    case 'topos': {
+      const { name, icon } = findAssistant(assistants, ref.profileId)
+      return { name, icon: <AssistantIcon icon={icon} /> }
+    }
     case 'cli':
     case 'hermes': {
       const descriptor = getCliRuntimeDescriptor(ref.kind === 'cli' ? ref.runtimeId : 'hermes')

@@ -1,4 +1,5 @@
-export type CliChatMode = 'agent' | 'plan'
+/** `ask` is only of the agent that comes with Topos, `plan` only of some CLIs. */
+export type CliChatMode = 'ask' | 'agent' | 'plan'
 
 export type ClaudeSdkPermissionMode = 'default' | 'acceptEdits' | 'bypassPermissions' | 'plan' | 'dontAsk' | 'auto'
 
@@ -11,7 +12,7 @@ export type CodexSandboxConfig = {
   sandbox: CodexSandboxMode
 }
 
-export const isCliChatMode = (value: string): value is CliChatMode => value === 'agent' || value === 'plan'
+export const isCliChatMode = (value: string): value is CliChatMode => value === 'ask' || value === 'agent' || value === 'plan'
 
 export const normalizeCliChatMode = (raw: string | null | undefined, fallback: CliChatMode = 'agent'): CliChatMode => {
   if (raw && isCliChatMode(raw)) {

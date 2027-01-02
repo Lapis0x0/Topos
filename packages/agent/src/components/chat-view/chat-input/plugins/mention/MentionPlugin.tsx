@@ -16,7 +16,7 @@ import type { JSX as ReactJSX } from 'react/jsx-runtime'
 
 import { useApp } from '../../../../../contexts/app-context.tsx'
 import { useLanguage } from '../../../../../contexts/language-context.tsx'
-import type { ChatMode } from '../../../../../core/agent/chat-mode.ts'
+import type { ChatModeSelectValue } from '../../../../../core/agent/chat-mode.ts'
 import { type Mentionable, type MentionableFolder } from '../../../../../types/mentionable.ts'
 import { getMentionableName, serializeMentionable } from '../../../../../utils/chat/mentionable.ts'
 import { type SearchableMentionable } from '../../../../../utils/fuzzy-search.ts'
@@ -81,7 +81,7 @@ function getFileParentFolderPath(filePath: string): string {
 }
 
 type MentionMenuMode = 'direct-search' | 'entry'
-type MentionChatMode = ChatMode
+type MentionChatMode = ChatModeSelectValue
 
 const MENTION_CHAT_MODE_TEXT: Record<
   MentionChatMode,
@@ -92,11 +92,23 @@ const MENTION_CHAT_MODE_TEXT: Record<
     descFallback: string
   }
 > = {
+  ask: {
+    labelKey: 'chatMode.ask',
+    labelFallback: 'Ask',
+    descKey: 'chatMode.askDesc',
+    descFallback: 'Looks things up, changes nothing',
+  },
   agent: {
     labelKey: 'chatMode.agent',
     labelFallback: 'Agent',
     descKey: 'chatMode.agentDesc',
     descFallback: 'Tools for complex tasks',
+  },
+  'agent-yolo': {
+    labelKey: 'chatMode.agentYolo',
+    labelFallback: 'Agent (YOLO)',
+    descKey: 'chatMode.agentYoloDesc',
+    descFallback: 'Changes files and runs commands without asking',
   },
   plan: {
     labelKey: 'chatMode.plan',

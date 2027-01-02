@@ -1,3 +1,4 @@
+import type { AssistantSettings } from '../core/assistants/types.ts'
 import type { Modals } from './modals.ts'
 import type { CurrentFileViewState } from '../types/mentionable.ts'
 import { basename, dirname, extname, stem, type LocationTarget } from './paths.ts'
@@ -127,6 +128,8 @@ export interface App {
   pathOfDropped(file: File): string | null
   /** The plugin's settings page. */
   openSettings(): void
+  /** The assistants of Topos's own agent, as they are set up now. */
+  assistants: { subscribe(listener: () => void): () => void; getSnapshot(): AssistantSettings }
 }
 
 /** `true` keeps the event from the page; anything else lets it through. */

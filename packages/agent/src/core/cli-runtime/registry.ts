@@ -6,6 +6,7 @@ import ompLogo from '../../assets/provider-icons/omp.svg'
 import openaiLogo from '../../assets/provider-icons/openai.svg'
 import opencodeLogo from '../../assets/provider-icons/opencode.svg'
 import piLogo from '../../assets/provider-icons/pi.svg'
+import toposLogo from '../../assets/provider-icons/topos.svg'
 import xaiLogo from '../../assets/provider-icons/xai.svg'
 
 import { RUNTIME_CAPABILITIES } from './capabilities.ts'
@@ -49,6 +50,15 @@ export type CliRuntimeDescriptor = Readonly<{
 }>
 
 const DESCRIPTORS_BY_ID: Readonly<Record<CliRuntimeId, CliRuntimeDescriptor>> = {
+  topos: {
+    id: 'topos',
+    defaultLabel: 'Topos',
+    labelKey: 'sidebar.runtimeSelector.toposLabel',
+    shortLabelKey: 'sidebar.runtimeSelector.toposShortLabel',
+    defaultShortLabel: 'To',
+    icon: { src: toposLogo, provider: 'topos' },
+    capabilities: RUNTIME_CAPABILITIES.topos,
+  },
   'claude-code': {
     id: 'claude-code',
     defaultLabel: 'Claude Code',

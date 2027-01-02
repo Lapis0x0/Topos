@@ -46,7 +46,7 @@ export class AgentConnection {
   readonly vault = new Followed<{ name: string; path: string } | null>(null)
   /** `null` until the CLIs were looked for. */
   readonly installations = new Followed<readonly CliInstallation[] | null>(null)
-  /** Those of `installations` with a path. */
+  /** The agents that can be talked with: Topos's own, and those of `installations` with a path. */
   readonly installed = new Followed<ReadonlySet<CliRuntimeId> | null>(null)
   readonly preferences: ConversationPreferencesStore
   private started = false
@@ -144,7 +144,8 @@ export class AgentConnection {
 
   private setInstallations(found: readonly CliInstallation[]): void {
     this.installations.set(found)
-    this.installed.set(new Set(found.filter(({ path }) => path).map(({ runtimeId }) => runtimeId)))
+    // Topos's own agent is not looked for: it is here
+    this.installed.set(new Set<CliRuntimeId>(['topos', ...found.filter(({ path }) => path).map(({ runtimeId }) => runtimeId)]))
   }
 
   private refresh(): void {

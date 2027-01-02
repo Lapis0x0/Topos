@@ -1,3 +1,4 @@
+import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
 import type { ContentPart } from './llm/request.ts'
 
 export type ToolCallArguments =
@@ -174,7 +175,7 @@ export type CliToolCallCapability = 'command_execution' | 'file_change' | 'user_
  * replaces the provider-native arguments.
  */
 export type CliToolCallMetadata = {
-  runtimeId: 'claude-code' | 'codex' | 'hermes' | 'pi' | 'omp' | 'grok' | 'codebuddy' | 'antigravity' | 'opencode'
+  runtimeId: CliRuntimeId
   eventType: string
   name: string
   namespace?: string

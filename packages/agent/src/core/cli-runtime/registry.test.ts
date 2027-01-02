@@ -49,6 +49,7 @@ describe('CLI runtime registry', () => {
 
   it('collapses variants into their base runtime’s selector row', () => {
     expect(CLI_RUNTIME_SELECTOR_ROWS.map((row) => [row.primary.id, row.variants.map((variant) => variant.id)])).toEqual([
+      ['topos', []],
       ['claude-code', []],
       ['codex', []],
       ['hermes', []],

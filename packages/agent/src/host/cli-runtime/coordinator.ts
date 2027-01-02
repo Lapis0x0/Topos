@@ -24,6 +24,7 @@ import type {
   CliActiveRunState,
   CliRuntime,
   CliRuntimeFactories,
+  CliRuntimeFactory,
   CliRuntimeFactoryDeps,
   CliRuntimeId,
   CliRuntimeRunState,
@@ -36,12 +37,15 @@ export type { CliRuntimeFactories }
 /** Deps available to whatever builds the default (or a caller-injected) factory table. */
 export type CliRuntimeFactoriesLoaderDeps = CliRuntimeFactoryDeps &
   Readonly<{
+    topos: CliRuntimeFactory
     getClaudeRuntimeOptions?: () => ClaudeRuntimeOptions
     getCodexRuntimeOptions?: () => CodexRuntimeOptions
   }>
 
 export type CliRuntimeCoordinatorOptions = Readonly<{
   host: CliHost
+  /** The agent that comes with Topos, which needs more of the app than `host`. */
+  topos: CliRuntimeFactory
   getClaudeRuntimeOptions?: () => ClaudeRuntimeOptions
   getCodexRuntimeOptions?: () => CodexRuntimeOptions
   loadRuntimeFactories?: (deps: CliRuntimeFactoriesLoaderDeps) => CliRuntimeFactories | Promise<CliRuntimeFactories>
@@ -127,6 +131,7 @@ const defaultLoadRuntimeFactories = async (deps: CliRuntimeFactoriesLoaderDeps):
     createOpencodeRuntimeFactory(deps),
   ])
   return {
+    topos: deps.topos,
     'claude-code': claudeFactory,
     codex: codexFactory,
     hermes: hermesFactory,
@@ -618,6 +623,7 @@ class HostCliRuntimeCoordinator implements CliRuntimeCoordinator {
 export const createCliRuntimeCoordinator = async (options: CliRuntimeCoordinatorOptions): Promise<CliRuntimeCoordinator> => {
   const factories = await (options.loadRuntimeFactories ?? defaultLoadRuntimeFactories)({
     host: options.host,
+    topos: options.topos,
     vaultPath: options.host.vaultPath,
     getClaudeRuntimeOptions: options.getClaudeRuntimeOptions,
     getCodexRuntimeOptions: options.getCodexRuntimeOptions,

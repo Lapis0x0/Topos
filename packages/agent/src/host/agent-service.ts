@@ -10,6 +10,8 @@ import { agentFiles } from './agent-files.ts'
 import { ConversationHandles } from './conversation-handles.ts'
 import { ConversationStore } from './conversation-store.ts'
 import { UnreportedEdits } from './unreported-edits.ts'
+import { createToposRuntimeFactory } from './cli-runtime/topos/factory.ts'
+import { toposServices } from './topos-services.ts'
 import { ToolBox } from './tools/tool-box.ts'
 import { findInstallations } from './installations.ts'
 
@@ -39,7 +41,7 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
     tools,
     followRuntime: (runtime) => edits.follow(runtime),
   }
-  const coordinator = await createCliRuntimeCoordinator({ host })
+  const coordinator = await createCliRuntimeCoordinator({ host, topos: createToposRuntimeFactory(toposServices(ctx, vaultPath)) })
   const scope = coordinator.createScope()
   const handles = new ConversationHandles(coordinator, (id, patch) => ctx.rpc.publish(`${CONVERSATION}${id}`, patch))
   const conversations = new ConversationStore(files, (entries) => ctx.rpc.publish('agent/conversations', entries))

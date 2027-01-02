@@ -305,6 +305,10 @@ export const en: Record<string, string> = {
   'chat.uploadFile': 'Add file',
   'chatMode.agent': 'Agent',
   'chatMode.agentDesc': 'Tools for complex tasks',
+  'chatMode.agentYolo': 'Agent (YOLO)',
+  'chatMode.agentYoloDesc': 'Changes files and runs commands without asking',
+  'chatMode.ask': 'Ask',
+  'chatMode.askDesc': 'Looks things up and answers; changes no files, runs no commands',
   'chatMode.fullAccessWarning.backup': 'Back up important content in advance to avoid unintended changes.',
   'chatMode.fullAccessWarning.cancel': 'Cancel',
   'chatMode.fullAccessWarning.checkbox': 'I understand the risks above and accept responsibility for proceeding',
@@ -312,6 +316,7 @@ export const en: Record<string, string> = {
   'chatMode.fullAccessWarning.cost': 'Autonomous runs may consume significant model resources and incur higher costs.',
   'chatMode.fullAccessWarning.description':
     'YOLO Mode auto-approves all tool calls, including file edits and terminal commands. Review the risks before continuing:',
+  'chatMode.fullAccessWarning.everything': 'Everything runs without asking: file changes, commands and the tools of MCP servers.',
   'chatMode.fullAccessWarning.permission': 'Tools run without per-call approval. Dangerous command prefixes are still blocked.',
   'chatMode.fullAccessWarning.title': 'Please confirm before enabling YOLO Mode',
   'chatMode.plan': 'Plan',
@@ -453,4 +458,6 @@ export const en: Record<string, string> = {
   'settings.snippetsOpen': 'Open the note',
   'settings.systemPrompt': 'System prompt',
   'settings.systemPromptDescription': 'Said to the agent with the start of every conversation.',
+  'sidebar.runtimeSelector.toposLabel': 'Topos',
+  'sidebar.runtimeSelector.toposShortLabel': 'To',
 }

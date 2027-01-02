@@ -5,7 +5,8 @@ describe('normalizeCliChatMode', () => {
   it('keeps valid modes and falls back otherwise', () => {
     expect(normalizeCliChatMode('agent')).toBe('agent')
     expect(normalizeCliChatMode('plan')).toBe('plan')
-    expect(normalizeCliChatMode('ask')).toBe('agent')
+    expect(normalizeCliChatMode('ask')).toBe('ask')
+    expect(normalizeCliChatMode('other')).toBe('agent')
     expect(normalizeCliChatMode(undefined, 'plan')).toBe('plan')
   })
 })

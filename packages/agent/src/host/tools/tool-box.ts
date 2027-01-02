@@ -6,6 +6,13 @@ import type {} from '@topos/core/host'
 import type { CliToolAnswer, CliTools, RecordedEdit, ToolEndpoint } from '../../core/cli-runtime/cli-host.ts'
 import { createToolServer } from './mcp-server.ts'
 
+/** The agents work with absolute paths, the tools with those of the vault. */
+export function inVault(vaultPath: string, input: Record<string, unknown>): Record<string, unknown> {
+  const { path } = input
+  const root = `${vaultPath}/`
+  return typeof path === 'string' && path.startsWith(root) ? { ...input, path: path.slice(root.length) } : input
+}
+
 /**
  * The tools of `ctx.agentTools`, as the CLIs take them: called one by one, or
  * as an MCP server on this machine. The server starts with the first CLI that
@@ -29,7 +36,7 @@ export class ToolBox implements CliTools {
     const tool = this.list().find((candidate) => candidate.name === name)
     if (!tool) return { text: `There is no tool named ${name}.`, isError: true }
     try {
-      const { text, isError, edits = [] } = await tool.run(this.inVault((input ?? {}) as Record<string, unknown>))
+      const { text, isError, edits = [] } = await tool.run(inVault(this.vaultPath, (input ?? {}) as Record<string, unknown>))
       for (const { path, before, after } of edits) await this.onEdit({ path, beforeContent: before, afterContent: after })
       return { text, isError }
     } catch (error) {
@@ -48,13 +55,6 @@ export class ToolBox implements CliTools {
     const server = await this.server
     server?.closeAllConnections()
     server?.close()
-  }
-
-  /** The CLIs work with absolute paths, the tools with those of the vault. */
-  private inVault(input: Record<string, unknown>): Record<string, unknown> {
-    const { path } = input
-    const root = `${this.vaultPath}/`
-    return typeof path === 'string' && path.startsWith(root) ? { ...input, path: path.slice(root.length) } : input
   }
 
   private listen(): Promise<Server> {

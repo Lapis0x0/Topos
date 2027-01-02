@@ -18,10 +18,10 @@ import type { ChatProject } from '../../types/project.types.ts'
 import { getConversationDisplayTitle } from '../../utils/chat/conversationTitle.ts'
 import { getMentionableKey, serializeMentionable } from '../../utils/chat/mentionable.ts'
 
-import { type AgentRef, getAgentRuntimeId, parseAgentRef, serializeAgentRef } from './agent-picker/agentRef.ts'
+import { type AgentRef, agentOf, getAgentRuntimeId, parseAgentRef, serializeAgentRef } from './agent-picker/agentRef.ts'
 import { useAgentSwitching } from './agent-picker/useAgentSwitching.ts'
 import { selectProjectConversations } from './chat-history-list.ts'
-import { CLAUDE_CODE_CHAT_MODES, CODEX_CHAT_MODES, type YoloByMode } from './chat-input/ChatModeSelect.tsx'
+import { chatModesOf, type YoloByMode } from './chat-input/ChatModeSelect.tsx'
 import ChatUserInput from './chat-input/ChatUserInput.tsx'
 import { CliRuntimeControls, resolveCliSelectedModel } from './chat-input/CliRuntimeControls.tsx'
 import MentionableBadge, { selectBadgeMentionables } from './chat-input/MentionableBadge.tsx'
@@ -103,16 +103,14 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
   const [initialAgent] = useState<AgentRef>(() => {
     const session = initialConversation?.cliSession
     if (session) {
-      return session.runtimeId === 'hermes'
-        ? { kind: 'hermes', profileId: session.profileId }
-        : { kind: 'cli', runtimeId: session.runtimeId }
+      return agentOf(session.runtimeId, session.profileId)
     }
     const last = settings.chatOptions.lastAgent
     const installed = scope.getInstalledRuntimes()
     const ref = last ? parseAgentRef(last) : null
     if (ref && installed?.has(getAgentRuntimeId(ref)) !== false) return ref
-    const [first = 'claude-code'] = installed ?? []
-    return first === 'hermes' ? { kind: 'hermes', profileId: undefined } : { kind: 'cli', runtimeId: first }
+    const [first = 'topos'] = installed ?? []
+    return agentOf(first)
   })
   const [activeRuntimeId, setActiveRuntimeId] = useState<CliRuntimeId>(() => getAgentRuntimeId(initialAgent))
   const activeRuntimeIdRef = useRef(activeRuntimeId)
@@ -145,6 +143,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     syncCliConversationTitle,
     cliChatMode,
     cliYoloEnabled,
+    shownChatMode,
     cliConversationController,
     setCliConversationController,
     cliConversationId,
@@ -160,9 +159,9 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     refreshCliSkills,
     transitionCliSession,
     createFreshCliConversation,
-    hermesProfileId,
-    setHermesProfileId,
-    switchHermesProfile,
+    activeProfileId,
+    setActiveProfileId,
+    switchProfile,
     consumeAcceptedCliDraft,
     consumePresentedCliDraft,
     handleCliModeSelectChange,
@@ -182,6 +181,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     createOrTouchCliConversation,
     activeRuntimeId,
     initialActiveRuntimeId: activeRuntimeId,
+    initialProfileId: initialAgent.kind === 'topos' ? initialAgent.profileId : undefined,
     activeRuntimeIdRef,
     setActiveRuntimeId,
     cliModeRequestGenerationRef,
@@ -224,8 +224,8 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     preferencesStore: connection.preferences,
     cliPreferenceSettingsRef,
     cliModelCatalog,
-    hermesProfileId,
-    setHermesProfileId,
+    activeProfileId,
+    setActiveProfileId,
     setCliConversationController,
     setCliConversationId,
     transitionCliSession,
@@ -253,10 +253,10 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
 
   const { currentAgent, switchAgent, startNewChatWithAgent } = useAgentSwitching({
     activeRuntimeId,
-    hermesProfileId,
+    activeProfileId,
     handleRuntimeChange,
     handleNewChat,
-    switchHermesProfile,
+    switchProfile,
   })
   // 下一次打开对话时用的 Agent
   const currentAgentKey = serializeAgentRef(currentAgent)
@@ -278,6 +278,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
   }
   const { handleMainInputSubmit, handleMainInputAbort, handleMainInputRunSlashCommand } = useChatSubmit({
     runtimeId: activeRuntimeId,
+    profileId: activeProfileId,
     controller: cliConversationController,
     coordinator: cliOperationCoordinator,
     scope,
@@ -630,22 +631,23 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
             onModelChange={handleCliModelChange}
             onReasoningEffortChange={handleCliReasoningEffortChange}
             defaultModelId={settings.chatOptions.cliModelIdByRuntime?.[activeRuntimeId] ?? null}
-            onToggleDefaultModel={handleCliDefaultModelToggle}
+            // 自带 Agent 的默认模型在助手和设置里选
+            onToggleDefaultModel={activeRuntimeId === 'topos' ? undefined : handleCliDefaultModelToggle}
           />
         }
         autoFocus
         hideBadgeMentionables
         displayMentionables={inputMessage.mentionables}
         onDeleteFromAll={handleMainInputMentionableDelete}
-        currentChatMode={cliChatMode}
+        currentChatMode={shownChatMode}
         onSelectChatModeForConversation={handleCliModeSelectChange}
-        chatMode={cliChatMode}
+        chatMode={shownChatMode}
         onChatModeChange={handleCliModeSelectChange}
-        chatModeOptions={capabilities.supportsPlanMode ? CLAUDE_CODE_CHAT_MODES : CODEX_CHAT_MODES}
+        chatModeOptions={chatModesOf(capabilities)}
         yoloByMode={yoloByMode}
         // CLI 只有 Agent（和不带开关的 Plan），只有一个信任开关
         onYoloChange={(_mode, enabled) => handleCliYoloChange(enabled)}
-        showYoloToggle={capabilities.showsYoloToggle}
+        showYoloToggle={capabilities.showsYoloToggle && !capabilities.supportsAskMode}
         onEditorKeyDown={handleClaudePlanShortcut}
         enableResize
         onRunSlashCommand={handleMainInputRunSlashCommand}

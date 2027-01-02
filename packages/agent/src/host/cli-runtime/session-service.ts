@@ -14,21 +14,24 @@ import type { CliContextUsage, CliSessionOverlay, CliSessionRef, CliTurnConfigur
 
 type CliTurnOverlay = NonNullable<CliSessionIndexEntry['turnOverlays']>[number]
 
+/** The session itself keeps the ids the chat gave its messages. */
+const keepsMessageIds = ({ runtimeId }: CliSessionRef): boolean => runtimeId === 'claude-code' || runtimeId === 'topos'
+
 const getOverlayClientUserMessageId = (ref: CliSessionRef, messageId: string): string => {
-  if (ref.runtimeId === 'claude-code') return messageId
+  if (keepsMessageIds(ref)) return messageId
   const locator = parseCodexUserMessageId(messageId)
   return locator.kind === 'client' ? locator.id : messageId
 }
 
 const getHydratedClientUserMessageId = (ref: CliSessionRef, messageId: string): string | null => {
-  if (ref.runtimeId === 'claude-code') return messageId
+  if (keepsMessageIds(ref)) return messageId
   const locator = parseCodexUserMessageId(messageId)
   return locator.kind === 'client' ? locator.id : null
 }
 
 const getStoredOverlayClientUserMessageId = (ref: CliSessionRef, overlay: CliTurnOverlay): string | null => {
   if (overlay.clientUserMessageId) return overlay.clientUserMessageId
-  if (ref.runtimeId === 'claude-code') return overlay.userMessage.id
+  if (keepsMessageIds(ref)) return overlay.userMessage.id
   const messageId = overlay.userMessage.id
   if (!messageId.startsWith('codex-user-')) return messageId
   const locator = parseCodexUserMessageId(messageId)
