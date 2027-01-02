@@ -251,6 +251,7 @@ export class ToposRuntime implements CliRuntime {
     if (!this.bound) this.bind()
     accepted()
 
+    await this.services.models.settled()
     const model = this.modelFor(assistant)
     if (!(await this.services.models.pi.checkAuth(model.provider))) throw new Error(NO_KEY)
     const { enabled, threshold } = settings.compaction
@@ -542,6 +543,7 @@ export class ToposRuntime implements CliRuntime {
   // --- models ---
 
   async listModels(): Promise<CliRuntimeModel[]> {
+    await this.services.models.settled()
     const fallback = this.services.models.resolve('chat')
     const { pi } = this.services.models
     const models = (await this.services.models.chosen()).flatMap(({ provider, model }) => pi.getModel(provider, model) ?? [])
@@ -558,10 +560,11 @@ export class ToposRuntime implements CliRuntime {
 
   async getConfiguration(): Promise<CliRuntimeConfiguration> {
     const { settings } = await this.assistant()
+    const models = await this.listModels()
     const chosen = [this.modelId, findAssistant(settings, this.assistantId).modelId].find((id) => id && this.findModel(id))
     const fallback = this.services.models.resolve('chat')
     return {
-      models: await this.listModels(),
+      models,
       modelId: chosen ?? (fallback ? `${fallback.provider}/${fallback.model}` : null),
       reasoningEffort: this.reasoningEffort,
     }

@@ -157,6 +157,8 @@ export const zh: Record<string, string> = {
   'chat.editSummary.review': '逐处看',
   'chat.editSummary.undo': '撤回',
   'chat.editSummary.outsideVault': '这个文件不在库里。',
+  'chat.emptyState.toposDescription': '提问、修改笔记、编辑白板，或运行命令',
+  'chat.emptyState.toposTitle': '开始对话',
   'chat.emptyState.workspaceTitle': '今天想在 {vaultName} 中做点什么？',
   'chat.errorCard.NO_KEY.body': '密钥只保存在填写它的那台电脑上。请在这台电脑上再填一次，或换一个模型。',
   'chat.errorCard.NO_KEY.title': '这个模型的厂商还没有密钥',

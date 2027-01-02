@@ -160,6 +160,8 @@ export const en: Record<string, string> = {
   'chat.editSummary.review': 'Review',
   'chat.editSummary.undo': 'Undo',
   'chat.editSummary.outsideVault': 'This file is outside the vault.',
+  'chat.emptyState.toposDescription': 'Ask questions, change notes and whiteboards, or run commands',
+  'chat.emptyState.toposTitle': 'Start a conversation',
   'chat.emptyState.workspaceTitle': 'What would you like to do in {vaultName} today?',
   'chat.errorCard.NO_KEY.body': 'Keys stay on the computer they were entered on. Enter it on this one, or choose another model.',
   'chat.errorCard.NO_KEY.title': "This model's provider has no key",

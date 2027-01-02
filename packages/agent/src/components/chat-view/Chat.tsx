@@ -456,7 +456,7 @@ export function Chat({
   const isEmpty = !isPersisted && (activeCliConversationSnapshot?.messages.length ?? 0) === 0 && !isCliRunActive
   const workspaceTitleParts = t('chat.emptyState.workspaceTitle', '今天想在 {vaultName} 中做点什么？').split('{vaultName}')
   const emptyStateTitle = isNarrow ? (
-    t('chat.cliSurface.emptyTitle', '使用 CLI Agent')
+    t(activeRuntimeId === 'topos' ? 'chat.emptyState.toposTitle' : 'chat.cliSurface.emptyTitle')
   ) : (
     <>
       {workspaceTitleParts[0]}

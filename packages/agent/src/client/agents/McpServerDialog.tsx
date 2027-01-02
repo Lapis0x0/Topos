@@ -4,7 +4,7 @@ import { SettingRow, useT } from '@topos/core/client'
 import { Button, Dialog, IconButton, SegmentedControl, TextField } from '@topos/ui'
 import { McpConfigError, type McpConnection, type McpServer, readConnection, readMcpJson } from '../../core/mcp/servers.ts'
 import { Select, TextArea } from './parts.tsx'
-import { attempt } from './state.ts'
+import { failure } from './state.ts'
 
 const TRANSPORTS = ['stdio', 'http', 'sse', 'ws'] as const
 
@@ -88,7 +88,9 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
     if (!called) return setError(t('agent.mcp.error.name'))
     setSaving(true)
     const next: McpServer = { name: called, enabled: server?.enabled ?? true, connection: given.connection }
-    if (await attempt(ctx, ctx.agent.connection.api.saveMcpServer(server?.name ?? null, next))) onClose()
+    const problem = await failure(ctx.agent.connection.api.saveMcpServer(server?.name ?? null, next))
+    if (problem === null) return onClose()
+    setError(problem)
     setSaving(false)
   }
 

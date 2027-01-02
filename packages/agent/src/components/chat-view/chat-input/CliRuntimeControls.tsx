@@ -1,5 +1,3 @@
-import { Button } from '@topos/ui'
-
 import { useApp } from '../../../contexts/app-context.tsx'
 import { useLanguage } from '../../../contexts/language-context.tsx'
 import {
@@ -73,9 +71,9 @@ export function CliRuntimeControls({
   if (runtimeId === 'topos' && configuration && models.length === 0) {
     return (
       <div className="topos-agent-cli-runtime-controls">
-        <Button size="sm" variant="ghost" onClick={() => app.openSettings('models')}>
+        <button type="button" className="topos-agent-chat-input-model-select" onClick={() => app.openSettings('models')}>
           {t('chat.cliControls.setUpModel')}
-        </Button>
+        </button>
       </div>
     )
   }

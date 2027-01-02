@@ -1,7 +1,7 @@
 import { isAbsolute } from 'node:path'
 import { basename } from 'node:path'
 import type { Context } from '@topos/cordis'
-import { hostModels, MODELS_CONFIG } from '@topos/models/host'
+import { MODELS_CONFIG } from '@topos/models/host'
 import type { CliHost, RecordedEdit } from '../core/cli-runtime/cli-host.ts'
 import type { CliConversationRunSummary } from '../core/cli-runtime/conversation.ts'
 import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
@@ -72,8 +72,6 @@ export async function createAgentService(
     scope.subscribeToModelCatalog(() => ctx.rpc.publish('agent/models', models())),
     ctx.on('fs/changed', async (changes) => {
       if (!changes.some(({ path }) => path === `.topos/config/${MODELS_CONFIG}.json`)) return
-      // answers once the models were read again
-      await hostModels(ctx).endpoint('')
       await scope.warmModelCatalog('topos')
     }),
     ctx.on('rpc/unwatched', (topic) => {

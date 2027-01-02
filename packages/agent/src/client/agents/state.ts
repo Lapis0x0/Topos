@@ -19,15 +19,18 @@ export function useAssistantSettings(ctx: Context) {
 }
 
 /** Do what a control asks for, and say so when it fails. */
-export function attempt(ctx: Context, work: Promise<unknown>): Promise<boolean> {
-  return work.then(
-    () => true,
-    (error: unknown) => {
-      ctx.notifications.show({ message: error instanceof Error ? error.message : String(error), tone: 'danger' })
-      return false
-    },
-  )
+export async function attempt(ctx: Context, work: Promise<unknown>): Promise<boolean> {
+  const message = await failure(work)
+  if (message !== null) ctx.notifications.show({ message, tone: 'danger' })
+  return message === null
 }
+
+/** Why `work` failed, `null` when it did not: for a dialog that says it itself. */
+export const failure = (work: Promise<unknown>): Promise<string | null> =>
+  work.then(
+    () => null,
+    (error: unknown) => (error instanceof Error ? error.message : String(error)),
+  )
 
 /** What the host knows: asked at once and after `topic`, `null` until it came. */
 function useHost<T>(ctx: Context, ask: () => Promise<T>, topic?: keyof AgentEvents & string, again?: unknown): T | null {

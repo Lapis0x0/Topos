@@ -1,5 +1,5 @@
 import { plainTextToEditorState } from './chat-input/utils/plain-text-to-editor-state.ts'
-import { SquareTerminal } from '../../platform/icons.tsx'
+import { Bot, SquareTerminal } from '../../platform/icons.tsx'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
 import { useApp } from '../../contexts/app-context.tsx'
@@ -695,8 +695,12 @@ export function CliChatSurface({
         scrollToBottomLabel={t('chat.scrollToBottom', '回到底部')}
         scrollToBottomWhileStreamingLabel={t('chat.scrollToBottomWhileStreaming', '回到底部继续跟随')}
         emptyStateTitle={emptyStateTitle}
-        emptyStateDescription={t('chat.cliSurface.emptyDescription', '连接受支持的 CLI Agent，直接在本机执行复杂任务')}
-        emptyStateIcon={<SquareTerminal size={18} strokeWidth={2} />}
+        emptyStateDescription={
+          snapshot.runtimeId === 'topos'
+            ? t('chat.emptyState.toposDescription')
+            : t('chat.cliSurface.emptyDescription', '连接受支持的 CLI Agent，直接在本机执行复杂任务')
+        }
+        emptyStateIcon={snapshot.runtimeId === 'topos' ? <Bot size={18} strokeWidth={2} /> : <SquareTerminal size={18} strokeWidth={2} />}
         emptyStateOverride={emptyStateOverride}
         footerContent={footerContent}
         bottomSpacerHeight={bottomSpacerHeight}

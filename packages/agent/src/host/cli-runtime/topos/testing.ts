@@ -43,6 +43,7 @@ export async function openTestVault({
     fs: ctx.fs,
     models: {
       pi,
+      settled: async () => {},
       resolve: () => ({ provider: 'faux', model: 'small' }),
       chosen: async () => definitions.map(({ id }) => ({ provider: 'faux', model: id })),
     },

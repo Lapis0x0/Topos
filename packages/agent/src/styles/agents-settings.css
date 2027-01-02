@@ -305,3 +305,17 @@
 .topos-agents-icons > button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px var(--topos-ink);
 }
+
+/* a long dialog keeps its buttons in sight */
+.topos-dialog:has(> .topos-dialog-body > .topos-agents-editor, > .topos-dialog-body > .topos-setting) > .topos-dialog-actions {
+  position: sticky;
+  bottom: -20px;
+  margin: var(--topos-space-3) -20px -20px;
+  padding: var(--topos-space-3) 20px;
+  border-top: 1px solid var(--topos-line-soft);
+  background: var(--topos-bg);
+}
+
+.topos-dialog .topos-setting-control > .topos-field {
+  width: 280px;
+}

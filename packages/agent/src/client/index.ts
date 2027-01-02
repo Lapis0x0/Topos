@@ -69,7 +69,21 @@ export function agentView(ctx: Context) {
     run: () => openChat(ctx),
   })
 }
-agentView.inject = ['agent', 'actions', 'addresses', 'config', 'decorations', 'i18n', 'settings', 'views', 'workspace']
+agentView.inject = [
+  'agent',
+  'actions',
+  'addresses',
+  'config',
+  'decorations',
+  'dialogs',
+  'fs',
+  'i18n',
+  'notifications',
+  'settings',
+  'vault',
+  'views',
+  'workspace',
+]
 
 /** The agent package's client side: the `ctx.agent` service, the chat window and the way to it. */
 export function agentClient(ctx: Context) {

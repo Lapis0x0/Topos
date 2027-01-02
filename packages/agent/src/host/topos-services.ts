@@ -15,6 +15,8 @@ import { type ToposTool, textResult } from './cli-runtime/topos/tool.ts'
 export function toposServices(ctx: Context, vault: string, local: LocalSettings, mcp: McpServers): ToposServices {
   const models: HostModels = {
     pi: hostModels(ctx).pi,
+    // any question about a provider waits for the settings; there is none of this name
+    settled: async () => void (await hostModels(ctx).endpoint('')),
     resolve: (slot) => ctx.models.resolve(slot),
     chosen: async () =>
       readModelsConfig(await readConfig(ctx, MODELS_CONFIG))

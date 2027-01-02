@@ -1,6 +1,5 @@
 import { ChevronDown, CircleAlert } from '../../platform/icons.tsx'
 import { memo, useMemo, useState } from 'react'
-import { Button } from '@topos/ui'
 
 import { useApp } from '../../contexts/app-context.tsx'
 import { useLanguage } from '../../contexts/language-context.tsx'
@@ -42,9 +41,9 @@ function MissingModelCard({ code }: { code: (typeof MISSING)[number] }) {
       </div>
       <div className="topos-agent-assistant-error-card-body">{t(`chat.errorCard.${code}.body`)}</div>
       <div className="topos-agent-assistant-error-card-footer">
-        <Button size="sm" onClick={() => app.openSettings('models')}>
+        <button type="button" className="topos-agent-button" onClick={() => app.openSettings('models')}>
           {t('chat.errorCard.openModels')}
-        </Button>
+        </button>
       </div>
     </div>
   )

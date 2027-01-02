@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Menu, Switch, TextField } from '@topos/ui'
+import { Button, Dialog, IconButton, Switch, TextField } from '@topos/ui'
 import {
   activeProvider,
   newWebSearchProvider,
@@ -14,7 +14,7 @@ import {
 } from '../../core/web-search/types.ts'
 import { NumberField } from './NumberField.tsx'
 import { ListRow, Select, TextArea } from './parts.tsx'
-import { attempt } from './state.ts'
+import { attempt, failure } from './state.ts'
 
 /** Where the web is searched, and how much of it the model gets. */
 export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): void }) {
@@ -22,7 +22,6 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
   const { api } = ctx.agent.connection
   const [settings, setSettings] = useState<WebSearchSettings | null>(null)
   const [editing, setEditing] = useState<WebSearchProvider | null>(null)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
   useEffect(() => void attempt(ctx, api.webSearch().then(setSettings)), [ctx, api])
   const save = (next: WebSearchSettings) => attempt(ctx, api.saveWebSearch(next).then(setSettings))
   const typeName = (type: WebSearchProviderType) => (type === 'bing' ? t('agent.webSearch.bing') : newWebSearchProvider(type, '').name)
@@ -44,16 +43,15 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
           <section>
             <div className="topos-agents-heading-row">
               <h4 className="topos-agents-capability-title">{t('agent.webSearch.providers')}</h4>
-              <Button
-                size="sm"
-                icon="plus"
-                onClick={(event) => {
-                  const { left, bottom } = event.currentTarget.getBoundingClientRect()
-                  setMenu({ x: left, y: bottom + 4 })
-                }}
-              >
-                {t('agent.webSearch.add')}
-              </Button>
+              <Select
+                label={t('agent.webSearch.add')}
+                value=""
+                options={[
+                  { value: '', label: t('agent.webSearch.add') },
+                  ...WEB_SEARCH_PROVIDER_TYPES.map((type) => ({ value: type, label: typeName(type) })),
+                ]}
+                onChange={(type) => setEditing(newWebSearchProvider(type as WebSearchProviderType, crypto.randomUUID()))}
+              />
             </div>
             <ul className="topos-agents-list">
               {settings.providers.map((provider) => {
@@ -114,28 +112,17 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
           ))}
         </>
       )}
-      {menu && (
-        <Menu
-          label={t('agent.webSearch.add')}
-          at={menu}
-          onClose={() => setMenu(null)}
-          entries={WEB_SEARCH_PROVIDER_TYPES.map((type) => ({
-            id: type,
-            label: typeName(type),
-            run: () => setEditing(newWebSearchProvider(type, crypto.randomUUID())),
-          }))}
-        />
-      )}
       {editing && settings && (
         <ProviderDialog
           ctx={ctx}
           provider={editing}
           onSave={(next) => {
             const known = settings.providers.some(({ id }) => id === next.id)
-            return save({
+            const work = api.saveWebSearch({
               ...settings,
               providers: known ? settings.providers.map((one) => (one.id === next.id ? next : one)) : [...settings.providers, next],
             })
+            return failure(work.then(setSettings))
           }}
           onClose={() => setEditing(null)}
         />
@@ -191,11 +178,13 @@ function ProviderDialog({
 }: {
   ctx: Context
   provider: WebSearchProvider
-  onSave(provider: WebSearchProvider): Promise<boolean>
+  /** Gives why it could not be kept. */
+  onSave(provider: WebSearchProvider): Promise<string | null>
   onClose(): void
 }) {
   const t = useT(ctx)
   const [draft, setDraft] = useState<Record<string, unknown>>({ ...provider })
+  const [error, setError] = useState<string | null>(null)
   const set = (key: string, value: unknown) => setDraft((current) => ({ ...current, [key]: value }))
   const control = (field: Field) => {
     const label = t(`agent.webSearch.field.${field.key}`)
@@ -230,7 +219,9 @@ function ProviderDialog({
   const save = async () => {
     const engines = draft.engines as string[] | undefined
     const next = { ...draft, ...(engines ? { engines: engines.filter(Boolean) } : {}) } as unknown as WebSearchProvider
-    if (await onSave(next)) onClose()
+    const problem = await onSave(next)
+    if (problem === null) onClose()
+    else setError(problem)
   }
   return (
     <Dialog
@@ -270,6 +261,11 @@ function ProviderDialog({
             {control(field)}
           </SettingRow>
         ),
+      )}
+      {error && (
+        <p className="topos-field-note" data-tone="danger" role="alert">
+          {error}
+        </p>
       )}
     </Dialog>
   )
