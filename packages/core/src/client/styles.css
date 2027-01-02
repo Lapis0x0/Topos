@@ -1464,7 +1464,6 @@
     flex-shrink: 0;
     width: 200px;
     padding: var(--topos-space-3) var(--topos-space-2);
-    border-inline-end: 1px solid var(--topos-line-soft);
   }
 
   .topos-settings-body {
