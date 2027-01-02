@@ -1,4 +1,4 @@
-import { autoUpdate, computePosition, flip, offset, shift, type OffsetOptions, type Placement } from '@floating-ui/dom'
+import { autoUpdate, computePosition, flip, offset, shift, size, type OffsetOptions, type Placement } from '@floating-ui/dom'
 import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent, type RefObject, type SyntheticEvent } from 'react'
 
 /**
@@ -56,7 +56,9 @@ function boxOf(anchor: Anchor): () => DOMRect | null {
  * Show the element in `ref` in front of everything and keep it at `anchor`
  * through scrolling, zooming and resizing. At an element it turns to the other
  * side when there is no room; at a point it only moves as far as it must to
- * stay in the window. Mount it in `layerRoot(anchor)`.
+ * stay in the window. Mount it in `layerRoot(anchor)`. Its stylesheet may
+ * size it by `--topos-anchor-width` and by `--topos-available-height`, the
+ * room on its side; one that gets smaller that way does not turn.
  */
 export function useLayer(
   ref: RefObject<HTMLElement | null>,
@@ -78,6 +80,13 @@ export function useLayer(
     const place = () => {
       const middleware = [
         offset(latest.current),
+        size({
+          padding: MARGIN,
+          apply({ rects, availableHeight }) {
+            layer.style.setProperty('--topos-anchor-width', `${rects.reference.width}px`)
+            layer.style.setProperty('--topos-available-height', `${Math.max(0, availableHeight)}px`)
+          },
+        }),
         !isPoint(anchor) && flip({ padding: MARGIN, crossAxis: false }),
         shift({ padding: MARGIN, crossAxis: true }),
       ]
@@ -141,6 +150,8 @@ export function useModal(ref: RefObject<HTMLDialogElement | null>, onClose: () =
   }, [ref])
   return {
     onCancel: (event: SyntheticEvent) => {
+      // React also passes on the Escape of a dialog opened in this one
+      if (event.target !== ref.current) return
       event.preventDefault()
       onClose()
     },

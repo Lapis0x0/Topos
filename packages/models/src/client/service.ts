@@ -9,20 +9,10 @@ import {
   refOf,
   type ModelRef,
   type ModelsConfig,
-  type ModelsEvents,
   type ModelSlot,
-  type ModelsRemoteApi,
   type Outcome,
   type TextRequest,
 } from '../shared/index.ts'
-
-declare module '@topos/core/client' {
-  interface RemoteServices {
-    models: ModelsRemoteApi
-  }
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
-  interface RemoteEvents extends ModelsEvents {}
-}
 
 /** Tells this page's calls from those of every other page. */
 const PAGE = Math.random().toString(36).slice(2)
@@ -122,3 +112,6 @@ const apiOf = (ctx: Context) => ctx.remote.service('models')
 export const modelsValues = (ctx: Context): Observable<Readonly<Record<string, unknown>>> => ctx.config.values(MODELS_CONFIG)
 
 export const modelsConfig = (ctx: Context): ModelsConfig => readModelsConfig(modelsValues(ctx).getSnapshot())
+
+/** `ctx.models` with what only the client has: trying a model out. */
+export const remoteModels = (ctx: Context) => ctx.models as RemoteModels
