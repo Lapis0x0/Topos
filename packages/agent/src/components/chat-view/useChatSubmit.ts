@@ -195,6 +195,7 @@ export function useChatSubmit({
   }
 
   return {
+    submit,
     handleMainInputSubmit,
     handleMainInputAbort,
     handleMainInputRunSlashCommand,

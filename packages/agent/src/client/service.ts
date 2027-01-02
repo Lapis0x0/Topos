@@ -1,7 +1,9 @@
 import { Service, type Context } from '@topos/cordis'
 import { connectApp, type App } from '../platform/app.ts'
 import type { Modals } from '../platform/modals.ts'
-import { AgentConnection } from './connection.ts'
+import type { ComposeDraft } from '../shared/compose.ts'
+import { AgentConnection, Followed } from './connection.ts'
+import { openChat } from './open-chat.ts'
 import { createApp } from './platform/app.ts'
 import { updateSettings } from './settings.ts'
 
@@ -31,11 +33,19 @@ export class Agent extends Service {
 
   readonly connection: AgentConnection
   readonly createApp: (modals?: Modals) => App
+  /** What `compose` was given and no chat window has taken yet. */
+  readonly drafts = new Followed<readonly ComposeDraft[]>([])
 
   constructor(ctx: Context) {
     super(ctx, 'agent')
     this.connection = new AgentConnection(ctx, (updater) => updateSettings(ctx, updater))
     this.createApp = createApp(ctx, this.connection)
     ctx.effect(() => connectApp(this.createApp()), 'agent.app')
+  }
+
+  /** Bring the chat into sight with `draft` in its input box, after what is there, or send it. */
+  compose(draft: ComposeDraft): void {
+    openChat(this.ctx)
+    this.drafts.set([...this.drafts.getSnapshot(), draft])
   }
 }

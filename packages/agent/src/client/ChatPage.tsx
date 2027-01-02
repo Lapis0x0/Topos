@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { toposAddress, useObservable, usePageHeader, type PageViewProps } from '@topos/core/client'
+import { useObservable, usePageHeader, type PageViewProps } from '@topos/core/client'
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { Chat } from '../components/chat-view/Chat.tsx'
 import { ModalHost } from '../components/common/ModalHost.tsx'
@@ -9,11 +9,8 @@ import { SettingsProvider } from '../contexts/settings-context.tsx'
 import type { ChatSettings } from '../settings/settings.ts'
 import { AGENT_CONFIG, readSettings, updateSettings } from './settings.ts'
 import { Modals } from '../platform/modals.ts'
+import { chatAddress } from './open-chat.ts'
 import { RemoteScope } from './remote-scope.ts'
-
-export const CHAT_TYPE = 'chat'
-
-export const chatAddress = (conversationId?: string) => toposAddress(CHAT_TYPE, conversationId ?? '')
 
 /** The chat's words, as its components ask for them: by key, with what to say when there is none. */
 function useWords(ctx: Context): LanguageContextType {
@@ -82,6 +79,7 @@ export function ChatPage({ ctx, target, setAddress }: PageViewProps) {
             <SettingsProvider value={settings}>
               <Chat
                 connection={connection}
+                drafts={ctx.agent.drafts}
                 scope={scope}
                 initialConversation={initial}
                 requestedConversationId={requested}

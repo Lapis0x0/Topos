@@ -131,6 +131,8 @@ export function ProviderForm({
         id={form}
         className="topos-models-form"
         autoComplete="off"
+        // what is missing is said in the form, in the person's language
+        noValidate
         onSubmit={(event: FormEvent) => {
           event.preventDefault()
           void save()
@@ -140,6 +142,7 @@ export function ProviderForm({
           <input
             className="topos-input"
             aria-label={t('models.form.name')}
+            required
             value={draft.name}
             onChange={(event) => change({ name: event.target.value })}
           />
@@ -208,6 +211,7 @@ export function ProviderForm({
           <input
             className="topos-input"
             aria-label={t('models.form.address')}
+            required
             inputMode="url"
             spellCheck={false}
             placeholder={preset.example ?? (preset.baseUrl || CUSTOM_PRESET.example)}
