@@ -246,10 +246,25 @@ test('a long conversation stays within the window, and can be read back while an
   const before = await top()
   await page.mouse.wheel(0, -400)
   await expect.poll(top).toBeLessThan(before - 300)
-  const read = await top()
+  // WebKit on Linux glides to where the wheel takes it
+  await list.evaluate(async (element) => {
+    for (let last = NaN, still = 0; still < 15; last = element.scrollTop) {
+      await new Promise(requestAnimationFrame)
+      still = element.scrollTop === last ? still + 1 : 0
+    }
+  })
+  /** Where it is, and where on the screen the first line that shows is. */
+  const reading = () =>
+    list.evaluate((element) => {
+      const edge = element.getBoundingClientRect().top
+      const line = [...element.querySelectorAll('p')].find((each) => each.getBoundingClientRect().top >= edge)!
+      return { top: element.scrollTop, line: line.textContent, y: line.getBoundingClientRect().top }
+    })
+  const read = await reading()
+  expect(read.line).toContain('Second, line')
   const shown = await list.evaluate((element) => element.scrollHeight)
   await expect.poll(() => list.evaluate((element) => element.scrollHeight)).toBeGreaterThan(shown + 40)
-  expect(await top()).toBe(read)
+  expect(await reading()).toEqual(read)
 
   // back at the end it goes along with the answer again
   await expect(async () => {
