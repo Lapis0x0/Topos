@@ -157,11 +157,16 @@ export const zh = {
     },
     status: {
       preparing: '正在阅读白板…',
-      reading: '正在查看 {count} 项内容…',
       writing: '正在生成…',
     },
     stop: '停止',
-    failed: '生成这张卡片失败。',
+    failed: '未能生成卡片内容：{reason}',
+    noModel: '还没有可用于生成卡片的模型。',
+    chooseModel: '设置模型',
+    noKey: '这台设备上没有该提供商的密钥',
+    timeout: '等待超时',
+    // what the model is told the interface is in
+    language: 'Simplified Chinese',
   },
   pictureCache: {
     activity: '正在处理白板缓存',

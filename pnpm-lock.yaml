@@ -542,6 +542,9 @@ importers:
       '@topos/markdown-editor':
         specifier: workspace:*
         version: link:../../vendor/markdown-editor
+      '@topos/models':
+        specifier: workspace:*
+        version: link:../models
       '@topos/ui':
         specifier: workspace:*
         version: link:../ui

@@ -16,6 +16,7 @@
     "@topos/core": "workspace:*",
     "@topos/markdown": "workspace:*",
     "@topos/markdown-editor": "workspace:*",
+    "@topos/models": "workspace:*",
     "@topos/ui": "workspace:*",
     "linebreak": "1.1.0",
     "mdast-util-from-markdown": "^2.0.1",

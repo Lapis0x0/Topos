@@ -244,6 +244,10 @@ export type CardRendererCallbacks = Readonly<{
   isMarked: (id: NodeId) => boolean
   isFocused: (id: NodeId) => boolean
   isEditing: (id: NodeId) => boolean
+  /** True while a model writes into the card (./cardGeneration.ts). Like
+   * editing, it owns the body: nothing may unmount the card, and what the
+   * body shows is its own (`onTextCardRendered`). */
+  isGenerating: (id: NodeId) => boolean
   isRenamingGroup: (id: NodeId) => boolean
   onGroupLabelKeyDown: (id: NodeId, event: KeyboardEvent) => void
   onGroupLabelBlur: (id: NodeId) => void
@@ -912,7 +916,7 @@ export class CardRenderer {
     // A pinned (editing) card is never queued for unmount by the
     // virtualization engine, but stay defensive: only the commit path
     // (finishEdit) ever destroys a live editor.
-    if (this.callbacks.isEditing(id)) return
+    if (this.callbacks.isEditing(id) || this.callbacks.isGenerating(id)) return
     // A group being renamed is pinned for the same reason: its label holds
     // the caret, and unmounting would take the text being typed with it.
     if (this.callbacks.isRenamingGroup(id)) return
@@ -1406,7 +1410,7 @@ export class CardRenderer {
     }
 
     // text node: markdown lives directly in the board.
-    this.renderMarkdownInto(id, runtime, node.text, this.callbacks.sourcePathOf(id))
+    if (!this.callbacks.isGenerating(id)) this.renderMarkdownInto(id, runtime, node.text, this.callbacks.sourcePathOf(id))
     this.callbacks.onTextCardRendered(id)
   }
 

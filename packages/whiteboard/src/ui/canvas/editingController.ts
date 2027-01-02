@@ -74,6 +74,10 @@ export type EditingControllerDeps = Readonly<{
   /** Asked to edit a card the GPU scene draws, which has no element: build
    * it and open it once it is there (canvas.ts's `editWhenBuilt`). */
   editWhenBuilt: (id: NodeId) => void
+  /** An empty card's AI instructions, asked for again (./cardGeneration.ts). */
+  syncCard: (id: NodeId) => void
+  /** Ends a run writing into a card and opens its editor on what has arrived. False when there is none. */
+  editGenerated: (id: NodeId) => boolean
   /** An editor opened or closed: the selection toolbar follows the card
    * being edited, which is not a selection change it would otherwise hear
    * about. */
@@ -297,8 +301,37 @@ export class EditingController {
     this.enteredNodeId = null
   }
 
+  // Handing a card's body to ./cardGeneration.ts and taking it back, in the
+  // shape of `enterEditMode` and `finishEdit`: a run and an edit are the same
+  // claim on the same element, and commit through the same `commitCardText`.
+
+  beginCardGeneration(id: NodeId): boolean {
+    // A run writes into the card's element, which the overview tier does not give it.
+    if (!this.core.canEdit() || this.core.isOverview()) return false
+    const runtime = this.deps.cards.getRuntime(id)
+    if (this.core.getNode(id)?.type !== 'text' || !runtime?.bodyEl) return false
+    // The card cannot be edited and written into at once.
+    if (this.isEditing(id)) {
+      this.blurEditor()
+      this.deps.focusBoard()
+    }
+    this.deps.cards.destroyCardContent(runtime)
+    this.deps.pin(id)
+    return true
+  }
+
+  endCardGeneration(id: NodeId, text: string, { edit }: { edit: boolean }): void {
+    this.deps.cards.getRuntime(id)?.bodyEl?.replaceChildren()
+    this.deps.unpin(id)
+    if (text !== '') this.commitCardText(id, text)
+    void this.deps.cards.renderCardPreview(id)
+    if (edit) this.enterEditMode(id)
+  }
+
   enterEditMode(id: NodeId): void {
     if (!this.core.canEdit()) return
+    // Asking to type in a card being written is asking for the writing to stop.
+    if (this.deps.editGenerated(id)) return
     // Zoomed out past the point cards have elements: go to the card, and
     // the editor opens once it has one — which is how a card made down here
     // is typed into, the same as one opened there (`editCard`). Not for a
@@ -381,6 +414,7 @@ export class EditingController {
       notePath: node.type === 'file' ? node.file : undefined,
       onChange: () => {
         this.scheduleEditPersist(id)
+        this.deps.syncCard(id)
       },
       onBlur: (text) => this.finishEdit(id, text),
     })
@@ -405,6 +439,7 @@ export class EditingController {
     // With the editor in, bare text is sized by what is being typed.
     this.deps.cards.releaseTextSize(id)
     this.deps.onEditingChange()
+    this.deps.syncCard(id)
     editor.focus()
     // Open where the card was being read: the same block, as far into it.
     // What is left is how the two lay a block out, bounded by that block.

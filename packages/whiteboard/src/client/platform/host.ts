@@ -9,6 +9,7 @@ import { createPdfHost } from './pdf.ts'
 import { saveFile } from './save.ts'
 import { createPrivateScope } from './storage.ts'
 import { createVaultHost } from './vault.ts'
+import { createWriter } from './writer.ts'
 import { createMathEngine, createTypesetWorker, typesetVersion } from './worker.ts'
 
 declare module '@topos/core/client' {
@@ -84,6 +85,7 @@ export function createBoardHost(ctx: Context): BoardHost {
       saveFile,
     },
     pdf: createPdfHost(ctx),
+    writer: createWriter(ctx),
     math: { layout: math.layout },
     network: {
       requestBinary: async (url) => {

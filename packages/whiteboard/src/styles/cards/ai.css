@@ -1,0 +1,103 @@
+/* --- an empty card's AI instructions, and a card being written -------------
+ * Built by ui/canvas/cardGeneration.ts.
+ *
+ * The instructions are the card's placeholder: one faint line exactly where
+ * the first line of text goes, in reading and in editing. They lie over the
+ * body, which holds an empty rendering or an editor. Only the words can be
+ * pressed: the rest of the line is still the card. */
+.topos-whiteboard-card-chips {
+  position: absolute;
+  inset: 0;
+  padding: var(--topos-whiteboard-card-inset);
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-whiteboard-card-font-size);
+  line-height: 1.6;
+  pointer-events: none;
+}
+
+/* A placeholder gives way to anything drawn where it is, such as a gray
+ * suggestion, which leaves the text itself empty. */
+.topos-whiteboard-editor-host:has(.cm-line > :not(br)) > .topos-whiteboard-card-chips {
+  display: none;
+}
+
+.topos-whiteboard-card-chip-separator {
+  margin: 0 0.35em;
+}
+
+.topos-whiteboard-card-chip {
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-xs);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.topos-whiteboard-card-chip:hover {
+  color: var(--topos-text-soft);
+  text-decoration-style: solid;
+}
+
+.topos-whiteboard-card-stream {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--topos-whiteboard-card-inset);
+  overflow: hidden;
+}
+
+.topos-whiteboard-card-stream-status {
+  display: flex;
+  flex: none;
+  gap: 6px;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 20px;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-xs);
+  line-height: 1.4;
+}
+
+.topos-whiteboard-card-stream-label {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* It stays once the card writes itself and the line beside it is empty. */
+.topos-whiteboard-card-stream-stop {
+  flex: none;
+  margin-left: auto;
+  padding: 1px 8px;
+  border: 1px solid var(--topos-line-strong);
+  border-radius: 10px;
+  background: var(--topos-bg);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-text-xs);
+  line-height: 1.4;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.topos-whiteboard-card-stream-stop:hover {
+  color: var(--topos-text);
+}
+
+/* Its source, not a rendering: that is made once, when all of it is there. */
+.topos-whiteboard-card-stream-text {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--topos-text);
+  font-size: var(--topos-whiteboard-card-font-size);
+  line-height: 1.6;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

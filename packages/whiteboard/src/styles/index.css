@@ -25,6 +25,7 @@
 @import './cards/content.css';
 @import './cards/title.css' layer(views);
 @import './cards/text.css';
+@import './cards/ai.css' layer(views);
 @import './edges.css' layer(views);
 @import './canvas/alignment-guides.css' layer(views);
 @import './toolbar/selection-toolbar.css' layer(views);
