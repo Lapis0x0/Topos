@@ -180,11 +180,16 @@ base('an action added in the settings is a command of its own, also after a rest
   }
   await openSettings('ai')
   await app.page.locator('.topos-settings-tabs [data-value="ai/writing"]').click()
-  const settings = app.page.locator('.topos-writing-settings')
+  const { page } = app
+  const settings = page.locator('.topos-writing-settings')
   await settings.getByRole('button', { name: 'Configure' }).nth(1).click()
   const dialog = app.page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await dialog.getByRole('textbox').first().fill('Make it rhyme')
+  await expect(dialog.getByRole('textbox').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.keyboard.type('Make it rhyme')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(async () => app.read('.topos/config/writing.json').catch(() => '')).toContain('Make it rhyme')
   await app.restart()

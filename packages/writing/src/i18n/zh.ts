@@ -111,7 +111,7 @@ export const zh: Record<string, string> = {
   'settings.selection.about': '围绕选中的文字就地提问、改写和解释。',
   'settings.selection': '启用选中文字的快捷操作',
   'settings.selection.description': '选中文字时，在末尾显示快捷操作的入口。',
-  'settings.actions': '快捷指令',
+  'settings.actions': '选区指令',
   'settings.actions.description': '选中文字后显示的指令。每条指令也是一条命令，可以在快捷键设置里单独绑定按键。',
   'settings.completion.title': 'Tab 补全',
   'settings.completion.about':

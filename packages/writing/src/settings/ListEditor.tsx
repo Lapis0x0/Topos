@@ -80,6 +80,11 @@ export function ListEditor<T extends { id: string }>({
     next[to] = moved(items[from]!, items[to]!)
     save(next)
   }
+  const commit = () => {
+    if (!editing || !complete(editing)) return
+    save(adding ? [...items, editing] : items.map((item) => (item.id === editing.id ? editing : item)))
+    setEditing(null)
+  }
   const editor = editing && (
     <div className="topos-writing-item-form">
       {form(editing, (patch) => setEditing({ ...editing, ...patch }))}
@@ -87,15 +92,7 @@ export function ListEditor<T extends { id: string }>({
         <Button size="sm" onClick={() => setEditing(null)}>
           {t('writing.cancel')}
         </Button>
-        <Button
-          size="sm"
-          variant="primary"
-          disabled={!complete(editing)}
-          onClick={() => {
-            save(adding ? [...items, editing] : items.map((item) => (item.id === editing.id ? editing : item)))
-            setEditing(null)
-          }}
-        >
+        <Button size="sm" variant="primary" disabled={!complete(editing)} onClick={commit}>
           {t('writing.save')}
         </Button>
       </div>
@@ -106,7 +103,8 @@ export function ListEditor<T extends { id: string }>({
     <Dialog
       title={title}
       width="wide"
-      onClose={onClose}
+      // Escape leaves the item that is being written first
+      onClose={editing ? () => setEditing(null) : onClose}
       actions={
         <>
           <Button
@@ -116,7 +114,13 @@ export function ListEditor<T extends { id: string }>({
           >
             {t(resetting ? 'writing.list.resetConfirm' : 'writing.list.reset')}
           </Button>
-          <Button variant="primary" onClick={onClose}>
+          <Button
+            variant="primary"
+            onClick={() => {
+              commit()
+              onClose()
+            }}
+          >
             {t('writing.list.done')}
           </Button>
         </>
