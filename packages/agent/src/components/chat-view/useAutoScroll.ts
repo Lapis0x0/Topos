@@ -340,6 +340,8 @@ export function useAutoScroll({
     const handleWheel = (event: WheelEvent) => {
       if (event.deltaY !== 0) {
         markScrollIntent(event.deltaY < 0 ? 'up' : 'down')
+        // at once, as with a finger: an answer that grows would be back at its end before the scroll is told
+        if (event.deltaY < 0 && scrollContainerElement.scrollTop > 0) stopAutoFollow()
       }
     }
 
