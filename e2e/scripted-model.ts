@@ -17,12 +17,20 @@ interface Asked {
 export async function startScriptedModel() {
   const asked: Asked[] = []
   const replies: Reply[] = []
+  // naming a conversation is asked beside the conversation, and takes nothing of what was planned
+  const titling: Asked[] = []
+  let title = ''
   const server = createServer((request, response) => {
     let body = ''
     request.on('data', (part: Buffer) => (body += part.toString()))
     request.on('end', () => {
       if (request.url === '/v1/models') return void response.end(JSON.stringify({ data: [{ id: 'scripted' }] }))
-      asked.push(JSON.parse(body) as Asked)
+      const ask = JSON.parse(body) as Asked
+      if (/title generator|标题生成器/.test(String(ask.messages[0]?.content))) {
+        titling.push(ask)
+        return void answer(response, { text: title })
+      }
+      asked.push(ask)
       void answer(response, replies.shift() ?? { text: 'Nothing was planned for this.' })
     })
   })
@@ -54,6 +62,9 @@ export async function startScriptedModel() {
   const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/v1`
   return {
     asked,
+    titling,
+    /** What it names conversations; nothing by default. */
+    nameThem: (next: string) => void (title = next),
     /** What it answers next, one for each time it is asked. */
     plan: (...next: Reply[]) => void replies.push(...next),
     url,

@@ -133,6 +133,28 @@ export interface AgentRemoteApi {
   /** `null` takes a field away. `false`: there is no such conversation. */
   patchConversations(patches: { id: string; patch: ConversationPatch }[]): Promise<void>
   removeConversations(ids: string[]): Promise<void>
+
+  /**
+   * Have the `title` model name the conversation after `input`, what was first
+   * said in it. Nothing happens without a model, when it fails, or when the
+   * title is no longer `expected`: the person named it.
+   */
+  generateTitle(conversationId: string, request: { input: string; prompt: string; expected: string }): Promise<void>
+  /** Writes the conversation to a note, and gives its path. */
+  exportConversation(conversationId: string, options: ExportOptions): Promise<string>
+}
+
+export interface ExportOptions {
+  includeThinking: boolean
+  includeToolCalls: boolean
+}
+
+/** A conversation began to wait for the person, or its work came to an end. */
+export interface AgentNotice {
+  conversationId: string
+  kind: 'approval' | 'completed' | 'error'
+  /** The same for the same happening, wherever it is heard. */
+  key: string
 }
 
 /** What the host tells clients, by topic. */
@@ -143,6 +165,7 @@ export interface AgentEvents {
   'agent/runs': CliConversationRunSummary[]
   'agent/mcp': McpServerState[]
   'agent/conversations': ConversationEntry[]
+  'agent/notice': AgentNotice
 }
 
 declare module '@topos/core/shared' {

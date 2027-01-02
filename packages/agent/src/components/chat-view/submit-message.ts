@@ -9,8 +9,10 @@ import {
   isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
 import { findAssistant } from '../../core/assistants/types.ts'
+import { DEFAULT_CHAT_TITLE_PROMPT } from '../../core/conversations/title-prompt.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
 import type { App, TFile } from '../../platform/app.ts'
+import type { AgentRemoteApi } from '../../shared/remote.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { ChatProject } from '../../types/project.types.ts'
@@ -50,7 +52,11 @@ export interface SubmitMessageOptions extends MessageOptions {
     getConversation(id: string): ConversationEntry | undefined
     createOrTouchCliConversation(id: string, session: CliSessionRef): Promise<void>
     updateConversationTitle(id: string, title: string): Promise<void>
+    /** Have a model name it. */
+    nameConversation: AgentRemoteApi['generateTitle']
   }
+  /** The person's, for the name. */
+  language: string
   draftRevision?: number
   onAccepted?(): void
 }
@@ -108,14 +114,21 @@ export async function rewriteMessage(
 export async function submitMessage(message: ChatUserMessage, options: SubmitMessageOptions): Promise<void> {
   const { app, runtimeId, profileId, controller, coordinator, scope, settings, conversationId, conversations } = options
   /** Puts the conversation in the list, named after its first message. */
-  const listConversation = async (sessionRef: CliSessionRef, { content, mentionables }: ChatUserMessage) => {
+  const listConversation = async (sessionRef: CliSessionRef, { content, mentionables, selectedSkills }: ChatUserMessage) => {
     await conversations.createOrTouchCliConversation(conversationId, sessionRef)
     if (!isUntitledConversationTitle(conversations.getConversation(conversationId)?.title)) return
-    const title =
-      titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
-    if (!title) return
-    await conversations.updateConversationTitle(conversationId, title)
-    void scope.setSessionTitle(sessionRef, title).catch((error: unknown) => console.warn('Failed to name the CLI session', error))
+    const text = content ? editorStateToPlainText(content).trim() : ''
+    const title = titleFromMessage(text) || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
+    if (title) {
+      await conversations.updateConversationTitle(conversationId, title)
+      void scope.setSessionTitle(sessionRef, title).catch((error: unknown) => console.warn('Failed to name the CLI session', error))
+    }
+    const input = text || [...(selectedSkills ?? []).map(({ name }) => name), ...mentionables.map((m) => getMentionableName(m))].join(', ')
+    const { autoTitleEnabled, chatTitlePrompt } = settings.chatOptions
+    if (autoTitleEnabled === false || !input) return
+    // a model's name for it takes the place of the first words when it comes
+    const prompt = chatTitlePrompt?.trim() || DEFAULT_CHAT_TITLE_PROMPT[options.language.startsWith('zh') ? 'zh' : 'en']
+    void conversations.nameConversation(conversationId, { input, prompt, expected: title }).catch((error: unknown) => console.warn(error))
   }
   const submission = coordinator.beginSubmission(options.draftRevision ?? 0)
   if (!submission) return

@@ -359,6 +359,7 @@ test('works in a window of another plugin, asks there before it changes a note, 
   const running = () => held.evaluate((conversation) => conversation.state.getSnapshot().running)
   const send = (message: object) => held.evaluate((conversation, message) => conversation.send(message), message)
 
+  model.nameThem('A better plan')
   model.plan(change('plan.md', 'one', 'two'), { text: 'Changed.' })
   await send({ text: 'Change it', mode: 'agent', context: 'The caret is after "one".' })
   await expect.poll(() => model.asked.length).toBe(1)
@@ -374,6 +375,7 @@ test('works in a window of another plugin, asks there before it changes a note, 
     conversation.dispose()
   })
   await expect(view.questions).toHaveText(['Change it'])
+  await expect(page.locator('.topos-agent-chat-topbar-title')).toHaveText('A better plan')
   await expect(view.approval.first()).toBeVisible({ timeout: 15_000 })
   await view.approval.first().click()
   await view.answered('Changed.')
@@ -386,4 +388,46 @@ test('works in a window of another plugin, asks there before it changes a note, 
   await expect(page.locator('.topos-agent-chat-view')).toBeVisible()
   await other.evaluate((conversation) => conversation.dispose())
   await expect.poll(() => page.evaluate(() => window.topos!.root.agent.connection.runs.getSnapshot().length)).toBe(0)
+})
+
+test('names a conversation with a model, tells when it is done, exports it and draws the chat larger', async ({ app }) => {
+  await openChat(app)
+  const { page } = app
+  const view = chat(page)
+  // stands for the system's notifications, which a test cannot see
+  await page.evaluate(async () => {
+    const heard: { title: string; onclick?: () => void }[] = []
+    Object.assign(window, {
+      heard,
+      Notification: class {
+        static permission = 'granted'
+        onclick?: () => void
+        constructor(readonly title: string) {
+          heard.push(this)
+        }
+        close() {}
+      },
+    })
+    const { root } = (window as unknown as { topos: { root: { config: { update(n: string, v: object): Promise<void> } } } }).topos
+    await root.config.update('agent', {
+      notificationOptions: { enabled: true, channel: 'both', timing: 'always' },
+      chatOptions: { chatFontScale: 1.2 },
+    })
+  })
+  model.nameThem('"Apple orchard care"')
+  model.plan({ text: 'Prune in winter.' })
+  await view.say('How do I look after the apple trees behind the house?')
+  await view.answered('Prune in winter.')
+  await expect(page.locator('.topos-agent-chat-topbar-title')).toHaveText('Apple orchard care', { timeout: 15_000 })
+  expect(model.titling).toHaveLength(1)
+  await expect(view.view.locator('.topos-agent-chat-container')).toHaveCSS('zoom', '1.2')
+
+  const heard = () => page.evaluate(() => (window as unknown as { heard: { title: string }[] }).heard.map(({ title }) => title))
+  await expect.poll(heard).toHaveLength(1)
+
+  await page.locator('.topos-agent-chat-topbar-icon[aria-label="More"]').click()
+  await page.getByRole('menuitem', { name: /Export|导出/ }).click()
+  const exported = `Exports/Apple orchard care - ${new Date().toLocaleDateString('sv')}.md`
+  await expect.poll(() => app.read(exported).catch(() => '')).toContain('## Assistant\n\nPrune in winter.')
+  expect(await app.read(exported)).toContain('## User\n\nHow do I look after the apple trees')
 })

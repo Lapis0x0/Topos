@@ -2,6 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'no
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect, test } from '@playwright/test'
+import { WINDOW_ENV } from '../../fixtures.ts'
 
 /** The installed app changing to a newer build while a vault is open (apps/desktop/src/builds.ts). */
 
@@ -32,7 +33,7 @@ test('changes to a new build in place, with what was typed saved and the tab ope
 
   const app = await electron.launch({
     args: [join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', join(root, 'user')],
-    env: { ...process.env, TOPOS_HIDE_WINDOW: '1', TOPOS_BUILDS: builds },
+    env: { ...process.env, ...WINDOW_ENV, TOPOS_BUILDS: builds },
   })
   try {
     const page = await app.firstWindow()

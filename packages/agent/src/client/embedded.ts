@@ -186,7 +186,9 @@ export class EmbeddedChat implements EmbeddedConversation {
         getConversation: (id) => connection.conversation(id),
         createOrTouchCliConversation: (id, session) => connection.touchConversation(id, session),
         updateConversationTitle: (id, title) => connection.patchConversations([{ id, patch: { title } }]),
+        nameConversation: connection.api.generateTitle,
       },
+      language: ctx.i18n.locale.getSnapshot(),
       onAccepted: () => void (accepted = true),
     })
     return accepted

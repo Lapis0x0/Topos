@@ -4,6 +4,7 @@ import type { Descriptor } from '@topos/core/client'
 import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
+import { agentNotifications } from './agent-notifications.ts'
 import { ChatPage } from './ChatPage.tsx'
 import { CHAT_TYPE, chatAddress, openChat } from './open-chat.ts'
 import { Agent } from './service.ts'
@@ -99,5 +100,6 @@ export function agentClient(ctx: Context) {
   ctx.inject(['i18n'], (inner) => void inner.i18n.define(agentMessages))
   ctx.use(Agent)
   ctx.use(agentView)
+  ctx.use(agentNotifications)
   ctx.use(modelSettings)
 }
