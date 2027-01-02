@@ -203,19 +203,14 @@ function LexicalContentEditable({
   )
 
   /*
-   * Using requestAnimationFrame for autoFocus instead of using editor.focus()
-   * due to known issues with editor.focus() when initialConfig.editorState is set
-   * See: https://github.com/facebook/lexical/issues/4460
+   * Not editor.focus(), which has known issues when initialConfig.editorState is set
+   * (https://github.com/facebook/lexical/issues/4460). Both at once: a caret placed
+   * later would undo what is selected or typed in the meantime.
    */
   useEffect(() => {
-    if (autoFocus && editable) {
-      requestAnimationFrame(() => {
-        contentEditableRef.current?.focus()
-        editorRef.current?.update(() => {
-          $getRoot().selectEnd()
-        })
-      })
-    }
+    if (!autoFocus || !editable) return
+    contentEditableRef.current?.focus()
+    editorRef.current?.update(() => void $getRoot().selectEnd(), { discrete: true })
   }, [autoFocus, contentEditableRef, editable, editorRef])
 
   useEffect(() => {
