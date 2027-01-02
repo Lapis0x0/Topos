@@ -160,6 +160,7 @@ export const en: Record<string, string> = {
   'chat.editSummary.review': 'Review',
   'chat.editSummary.undo': 'Undo',
   'chat.editSummary.outsideVault': 'This file is outside the vault.',
+  'chat.embedded.busy': 'Wait for the current answer to finish before sending.',
   'chat.emptyState.toposDescription': 'Ask questions, change notes and whiteboards, or run commands',
   'chat.emptyState.toposTitle': 'Start a conversation',
   'chat.emptyState.workspaceTitle': 'What would you like to do in {vaultName} today?',

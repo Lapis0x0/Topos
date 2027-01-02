@@ -308,7 +308,6 @@ export function Chat({
     getConversation,
     createOrTouchCliConversation,
     updateConversationTitle,
-    syncCliConversationTitle,
     openPanel,
   })
 

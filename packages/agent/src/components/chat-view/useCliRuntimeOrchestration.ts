@@ -51,7 +51,7 @@ import {
   shouldClearAcceptedCliDraft,
   shouldHydrateSeededCliSession,
 } from './cliChatIntegration.ts'
-import { knowsTime, seesCurrentFile } from './useChatSubmit.ts'
+import { knowsTime, seesCurrentFile } from './submit-message.ts'
 import {
   type PrePlanCliModeMemory,
   normalizeCliModeForRuntime,

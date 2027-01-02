@@ -12,6 +12,8 @@ import { Agent } from './service.ts'
 
 export type { ComposeDraft } from '../shared/compose.ts'
 export { AgentsSettings } from './agents/AgentsSettings.tsx'
+export type { EmbeddedConversation, EmbeddedMessage } from './embedded.ts'
+export { ConversationTimeline } from './ConversationTimeline.tsx'
 export { openChat } from './open-chat.ts'
 export { Agent } from './service.ts'
 

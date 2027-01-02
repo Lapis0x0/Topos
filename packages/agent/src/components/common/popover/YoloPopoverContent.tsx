@@ -1,7 +1,8 @@
 import * as Popover from '@radix-ui/react-popover'
-import { enterTopLayer, layerRoot } from '@topos/ui'
+import { enterTopLayer } from '@topos/ui'
 import { type ComponentPropsWithoutRef, type RefObject, forwardRef } from 'react'
 
+import { useLayerRoot } from './layer-root.ts'
 import { type YoloPopoverProps, resolveYoloPopoverClassName, resolveYoloPopoverStyle } from './types.ts'
 
 type RadixContentProps = ComponentPropsWithoutRef<typeof Popover.Content>
@@ -25,8 +26,9 @@ export const YoloPopoverContent = forwardRef<HTMLDivElement, YoloPopoverContentP
   { variant, minWidth, maxWidth, maxHeight, anchorRef, className, style, children, ...rest },
   ref,
 ) {
+  const container = useLayerRoot(anchorRef)
   return (
-    <Popover.Portal container={anchorRef.current ? layerRoot(anchorRef.current) : undefined}>
+    <Popover.Portal container={container}>
       {/* Radix places the content itself; this only puts it in front */}
       <div ref={enterTopLayer}>
         <Popover.Content

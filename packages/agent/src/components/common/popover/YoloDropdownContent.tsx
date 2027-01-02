@@ -1,7 +1,8 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { enterTopLayer, layerRoot } from '@topos/ui'
+import { enterTopLayer } from '@topos/ui'
 import { type ComponentPropsWithoutRef, type RefObject, forwardRef } from 'react'
 
+import { useLayerRoot } from './layer-root.ts'
 import { type YoloPopoverProps, resolveYoloPopoverClassName, resolveYoloPopoverStyle } from './types.ts'
 
 type RadixContentProps = ComponentPropsWithoutRef<typeof DropdownMenu.Content>
@@ -28,9 +29,9 @@ export const YoloDropdownContent = forwardRef<HTMLDivElement, YoloDropdownConten
   { variant, minWidth, maxWidth, maxHeight, anchorRef, container, className, style, children, ...rest },
   ref,
 ) {
-  const portalContainer = container ?? (anchorRef.current ? layerRoot(anchorRef.current) : undefined)
+  const root = useLayerRoot(anchorRef)
   return (
-    <DropdownMenu.Portal container={portalContainer}>
+    <DropdownMenu.Portal container={container ?? root}>
       {/* Radix places the content itself; this only puts it in front */}
       <div ref={enterTopLayer}>
         <DropdownMenu.Content

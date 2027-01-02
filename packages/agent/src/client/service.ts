@@ -2,6 +2,7 @@ import { Service, type Context } from '@topos/cordis'
 import { connectApp, type App } from '../platform/app.ts'
 import type { Modals } from '../platform/modals.ts'
 import type { ComposeDraft } from '../shared/compose.ts'
+import { EmbeddedChat, type EmbeddedConversation } from './embedded.ts'
 import { AgentConnection, Followed } from './connection.ts'
 import { openChat } from './open-chat.ts'
 import { createApp } from './platform/app.ts'
@@ -41,6 +42,11 @@ export class Agent extends Service {
     this.connection = new AgentConnection(ctx, (updater) => updateSettings(ctx, updater))
     this.createApp = createApp(ctx, this.connection)
     ctx.effect(() => connectApp(this.createApp()), 'agent.app')
+  }
+
+  /** A new conversation with Topos's own agent, for a window of another plugin. */
+  embed(): EmbeddedConversation {
+    return new EmbeddedChat(this.ctx)
   }
 
   /** Bring the chat into sight with `draft` in its input box, after what is there, or send it. */

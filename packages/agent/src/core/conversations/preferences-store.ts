@@ -5,6 +5,8 @@ import type { ConversationEntry, ConversationPatch, ConversationPreferences } fr
 
 const NONE: ConversationPreferences = { cliModeByRuntime: {}, cliYoloByRuntime: {} }
 
+const failed = (error: unknown) => console.error('Failed to save the mode of a conversation', error)
+
 /** What the preferences are read from and written to. */
 export interface PreferencesStorage {
   entry(conversationId: string): ConversationEntry | undefined
@@ -40,7 +42,8 @@ export class ConversationPreferencesStore {
     return () => listeners.delete(listener)
   }
 
-  setCliMode(conversationId: string, runtimeId: CliRuntimeId, mode: CliChatMode, yoloEnabled: boolean): void {
+  /** Put a conversation in a mode; those to come start in the mode they would have. */
+  keepCliMode(conversationId: string, runtimeId: CliRuntimeId, mode: CliChatMode, yoloEnabled: boolean): void {
     const current = this.get(conversationId)
     const next: ConversationPreferences = {
       cliModeByRuntime: { ...current.cliModeByRuntime, [runtimeId]: mode },
@@ -48,8 +51,11 @@ export class ConversationPreferencesStore {
     }
     this.held.set(conversationId, next)
     for (const listener of this.listeners.get(conversationId) ?? []) listener()
-    const failed = (error: unknown) => console.error('Failed to save the mode of a conversation', error)
     if (this.storage.entry(conversationId)) this.storage.patch(conversationId, next).catch(failed)
+  }
+
+  setCliMode(conversationId: string, runtimeId: CliRuntimeId, mode: CliChatMode, yoloEnabled: boolean): void {
+    this.keepCliMode(conversationId, runtimeId, mode, yoloEnabled)
     this.storage
       .updateSettings((settings) => ({
         ...settings,
