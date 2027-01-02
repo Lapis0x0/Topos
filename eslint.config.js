@@ -34,6 +34,12 @@ const layers = [
     message: 'Use useModal from @topos/ui: it keeps notices usable and closes one layer at a time.',
   },
 ]
+/** Chromium answers these with a promise, which React then calls to clean up, and the whole view fails. */
+const scrollEffects = {
+  selector:
+    'CallExpression[callee.name=/^use(Layout)?Effect$/] > ArrowFunctionExpression[expression=true] CallExpression[callee.property.name=/^scroll(IntoView|To|By)$/]',
+  message: 'Scroll in a body with braces: an effect must not return what scrolling returns.',
+}
 const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
 
 export default tseslint.config(
@@ -59,7 +65,7 @@ export default tseslint.config(
   {
     files: ['apps/client/src/**', 'packages/*/src/**'],
     ignores: ['**/src/host/**', '**/src/testing/**', '**/*.test.*'],
-    rules: { ...restrict(node), 'no-restricted-syntax': ['error', ...layers] },
+    rules: { ...restrict(node), 'no-restricted-syntax': ['error', ...layers, scrollEffects] },
   },
   {
     files: ['packages/whiteboard/src/{typeset,ui,stores,pdf,math}/**'],
