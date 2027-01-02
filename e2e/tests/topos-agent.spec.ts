@@ -300,8 +300,11 @@ test('the list of models stays inside the window, also while it is searched', as
   await openChat(app)
   await chat(page).model.click()
   const list = page.locator('.topos-agent-model-select-popover')
+  // where it is drawn to stay: it comes in from 4 px below, and a shorter list is placed after it is laid out
   const sides = () =>
-    list.evaluate((element) => {
+    list.evaluate(async (element) => {
+      await Promise.all(element.getAnimations().map(({ finished }) => finished))
+      await new Promise((painted) => requestAnimationFrame(() => setTimeout(painted)))
       const { left, right, bottom } = element.getBoundingClientRect()
       return { left: left >= 0, right: right <= innerWidth, bottom: Math.round(bottom) }
     })
