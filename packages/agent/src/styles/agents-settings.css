@@ -29,7 +29,7 @@
   min-height: 92px;
 }
 
-.topos-agents-card:hover {
+.topos-agents-card:hover:not([data-dragging], .topos-lifted) {
   background: var(--topos-hover);
 }
 
@@ -53,6 +53,21 @@
 .topos-agents-card .topos-icon-button {
   position: relative;
   pointer-events: auto;
+  transition:
+    opacity var(--topos-duration-feedback) ease,
+    background-color var(--topos-duration-feedback) ease,
+    transform var(--topos-duration-slide) ease;
+}
+
+.topos-agents-card .topos-icon-button:hover {
+  transform: translateY(calc(var(--topos-motion-rise) / -4));
+}
+
+/* out of sight until the card is pointed at; always there where nothing can point */
+@media (hover: hover) {
+  .topos-agents-card:not(:hover, :has(:focus-visible), [data-menu]) .topos-icon-button {
+    opacity: 0;
+  }
 }
 
 .topos-agents-avatar {
@@ -146,8 +161,15 @@
   margin: var(--topos-space-3) 0;
 }
 
+.topos-agents-icons > button {
+  transition:
+    background-color 150ms ease,
+    transform 150ms ease;
+}
+
 .topos-agents-icons > button:hover {
   background: var(--topos-active);
+  transform: scale(1.05);
 }
 
 .topos-agents-icons > button[aria-pressed='true'] {
@@ -168,4 +190,38 @@
   min-width: 4ch;
   text-align: right;
   font-variant-numeric: tabular-nums;
+}
+
+/* the services that search the web: what is done with one steps back until it is pointed at */
+.topos-agents-service {
+  margin-inline: calc(-1 * var(--topos-space-2));
+  padding-inline: var(--topos-space-2);
+}
+
+.topos-agents-service:hover {
+  background: var(--topos-hover);
+}
+
+.topos-agents-service .topos-list-row-actions {
+  transition: opacity 140ms ease;
+}
+
+@media (hover: hover) {
+  .topos-agents-service:not(:hover, :focus-within) .topos-list-row-actions {
+    opacity: 0.35;
+  }
+}
+
+.topos-agents-fold .topos-icon {
+  transition: transform var(--topos-duration-slide) var(--topos-ease-out);
+}
+
+.topos-agents-fold[aria-pressed='true'] .topos-icon {
+  transform: rotate(180deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .topos-agents-icons > button:hover {
+    transform: none;
+  }
 }

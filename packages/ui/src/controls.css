@@ -219,13 +219,36 @@
 
   /* Segmented control */
   .topos-segmented {
+    position: relative;
     display: inline-flex;
     padding: 2px;
     border-radius: var(--topos-radius-md);
     background: var(--topos-fill);
   }
 
+  /* clips the glider's bounce at either end, and only that: a focus ring may stand out */
+  .topos-glider-track {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  .topos-glider {
+    position: absolute;
+    top: 0;
+    left: 0;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-raised);
+    transition-duration: var(--topos-duration-glide);
+    transition-property: transform, width, height;
+    transition-timing-function: var(--topos-ease-glide);
+  }
+
   .topos-segmented-option {
+    position: relative;
     height: 28px;
     padding: 0 12px;
     border: 0;
@@ -233,12 +256,11 @@
     background: transparent;
     color: var(--topos-text-soft);
     font-size: var(--topos-text-sm);
+    transition: color 200ms var(--topos-ease-feedback);
     cursor: pointer;
   }
 
   .topos-segmented-option[aria-checked='true'] {
-    background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-raised);
     color: var(--topos-text);
     font-weight: 500;
   }

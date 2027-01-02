@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { closestCenter, DndContext, MeasuringStrategy, type DragEndEvent } from '@dnd-kit/core'
-import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
+import { Sortable, useSortableItem } from '@topos/ui/sortable'
 import { Button, Icon, IconButton, SettingCard, Switch } from '@topos/ui'
 import {
   isEnabled,
@@ -13,7 +12,7 @@ import {
   type ModelProvider,
   type ProviderPreset,
 } from '../../shared/index.ts'
-import { editModels, isChosen, movedWithin, providerRemoved, type Edit } from '../edits.ts'
+import { editModels, isChosen, movedItem, movedWithin, providerRemoved, type Edit } from '../edits.ts'
 import { ChatModelForm } from './ChatModelForm.tsx'
 import { ConnectivityTest } from './ConnectivityTest.tsx'
 import { useModelsConfig } from './controls.tsx'
@@ -22,7 +21,6 @@ import { ACTIVITY } from './icons.ts'
 import { ModelTable } from './ModelTable.tsx'
 import { ProviderForm } from './ProviderForm.tsx'
 import { ProviderPicker } from './ProviderPicker.tsx'
-import { useRowSensors, useSortableRow } from './sortable.tsx'
 
 /** The dialog open over the section. */
 type Open =
@@ -43,7 +41,6 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
   const [open, setOpen] = useState<Open | null>(null)
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(new Set())
   const [deleting, setDeleting] = useState<string | null>(null)
-  const sensors = useRowSensors()
   const close = () => setOpen(null)
 
   const say = (message: string) => void ctx.notifications.show({ message, tone: 'danger' })
@@ -63,11 +60,16 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
       .forgetSecrets(id)
       .catch((error: unknown) => say((error as Error).message))
   }
-  const drop = ({ active, over }: DragEndEvent) => {
-    if (!over || over.id === active.id) return
-    const at = (id: unknown) => providers.findIndex((provider) => provider.id === id)
-    edit((current) => ({ providers: arrayMove(current.providers, at(active.id), at(over.id)) }))
-  }
+  const save = (change: Edit) =>
+    editModels(ctx, change).catch((error: unknown) => {
+      say((error as Error).message)
+      // the order goes back
+      throw error
+    })
+  const countsOf = ({ id }: ModelProvider) => ({
+    chat: config.chatModels.filter(({ providerId }) => providerId === id).length,
+    embedding: config.embeddingModels.filter(({ providerId }) => providerId === id).length,
+  })
 
   return (
     <SettingCard
@@ -80,16 +82,20 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
       }
     >
       <div className="topos-models-providers">
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          // an open provider folds as it is lifted, and the ones below it move up
-          measuring={{ droppable: { strategy: MeasuringStrategy.Always } }}
-          onDragStart={({ active }) => expand(String(active.id), false)}
-          onDragEnd={drop}
+        <Sortable
+          items={providers}
+          idOf={({ id }) => id}
+          lifted={(provider) => (
+            <div className="topos-models-provider topos-sortable-group topos-lifted">
+              <ProviderHead ctx={ctx} provider={provider} counts={countsOf(provider)} />
+            </div>
+          )}
+          // an open one folds as it is lifted
+          onLift={(id) => expand(id, false)}
+          onMove={(from, to) => save((current) => ({ providers: movedItem(current.providers, from, to) }))}
         >
-          <SortableContext items={providers.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
-            {providers.map((provider) => {
+          {(providers) =>
+            providers.map((provider) => {
               const chat = config.chatModels.filter(({ providerId }) => providerId === provider.id)
               const embedding = config.embeddingModels.filter(({ providerId }) => providerId === provider.id)
               return (
@@ -97,7 +103,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
                   key={provider.id}
                   ctx={ctx}
                   provider={provider}
-                  counts={{ chat: chat.length, embedding: embedding.length }}
+                  counts={countsOf(provider)}
                   expanded={expanded.has(provider.id)}
                   deleting={deleting === provider.id}
                   onToggle={() => expand(provider.id, !expanded.has(provider.id))}
@@ -135,7 +141,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
                         </Button>
                       </>
                     }
-                    onMove={(from, to) => edit(({ chatModels }) => ({ chatModels: movedWithin(chatModels, provider.id, from, to) }))}
+                    onMove={(from, to) => save(({ chatModels }) => ({ chatModels: movedWithin(chatModels, provider.id, from, to) }))}
                     onEdit={(model) => setOpen({ dialog: 'chat', provider, model })}
                     onRemove={(model) => {
                       if (isChosen(config, model)) return say(t('models.chosen.keep'))
@@ -157,7 +163,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
                       )
                     }
                     onMove={(from, to) =>
-                      edit(({ embeddingModels }) => ({ embeddingModels: movedWithin(embeddingModels, provider.id, from, to) }))
+                      save(({ embeddingModels }) => ({ embeddingModels: movedWithin(embeddingModels, provider.id, from, to) }))
                     }
                     onEdit={(model) => setOpen({ dialog: 'embedding', provider, model })}
                     onRemove={(model) =>
@@ -166,9 +172,9 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
                   />
                 </ProviderRow>
               )
-            })}
-          </SortableContext>
-        </DndContext>
+            })
+          }
+        </Sortable>
         {providers.length === 0 && <p className="topos-setting-empty">{t('models.providers.empty')}</p>}
       </div>
 
@@ -208,7 +214,7 @@ interface ProviderRowProps {
 
 function ProviderRow({ ctx, provider, counts, expanded, deleting, onToggle, onEdit, onDelete, onDeleteSure, children }: ProviderRowProps) {
   const t = useT(ctx)
-  const { row, listeners, justDropped } = useSortableRow(provider.id)
+  const { item, listeners, justDropped } = useSortableItem(provider.id)
   const confirm = useRef<HTMLDivElement>(null)
   const cancel = useRef(onDelete)
   useEffect(() => {
@@ -236,29 +242,17 @@ function ProviderRow({ ctx, provider, counts, expanded, deleting, onToggle, onEd
   }, [deleting])
 
   return (
-    <div {...row} className="topos-models-provider" data-provider={provider.name}>
-      <div className="topos-models-provider-head" {...listeners} onClick={() => !justDropped() && onToggle()}>
-        {/* a press on it is one on the row around it */}
-        <button type="button" className="topos-models-provider-name" aria-expanded={expanded}>
-          <Icon icon={expanded ? 'chevronDown' : 'chevronRight'} />
-          <span>{provider.name}</span>
-        </button>
-        <button
-          type="button"
-          className="topos-models-provider-address"
-          onClick={(event) => {
-            event.stopPropagation()
-            onEdit()
-          }}
-        >
-          {provider.baseUrl}
-        </button>
-        <span className="topos-models-provider-counts">{t('models.providers.models', counts)}</span>
-        <span className="topos-models-row-actions" onClick={(event) => event.stopPropagation()}>
-          <IconButton icon="settings" size="sm" label={t('models.providers.edit')} onClick={onEdit} />
-          <IconButton icon="trash" size="sm" label={t('models.providers.delete')} onClick={() => onDelete(true)} />
-        </span>
-      </div>
+    <div {...item} className="topos-models-provider topos-sortable-group" data-provider={provider.name}>
+      <ProviderHead
+        ctx={ctx}
+        provider={provider}
+        counts={counts}
+        expanded={expanded}
+        listeners={listeners}
+        onToggle={() => !justDropped() && onToggle()}
+        onEdit={onEdit}
+        onDelete={() => onDelete(true)}
+      />
       {deleting && (
         <div ref={confirm} role="alertdialog" aria-label={t('models.providers.delete')} className="topos-models-confirm">
           <div className="topos-models-confirm-text">
@@ -276,6 +270,53 @@ function ProviderRow({ ctx, provider, counts, expanded, deleting, onToggle, onEd
         </div>
       )}
       {expanded && <div className="topos-models-provider-body">{children}</div>}
+    </div>
+  )
+}
+
+/** The line that stays of a provider when it is folded, and all there is of the copy that is dragged. */
+function ProviderHead({
+  ctx,
+  provider,
+  counts,
+  expanded = false,
+  listeners,
+  onToggle,
+  onEdit,
+  onDelete,
+}: {
+  ctx: Context
+  provider: ModelProvider
+  counts: { chat: number; embedding: number }
+  expanded?: boolean
+  listeners?: ReturnType<typeof useSortableItem>['listeners']
+  onToggle?(): void
+  onEdit?(): void
+  onDelete?(): void
+}) {
+  const t = useT(ctx)
+  return (
+    <div className="topos-models-provider-head" {...listeners} onClick={onToggle}>
+      {/* a press on it is one on the row around it */}
+      <button type="button" className="topos-models-provider-name" aria-expanded={expanded}>
+        <Icon icon={expanded ? 'chevronDown' : 'chevronRight'} />
+        <span>{provider.name}</span>
+      </button>
+      <button
+        type="button"
+        className="topos-models-provider-address"
+        onClick={(event) => {
+          event.stopPropagation()
+          onEdit?.()
+        }}
+      >
+        {provider.baseUrl}
+      </button>
+      <span className="topos-models-provider-counts">{t('models.providers.models', counts)}</span>
+      <span className="topos-models-row-actions" onClick={(event) => event.stopPropagation()}>
+        <IconButton icon="settings" size="sm" label={t('models.providers.edit')} onClick={onEdit} />
+        <IconButton icon="trash" size="sm" label={t('models.providers.delete')} onClick={onDelete} />
+      </span>
     </div>
   )
 }

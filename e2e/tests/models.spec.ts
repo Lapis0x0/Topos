@@ -173,3 +173,36 @@ test('without a model, a page that needs one leads to where to add it, in the di
   await expect(modal.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/models')
   await expect(modal).toHaveCount(1)
 })
+
+test('the mark of the chosen tab glides to the next one, and what it shows never leaves a gap while it loads', async ({
+  app: { page },
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/models'))
+  const tabs = page.locator('.topos-settings-tabs')
+  await expect(tabs.locator('.topos-glider')).toBeVisible()
+  // the code of a tab comes late
+  await page.route(/assets\/WritingSettings.*\.js/, async (route) => {
+    await new Promise((done) => setTimeout(done, 300))
+    await route.continue()
+  })
+  const seen = await tabs.evaluate(async (element) => {
+    const mark = element.querySelector('.topos-glider')!
+    const left = (of: Element) => Math.round(of.getBoundingClientRect().left)
+    const from = left(mark)
+    const chosen = element.querySelector<HTMLElement>('[data-value="ai/writing"]')!
+    chosen.click()
+    const marks: number[] = []
+    let empty = 0
+    for (const until = performance.now() + 900; performance.now() < until;) {
+      await new Promise(requestAnimationFrame)
+      marks.push(left(mark))
+      if (!document.querySelector('.topos-settings-section')?.childElementCount) empty++
+    }
+    return { from, to: left(chosen), marks, empty }
+  })
+  expect(seen.empty).toBe(0)
+  expect(seen.marks.some((at) => at > seen.from + 5 && at < seen.to - 5)).toBe(true)
+  expect(Math.abs(seen.marks.at(-1)! - seen.to)).toBeLessThanOrEqual(1)
+  await expect(page.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/writing')
+})

@@ -128,7 +128,8 @@ function ServerRow({
         )}
         {tools.length > 0 && (
           <IconButton
-            icon={expanded ? 'chevronUp' : 'chevronDown'}
+            icon="chevronDown"
+            className="topos-agents-fold"
             size="sm"
             pressed={expanded}
             label={t('agent.mcp.showTools', { name })}
