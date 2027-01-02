@@ -36,9 +36,13 @@
 }
 
 /* In another plugin's window, which has its own padding. */
-.topos-agent-chat-view--embedded {
-  padding: 0;
+.topos-agent-embedded {
   outline: none;
+}
+
+.topos-agent-embedded-timeline {
+  height: 100%;
+  overflow: hidden;
 }
 
 /* the outermost element of the chat, in its page or put straight into the body */

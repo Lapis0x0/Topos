@@ -10,6 +10,7 @@
 
 import { autoUpdate } from '@floating-ui/dom'
 import { enterTopLayer, layerRoot } from '@topos/ui'
+import { LayerRootContext } from '../../../../common/popover/layer-root.ts'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { mergeRegister } from '@lexical/utils'
 import {
@@ -29,7 +30,17 @@ import {
   type TextNode,
   createCommand,
 } from 'lexical'
-import { type MutableRefObject, type ReactPortal, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  type MutableRefObject,
+  type ReactPortal,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import type { JSX as ReactJSX } from 'react/jsx-runtime'
 
 import { clearDynamicStyleClass, updateDynamicStyleClass } from '../../../../../utils/dom/dynamicStyleManager.ts'
@@ -558,6 +569,7 @@ export function useMenuAnchorRef(
   _shouldIncludePageYOffset__EXPERIMENTAL = true,
 ): MutableRefObject<HTMLElement | null> {
   const [editor] = useLexicalComposerContext()
+  const ownRoot = useContext(LayerRootContext)
   const anchorElementRef = useRef<HTMLElement>(document.createElement('div'))
   // 缓存上一次写入 containerDiv 的位置,autoUpdate animationFrame 模式下每帧都会
   // 调用 positionMenu;若坐标未变则跳过 updateDynamicStyleClass,避免样式 churn。
@@ -576,7 +588,7 @@ export function useMenuAnchorRef(
 
     const ownerDocument = getNodeDocument(rootElement)
     const ownerWindow = getNodeWindow(rootElement)
-    const portalParent = parent ?? layerRoot(rootElement)
+    const portalParent = parent ?? ownRoot ?? layerRoot(rootElement)
     let containerDiv = anchorElementRef.current
 
     if (containerDiv.ownerDocument !== ownerDocument) {
@@ -758,7 +770,7 @@ export function useMenuAnchorRef(
     reposition()
     anchorElementRef.current = containerDiv
     rootElement.setAttribute('aria-controls', 'typeahead-menu')
-  }, [editor, resolution, className, parent])
+  }, [editor, resolution, className, parent, ownRoot])
 
   const cleanupMenu = useCallback(() => {
     const rootElement = editor.getRootElement()

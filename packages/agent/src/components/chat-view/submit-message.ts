@@ -4,6 +4,7 @@ import {
   type CliRuntimeId,
   type CliRuntimeScope,
   type CliSessionRef,
+  type CliTurnConfiguration,
   buildCliEnvironmentContext,
   isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
@@ -17,7 +18,7 @@ import { isUntitledConversationTitle, titleFromMessage } from '../../utils/chat/
 import { getMentionableName } from '../../utils/chat/mentionable.ts'
 
 import { editorStateToPlainText } from './chat-input/utils/editor-state-to-plain-text.ts'
-import { type CliChatOperationCoordinator, submitCliComposerTurn } from './cliChatIntegration.ts'
+import { type CliChatOperationCoordinator, rewriteCliConversationTurn, submitCliComposerTurn } from './cliChatIntegration.ts'
 
 /** 是否告诉 Agent 正在看哪个文件：自带 Agent 由助手的设置决定，各家 CLI 一直带上。 */
 export const seesCurrentFile = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
@@ -27,7 +28,7 @@ export const seesCurrentFile = (app: App, runtimeId: CliRuntimeId, assistantId: 
 export const knowsTime = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
   runtimeId !== 'topos' || findAssistant(app.assistants.getSnapshot(), assistantId).includeTime !== false
 
-export interface SubmitMessageOptions {
+interface MessageOptions {
   app: App
   runtimeId: CliRuntimeId
   /** The assistant of Topos's own agent. */
@@ -38,17 +39,65 @@ export interface SubmitMessageOptions {
   settings: ChatSettings
   permissionProfile: CliPermissionProfileUpdate
   conversationId: string
+  activeFile: TFile | null
+  project?: ChatProject | null
+  /** Told to the agent with this message, and not shown. */
+  context?: string
+}
+
+export interface SubmitMessageOptions extends MessageOptions {
   conversations: {
     getConversation(id: string): ConversationEntry | undefined
     createOrTouchCliConversation(id: string, session: CliSessionRef): Promise<void>
     updateConversationTitle(id: string, title: string): Promise<void>
   }
-  activeFile: TFile | null
-  project?: ChatProject | null
-  /** Told to the agent with this message, and not shown. */
-  context?: string
   draftRevision?: number
   onAccepted?(): void
+}
+
+/** What the agent is told of where the person is; `rewritten` is the message that is sent again. */
+async function surroundings(
+  { app, runtimeId, profileId, controller, activeFile, project, settings, context }: MessageOptions,
+  rewritten?: string,
+) {
+  const parts = await buildCliEnvironmentContext({
+    app,
+    runtimeId,
+    currentFile: seesCurrentFile(app, runtimeId, profileId) ? activeFile : null,
+    currentFileViewState: app.workspace.getActiveViewState(),
+    firstTurn: isFirstCliTurn(controller.getSnapshot().messages, rewritten),
+    project,
+    systemPrompt: settings.systemPrompt,
+  })
+  if (context) parts.push({ type: 'text', text: context })
+  return parts
+}
+
+/** Send a message of the conversation again as it was changed: what came after it goes. */
+export async function rewriteMessage(
+  source: ChatUserMessage,
+  edited: ChatUserMessage,
+  configuration: CliTurnConfiguration | undefined,
+  options: MessageOptions & { touchConversation(id: string, session: CliSessionRef): Promise<void> },
+): Promise<void> {
+  const { app, runtimeId, profileId, controller, coordinator, scope, settings, permissionProfile, conversationId } = options
+  await coordinator.transition(controller, async (isCurrent) => {
+    const result = await rewriteCliConversationTurn({
+      settings,
+      scope,
+      controller,
+      runtimeId,
+      sourceUserMessageId: source.id,
+      environmentContext: await surroundings(options, source.id),
+      tellsTime: knowsTime(app, runtimeId, profileId),
+      permissionProfile,
+      configuration,
+      userMessage: { ...edited, id: source.id },
+    })
+    if (!isCurrent()) return
+    await options.touchConversation(conversationId, result.sessionRef)
+    if (result.overlayError) console.warn('Failed to save rewritten CLI metadata', result.overlayError)
+  })
 }
 
 /**
@@ -57,7 +106,7 @@ export interface SubmitMessageOptions {
  * rejects. While another is on its way nothing happens.
  */
 export async function submitMessage(message: ChatUserMessage, options: SubmitMessageOptions): Promise<void> {
-  const { app, runtimeId, profileId, controller, coordinator, scope, settings, conversationId, conversations, context } = options
+  const { app, runtimeId, profileId, controller, coordinator, scope, settings, conversationId, conversations } = options
   /** Puts the conversation in the list, named after its first message. */
   const listConversation = async (sessionRef: CliSessionRef, { content, mentionables }: ChatUserMessage) => {
     await conversations.createOrTouchCliConversation(conversationId, sessionRef)
@@ -71,16 +120,7 @@ export async function submitMessage(message: ChatUserMessage, options: SubmitMes
   const submission = coordinator.beginSubmission(options.draftRevision ?? 0)
   if (!submission) return
   try {
-    const environmentContext = await buildCliEnvironmentContext({
-      app,
-      runtimeId,
-      currentFile: seesCurrentFile(app, runtimeId, profileId) ? options.activeFile : null,
-      currentFileViewState: app.workspace.getActiveViewState(),
-      firstTurn: isFirstCliTurn(controller.getSnapshot().messages),
-      project: options.project,
-      systemPrompt: settings.systemPrompt,
-    })
-    if (context) environmentContext.push({ type: 'text', text: context })
+    const environmentContext = await surroundings(options)
     const result = await submitCliComposerTurn({
       settings,
       scope,

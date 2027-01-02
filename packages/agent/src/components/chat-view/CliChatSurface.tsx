@@ -591,7 +591,10 @@ export function CliChatSurface({
         }
       },
       getAssistantActionOverrides: (_messageGroup, timelineItem) => ({
-        showRetryAction: canRewriteUserMessage && getSourceUserMessageForGroup(snapshot.messages, timelineItem.messageIds) !== null,
+        showRetryAction:
+          surfacePreset.showRetryAction &&
+          canRewriteUserMessage &&
+          getSourceUserMessageForGroup(snapshot.messages, timelineItem.messageIds) !== null,
       }),
       wrapAssistantGroup: (content) => {
         if (!snapshot.sessionRef) return content

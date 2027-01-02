@@ -1336,6 +1336,7 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
 
 .topos-agent-chat-user-input-send-row-right {
   display: flex;
+  margin-inline-start: auto;
   align-items: center;
   justify-content: flex-end;
   flex: 0 0 auto;

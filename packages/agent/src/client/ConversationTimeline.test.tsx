@@ -13,11 +13,14 @@ import type { EmbeddedConversation } from './embedded.ts'
 vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
 HTMLElement.prototype.showPopover ??= () => {}
 
+const values = new Observable({})
+const app = () =>
+  ({ modals: new Modals(), workspace: { getActiveFile: () => null }, vault: {}, renderMarkdown: () => () => {} }) as unknown as App
 const ctx = {
   i18n: { version: new Observable(0), locale: new Observable('en'), t: (key: string) => key },
   config: { values: () => values, get: (_: string, defaults: object) => defaults },
+  agent: { createApp: app },
 } as unknown as Context
-const values = new Observable({})
 const sessionRef = { runtimeId: 'topos', nativeSessionId: 's' } as const
 const approveTool = vi.fn(async () => ({ kind: 'handled' }))
 
@@ -43,7 +46,6 @@ afterEach(async () => {
 /** The timeline in an element of its own, showing `messages`. */
 async function timeline(messages: object[], runState: string, onInsert?: (markdown: string) => void) {
   const conversation = {
-    app: { modals: new Modals(), workspace: { getActiveFile: () => null }, vault: {}, renderMarkdown: () => () => {} } as unknown as App,
     scope: { chatRuntimeActions: { approveTool } },
     snapshot: new Observable({ surfaceId: 'x', runtimeId: 'topos', messages, compactionBoundaries: [], sessionRef, runState, error: null }),
   }

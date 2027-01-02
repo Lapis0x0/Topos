@@ -25,8 +25,6 @@ import {
   type CliSessionRef,
   type CliTurnConfiguration,
   RUNTIME_CAPABILITIES,
-  buildCliEnvironmentContext,
-  isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
 import { CLAUDE_EXIT_PLAN_MODE_TOOL } from '../../core/cli-runtime/claude/exitPlanMode.ts'
 import type { ConversationPreferencesStore } from '../../core/conversations/preferences-store.ts'
@@ -35,7 +33,7 @@ import type { ChatSettings } from '../../settings/settings.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { Mentionable } from '../../types/mentionable.ts'
 import type { ChatProject } from '../../types/project.types.ts'
-import { openAcknowledgement } from '../modals/AcknowledgementModal.tsx'
+import { confirmFullAccess } from '../modals/full-access.ts'
 
 import {
   type CliChatOperationSnapshot,
@@ -47,11 +45,10 @@ import {
   resolveActiveCliConversationSnapshot,
   resolveHermesProfileSwitchAction,
   resolveHermesSessionFallbackUpdate,
-  rewriteCliConversationTurn,
   shouldClearAcceptedCliDraft,
   shouldHydrateSeededCliSession,
 } from './cliChatIntegration.ts'
-import { knowsTime, seesCurrentFile } from './submit-message.ts'
+import { rewriteMessage } from './submit-message.ts'
 import {
   type PrePlanCliModeMemory,
   normalizeCliModeForRuntime,
@@ -590,53 +587,11 @@ export function useCliRuntimeOrchestration({
   const handleCliYoloChange = useCallback(
     (enabled: boolean) => {
       if (cliChatMode === 'plan') return
-      if (enabled && !settings.chatOptions.fullAccessWarningConfirmed) {
-        openAcknowledgement(app, {
-          title: t('chatMode.fullAccessWarning.title', 'Please confirm before enabling YOLO Mode'),
-          messages: [
-            t(
-              'chatMode.fullAccessWarning.description',
-              'YOLO Mode auto-approves all tool calls, including file edits and terminal commands. Review the risks before continuing:',
-            ),
-          ],
-          items: [
-            activeRuntimeId === 'topos'
-              ? t(
-                  'chatMode.fullAccessWarning.everything',
-                  'Everything runs without asking: file changes, commands and the tools of MCP servers.',
-                )
-              : t(
-                  'chatMode.fullAccessWarning.permission',
-                  'Tools run without per-call approval. Dangerous command prefixes are still blocked.',
-                ),
-            t('chatMode.fullAccessWarning.cost', 'Autonomous runs may consume significant model resources and incur higher costs.'),
-            t('chatMode.fullAccessWarning.backup', 'Back up important content in advance to avoid unintended changes.'),
-          ],
-          checkboxLabel: t('chatMode.fullAccessWarning.checkbox', 'I understand the risks above and accept responsibility for proceeding'),
-          cancelText: t('chatMode.fullAccessWarning.cancel', 'Cancel'),
-          confirmText: t('chatMode.fullAccessWarning.confirm', 'Continue with YOLO Mode'),
-          confirmTone: 'warning',
-          onConfirm: () => {
-            void applyCliModePreference(activeRuntimeId, {
-              mode: 'agent',
-              yoloEnabled: true,
-            })
-            void updateSettings((current) => ({
-              ...current,
-              chatOptions: {
-                ...current.chatOptions,
-                fullAccessWarningConfirmed: true,
-              },
-            })).catch((error: unknown) => {
-              console.error('Failed to persist YOLO warning confirmation', error)
-            })
-          },
-        })
-        return
-      }
-      void applyCliModePreference(activeRuntimeId, { mode: 'agent', yoloEnabled: enabled })
+      const apply = () => void applyCliModePreference(activeRuntimeId, { mode: 'agent', yoloEnabled: enabled })
+      if (enabled) confirmFullAccess({ app, t, settings, updateSettings, runtimeId: activeRuntimeId, onConfirm: apply })
+      else apply()
     },
-    [activeRuntimeId, app, applyCliModePreference, cliChatMode, settings.chatOptions.fullAccessWarningConfirmed, t, updateSettings],
+    [activeRuntimeId, app, applyCliModePreference, cliChatMode, settings, t, updateSettings],
   )
 
   const handleCliModeSelectChange = useCallback(
@@ -801,42 +756,20 @@ export function useCliRuntimeOrchestration({
         throw new Error('CLI conversation is not ready for editing.')
       }
       try {
-        let rewriteResult: Awaited<ReturnType<typeof rewriteCliConversationTurn>> | null = null
-        const completed = await cliOperationCoordinator.transition(cliConversationController, async (isCurrent) => {
-          const environmentContext = await buildCliEnvironmentContext({
-            app,
-            runtimeId: activeRuntimeId,
-            currentFile: seesCurrentFile(app, activeRuntimeId, activeProfileId) ? activeFile : null,
-            currentFileViewState: app.workspace.getActiveViewState(),
-            firstTurn: isFirstCliTurn(cliConversationController.getSnapshot().messages, sourceMessage.id),
-            project: getConversationProject(),
-            systemPrompt: settings.systemPrompt,
-          })
-          rewriteResult = await rewriteCliConversationTurn({
-            settings,
-            scope: cliRuntimeScope,
-            controller: cliConversationController,
-            runtimeId: activeRuntimeId,
-            sourceUserMessageId: sourceMessage.id,
-            environmentContext,
-            tellsTime: knowsTime(app, activeRuntimeId, activeProfileId),
-            permissionProfile: cliPermissionProfileRef.current,
-            configuration: turnConfiguration,
-            userMessage: {
-              ...editedMessage,
-              id: sourceMessage.id,
-            },
-          })
-          if (!isCurrent() || !rewriteResult) return
-          await createOrTouchCliConversation(cliConversationId, rewriteResult.sessionRef)
-          if (rewriteResult.overlayError) {
-            console.warn('Failed to save rewritten CLI metadata', {
-              conversationId: cliConversationId,
-              error: rewriteResult.overlayError.message,
-            })
-          }
+        await rewriteMessage(sourceMessage, editedMessage, turnConfiguration, {
+          app,
+          runtimeId: activeRuntimeId,
+          profileId: activeProfileId,
+          controller: cliConversationController,
+          coordinator: cliOperationCoordinator,
+          scope: cliRuntimeScope,
+          settings,
+          permissionProfile: cliPermissionProfileRef.current,
+          conversationId: cliConversationId,
+          touchConversation: createOrTouchCliConversation,
+          activeFile,
+          project: getConversationProject(),
         })
-        if (!completed) return
       } catch (error) {
         notice(
           t('chat.cliSurface.submitError', 'Could not send the CLI message: {message}').replace(
