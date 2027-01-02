@@ -1,3 +1,4 @@
+import type {} from '@topos/core/shared'
 import type { ModelInput, ModelRef } from './config.ts'
 import type { ModelErrorCode, TextRequest } from './service.ts'
 
@@ -49,3 +50,11 @@ export interface ModelsRemoteApi {
 }
 
 export type ModelsEvents = Record<`models/stream/${string}`, string>
+
+declare module '@topos/core/shared' {
+  interface RemoteServices {
+    models: ModelsRemoteApi
+  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
+  interface RemoteEvents extends ModelsEvents {}
+}
