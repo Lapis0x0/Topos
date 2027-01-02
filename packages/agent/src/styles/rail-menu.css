@@ -124,7 +124,7 @@ button.topos-agent-rail-menu-rail-item {
 
 /* 悬停必须弱于下面的 .is-active，否则划过未选类别时它会比当前类别更"像选中"。 */
 .topos-agent-rail-menu-rail-item:hover {
-  background: color-mix(in srgb, var(--topos-hover) 50%, transparent);
+  background: var(--topos-hover);
   color: var(--topos-text);
 }
 
@@ -155,8 +155,7 @@ button.topos-agent-rail-menu-rail-item {
 }
 
 .topos-agent-rail-menu-panel[data-focus-zone='rail'] button.topos-agent-rail-menu-rail-item.topos-agent-is-active {
-  background: color-mix(in srgb, var(--topos-text) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topos-text) 40%, transparent);
+  background: var(--topos-active);
 }
 
 .topos-agent-rail-menu-panel[data-focus-zone='rail'] .topos-agent-rail-menu-rail-item.topos-agent-is-active::before {
@@ -223,8 +222,7 @@ button.topos-agent-rail-menu-row {
 
 .topos-agent-rail-menu-row:hover,
 .topos-agent-rail-menu-row[data-highlighted='true'] {
-  background: color-mix(in srgb, var(--topos-text) 14%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topos-text) 40%, transparent);
+  background: var(--topos-active);
 }
 
 .topos-agent-rail-menu-row-icon {
@@ -348,11 +346,10 @@ button.topos-agent-rail-menu-row {
   padding: 8px 12px 6px 12px;
   font-size: var(--topos-agent-font-badge);
   font-weight: 700;
-  color: color-mix(in srgb, var(--topos-text-soft) 85%, transparent);
+  color: var(--topos-text-faint);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   user-select: none;
-  opacity: 0.8;
 }
 
 .topos-agent-popover-surface--continuation .topos-agent-popover-group-separator {
@@ -396,7 +393,7 @@ button.topos-agent-rail-menu-row {
 
 .topos-agent-popover-surface--continuation .topos-agent-model-select-list > .topos-agent-popover-item:hover,
 .topos-agent-popover-surface--continuation .topos-agent-model-select-list > .topos-agent-popover-item[data-highlighted] {
-  background: color-mix(in srgb, var(--topos-hover) 80%, transparent);
+  background: var(--topos-active);
   color: var(--topos-text);
 }
 

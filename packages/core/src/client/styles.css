@@ -78,7 +78,7 @@
   }
 
   .topos-ribbon-item[data-held] .topos-icon-button {
-    background: var(--topos-selected);
+    background: var(--topos-active);
   }
 
   /* The workbench: left and right docks full height, the stage with the bottom dock under it */
@@ -922,7 +922,7 @@
   }
 
   .topos-tree-row[data-drop-target] {
-    background: var(--topos-selected);
+    background: var(--topos-active);
   }
 
   .topos-page-status {
@@ -1044,6 +1044,11 @@
     background: var(--topos-bg-side);
     color: var(--topos-text-faint);
     font-size: var(--topos-text-xs);
+  }
+
+  /* no dock under it: it lies on the page, and is the same sheet */
+  .topos-workbench:not([data-right='open'], :has(> .topos-workbench-center > .topos-dock)) > .topos-statusbar {
+    background: var(--topos-bg);
   }
 
   .topos-statusbar-button {

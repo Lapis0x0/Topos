@@ -730,7 +730,7 @@ button.topos-agent-assistant-annotation-marker {
   overflow: hidden;
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
-  background: var(--topos-bg-side);
+  background: var(--topos-bg);
   color: var(--topos-text);
   box-shadow: var(--topos-shadow-float);
   font-size: var(--topos-agent-font-ui);
@@ -862,7 +862,7 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
 .topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button:focus,
 .topos-agent-assistant-message-selectable > button.topos-agent-assistant-selection-quote-button:focus-visible {
   border-color: var(--topos-line-strong);
-  background-color: color-mix(in srgb, var(--topos-fill) 94%, transparent);
+  background-color: color-mix(in srgb, var(--topos-text) 5%, var(--topos-bg));
   transform: translateY(0) scale(1.03);
 }
 
@@ -871,11 +871,6 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
   width: min(560px, calc(100% - var(--topos-space-4)));
   padding: var(--topos-space-4);
   border-radius: 12px;
-  background: linear-gradient(
-    150deg,
-    color-mix(in srgb, var(--topos-bg-side) 90%, transparent) 0%,
-    color-mix(in srgb, var(--topos-fill) 88%, transparent) 100%
-  );
   text-align: center;
 }
 
@@ -909,16 +904,8 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
   align-items: center;
   justify-content: center;
   color: var(--topos-ink);
-  background: color-mix(in srgb, var(--topos-ink) 14%, transparent);
+  background: var(--topos-fill);
   animation: topos-agent-chat-empty-icon-in var(--topos-duration-enter) var(--topos-ease-out);
-}
-
-.topos-agent-chat-empty-state-icon[data-mode='chat'] {
-  background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
-}
-
-.topos-agent-chat-empty-state-icon[data-mode='agent'] {
-  background: color-mix(in srgb, var(--topos-ink) 14%, transparent);
 }
 
 @keyframes topos-agent-chat-empty-icon-in {
@@ -1144,8 +1131,7 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
 }
 
 .topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container {
-  /* ink is far darker than YOLO's accent: a smaller share of it weighs the same */
-  --topos-agent-chat-user-bubble-bg: color-mix(in srgb, var(--topos-ink) 7%, var(--topos-bg));
+  --topos-agent-chat-user-bubble-bg: var(--topos-fill);
   --topos-agent-chat-user-bubble-border: color-mix(in srgb, var(--topos-ink) 14%, transparent);
   background: var(--topos-agent-chat-user-bubble-bg);
   border-radius: 12px;
@@ -1160,7 +1146,7 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
 }
 
 .topos-agent-chat-user-input-wrapper--compact .topos-agent-chat-user-input-container:hover {
-  background: color-mix(in srgb, var(--topos-ink) 10%, var(--topos-bg));
+  background: var(--topos-pressed);
   border-color: color-mix(in srgb, var(--topos-ink) 24%, transparent);
   box-shadow: none;
 }
@@ -1723,14 +1709,13 @@ button.topos-agent-chat-mode-select-item:focus-visible:not([data-state='checked'
   border-radius: var(--topos-radius-xs);
 }
 
-button.topos-agent-chat-mode-select-item:hover,
-button.topos-agent-chat-mode-select-item[data-highlighted] {
-  background: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+button.topos-agent-chat-mode-select-item[data-state='checked'] {
+  background: var(--topos-hover);
 }
 
-button.topos-agent-chat-mode-select-item[data-state='checked'] {
-  background: color-mix(in srgb, var(--topos-hover) 45%, transparent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--topos-line) 60%, transparent);
+button.topos-agent-chat-mode-select-item:hover,
+button.topos-agent-chat-mode-select-item[data-highlighted] {
+  background: var(--topos-active);
 }
 
 .topos-agent-chat-mode-toggle-card {
@@ -1799,7 +1784,7 @@ button.topos-agent-chat-mode-select-item[data-state='checked'] {
   width: 26px;
   height: 15px;
   border-radius: 999px;
-  background: var(--topos-line);
+  background: var(--topos-switch-off);
   transition: background var(--topos-duration-feedback) ease;
   flex-shrink: 0;
 }
@@ -1815,12 +1800,13 @@ button.topos-agent-chat-mode-select-item[data-state='checked'] {
   width: 11px;
   height: 11px;
   border-radius: 50%;
-  background: var(--topos-bg);
+  background: var(--topos-switch-thumb);
   box-shadow: 0 1px 2px color-mix(in srgb, var(--topos-tooltip-bg) 25%, transparent);
   transition: transform var(--topos-duration-feedback) ease;
 }
 
 .topos-agent-chat-mode-trust-toggle[data-active='true'] .topos-agent-chat-mode-trust-toggle-thumb {
+  background: var(--topos-on-ink);
   transform: translateX(11px);
 }
 

@@ -31,17 +31,17 @@
 }
 
 .topos-agent-external-agent-card-badge--success {
-  background: color-mix(in srgb, var(--topos-success) 15%, transparent);
+  background: var(--topos-success-soft);
   color: var(--topos-success);
 }
 
 .topos-agent-external-agent-card-badge--aborted {
-  background: color-mix(in srgb, var(--topos-dot-yellow) 15%, transparent);
-  color: var(--topos-dot-yellow);
+  background: var(--topos-warning-soft);
+  color: var(--topos-warning);
 }
 
 .topos-agent-external-agent-card-badge--error {
-  background: color-mix(in srgb, var(--topos-danger) 15%, transparent);
+  background: var(--topos-danger-soft);
   color: var(--topos-danger);
 }
 
@@ -111,7 +111,6 @@ button.topos-agent-external-agent-card-compact-abort-btn:focus-visible {
 
 .topos-agent-external-agent-card-line--parse-error {
   color: var(--topos-danger-text);
-  opacity: 0.7;
 }
 
 /* ── 截断/无输出提示 ── */

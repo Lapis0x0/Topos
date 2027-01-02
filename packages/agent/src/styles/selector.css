@@ -76,12 +76,11 @@
 }
 
 .topos-agent-assistant-selector-content .topos-agent-assistant-selector-item:hover {
-  background-color: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+  background-color: var(--topos-hover);
 }
 
 .topos-agent-assistant-selector-content .topos-agent-assistant-selector-item.topos-agent-is-selected {
-  background-color: color-mix(in srgb, var(--topos-ink) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  background-color: var(--topos-active);
 }
 
 .topos-agent-assistant-selector-content .topos-agent-assistant-selector-item:active {
@@ -89,8 +88,7 @@
 }
 
 .topos-agent-assistant-selector-content .topos-agent-assistant-selector-item[data-highlighted='true'] {
-  background-color: color-mix(in srgb, var(--topos-ink) 8%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  background-color: var(--topos-active);
 }
 
 .topos-agent-assistant-selector-item-icon {
@@ -180,12 +178,11 @@
 }
 
 .topos-agent-assistant-selector-content--palette .topos-agent-assistant-selector-item:hover {
-  background-color: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+  background-color: var(--topos-hover);
 }
 
 .topos-agent-assistant-selector-content--palette .topos-agent-assistant-selector-item.topos-agent-is-selected {
-  background-color: color-mix(in srgb, var(--topos-ink) 5%, transparent);
-  border: 1px solid color-mix(in srgb, var(--topos-ink) 18%, transparent);
+  background-color: var(--topos-active);
 }
 
 button.topos-agent-assistant-selector-item-main {
@@ -300,8 +297,7 @@ button.topos-agent-assistant-selector-footer-btn {
 }
 
 button.topos-agent-assistant-selector-footer-btn:hover {
-  background: color-mix(in srgb, var(--topos-hover) 90%, transparent);
-  background-color: color-mix(in srgb, var(--topos-hover) 90%, transparent);
+  background: var(--topos-hover);
 }
 
 .topos-agent-assistant-selector-footer-btn svg {
@@ -356,7 +352,7 @@ button.topos-agent-assistant-selector-footer-btn:hover {
 }
 
 .topos-agent-assistant-select-item[data-highlighted] {
-  background: var(--topos-hover);
+  background: var(--topos-active);
 }
 
 .topos-agent-assistant-select-name {

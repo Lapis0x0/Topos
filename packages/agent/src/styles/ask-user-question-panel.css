@@ -18,7 +18,7 @@
   margin: var(--topos-space-2) 0;
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
-  background-color: var(--topos-bg-side);
+  background-color: var(--topos-fill);
   font-size: var(--topos-agent-font-ui);
 }
 
@@ -96,9 +96,9 @@
   height: auto;
   padding: 2px var(--topos-space-2);
   border-radius: var(--topos-radius-xs);
-  border: 2px solid var(--topos-line);
+  border: 2px solid var(--topos-line-strong);
   box-shadow: none;
-  background-color: transparent;
+  background-color: var(--topos-bg);
   color: var(--topos-text);
   font-size: var(--topos-agent-font-meta);
   white-space: normal;
@@ -108,12 +108,12 @@
 }
 
 .topos-agent-ask-user-question-chip:hover {
-  border-color: var(--topos-line-strong);
+  border-color: var(--topos-icon);
 }
 
 .topos-agent-ask-user-question-chip--selected,
 .topos-agent-ask-user-question-chip--selected:hover {
-  background-color: transparent;
+  background-color: var(--topos-bg);
   color: var(--topos-text);
   border-color: var(--topos-ink);
 }

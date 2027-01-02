@@ -366,7 +366,7 @@
     overflow: hidden;
     border: 1px solid var(--topos-line);
     border-radius: var(--topos-radius-md);
-    background: var(--topos-bg-side);
+    background: var(--topos-fill);
     color: var(--topos-text-soft);
     text-overflow: ellipsis;
     white-space: nowrap;

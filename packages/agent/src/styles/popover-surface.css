@@ -53,16 +53,10 @@
 
 /* Default variant — used by chat-input dropdowns and the agent picker. */
 .topos-agent-popover-surface--default {
-  --topos-agent-popover-border: color-mix(in srgb, var(--topos-line) 75%, transparent);
-  --topos-agent-popover-ring: color-mix(in srgb, var(--topos-line) 35%, transparent);
-
   background: var(--topos-bg);
-  border: 1px solid;
-  border-color: var(--topos-agent-popover-border);
+  border: 1px solid transparent;
   border-radius: var(--topos-radius-md);
-  box-shadow:
-    0 6px 18px color-mix(in srgb, var(--topos-tooltip-bg) 12%, transparent),
-    0 0 0 1px var(--topos-agent-popover-ring);
+  box-shadow: var(--topos-shadow-float);
   /* 130ms kept un-tokenized (enter bucket is 220ms, 90ms away): this is the
    * visual base for every default-variant popover/dropdown in the app
    * (chat-input dropdowns, the agent picker) —
@@ -74,17 +68,10 @@
 /* Continuation variant (formerly smart-space) — heavier shadow, blur
    backdrop, larger radius. Used by Quick Ask panel, mention/slash menus. */
 .topos-agent-popover-surface--continuation {
-  --topos-agent-popover-border: color-mix(in srgb, var(--topos-line) 65%, transparent);
-  --topos-agent-popover-ring: color-mix(in srgb, var(--topos-line) 20%, transparent);
-
   background: var(--topos-bg);
-  border: 1px solid;
-  border-color: var(--topos-agent-popover-border);
+  border: 1px solid transparent;
   border-radius: 12px;
-  box-shadow:
-    0 0 0 3px var(--topos-agent-popover-ring),
-    0 12px 32px -8px color-mix(in srgb, var(--topos-tooltip-bg) 20%, transparent),
-    0 4px 12px color-mix(in srgb, var(--topos-tooltip-bg) 8%, transparent);
+  box-shadow: var(--topos-shadow-float);
   animation: topos-agent-popover-continuation-fade-in var(--topos-duration-enter) var(--topos-ease-out);
 }
 

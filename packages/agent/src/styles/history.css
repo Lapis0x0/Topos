@@ -203,7 +203,7 @@
 
 .topos-agent-chat-list-dropdown-item-status.topos-agent-is-waiting,
 .topos-agent-chat-run-dot.topos-agent-is-waiting {
-  background: var(--topos-dot-yellow);
+  background: var(--topos-warning);
 }
 
 @keyframes topos-agent-chat-run-pulse {
@@ -233,7 +233,7 @@ input[type='text'].topos-agent-chat-list-dropdown-item-title-input {
 .topos-agent-chat-list-dropdown-item:hover,
 .topos-agent-chat-list-dropdown-item:focus-within,
 .topos-agent-chat-history li.topos-agent-chat-list-dropdown-item:is(:hover, :focus-within) {
-  --topos-agent-chat-list-row-tint: color-mix(in srgb, var(--topos-hover) 92%, transparent);
+  --topos-agent-chat-list-row-tint: var(--topos-hover);
 
   background: var(--topos-agent-chat-list-row-tint);
   outline: none;
@@ -244,7 +244,7 @@ input[type='text'].topos-agent-chat-list-dropdown-item-title-input {
 .topos-agent-chat-list-dropdown-item[data-highlighted='true'],
 .topos-agent-chat-list-dropdown-item.topos-agent-is-ctx-open,
 .topos-agent-chat-history li.topos-agent-chat-list-dropdown-item.topos-agent-is-selected {
-  --topos-agent-chat-list-row-tint: color-mix(in srgb, var(--topos-hover) 96%, transparent);
+  --topos-agent-chat-list-row-tint: var(--topos-active);
 
   background: var(--topos-agent-chat-list-row-tint);
   box-shadow: none;
@@ -545,7 +545,7 @@ button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-
   max-width: 240px;
   max-height: min(420px, calc(100vh - 16px));
   overflow-y: auto;
-  background: var(--topos-bg-side);
+  background: var(--topos-bg);
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
   padding: 4px;
@@ -631,7 +631,7 @@ button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-
 
 /* 当前对话：静息态就有底色，和悬停同一档但不随指针离开消失 */
 .topos-agent-chat-history li.topos-agent-chat-list-dropdown-item.topos-agent-is-current {
-  --topos-agent-chat-list-row-tint: var(--topos-hover);
+  --topos-agent-chat-list-row-tint: var(--topos-active);
 
   background: var(--topos-agent-chat-list-row-tint);
   color: var(--topos-text);
@@ -692,7 +692,7 @@ button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-
   flex-shrink: 0;
   padding: 1px 6px;
   border-radius: var(--topos-radius-xs);
-  background: var(--topos-tint-yellow);
+  background: var(--topos-warning-soft);
   color: var(--topos-warning);
   font-size: var(--topos-agent-font-micro);
   line-height: var(--topos-agent-leading-ui);

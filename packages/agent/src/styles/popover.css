@@ -231,14 +231,13 @@
   display: block;
   margin: 0;
   padding: 10px 14px 6px 12px;
-  color: color-mix(in srgb, var(--topos-text-soft) 75%, transparent);
+  color: var(--topos-text-faint);
   font-size: var(--topos-agent-font-badge);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   user-select: none;
   text-align: left;
-  opacity: 0.8;
 }
 
 .topos-agent-popover-surface--default .topos-agent-popover-group-separator {
@@ -286,35 +285,14 @@
   border-bottom-right-radius: var(--topos-radius-md);
 }
 
+.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item[data-state='checked'] {
+  background: var(--topos-hover);
+  font-weight: 600;
+}
+
 .topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item:hover,
 .topos-agent-popover-surface--default .topos-agent-model-select-list > .topos-agent-popover-item[data-highlighted] {
-  background: color-mix(in srgb, var(--topos-hover) 90%, transparent);
-}
-
-.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item[data-state='checked'] {
-  --topos-agent-popover-item-checked-inset: color-mix(in srgb, var(--topos-line) 60%, transparent);
-  background: color-mix(in srgb, var(--topos-hover) 45%, transparent);
-  font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--topos-agent-popover-item-checked-inset);
-}
-
-/* 贴边选中态：去掉与面板边框重叠的顶/底 inset 描边。 */
-.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:first-child[data-state='checked'] {
-  box-shadow:
-    inset 0 -1px 0 var(--topos-agent-popover-item-checked-inset),
-    inset 1px 0 0 var(--topos-agent-popover-item-checked-inset),
-    inset -1px 0 0 var(--topos-agent-popover-item-checked-inset);
-}
-
-.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:last-child[data-state='checked'] {
-  box-shadow:
-    inset 0 1px 0 var(--topos-agent-popover-item-checked-inset),
-    inset 1px 0 0 var(--topos-agent-popover-item-checked-inset),
-    inset -1px 0 0 var(--topos-agent-popover-item-checked-inset);
-}
-
-.topos-agent-popover-surface .topos-agent-model-select-list > .topos-agent-popover-item:first-child:last-child[data-state='checked'] {
-  box-shadow: inset 0 0 0 1px var(--topos-agent-popover-item-checked-inset);
+  background: var(--topos-active);
 }
 
 .topos-agent-popover-item-label {
@@ -396,7 +374,7 @@ button.topos-agent-model-select-default-action:hover {
 }
 
 .topos-agent-popover-surface ul li.topos-agent-is-selected {
-  background: var(--topos-hover);
+  background: var(--topos-active);
 }
 
 .topos-agent-popover-surface li {
@@ -431,12 +409,7 @@ button.topos-agent-model-select-default-action:hover {
 }
 
 .topos-agent-popover-surface li:hover {
-  background-color: var(--topos-hover);
-}
-
-.topos-agent-popover-surface li:hover {
-  background-color: var(--topos-hover);
-  cursor: pointer;
+  background-color: var(--topos-active);
 }
 
 .topos-agent-spinner {

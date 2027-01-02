@@ -11,7 +11,7 @@
     gap: var(--topos-space-3);
   }
 
-  .topos-setting-card[data-off] > .topos-tiles {
+  .topos-setting-card[data-off] > .topos-tiles > :not(.topos-tile-new) {
     opacity: 0.6;
   }
 
@@ -29,7 +29,7 @@
   }
 
   .topos-knowledge-status[data-busy] .topos-knowledge-dot {
-    background: var(--topos-dot-blue);
+    background: var(--topos-ink);
   }
 
   .topos-knowledge-status[data-off] .topos-knowledge-dot {
@@ -146,7 +146,7 @@
   }
 
   .topos-knowledge-model[data-current] {
-    background: var(--topos-selected);
+    background: var(--topos-active);
   }
 
   .topos-knowledge-model[data-current] .topos-badge {
@@ -290,11 +290,11 @@
   }
 
   button.topos-knowledge-mark[aria-pressed='true'][data-kind='include'] {
-    background: var(--topos-tint-green);
+    background: var(--topos-success-soft);
   }
 
   button.topos-knowledge-mark[aria-pressed='true'][data-kind='exclude'] {
-    background: var(--topos-tint-red);
+    background: var(--topos-danger-soft);
   }
 
   .topos-knowledge-similar {
@@ -351,7 +351,7 @@
   .topos-knowledge-card-strength {
     width: 3px;
     border-radius: var(--topos-radius-xs);
-    background: var(--topos-dot-blue);
+    background: var(--topos-ink);
   }
 
   .topos-knowledge-card-body {
@@ -423,6 +423,6 @@
   }
 
   .topos-knowledge-ticks span[data-filled] {
-    background: var(--topos-dot-blue);
+    background: var(--topos-ink);
   }
 }

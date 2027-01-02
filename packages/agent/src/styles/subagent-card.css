@@ -277,7 +277,7 @@ button.topos-agent-subagent-card-main:focus-visible {
   padding: var(--topos-space-3);
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-xs);
-  background: var(--topos-bg-side);
+  background: var(--topos-fill);
   color: var(--topos-text-soft);
   font-size: var(--topos-agent-font-ui);
   line-height: var(--topos-agent-leading-ui-multiline);
