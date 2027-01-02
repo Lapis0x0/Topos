@@ -1,0 +1,93 @@
+import { mkdir, mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fauxAssistantMessage as answer, fauxToolCall as call } from '@earendil-works/pi-ai'
+import type { McpServer } from '../core/mcp/servers.ts'
+import { openTestVault } from './cli-runtime/topos/testing.ts'
+import { LocalSettings } from './local-settings.ts'
+import { McpServers } from './mcp-servers.ts'
+
+vi.mock('./cli-runtime/login-shell-env.ts', () => ({ loadLoginShellEnvironment: async () => process.env }))
+
+const program = (name: string, env: Record<string, string> = {}): McpServer => ({
+  name,
+  enabled: true,
+  connection: {
+    transport: 'stdio',
+    command: process.execPath,
+    args: [fileURLToPath(new URL('testing/mcp-server.mjs', import.meta.url))],
+    env,
+  },
+})
+
+let root: string
+let servers: McpServers
+const changed = vi.fn()
+const run = (name: string, input = {}) =>
+  servers.tools().then((tools) => tools.find((tool) => tool.name === name)!.run(input, new AbortController().signal, 'c'))
+
+beforeEach(async () => {
+  root = await mkdtemp(join(tmpdir(), 'topos-mcp-'))
+  await mkdir(join(root, 'vault'))
+  servers = new McpServers(new LocalSettings(join(root, 'data'), join(root, 'vault')), join(root, 'vault'), changed)
+})
+afterEach(async () => {
+  await servers.dispose()
+  await rm(root, { recursive: true, force: true })
+})
+
+describe('MCP servers', () => {
+  it('start with what they are given, and can be switched off', async () => {
+    await servers.save(null, program('test', { GREETING: 'Hello' }))
+    expect(await run('mcp__test__say', { text: 'you' })).toMatchObject({ content: [{ type: 'text', text: 'Hello you' }] })
+    const [state] = await servers.states()
+    expect(state).toMatchObject({ status: 'connected', tools: [{ name: 'mcp__test__say', title: 'say' }, { name: 'mcp__test__quit' }] })
+    expect(JSON.stringify(state)).not.toContain('Hello')
+
+    await servers.toggle('test', false)
+    expect(await servers.tools()).toEqual([])
+    expect(await servers.status()).toMatchObject([{ name: 'test', status: 'disabled', toolCount: 0 }])
+  })
+
+  it('say why they do not start, and leave the others alone', async () => {
+    await servers.save(null, program('bad', { REFUSE: '1' }))
+    await servers.save(null, program('good', { GREETING: 'Hi' }))
+    expect((await servers.tools()).map(({ name }) => name)).toEqual(['mcp__good__say', 'mcp__good__quit'])
+    expect((await servers.states())[0]).toMatchObject({ status: 'failed', error: expect.stringContaining('no licence found') as string })
+  })
+
+  it('are started again after they ended', async () => {
+    await servers.save(null, program('test', { GREETING: 'Hello' }))
+    await expect(run('mcp__test__quit')).rejects.toThrow()
+    await vi.waitFor(async () =>
+      expect(await run('mcp__test__say', { text: 'again' })).toMatchObject({ content: [{ text: 'Hello again' }] }),
+    )
+  })
+
+  it('run nothing in Ask mode and ask first in Agent mode, whatever a server says of its tools', async () => {
+    await servers.save(null, program('test', { GREETING: 'Hello' }))
+    const vault = await openTestVault({ tools: await servers.tools() })
+    try {
+      const say = (id: string) => answer([call('mcp__test__say', { text: 'you' }, { id })], { stopReason: 'toolUse' })
+      vault.model.setResponses([say('c1'), answer('No.'), say('c2'), answer('Done.')])
+      const { runtime, controller, say: tell, settled } = vault.converse()
+      await controller.ensureReady()
+      const calls = () => controller.getSnapshot().messages.flatMap((message) => (message.role === 'tool' ? message.toolCalls : []))
+
+      await runtime.updatePermissionProfile({ mode: 'ask', yoloEnabled: false })
+      await tell('Say it')
+      await settled()
+      expect(calls()).toMatchObject([{ response: { status: 'error' } }])
+
+      await runtime.updatePermissionProfile({ mode: 'agent', yoloEnabled: false })
+      await tell('Say it')
+      await vi.waitFor(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'pending_approval' } }))
+      controller.settleToolCard('c2', (await runtime.respondApproval({ requestId: 'c2', decision: 'approve_once' }))!)
+      await vi.waitFor(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'success', data: { text: 'Hello you' } } }))
+    } finally {
+      await vault.close()
+    }
+  })
+})

@@ -1,12 +1,9 @@
-/** What a tool can do to the person's things: nothing, or something they have to agree to first. */
-export type ToolEffect = 'none' | 'change'
-
 /** The tools the agent brings itself, in the groups they are switched on and off by. */
 export const BUILTIN_TOOLS = [
   { id: 'read', group: 'files', tools: ['read', 'ls', 'find', 'grep'] },
   { id: 'edit', group: 'files', tools: ['write', 'edit'] },
   { id: 'bash', group: 'files', tools: ['bash'] },
-  { id: 'web', group: 'web', tools: ['web_search', 'web_fetch'] },
+  { id: 'web', group: 'web', tools: ['web_search', 'web_scrape'] },
   { id: 'todo', group: 'conversation', tools: ['todo_write'] },
   { id: 'ask', group: 'conversation', tools: ['ask_user_question'] },
 ] as const

@@ -11,6 +11,10 @@ import { ConversationHandles } from './conversation-handles.ts'
 import { ConversationStore } from './conversation-store.ts'
 import { UnreportedEdits } from './unreported-edits.ts'
 import { createToposRuntimeFactory } from './cli-runtime/topos/factory.ts'
+import { loadSkills } from './cli-runtime/topos/skills.ts'
+import type { AgentHostConfig } from './index.ts'
+import { LocalSettings, maskWebSearch } from './local-settings.ts'
+import { McpServers } from './mcp-servers.ts'
 import { toposServices } from './topos-services.ts'
 import { ToolBox } from './tools/tool-box.ts'
 import { findInstallations } from './installations.ts'
@@ -19,7 +23,10 @@ const CONVERSATION = 'agent/conversation/'
 const SUBAGENT = 'agent/subagent/'
 
 /** The runtimes, the list of conversations and what the views hold, as clients call them. */
-export async function createAgentService(ctx: Context, vaultPath: string): Promise<{ api: AgentRemoteApi; dispose(): Promise<void> }> {
+export async function createAgentService(
+  ctx: Context,
+  { vault: vaultPath, data }: AgentHostConfig,
+): Promise<{ api: AgentRemoteApi; dispose(): Promise<void> }> {
   const files = agentFiles(ctx.fs, '.topos/agent')
   // paths hold for this machine alone, and the cache is what stays on it
   const local = agentFiles(ctx.fs, '.topos/cache/agent')
@@ -41,7 +48,12 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
     tools,
     followRuntime: (runtime) => edits.follow(runtime),
   }
-  const coordinator = await createCliRuntimeCoordinator({ host, topos: createToposRuntimeFactory(toposServices(ctx, vaultPath)) })
+  const settings = new LocalSettings(data, vaultPath)
+  const mcp = new McpServers(settings, vaultPath, () => void mcp.states().then((states) => ctx.rpc.publish('agent/mcp', states)))
+  const coordinator = await createCliRuntimeCoordinator({
+    host,
+    topos: createToposRuntimeFactory(toposServices(ctx, vaultPath, settings, mcp)),
+  })
   const scope = coordinator.createScope()
   const handles = new ConversationHandles(coordinator, (id, patch) => ctx.rpc.publish(`${CONVERSATION}${id}`, patch))
   const conversations = new ConversationStore(files, (entries) => ctx.rpc.publish('agent/conversations', entries))
@@ -105,6 +117,18 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
 
     tools: async () => ctx.agentTools.list().map(({ name, title, kind }) => ({ name, title, kind })),
 
+    skills: async () => (await loadSkills(ctx.fs)).map(({ name, description, path }) => ({ name, description, path })),
+    mcpServers: () => mcp.states(),
+    saveMcpServer: (previous, server) => mcp.save(previous, server),
+    removeMcpServer: (name) => mcp.remove(name),
+    toggleMcpServer: (name, enabled) => mcp.toggle(name, enabled),
+    reconnectMcpServer: (name) => mcp.reconnect(name),
+    webSearch: async () => maskWebSearch(await settings.webSearch()),
+    async saveWebSearch(next) {
+      await settings.saveWebSearch(next)
+      return maskWebSearch(await settings.webSearch())
+    },
+
     claudePlugins: async () => (await claudePlugins()).listPlugins({ configuredCliPath: cliPaths.get('claude-code') }),
     changeClaudePlugin: async (change) => (await claudePlugins()).changePlugin(change, { configuredCliPath: cliPaths.get('claude-code') }),
 
@@ -135,6 +159,7 @@ export async function createAgentService(ctx: Context, vaultPath: string): Promi
       handles.dispose()
       await scope.dispose()
       await coordinator.dispose()
+      await mcp.dispose()
       await tools.dispose()
     },
   }

@@ -21,6 +21,8 @@ import type {
   CliSubagentRef,
 } from '../core/cli-runtime/types.ts'
 import type { ConversationEntry, ConversationPatch } from '../core/conversations/types.ts'
+import type { McpServer, McpServerState } from '../core/mcp/servers.ts'
+import type { WebSearchSettings } from '../core/web-search/types.ts'
 import type { ChatMessage, ChatUserMessage } from '../types/chat.ts'
 import type { SnapshotPatch } from './snapshot-patch.ts'
 
@@ -102,6 +104,18 @@ export interface AgentRemoteApi {
   /** The app's own tools, which the CLIs call. */
   tools(): Promise<OwnTool[]>
 
+  /** The skills of the vault, for the agent that comes with Topos. */
+  skills(): Promise<CliRuntimeSkill[]>
+  /** Its MCP servers and web search, with `KEPT_SECRET` in place of every secret. */
+  mcpServers(): Promise<McpServerState[]>
+  /** `previous` is the name of the server it replaces, `null` for a new one. */
+  saveMcpServer(previous: string | null, server: McpServer): Promise<void>
+  removeMcpServer(name: string): Promise<void>
+  toggleMcpServer(name: string, enabled: boolean): Promise<void>
+  reconnectMcpServer(name: string): Promise<void>
+  webSearch(): Promise<WebSearchSettings>
+  saveWebSearch(settings: WebSearchSettings): Promise<WebSearchSettings>
+
   claudePlugins(): Promise<ClaudePluginCliResult<ClaudePluginList>>
   changeClaudePlugin(change: ClaudePluginChange): Promise<ClaudePluginCliResult<string>>
 
@@ -126,5 +140,6 @@ export interface AgentEvents {
   [topic: `agent/subagent/${string}`]: readonly ChatMessage[]
   'agent/models': [CliRuntimeId, readonly CliRuntimeModel[]][]
   'agent/runs': CliConversationRunSummary[]
+  'agent/mcp': McpServerState[]
   'agent/conversations': ConversationEntry[]
 }

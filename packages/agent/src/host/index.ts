@@ -12,6 +12,8 @@ declare module '@topos/core/host' {
 export interface AgentHostConfig {
   /** The vault's folder, absolute: where the CLIs run. */
   vault: string
+  /** The folder for what stays on this machine, absolute: keys and the programs of MCP servers. */
+  data: string
 }
 
 /**
@@ -21,7 +23,7 @@ export interface AgentHostConfig {
  */
 export function agentHost(ctx: Context, config: AgentHostConfig) {
   let service: Promise<{ api: AgentRemoteApi; dispose(): Promise<void> }> | null = null
-  const load = () => (service ??= import('./agent-service.ts').then(({ createAgentService }) => createAgentService(ctx, config.vault)))
+  const load = () => (service ??= import('./agent-service.ts').then(({ createAgentService }) => createAgentService(ctx, config)))
   const api = new Proxy({} as AgentRemoteApi, {
     get:
       (_, method: keyof AgentRemoteApi) =>

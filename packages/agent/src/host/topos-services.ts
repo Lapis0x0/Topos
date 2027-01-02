@@ -5,18 +5,21 @@ import { type AssistantSettings, ASSISTANTS_CONFIG, DEFAULT_ASSISTANT_SETTINGS }
 import { changesFiles } from '../core/cli-runtime/own-tools.ts'
 import type { HostModels } from './cli-runtime/topos/models.ts'
 import type { ToposServices } from './cli-runtime/topos/ToposRuntime.ts'
+import type { LocalSettings } from './local-settings.ts'
+import type { McpServers } from './mcp-servers.ts'
 import { inVault } from './tools/tool-box.ts'
+import { webTools } from './web/web-tools.ts'
 import { type ToposTool, textResult } from './cli-runtime/topos/tool.ts'
 
 /** What the agent that comes with Topos finds in the app. */
-export function toposServices(ctx: Context, vault: string): ToposServices {
+export function toposServices(ctx: Context, vault: string, local: LocalSettings, mcp: McpServers): ToposServices {
   const models: HostModels = (ctx.get('models' as never, false) as HostModels | undefined) ?? { pi: createModels(), resolve: () => null }
   return {
     fs: ctx.fs,
     models,
     settings: () => readAssistantSettings(ctx),
-    tools: async () => appTools(ctx, vault),
-    mcp: { status: async () => [], toggle: async () => {}, reconnect: async () => {} },
+    tools: async () => [...appTools(ctx, vault), ...webTools(await local.webSearch()), ...(await mcp.tools())],
+    mcp,
   }
 }
 
