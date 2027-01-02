@@ -139,3 +139,36 @@ test('keeps what was typed when closed at once, and never the layout of the vaul
   await gone
   await launch()
 })
+
+test('moves its window by the empty top on either side of the tabs, and not by the tabs @smoke', async () => {
+  test.skip(process.platform !== 'darwin', 'elsewhere the window has a title bar')
+  const page = await open()
+  const tops = (tabs: boolean) =>
+    page.evaluate((tabs) => {
+      // what the nearest element that says so makes of a point, `app-region` not being inherited
+      const at = (x: number, y: number) => {
+        for (let el = document.elementFromPoint(x, y); el; el = el.parentElement) {
+          const region = getComputedStyle(el).getPropertyValue('-webkit-app-region')
+          if (region !== 'none') return region
+        }
+        return 'none'
+      }
+      const header = document.querySelector('.topos-settings-header')!.getBoundingClientRect()
+      const middle = header.top + header.height / 2
+      // over the list, where the window's buttons are
+      const side = getComputedStyle(document.querySelector('.topos-settings-side')!, '::before').getPropertyValue('-webkit-app-region')
+      if (!tabs) return [side, at(header.right - 40, middle)]
+      const strip = document.querySelector('.topos-settings-tabs')!.getBoundingClientRect()
+      const ends = [header.left + 10, strip.left - 6, strip.right + 6, header.right - 20]
+      return [side, ...ends.map((x) => at(x, middle)), at(strip.left + 20, middle), at(strip.right - 20, middle)]
+    }, tabs)
+  expect(await tops(false)).toEqual(['drag', 'drag'])
+  await page.locator('[data-section="ai"]').click()
+  await expect(section(page)).toHaveAttribute('data-section', 'ai/models')
+  expect(await tops(true)).toEqual(['drag', 'drag', 'drag', 'drag', 'drag', 'no-drag', 'no-drag'])
+  // a layer over the whole window would take the drag away, seen or not
+  const backdrops = await page.evaluate(() =>
+    [...document.querySelectorAll('[popover]:popover-open')].map((layer) => getComputedStyle(layer, '::backdrop').display),
+  )
+  expect(backdrops.filter((display) => display !== 'none')).toEqual([])
+})
