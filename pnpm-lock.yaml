@@ -363,6 +363,9 @@ importers:
       '@topos/core':
         specifier: workspace:*
         version: link:../core
+      '@topos/models':
+        specifier: workspace:*
+        version: link:../models
       '@topos/ui':
         specifier: workspace:*
         version: link:../ui

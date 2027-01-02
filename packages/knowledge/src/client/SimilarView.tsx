@@ -7,7 +7,7 @@ import { linkTo } from './link.ts'
 import { noteName } from './format.ts'
 import { useKnowledge, type Knowledge } from './service.ts'
 
-export const SETTINGS_SECTION = 'knowledge'
+export const SETTINGS_SECTION = 'ai/knowledge'
 
 /** How long a query may run before the panel says it is loading: under this it would only flicker. */
 const LOADING_DELAY_MS = 160

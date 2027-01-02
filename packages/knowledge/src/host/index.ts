@@ -1,4 +1,5 @@
 import type { Context } from '@topos/cordis'
+import type { HostModels } from '@topos/models/host'
 import { isHiddenPath, type FsChange } from '@topos/core/host'
 import type { KnowledgeRemoteApi, KnowledgeState } from '../shared/remote.ts'
 import {
@@ -11,8 +12,7 @@ import {
   type KnowledgeSettingsValues,
 } from '../shared/settings.ts'
 import { AutoUpdater } from './autoUpdate.ts'
-import { dataDir } from './data-dir.ts'
-import { apiEmbedder, type Embedder, type EmbeddingEndpoints } from './embedding.ts'
+import { apiEmbedder, type Embedder } from './embedding.ts'
 import { CACHE_DIR, KnowledgeEngine } from './engine.ts'
 import { IndexService } from './indexService.ts'
 import { LocalModels } from './local/models.ts'
@@ -34,13 +34,13 @@ const RUNS_PATH = `${CACHE_DIR}/runs.json`
 const PUBLISH_MS = 200
 
 export interface KnowledgeHostConfig {
-  /** Where local models are kept; the machine's data folder by default. */
-  dataDir?: string
+  /** This machine's folder for what does not belong in a vault: local models are kept there. */
+  data: string
 }
 
 /** The knowledge bases: their indexes, kept up to date, the search tool for agents and what the client asks (`knowledge` of `ctx.rpc`). */
-export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig = {}) {
-  const data = config.dataDir ?? dataDir()
+export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
+  const { data } = config
   const logger = ctx.logger('knowledge')
   let settings: KnowledgeSettingsValues = DEFAULT_SETTINGS
   let embedder: { key: string; value: Embedder & { dispose?(): Promise<void> } } | null = null
@@ -58,7 +58,7 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig = {}) {
 
   const createEmbedder = (choice: EmbeddingChoice): Embedder & { dispose?(): Promise<void> } => {
     if (!isLocalEmbedding(choice)) {
-      return apiEmbedder(() => ctx.get('models', false) as EmbeddingEndpoints | undefined, choice)
+      return apiEmbedder(() => ctx.get('models', false) as HostModels | undefined, choice)
     }
     const entry = models.entry(choice.model)
     if (models.state(entry.id).status !== 'ready') {

@@ -43,7 +43,8 @@ export function knowledgeViews(ctx: Context) {
     scale: 'page',
     component: SimilarView,
   })
-  ctx.settings.register({ id: SETTINGS_SECTION, title: () => t('title'), component: KnowledgeSettings, order: 40 })
+  // a tab of the AI's settings page
+  ctx.settings.register({ id: SETTINGS_SECTION, title: () => t('title'), component: KnowledgeSettings, order: 30 })
   ctx.actions.register({
     id: 'knowledge.similar',
     title: () => t('similar.open'),

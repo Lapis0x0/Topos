@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Service, type Context } from '@topos/cordis'
 import { Observable, useObservable, useT } from '@topos/core/client'
+import { MODELS_CONFIG, modelName, readModelsConfig } from '@topos/models/shared'
 import type { KnowledgeBaseStats, KnowledgeRemoteApi, KnowledgeState } from '../shared/remote.ts'
 import { KNOWLEDGE_CONFIG, readSettings, type KnowledgeSettingsValues } from '../shared/settings.ts'
 import type { MessageKey } from './messages.ts'
@@ -28,28 +29,14 @@ export interface ApiEmbeddingModel {
   dimension: number
 }
 
-/** The models' configuration namespace and the parts of it read here. */
-const MODELS_CONFIG = 'models'
-
-interface ModelsValues {
-  providers?: { id?: string; name?: string }[]
-  embeddingModels?: { providerId?: string; model?: string; name?: string; dimension?: number }[]
-}
-
-export function apiEmbeddingModels(values: ModelsValues): ApiEmbeddingModel[] {
-  const providers = new Map((values.providers ?? []).map((provider) => [provider.id, provider.name]))
-  return (values.embeddingModels ?? []).flatMap((model) =>
-    typeof model.providerId === 'string' && typeof model.model === 'string'
-      ? [
-          {
-            provider: model.providerId,
-            model: model.model,
-            label: `${providers.get(model.providerId) ?? model.providerId} · ${model.name || model.model}`,
-            dimension: model.dimension ?? 0,
-          },
-        ]
-      : [],
-  )
+export function apiEmbeddingModels(values: Readonly<Record<string, unknown>>): ApiEmbeddingModel[] {
+  const { providers, embeddingModels } = readModelsConfig(values)
+  return embeddingModels.map((model) => ({
+    provider: model.providerId,
+    model: model.model,
+    label: `${providers.find(({ id }) => id === model.providerId)?.name ?? model.providerId} · ${modelName(model)}`,
+    dimension: model.dimension,
+  }))
 }
 
 /**
@@ -98,7 +85,7 @@ export function useKnowledge(knowledge: Knowledge) {
     ctx,
     t: (key: MessageKey, params?: Record<string, string | number>) => t(`knowledge.${key}`, params),
     settings: readSettings(values),
-    apiModels: apiEmbeddingModels(models as ModelsValues),
+    apiModels: apiEmbeddingModels(models),
     state,
   }
 }

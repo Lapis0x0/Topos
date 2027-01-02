@@ -62,7 +62,7 @@ async function start() {
   root.provide('models', models as never)
   await root.use((ctx: Context) => {
     base(ctx)
-    ctx.use(knowledgeHost, { dataDir: join(vault, '.data') })
+    ctx.use(knowledgeHost, { data: join(vault, '.data') })
   })
   const handlers = () => (root.get('rpc') as unknown as { handlers: Map<string, KnowledgeRemoteApi> }).handlers
   await expect.poll(() => root.get('rpc', false) && handlers().has('knowledge')).toBe(true)
@@ -83,7 +83,7 @@ describe('knowledgeHost', () => {
     roots.push(root)
     await root.use(base)
     await expect.poll(() => root.get('agentTools', false) && root.get('metadata', false)).toBeTruthy()
-    const { before, loaded, after } = await loadAndUnload(root, knowledgeHost as never, { dataDir: join(vault, '.data') })
+    const { before, loaded, after } = await loadAndUnload(root, knowledgeHost as never, { data: join(vault, '.data') })
     expect(loaded).not.toEqual(before)
     expect(after).toEqual(before)
   })

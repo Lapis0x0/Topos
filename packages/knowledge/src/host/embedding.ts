@@ -1,3 +1,4 @@
+import type { HostModels } from '@topos/models/host'
 import type { EmbeddingChoice } from '../shared/settings.ts'
 
 /** What turns text into vectors. */
@@ -5,11 +6,6 @@ export interface Embedder {
   embed(text: string, kind: 'query' | 'document', signal?: AbortSignal): Promise<ArrayLike<number>>
   /** Let go of what it holds while idle (a model in memory). */
   release?(): Promise<void>
-}
-
-/** What `ctx.models` gives for embedding requests (`HostModels.endpoint` of the agreed interface). */
-export interface EmbeddingEndpoints {
-  endpoint(provider: string): Promise<{ baseUrl: string; apiKey?: string; headers?: Record<string, string> } | null>
 }
 
 export class EmbeddingError extends Error {
@@ -23,10 +19,10 @@ export class EmbeddingError extends Error {
 }
 
 /** An OpenAI-compatible `/embeddings` request per text. */
-export function apiEmbedder(endpoints: () => EmbeddingEndpoints | undefined, choice: EmbeddingChoice): Embedder {
+export function apiEmbedder(models: () => Pick<HostModels, 'endpoint'> | undefined, choice: EmbeddingChoice): Embedder {
   return {
     async embed(text, _kind, signal) {
-      const endpoint = await endpoints()?.endpoint(choice.provider)
+      const endpoint = await models()?.endpoint(choice.provider)
       if (!endpoint) throw new EmbeddingError(`The provider "${choice.provider}" is not set up.`, 401)
       const response = await fetch(`${endpoint.baseUrl.replace(/\/+$/, '')}/embeddings`, {
         method: 'POST',

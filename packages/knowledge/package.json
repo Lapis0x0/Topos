@@ -11,6 +11,7 @@
   "dependencies": {
     "@topos/cordis": "workspace:*",
     "@topos/core": "workspace:*",
+    "@topos/models": "workspace:*",
     "@topos/ui": "workspace:*",
     "pdfjs-dist": "5.4.624",
     "react": "^19.3.1"

@@ -52,6 +52,7 @@ let engine: Promise<typeof PdfJs> | null = null
 function loadEngine() {
   return (engine ??= (async () => {
     // pdf.js looks its worker up by a path that a bundled host does not have
+    // @ts-expect-error pdf.js ships no types for its worker
     const worker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs')
     ;(globalThis as { pdfjsWorker?: unknown }).pdfjsWorker = worker
     return import('pdfjs-dist/legacy/build/pdf.mjs')

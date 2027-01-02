@@ -57,7 +57,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     ctx.use(whiteboardHost)
     ctx.use(modelsHost, { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) })
     ctx.use(agentHost, { vault: resolve(options.vault) })
-    ctx.use(knowledgeHost)
+    ctx.use(knowledgeHost, { data: resolve(options.data ?? defaultDataDir()) })
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {
