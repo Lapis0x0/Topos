@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect, test } from '@playwright/test'
+import { WINDOW_ENV } from '../../fixtures.ts'
 import { startFakeModelServer } from '../../../packages/models/src/testing/index.ts'
 
 /** What only the desktop app does: the host asks Electron which proxy the system has. */
@@ -23,7 +24,7 @@ test('reaches a model provider by the proxy of the system @smoke', async () => {
   const app = await electron.launch({
     // Chromium takes this for the system's settings; the fake server plays the proxy and what is behind it
     args: [`--proxy-server=${new URL(fake.url).host}`, join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', join(root, 'user')],
-    env: { ...process.env, TOPOS_HIDE_WINDOW: '1' },
+    env: { ...process.env, ...WINDOW_ENV },
   })
   try {
     const page = await app.firstWindow()

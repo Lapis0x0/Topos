@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test'
+import { WINDOW_ENV } from '../../fixtures.ts'
 import type {} from '../../../packages/core/src/shared/desktop.ts'
 
 /**
@@ -59,7 +60,7 @@ async function launch(): Promise<Page> {
       join(root, 'user'),
       ...(process.platform === 'darwin' ? ['-AppleLanguages', '(en-US)'] : []),
     ],
-    env: { ...process.env, TOPOS_HIDE_WINDOW: '1', LANG: 'en_US.UTF-8' },
+    env: { ...process.env, ...WINDOW_ENV, LANG: 'en_US.UTF-8' },
   })
   const page = await app.firstWindow()
   await page.waitForSelector('.topos-launcher')

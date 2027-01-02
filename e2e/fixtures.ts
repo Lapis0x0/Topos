@@ -12,6 +12,12 @@ async function startHost(...args: Parameters<typeof Server.startHost>): Promise<
   return server.startHost(...args)
 }
 
+/**
+ * For the desktop app: no window on a person's screen. On the virtual screen of a CI machine it is shown:
+ * Chromium on Linux draws a hidden one about once a second, and every press waits for two frames.
+ */
+export const WINDOW_ENV = { TOPOS_HIDE_WINDOW: process.env.CI ? '0' : '1' }
+
 /** The files every test starts with. */
 export const VAULT: Record<string, string | Uint8Array> = {
   'Welcome.md': '# Welcome\n\nSee [[Target]] and [[notes/Second|the second note]].\n\nLast line.\n',
@@ -60,7 +66,7 @@ export const test = base.extend<{ app: ToposApp }>({
       if (desktop) {
         electronApp = await electron.launch({
           args: [join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', data],
-          env: { ...process.env, TOPOS_HIDE_WINDOW: '1' },
+          env: { ...process.env, ...WINDOW_ENV },
         })
         page = await electronApp.firstWindow()
       } else {
