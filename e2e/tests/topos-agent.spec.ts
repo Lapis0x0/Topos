@@ -214,10 +214,12 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   const received: (string | Buffer)[] = []
   page.on('websocket', (socket) => socket.on('framereceived', ({ payload }) => void received.push(payload)))
   await page.reload()
-  await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="ai"]').click()
-  await page.locator('.topos-settings-tabs [data-value="ai/agent"]').click()
+  // from the chat the settings open in a dialog, and everything here lies over that one
+  await page.locator('[data-action="agent.open"]').click()
+  await page.locator('.topos-agent-chat-view').getByRole('button', { name: 'Topos', exact: true }).first().click()
+  await page.locator('.topos-agent-assistant-selector-footer-btn').click()
   const agents = page.locator('.topos-agents')
+  await expect(agents).toBeVisible()
   const dialog = page.locator('dialog.topos-dialog[open]')
   const confirm = dialog.last().locator('.topos-dialog-actions .topos-button').last()
 
@@ -225,6 +227,9 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   await agents.getByRole('button', { name: 'New assistant' }).click()
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Reviewer')
   await dialog.getByRole('textbox', { name: 'System prompt' }).fill('Find the weak claims.')
+  await dialog.getByRole('button', { name: 'Choose icon' }).click()
+  await dialog.last().getByRole('button', { name: 'graduation-cap' }).click()
+  await expect(dialog).toHaveCount(1)
   await dialog.locator('[data-value="tools"]').click()
   await dialog.getByRole('switch', { name: 'Run commands' }).click()
   await dialog.locator('[data-value="skills"]').click()
@@ -268,6 +273,20 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   await confirm.click()
   await expect(dialog).toHaveCount(2)
   await expect(dialog.last().getByRole('radio', { name: 'Use Tavily' })).toBeChecked()
+
+  // Escape leaves one dialog at a time
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(agents).toBeVisible()
+
+  await agents.getByRole('button', { name: 'Manage skills' }).click()
+  await dialog.getByRole('button', { name: 'New skill' }).click()
+  await expect(dialog).toHaveCount(2)
+  await page.keyboard.type('Sources')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => app.read('Topos/skills/Sources/SKILL.md').catch(() => '')).toContain('Sources')
 
   const local = await readFile(join(app.data, 'agent.json'), 'utf8')
   for (const secret of ['a-secret-greeting', 'a-secret-key']) {
