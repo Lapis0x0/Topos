@@ -194,15 +194,25 @@ test('the mark of the chosen tab glides to the next one, and what it shows never
       if (!document.querySelector('.topos-settings-section')?.childElementCount) empty++
     })
     observer.observe(document.querySelector('.topos-settings-main')!, { childList: true, subtree: true })
+    // told when it fails: whether the mark was given another place, and what became of its way there
+    const course: string[] = []
+    const began = performance.now()
+    const note = (what: string) => course.push(`${Math.round(performance.now() - began)} ms: ${what}`)
+    for (const type of ['transitionrun', 'transitionend', 'transitioncancel'] as const) mark.addEventListener(type, () => note(type))
+    new MutationObserver(() => note(mark.getAttribute('style')!)).observe(mark, { attributes: true, attributeFilter: ['style'] })
     const before = way()
-    chosen!.click()
     const glide = () =>
       mark.getAnimations().find((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'transform')
     const until = async (done: () => boolean) => {
       for (const end = performance.now() + 3000; !done() && performance.now() < end;) await new Promise(requestAnimationFrame)
     }
-    await until(() => glide() !== undefined)
-    const moving = glide()
+    // taken as the mark is given its new place: where frames are slow, the whole way may pass between two of them
+    const moving = await new Promise<Animation | undefined>((done) => {
+      const placed = new MutationObserver(() => glide() && done(glide()))
+      placed.observe(mark, { attributes: true, attributeFilter: ['style'] })
+      setTimeout(done, 3000)
+      chosen!.click()
+    })
     let between: number | undefined
     if (moving) {
       // held at a moment of its way: where frames are slow, none may be drawn between its ends
@@ -214,11 +224,11 @@ test('the mark of the chosen tab glides to the next one, and what it shows never
     }
     await until(() => document.querySelector('.topos-settings-body')?.getAttribute('data-section') === 'ai/writing')
     observer.disconnect()
-    return { before, between, after: way(), empty }
+    return { before, between, after: way(), empty, course: course.join('\n') }
   })
   expect(seen.empty).toBe(0)
   expect(seen.before).toBeCloseTo(0, 1)
-  expect(seen.between).toBeGreaterThan(0.1)
+  expect(seen.between, seen.course).toBeGreaterThan(0.1)
   expect(seen.between).toBeLessThan(0.9)
   expect(seen.after).toBeCloseTo(1, 1)
   await expect(page.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/writing')
