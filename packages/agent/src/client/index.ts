@@ -1,33 +1,21 @@
 import type { Context } from '@topos/cordis'
-import { parseAddress, type Descriptor } from '@topos/core/client'
+import type { Descriptor } from '@topos/core/client'
 import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
 import { AgentSettings } from './AgentSettings.tsx'
-import { chatAddress, ChatPage, CHAT_TYPE } from './ChatPage.tsx'
+import { ChatPage } from './ChatPage.tsx'
 import { ModelSettings } from './ModelSettings.tsx'
+import { CHAT_TYPE, chatAddress, openChat } from './open-chat.ts'
 import { OtherSettings } from './OtherSettings.tsx'
 import { Agent } from './service.ts'
 
+export type { ComposeDraft } from '../shared/compose.ts'
+export { AgentsSettings } from './agents/AgentsSettings.tsx'
+export { openChat } from './open-chat.ts'
 export { Agent } from './service.ts'
 
 const icon = { path: chatIconPath('message-square')! }
-
-const isChat = (address: string) => {
-  const target = parseAddress(address)
-  return target.scheme === 'topos' && target.type === CHAT_TYPE
-}
-
-/** Narrower than this the title and what is under the input have no room. */
-const DOCK_WIDTH = 360
-
-/** Bring the chat into sight: the window there is, else a new one in the right dock., made wide enough for it. */
-export function openChat({ workspace }: Context): void {
-  const open = workspace.findTab(isChat)
-  if (open) return workspace.showTab(open.id)
-  workspace.move(workspace.open(chatAddress(), { newTab: true }), { kind: 'edge', edge: 'right' })
-  if (workspace.layout.getSnapshot().docks.right.size < DOCK_WIDTH) workspace.setDock('right', { size: DOCK_WIDTH })
-}
 
 /** The chat window, how it is described, and the way to it. */
 export function agentView(ctx: Context) {

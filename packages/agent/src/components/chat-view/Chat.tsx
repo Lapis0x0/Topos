@@ -5,7 +5,7 @@ import { openClaudePlugins } from '../modals/ClaudePluginManagerModal.tsx'
 import { openMcpServers } from '../modals/McpServerStatusModal.tsx'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
-import type { AgentConnection } from '../../client/connection.ts'
+import type { AgentConnection, Followed } from '../../client/connection.ts'
 import { useApp } from '../../contexts/app-context.tsx'
 import { useLanguage } from '../../contexts/language-context.tsx'
 import { useSettings } from '../../contexts/settings-context.tsx'
@@ -13,6 +13,7 @@ import { type AgentConversationRunSummary, buildRunSummary } from '../../core/ag
 import { type CliRuntimeId, type CliRuntimeScope, RUNTIME_CAPABILITIES } from '../../core/cli-runtime/index.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
 import { useConversationList } from '../../hooks/useConversationList.ts'
+import type { ComposeDraft } from '../../shared/compose.ts'
 import type { MentionableAssistantQuote } from '../../types/mentionable.ts'
 import type { ChatProject } from '../../types/project.types.ts'
 import { getConversationDisplayTitle } from '../../utils/chat/conversationTitle.ts'
@@ -37,6 +38,7 @@ import { ChatSidebar, type ChatSidebarHandle } from './sidebar/ChatSidebar.tsx'
 import { useChatSidebarLayout } from './sidebar/useChatSidebarLayout.ts'
 import { newInputMessage, useChatInput } from './useChatInput.ts'
 import { useChatNavigation } from './useChatNavigation.ts'
+import { useComposedDrafts } from './useComposedDrafts.ts'
 import { useChatSubmit } from './useChatSubmit.ts'
 import { useCliRuntimeOrchestration } from './useCliRuntimeOrchestration.ts'
 import { useContentEnterFade } from './useContentEnterFade.ts'
@@ -57,6 +59,8 @@ function useActiveFile() {
 
 export type ChatProps = {
   connection: AgentConnection
+  /** 其他插件交来的草稿，由这个窗口取走。 */
+  drafts: Followed<readonly ComposeDraft[]>
   scope: CliRuntimeScope
   /** 一开始就要显示的对话，它在列表里。 */
   initialConversation: ConversationEntry | undefined
@@ -67,7 +71,15 @@ export type ChatProps = {
   onConversationChange: (conversationId: string | undefined) => void
 }
 
-export function Chat({ connection, scope, initialConversation, requestedConversationId, pageHeader, onConversationChange }: ChatProps) {
+export function Chat({
+  connection,
+  drafts,
+  scope,
+  initialConversation,
+  requestedConversationId,
+  pageHeader,
+  onConversationChange,
+}: ChatProps) {
   const app = useApp()
   const { t } = useLanguage()
   const { settings, updateSettings } = useSettings()
@@ -276,7 +288,7 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     if (command.id === 'open-plugin-manager') openClaudePlugins(app, t, { scope, controller, isActive, refreshCliSkills })
     else openMcpServers(app, t, { runtimeId: activeRuntimeId, controller, isActive })
   }
-  const { handleMainInputSubmit, handleMainInputAbort, handleMainInputRunSlashCommand } = useChatSubmit({
+  const { submit, handleMainInputSubmit, handleMainInputAbort, handleMainInputRunSlashCommand } = useChatSubmit({
     runtimeId: activeRuntimeId,
     profileId: activeProfileId,
     controller: cliConversationController,
@@ -297,6 +309,18 @@ export function Chat({ connection, scope, initialConversation, requestedConversa
     updateConversationTitle,
     syncCliConversationTitle,
     openPanel,
+  })
+
+  useComposedDrafts({
+    drafts,
+    hasMessages: isPersisted || !!activeCliConversationSnapshot?.messages.length,
+    isRunning: isCliRunActive,
+    isBusy: cliTransitioning || cliSubmissionPending,
+    startNewChat: handleNewChat,
+    getLatestInputMessage,
+    replaceInputMessage,
+    focusMainInput,
+    submit,
   })
 
   // === 对话的标题 ===

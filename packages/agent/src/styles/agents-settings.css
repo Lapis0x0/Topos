@@ -1,0 +1,307 @@
+.topos-agents > section + section {
+  margin-top: var(--topos-space-5);
+}
+
+.topos-agents-heading,
+.topos-agents-capability-title {
+  margin: 0;
+  color: var(--topos-text);
+  font-size: var(--topos-text-md);
+  font-weight: 600;
+}
+
+.topos-agents-heading-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--topos-space-3);
+}
+
+.topos-agents p.topos-setting-description {
+  margin: var(--topos-space-1) 0 0;
+}
+
+.topos-agents-capabilities,
+.topos-agents-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr));
+  gap: var(--topos-space-3);
+  margin-top: var(--topos-space-3);
+}
+
+.topos-agents-capability,
+.topos-agents-card {
+  border-radius: var(--topos-radius-lg);
+  background: var(--topos-bg);
+  box-shadow: var(--topos-shadow-flat);
+}
+
+.topos-agents-capability {
+  padding: var(--topos-space-3) var(--topos-space-4);
+}
+
+.topos-agents-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--topos-space-1);
+  margin-top: var(--topos-space-3);
+}
+
+.topos-agents-chip {
+  overflow: hidden;
+  max-width: 100%;
+  padding: 1px var(--topos-space-2);
+  border-radius: var(--topos-radius-xs);
+  background: var(--topos-fill);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- the assistants --- */
+
+.topos-agents-card {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  grid-template-columns: auto 1fr auto;
+  gap: var(--topos-space-2) var(--topos-space-3);
+  align-items: start;
+  min-height: 92px;
+  padding: var(--topos-space-3);
+}
+
+.topos-agents-card:hover {
+  background: var(--topos-hover);
+}
+
+.topos-agents-card[data-dragging] {
+  z-index: 1;
+  background: var(--topos-bg);
+  box-shadow: var(--topos-shadow-lift);
+}
+
+.topos-agents-card-open {
+  position: absolute;
+  inset: 0;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+}
+
+.topos-agents-card-open:focus-visible {
+  outline: none;
+  box-shadow: var(--topos-focus-ring);
+}
+
+.topos-agents-card-open ~ * {
+  pointer-events: none;
+}
+
+.topos-agents-card > .topos-icon-button {
+  z-index: 1;
+  pointer-events: auto;
+}
+
+.topos-agents-avatar {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--topos-radius-md);
+  background: var(--topos-fill);
+  color: var(--topos-text-soft);
+  font-size: var(--topos-text-h3);
+  line-height: 1;
+}
+
+.topos-agents-avatar > img,
+.topos-agents-avatar svg {
+  width: 18px;
+  height: 18px;
+}
+
+:root[data-scheme='dark'] .topos-agents-avatar > img[data-provider='topos'] {
+  filter: invert(1);
+}
+
+.topos-agents-card-text {
+  min-width: 0;
+}
+
+.topos-agents-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.topos-agents-card-facts {
+  overflow: hidden;
+  grid-column: 1 / -1;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* --- lists and fields in the dialogs --- */
+
+.topos-agents-editor {
+  min-height: min(440px, 50vh);
+  margin-top: var(--topos-space-3);
+}
+
+.topos-dialog .topos-agents-heading-row,
+.topos-dialog section > .topos-agents-capability-title {
+  margin-top: var(--topos-space-4);
+}
+
+.topos-agents-count {
+  margin-inline-start: var(--topos-space-2);
+  color: var(--topos-text-faint);
+  font-weight: 400;
+  font-size: var(--topos-text-xs);
+}
+
+.topos-agents-list {
+  margin: var(--topos-space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.topos-agents-row {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-3);
+  padding: var(--topos-space-2) 0;
+  border-bottom: 1px solid var(--topos-line-soft);
+}
+
+.topos-agents-indent {
+  width: var(--topos-space-4);
+}
+
+.topos-agents-row-text {
+  flex: 1;
+  min-width: 0;
+  line-height: var(--topos-leading-ui);
+}
+
+.topos-agents-row-title {
+  overflow: hidden;
+  color: var(--topos-text);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+.topos-agents-row-description {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-sm);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.topos-agents-row-note {
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-xs);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.topos-agents-row-note[data-tone='danger'] {
+  color: var(--topos-danger-text);
+}
+
+.topos-agents-row-actions,
+.topos-agents-icon-choice,
+.topos-agents-number,
+.topos-agents-buttons {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: var(--topos-space-2);
+}
+
+.topos-agents-buttons {
+  margin-top: var(--topos-space-3);
+}
+
+.topos-agents-number .topos-input {
+  width: 72px;
+}
+
+.topos-agents-select {
+  width: auto;
+  max-width: 280px;
+}
+
+.topos-agents-row .topos-agents-select {
+  height: 28px;
+  font-size: var(--topos-text-sm);
+}
+
+.topos-agents-textarea {
+  padding: var(--topos-space-3) 0;
+  border-bottom: 1px solid var(--topos-line-soft);
+}
+
+.topos-agents-textarea-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--topos-space-3);
+  margin-bottom: var(--topos-space-2);
+}
+
+.topos-agents-textarea > textarea {
+  width: 100%;
+  height: auto;
+  padding: var(--topos-space-2) var(--topos-space-3);
+  line-height: var(--topos-leading-ui);
+  resize: vertical;
+}
+
+.topos-agents-mono {
+  font-family: var(--topos-font-mono);
+  font-size: var(--topos-text-sm);
+}
+
+.topos-agents-pair {
+  display: grid;
+  grid-template-columns: 1fr 1.5fr auto;
+  align-items: center;
+  gap: var(--topos-space-2);
+  padding: var(--topos-space-1) 0;
+}
+
+.topos-agents-empty {
+  margin: var(--topos-space-4) 0;
+  color: var(--topos-text-faint);
+  font-size: var(--topos-text-sm);
+  text-align: center;
+}
+
+.topos-agents-icons {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: var(--topos-space-2);
+  justify-items: center;
+  margin: var(--topos-space-3) 0;
+}
+
+.topos-agents-icons > button:hover {
+  background: var(--topos-active);
+}
+
+.topos-agents-icons > button[aria-pressed='true'] {
+  box-shadow: inset 0 0 0 1.5px var(--topos-ink);
+}
