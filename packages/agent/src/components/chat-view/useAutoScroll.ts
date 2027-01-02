@@ -217,6 +217,9 @@ export function useAutoScroll({
   const markScrollIntent = useCallback(
     (direction: ScrollDirection) => {
       scrollIntentRef.current = direction
+      // what it scrolls may be told only after the next frame, in which the intent ends
+      scrollSessionDirectionRef.current = direction
+      scheduleScrollSessionEnd()
       if (scrollIntentFrameRef.current !== null) {
         return
       }
@@ -231,7 +234,7 @@ export function useAutoScroll({
         }),
       }
     },
-    [getScrollContainer],
+    [getScrollContainer, scheduleScrollSessionEnd],
   )
 
   const stopAutoFollow = useCallback(() => {

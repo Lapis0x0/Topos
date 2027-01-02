@@ -218,3 +218,45 @@ base('says that there is no model, and leads to where one is set up', async ({ a
   await expect(panel(page)).toHaveCount(0)
   await expect(page.locator('.topos-settings-body[data-section="ai/models"]')).toBeVisible()
 })
+
+test('a long conversation stays within the window, and can be read back while an answer is written', async ({ app, model }) => {
+  const { page } = app
+  await atTheEnd(app, 'Target body.')
+  const answer = (name: string) => Array.from({ length: 30 }, (_, line) => `${name}, line ${line}.`).join('\n\n')
+  model.plan({ text: answer('First') }, { text: answer('Second') }, { text: 'On ', endless: true })
+  await ask(page, 'One')
+  await expect(panel(page)).toContainText('First, line 29.', { timeout: 15_000 })
+  for (const [question, end] of [
+    ['Two', 'Second, line 29.'],
+    ['Three', 'on and on and'],
+  ] as const) {
+    await expect(panel(page).locator('.topos-agent-is-stop')).toHaveCount(0)
+    await input(page).click()
+    await page.keyboard.type(question)
+    await page.keyboard.press('Enter')
+    await expect(panel(page)).toContainText(end, { timeout: 15_000 })
+  }
+  expect((await panel(page).boundingBox())!.height).toBeLessThanOrEqual(500)
+  const list = panel(page).locator('.topos-agent-chat-messages')
+  const left = () => list.evaluate((element) => element.scrollHeight - element.clientHeight - element.scrollTop)
+  expect(await left()).toBeLessThan(60)
+
+  await list.hover()
+  const top = () => list.evaluate((element) => element.scrollTop)
+  const before = await top()
+  await page.mouse.wheel(0, -400)
+  await expect.poll(top).toBeLessThan(before - 300)
+  const read = await top()
+  const shown = await list.evaluate((element) => element.scrollHeight)
+  await expect.poll(() => list.evaluate((element) => element.scrollHeight)).toBeGreaterThan(shown + 40)
+  expect(await top()).toBe(read)
+
+  // back at the end it goes along with the answer again
+  await expect(async () => {
+    await page.mouse.wheel(0, 2000)
+    expect(await left()).toBeLessThan(5)
+  }).toPass()
+  const end = await top()
+  await expect.poll(top).toBeGreaterThan(end + 40)
+  expect(await left()).toBeLessThan(60)
+})

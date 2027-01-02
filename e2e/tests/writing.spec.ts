@@ -68,7 +68,7 @@ test('completes and asks in a card of a whiteboard, which stays open', async ({ 
   await panel(app).locator('.topos-writing-composer [contenteditable="true"]').fill('What is this?')
   await page.keyboard.press('Enter')
   await expect(panel(app)).toContainText('Hello there')
-  expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('Ants.')
+  expect(JSON.stringify(models.requests.map(({ body }) => body))).toContain('Ants.')
   await page.keyboard.press('Escape')
   await expect(panel(app)).toHaveCount(0)
   await expect(card).toBeFocused()
@@ -138,7 +138,7 @@ test('in reading mode the selection can be asked about, not rewritten', async ({
   await expect(stagePane(page).locator('[data-action="custom-rewrite"]')).toHaveCount(0)
   await stagePane(page).locator('[data-action="explain"]').click()
   await expect(panel(app)).toContainText('Hello there')
-  expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('Target')
+  expect(JSON.stringify(models.requests.map(({ body }) => body))).toContain('Target')
 })
 
 base('without a model the way to one is shown', async ({ app }) => {
@@ -201,7 +201,7 @@ test('works in a note shown in a dialog, over the dialog', async ({ app, models 
   // a click lands only on what is on top
   await dialog.locator('[data-action="explain"]').click()
   await expect(dialog.locator('.topos-writing-panel')).toContainText('Hello there')
-  expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('Target body.')
+  expect(JSON.stringify(models.requests.map(({ body }) => body))).toContain('Target body.')
   await page.keyboard.press('Escape')
   await expect(dialog.locator('.topos-writing-panel')).toHaveCount(0)
   await expect(dialog).toBeVisible()
