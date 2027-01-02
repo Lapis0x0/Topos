@@ -313,6 +313,17 @@ test('the list of models stays inside the window, also while it is searched', as
   expect(await sides()).toEqual({ left: true, right: true, bottom })
 })
 
+test('the size of the chat goes on changing while an arrow key is pressed again and again', async ({ app }) => {
+  const { page } = app
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/others'))
+  const slider = page.getByRole('slider')
+  await slider.focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await expect(slider).toHaveValue('1.2')
+  await expect(slider).toBeFocused()
+  await expect.poll(() => app.read('.topos/config/agent.json').catch(() => '')).toContain('1.2')
+})
+
 for (const mode of ['inline', 'badge'] as const) {
   test(`takes a passage another plugin hands over, shown ${mode === 'inline' ? 'in the text' : 'above it'}`, async ({ app }) => {
     const { page } = app
