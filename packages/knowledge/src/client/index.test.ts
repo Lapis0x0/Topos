@@ -24,7 +24,7 @@ class StubRemote extends Service {
   }
 
   service() {
-    return {}
+    return { state: async () => null }
   }
 
   subscribe() {

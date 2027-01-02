@@ -12,11 +12,11 @@ import { BaseDialog } from './BaseDialog.tsx'
 import { formatBytes, percentOf } from './format.ts'
 import { LocalShelf } from './LocalShelf.tsx'
 import { scopeText } from './ScopeEditor.tsx'
-import { useKnowledge, useStats, type Knowledge } from './service.ts'
+import { useKnowledge, useService, useStats, type Knowledge } from './service.ts'
 
 /** The knowledge base page of the settings. Shows nothing while the plugin is not loaded. */
 export function KnowledgeSettings({ ctx }: { ctx: Context }) {
-  const knowledge = ctx.get('knowledge', false) as Knowledge | undefined
+  const knowledge = useService(ctx)
   return knowledge ? <Page knowledge={knowledge} /> : null
 }
 
@@ -265,7 +265,7 @@ function ApiRow({ knowledge }: { knowledge: Knowledge }) {
   const current = apiModels.find((model) => model.provider === settings.embedding?.provider && model.model === settings.embedding.model)
   const value = (model: { provider: string; model: string }) => JSON.stringify([model.provider, model.model])
   const [chosen, setChosen] = useState<string>()
-  const pending = apiModels.find((model) => value(model) === chosen) ?? current
+  const pending = apiModels.find((model) => value(model) === chosen) ?? current ?? apiModels[0]
   return (
     <div className="topos-knowledge-model" data-current={current ? true : undefined}>
       <div className="topos-knowledge-model-main">
@@ -275,10 +275,9 @@ function ApiRow({ knowledge }: { knowledge: Knowledge }) {
             <select
               className="topos-input"
               aria-label={t('apiRow')}
-              value={pending ? value(pending) : ''}
+              value={value(pending!)}
               onChange={(event) => setChosen(event.target.value)}
             >
-              {!pending && <option value="">{t('chooseModel')}</option>}
               {apiModels.map((model) => (
                 <option key={value(model)} value={value(model)}>
                   {model.label}

@@ -5,7 +5,7 @@ import type { SimilarNote } from '../domain/similarNotes.ts'
 import type { KnowledgeBase } from '../domain/types.ts'
 import { linkTo } from './link.ts'
 import { noteName } from './format.ts'
-import { useKnowledge, type Knowledge } from './service.ts'
+import { useKnowledge, useService, type Knowledge } from './service.ts'
 
 export const SETTINGS_SECTION = 'ai/knowledge'
 
@@ -28,7 +28,7 @@ const condense = (content: string) => content.trim().replace(/\n\s*\n\s*/g, '\n'
 
 /** The notes similar to the one the address names, which the framework fills in with the current note. */
 export function SimilarView({ ctx, target, active }: PageViewProps) {
-  const knowledge = ctx.knowledge
+  const knowledge = useService(ctx)!
   const { t, settings, state } = useKnowledge(knowledge)
   const path = target.scheme === 'topos' ? target.params.of : undefined
   const [result, setResult] = useState<State>({ status: 'loading' })
@@ -222,7 +222,7 @@ function SimilarCard({ knowledge, note, source }: { knowledge: Knowledge; note: 
       return void ctx.notifications.show({ message: t('similar.insertUnavailable') })
     }
     const link = linkTo(note.path, source, ctx.vault.files(), ctx.plugins.loaded.getSnapshot().has('wikilinks'))
-    editor.dispatch(editor.state.replaceSelection(link))
+    editor.dispatch(editor.state.replaceSelection(link), { userEvent: 'input' })
     editor.focus()
   }
 

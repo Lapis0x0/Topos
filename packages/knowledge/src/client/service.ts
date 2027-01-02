@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Service, type Context } from '@topos/cordis'
 import { Observable, useObservable, useT } from '@topos/core/client'
 import { MODELS_CONFIG, modelName, readModelsConfig } from '@topos/models/shared'
@@ -56,13 +56,13 @@ export class Knowledge extends Service {
     ctx.remote.subscribe('knowledge/state', (state) => this.state.set(state))
   }
 
-  get api() {
-    return this.own.remote.service('knowledge')
+  async [Service.init]() {
+    // what has not changed since the page opened is not pushed
+    void this.api.state().then((state) => this.state.set(state))
   }
 
-  /** Ask for the state once, for what opens before anything changes. */
-  load(): void {
-    void this.api.state().then((state) => this.state.set(state))
+  get api() {
+    return this.own.remote.service('knowledge')
   }
 
   settings(): KnowledgeSettingsValues {
@@ -74,13 +74,21 @@ export class Knowledge extends Service {
   }
 }
 
+/**
+ * The service as one object for the life of a component: reading it from a
+ * context gives a new wrapper each time, which as the dependency of an effect
+ * would run it again on every render.
+ */
+export function useService(ctx: Context): Knowledge | undefined {
+  return useMemo(() => ctx.get('knowledge', false) as Knowledge | undefined, [ctx])
+}
+
 export function useKnowledge(knowledge: Knowledge) {
   const ctx = knowledge.own
   const t = useT(ctx)
   const values = useObservable(ctx.config.values(KNOWLEDGE_CONFIG))
   const models = useObservable(ctx.config.values(MODELS_CONFIG))
   const state = useObservable(knowledge.state)
-  useEffect(() => knowledge.load(), [knowledge])
   return {
     ctx,
     t: (key: MessageKey, params?: Record<string, string | number>) => t(`knowledge.${key}`, params),
