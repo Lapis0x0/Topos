@@ -12,7 +12,7 @@
   gap: 1px;
   width: fit-content;
   line-height: 1;
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   border-radius: var(--topos-radius-md);
   box-shadow: var(--topos-shadow-float);
   /* The overlay is pointer-transparent; its children take events back. The

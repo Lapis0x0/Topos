@@ -244,7 +244,7 @@ button.topos-whiteboard-pdf-highlight-button::after {
   padding: 4px;
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   box-shadow: var(--topos-shadow-float);
   pointer-events: auto;
 }
@@ -323,7 +323,7 @@ textarea.topos-whiteboard-pdf-comment-input:focus-visible {
   overflow: hidden;
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
-  background-color: var(--topos-bg-side);
+  background-color: var(--topos-bg-float);
   box-shadow: var(--topos-shadow-float);
   color: var(--topos-text);
   font-size: var(--topos-text-sm);
@@ -359,7 +359,7 @@ textarea.topos-whiteboard-pdf-comment-input:focus-visible {
   overflow: hidden;
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-xs);
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   box-shadow: var(--topos-shadow-float);
   opacity: 0.9;
   pointer-events: none;
@@ -405,7 +405,6 @@ textarea.topos-whiteboard-pdf-comment-input:focus-visible {
   max-height: 12em;
   padding: 7px 9px;
   border-radius: var(--topos-radius-md);
-  background-color: var(--topos-bg-side);
   color: var(--topos-text);
   font-size: var(--topos-text-sm);
   line-height: 1.3;

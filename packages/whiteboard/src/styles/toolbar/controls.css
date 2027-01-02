@@ -17,7 +17,7 @@
   flex-direction: column;
   overflow: hidden;
   border-radius: var(--topos-radius-md);
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   box-shadow: var(--topos-shadow-raised);
 }
 
@@ -31,7 +31,7 @@ button.topos-whiteboard-control-item {
   border-bottom: 1px solid var(--topos-line);
   border-radius: 0;
   box-shadow: none;
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   color: var(--topos-text-soft);
   font-size: inherit;
   line-height: 1;

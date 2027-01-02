@@ -34,21 +34,25 @@ describe.each([
   ['light', light!],
   ['dark', dark!],
 ])('the %s colors', (_, tokens) => {
-  const surfaces = ['bg', 'bg-side'].map((name) => color(tokens, name))
+  const surfaces = ['bg', 'bg-side', 'bg-float'].map((name) => color(tokens, name))
   const on = (layer: string) => surfaces.map((surface) => over(color(tokens, layer), surface))
 
-  it.each(['text', 'text-soft', 'text-faint', 'icon'])('%s can be read on a page and beside it', (name) => {
+  it.each(['text', 'text-soft', 'text-faint', 'icon'])('%s can be read on a page, beside it and over it', (name) => {
     for (const surface of surfaces) expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(4.5)
     for (const surface of [...on('fill'), ...on('active')]) expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(3)
   })
 
   it.each(['success', 'warning', 'danger-text'])('%s can be read as text', (name) => {
     expect(contrast(color(tokens, name), surfaces[0]!)).toBeGreaterThanOrEqual(4.5)
-    for (const surface of [surfaces[1]!, ...on('fill'), ...on('active')])
+    for (const surface of [...surfaces, ...on('fill'), ...on('active')])
       expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(3)
   })
 
-  it('what is set into a surface shows on a page and beside it alike', () => {
+  it('what floats in the dark is a step lighter than the page', () => {
+    if (tokens === dark) expect(contrast(surfaces[2]!, surfaces[0]!)).toBeGreaterThanOrEqual(1.1)
+  })
+
+  it('what is set into a surface shows on a page, beside it and over it alike', () => {
     on('fill').forEach((inset, at) => expect(contrast(inset, surfaces[at]!)).toBeGreaterThanOrEqual(1.1))
   })
 })

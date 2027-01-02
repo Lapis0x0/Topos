@@ -1082,27 +1082,49 @@
     padding-block-end: 28px;
   }
 
+  /* under the tab bar and the page's header, over the dock there or beside the controls a page keeps along its edge */
   .topos-notices {
     position: fixed;
+    top: calc(2 * var(--topos-header-height) + 16px);
     right: 16px;
-    bottom: 36px;
     display: flex;
     flex-direction: column;
     gap: 8px;
     align-items: flex-end;
+    max-width: min(360px, calc(100vw - 72px));
+  }
+
+  .topos-notices[data-over='page'] {
+    right: 56px;
+  }
+
+  /* in a row over the window's tabs, which are out of reach now: further down they would cover the dialog's own buttons */
+  .topos-notices[data-over='dialog'] {
+    top: 8px;
+    flex-flow: row-reverse wrap;
+    align-items: flex-start;
+    max-width: calc(100vw - 116px);
+  }
+
+  @keyframes topos-notice-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(-1 * var(--topos-motion-rise))) scale(var(--topos-motion-scale));
+    }
   }
 
   .topos-notice {
     display: flex;
     gap: 8px;
     align-items: center;
-    max-width: 360px;
+    max-width: min(360px, 100%);
+    box-sizing: border-box;
     padding: 8px 8px 8px 14px;
     border-radius: var(--topos-radius-md);
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-float);
     font-size: var(--topos-text-sm);
-    animation: topos-rise-in var(--topos-duration-enter) var(--topos-ease-out);
+    animation: topos-notice-in var(--topos-duration-enter) var(--topos-ease-out);
   }
 
   .topos-notice[data-tone='danger'] .topos-notice-message {
@@ -1464,7 +1486,6 @@
     flex-shrink: 0;
     width: 200px;
     padding: var(--topos-space-3) var(--topos-space-2);
-    border-inline-end: 1px solid var(--topos-line-soft);
   }
 
   .topos-settings-body {

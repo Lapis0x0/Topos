@@ -131,6 +131,49 @@ test('keeps a notice in front of a dialog, where its button works', async ({ app
   await expect(page.locator('.topos-palette')).toBeVisible()
 })
 
+test('puts a notice where it covers no button, over the chat, a board and a dialog', async ({ app }) => {
+  const { page } = app
+  const notice = page.locator('.topos-notice:not([data-exiting])')
+  const covered = () =>
+    page.evaluate(() => {
+      const under = document.querySelector('dialog[open]') ?? document
+      const notices = [...document.querySelectorAll('.topos-notice')].map((element) => element.getBoundingClientRect())
+      return [...under.querySelectorAll('button, [role="button"], input, [contenteditable="true"]')]
+        .filter((element) => !element.closest('.topos-notice, .cm-editor') && element.checkVisibility({ visibilityProperty: true }))
+        .filter((element) => {
+          const box = element.getBoundingClientRect()
+          return notices.some((n) => box.left < n.right && box.right > n.left && box.top < n.bottom && box.bottom > n.top)
+        })
+        .map((element) => element.getAttribute('aria-label') ?? element.className)
+    })
+  const drop = async (path: string) => {
+    await page.locator(`.topos-files .topos-row[data-path="${path}"]`).click({ button: 'right' })
+    await menu(page).locator('.topos-menu-item', { hasText: 'Delete' }).click()
+    await expect(notice).toBeVisible()
+  }
+
+  await page.locator('[data-action="agent.open"]').click()
+  await expect(page.locator('.topos-agent-chat-view .topos-agent-chat-footer [contenteditable="true"]')).toBeVisible({ timeout: 15_000 })
+  await drop('Target.md')
+  await expectInFront(notice)
+  expect(await covered()).toEqual([])
+
+  await page.evaluate(() => void window.topos!.root.workspace.openModal('topos:settings/ai/models'))
+  await expect(dialogs(page).locator('.topos-setting-card').first()).toBeVisible()
+  await expectInFront(notice)
+  expect(await covered()).toEqual([])
+  await page.keyboard.press('Escape')
+  await expect(dialogs(page)).toHaveCount(0)
+
+  // with no dock there, it lies on the page, whose controls may be along that edge
+  await app.write('Board.yoloboard', JSON.stringify({ nodes: [], edges: [] }))
+  await app.open('Board.yoloboard')
+  await page.locator('.topos-dock-toggle[data-edge="right"] button').click()
+  await expect(stagePane(page).locator('.topos-whiteboard-controls')).toBeVisible()
+  await expect(notice).toBeVisible()
+  expect(await covered()).toEqual([])
+})
+
 test('keeps menus and tooltips inside the window at its right and bottom edges', async ({ app }) => {
   const { page } = app
   await app.write('Board.yoloboard', JSON.stringify({ nodes: [], edges: [] }))

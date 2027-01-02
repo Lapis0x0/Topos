@@ -23,11 +23,10 @@ export default {
   },
   overrides: [
     {
-      // what goes around a page, and the board
+      // what goes around a page
       files: [
         'packages/core/src/client/styles.css',
         'packages/agent/src/styles/sidebar.css',
-        'packages/whiteboard/**/*.css',
         'apps/client/src/launcher/launcher.css',
         'apps/client/src/gallery.css',
       ],
