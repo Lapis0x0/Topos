@@ -30,7 +30,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   const stats = useStats(knowledge, state?.indexVersion)
   const [editing, setEditing] = useState<{ base?: KnowledgeBase } | null>(null)
   const [managing, setManaging] = useState(false)
-  const [menu, setMenu] = useState<{ at: { x: number; y: number }; label: string; entries: MenuEntry[] } | null>(null)
+  const [menu, setMenu] = useState<{ at: Element; label: string; entries: MenuEntry[] } | null>(null)
   const { knowledgeBases: bases, enabled, embedding } = settings
   const ids = bases.map(({ id }) => id)
 
@@ -48,8 +48,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
 
   const openMenu = (event: MouseEvent, label: string, entries: MenuEntry[]) => {
     event.stopPropagation()
-    const box = event.currentTarget.getBoundingClientRect()
-    setMenu({ at: { x: box.right - 200, y: box.bottom + 4 }, label, entries })
+    setMenu({ at: event.currentTarget, label, entries })
   }
 
   const remove = async (base: KnowledgeBase) => {
@@ -261,7 +260,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
 
       {editing && <BaseDialog knowledge={knowledge} base={editing.base} onClose={() => setEditing(null)} />}
       {managing && <DataDialog knowledge={knowledge} onClose={() => setManaging(false)} />}
-      {menu && <Menu label={menu.label} entries={menu.entries} at={menu.at} onClose={() => setMenu(null)} />}
+      {menu && <Menu label={menu.label} entries={menu.entries} at={menu.at} align="end" onClose={() => setMenu(null)} />}
     </div>
   )
 }

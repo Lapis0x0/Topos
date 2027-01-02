@@ -166,7 +166,7 @@ function ScopeSelect({
   onManage(): void
 }) {
   const { t } = useKnowledge(knowledge)
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const [at, setAt] = useState<Element | null>(null)
   const chosen = bases.filter(({ id }) => selected?.includes(id))
   const label = chosen.length === 0 ? t('similar.all') : chosen.length === 1 ? chosen[0]!.name : t('similar.some', { count: chosen.length })
   const set = (ids: string[]) => void knowledge.update({ similarNotesKnowledgeBaseIds: ids.length > 0 ? ids : [] })
@@ -186,15 +186,7 @@ function ScopeSelect({
   ]
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        aria-haspopup="menu"
-        onClick={(event: MouseEvent<HTMLButtonElement>) => {
-          const box = event.currentTarget.getBoundingClientRect()
-          setAt({ x: box.left, y: box.bottom + 4 })
-        }}
-      >
+      <Button size="sm" variant="ghost" aria-haspopup="menu" onClick={(event: MouseEvent<HTMLButtonElement>) => setAt(event.currentTarget)}>
         {label}
       </Button>
       {at && <Menu label={t('similar.scope')} entries={entries} at={at} onClose={() => setAt(null)} />}
