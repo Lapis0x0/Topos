@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { defaultDataDir } from './data-dir.ts'
 import { startHost } from './index.ts'
+import { systemProxyFrom, type ParentPort } from './system-proxy.ts'
 
 const usage = `Usage: topos-server --vault <dir> [--port 3080] [--host 127.0.0.1] [--token <token>] [--data <dir>] [--static <dir>]
 
@@ -13,7 +14,9 @@ const usage = `Usage: topos-server --vault <dir> [--port 3080] [--host 127.0.0.1
   --token   access token (or TOPOS_TOKEN); a random one is printed when omitted
   --data    folder outside the vault for what stays on this machine, such as the keys of model
             providers (or TOPOS_DATA; default ${defaultDataDir()})
-  --static  folder of the built web client (default: the one next to this server)`
+  --static  folder of the built web client (default: the one next to this server)
+
+Requests to the internet go by the proxy in HTTPS_PROXY, HTTP_PROXY or ALL_PROXY, except to what NO_PROXY lists.`
 
 const { values } = parseArgs({
   options: {
@@ -40,6 +43,8 @@ if (!vault) {
 
 const here = dirname(fileURLToPath(import.meta.url))
 const bundledClient = [resolve(here, '../../client/dist'), resolve(here, 'client')].find((dir) => existsSync(dir))
+/** Electron's utility process exposes `parentPort`; the desktop app waits for the host's message on it. */
+const { parentPort } = process as unknown as { parentPort?: ParentPort }
 const host = await startHost({
   vault,
   port: values.port === undefined ? 3080 : Number(values.port),
@@ -47,10 +52,9 @@ const host = await startHost({
   token: values.token ?? process.env.TOPOS_TOKEN,
   data: values.data ?? process.env.TOPOS_DATA,
   staticDir: values.static ?? bundledClient,
+  net: parentPort && { systemProxy: systemProxyFrom(parentPort) },
 })
 
-/** Electron's utility process exposes `parentPort`; the desktop app waits for this message. */
-const parentPort = (process as unknown as { parentPort?: { postMessage(message: unknown): void } }).parentPort
 if (parentPort) parentPort.postMessage({ type: 'ready', url: host.url, port: host.port })
 else console.log(`Topos is running. Open ${host.signInUrl}`)
 

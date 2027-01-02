@@ -1,6 +1,7 @@
 import { basename, resolve } from 'node:path'
 import type { Context } from '@topos/cordis'
 import { AgentTools, metadataAgentTools } from './agent-tools.ts'
+import { Net, type NetConfig } from './net.ts'
 import { NodeFileSystem } from './node-fs.ts'
 import { RpcServer } from './rpc-server.ts'
 import { HostServer, type HostServerConfig } from './server.ts'
@@ -13,6 +14,7 @@ import { VaultOperations } from './vault-ops.ts'
 export * from '../shared/index.ts'
 export { AgentTools, type AgentTool, type AgentToolEdit, type AgentToolKind, type AgentToolResult } from './agent-tools.ts'
 export { NodeFileSystem, type NodeFileSystemConfig } from './node-fs.ts'
+export { Net, type NetConfig } from './net.ts'
 export { RpcServer } from './rpc-server.ts'
 export { HostServer, type HostServerConfig } from './server.ts'
 export { HostLinkResolver } from './links.ts'
@@ -25,11 +27,13 @@ export interface CoreHostConfig extends HostServerConfig {
   /** Absolute path of the vault directory. */
   vault: string
   metadata?: MetadataIndexConfig
+  net?: NetConfig
 }
 
 /** Every core host plugin, in one call: file system, link resolution, RPC and the HTTP server. */
 export function coreHost(ctx: Context, config: CoreHostConfig) {
   ctx.use(NodeFileSystem, { root: config.vault })
+  ctx.use(Net, config.net ?? {})
   ctx.use(RpcServer)
   ctx.use(MetadataIndex, config.metadata ?? {})
   ctx.use(HostLinkResolver)
