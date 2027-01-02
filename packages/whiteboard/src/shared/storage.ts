@@ -36,7 +36,8 @@ export function createPrivateScope(ctx: Pick<Context, 'fs'>, folder: string): Pr
     readText,
     readBinary: async (name) => {
       const bytes = await read(name)
-      return bytes && (bytes.slice().buffer as ArrayBuffer)
+      // a copy, as a Node buffer is a part of a larger one
+      return bytes && new Uint8Array(bytes).buffer
     },
     readJson: async <T>(name: string) => {
       const text = await readText(name)

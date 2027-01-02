@@ -26,8 +26,15 @@ interface Window {
         service(name: 'models'): {
           setSecrets(providerId: string, change: { baseUrl: string; key: string; headers: [] }): Promise<void>
         }
-        service(name: 'whiteboard'): { setCacheLimit(limit: number | null): Promise<unknown> }
-        service(name: 'agent'): { tools(): Promise<readonly { name: string }[]> }
+        service(name: 'whiteboard'): {
+          setCacheLimit(limit: number | null): Promise<unknown>
+          cachePicture(kind: 'image', group: string, version: number, key: string, data: Uint8Array, picture: object): Promise<void>
+          cachedPicture(kind: 'image', group: string, version: number, key: string): Promise<Uint8Array<ArrayBuffer> | null>
+        }
+        service(name: 'agent'): {
+          tools(): Promise<readonly { name: string }[]>
+          warmRuntime(runtime: string): Promise<void>
+        }
       }
       agent: {
         compose(draft: object): void

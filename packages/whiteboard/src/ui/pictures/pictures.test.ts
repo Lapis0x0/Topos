@@ -42,7 +42,9 @@ function setup(
       writes.push({ key, picture })
       stored.set(key, picture)
     },
+    drop: (_group: string, _version: number, key: string) => dropped.push(key),
   } as unknown as PictureStore
+  const dropped: string[] = []
   const drawn: string[] = []
   const state = {
     wanted: [] as WantedPicture[],
@@ -57,6 +59,8 @@ function setup(
     busy: [] as boolean[],
     /** The version the source's group is of now. */
     version: 1 as number | null,
+    /** Whether what is kept cannot be decoded. */
+    spoilt: false,
     /** While set, every draw waits for it. */
     gate: null as Promise<void> | null,
   }
@@ -86,8 +90,10 @@ function setup(
   let clock = 0
   const win = {
     performance: { now: () => (clock += 100) },
-    createImageBitmap: async (from: { width?: number }, resize?: ImageBitmapOptions) =>
-      fakeBitmap(resize?.resizeWidth ?? from.width ?? 100),
+    createImageBitmap: async (from: { width?: number }, resize?: ImageBitmapOptions) => {
+      if (state.spoilt && from instanceof Blob) throw new Error('no picture')
+      return fakeBitmap(resize?.resizeWidth ?? from.width ?? 100)
+    },
   }
   const pictures = new Pictures({
     doc: { defaultView: win } as unknown as Document,
@@ -98,11 +104,11 @@ function setup(
     onChange: () => undefined,
     onBusy: (busy) => state.busy.push(busy),
     reportError: (stage, error) => {
-      throw new Error(`${stage}: ${String(error)}`)
+      if (!state.spoilt) throw new Error(`${stage}: ${String(error)}`)
     },
     budgetBytes: options.budgetBytes,
   })
-  return { pictures, state, drawn, writes, stored }
+  return { pictures, state, drawn, writes, stored, dropped }
 }
 
 const want = (key: string, distance: number, extra: Partial<WantedPicture> = {}): WantedPicture => ({
@@ -168,6 +174,15 @@ describe('Pictures', () => {
     expect(pictures.get(ref('1'))?.width).toBe(50)
     expect(pictures.get(ref('2'))?.width).toBe(50)
     expect(drawn).toEqual([])
+  })
+
+  it('lets go of a kept picture that cannot be decoded, and makes it anew', async () => {
+    const { pictures, state, drawn, dropped } = setup({ stored: { '1': kept() } })
+    state.spoilt = true
+    state.wanted = [want('1', 10)]
+    await run(pictures)
+    expect(dropped).toEqual(['1'])
+    expect(drawn).toEqual(['1'])
   })
 
   it('makes what is not kept, nearest first, and keeps it', async () => {

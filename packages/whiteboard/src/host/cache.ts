@@ -151,8 +151,37 @@ export class BoardCache implements BoardCacheApi {
     const stored = await this.current(kind, group, version, false)
     if (!stored) return null
     this.touch(stored)
+    const entry = (await this.entryList(stored)).get(key)
+    if (!entry) return null
     const data = await this.deps.storage.readBinary(entryKey(stored, key))
-    return data && new Uint8Array(data)
+    if (data?.byteLength === entry.bytes) return new Uint8Array(data)
+    return this.readAgain(stored, key)
+  }
+
+  /**
+   * A picture that is not what was written, in its turn: one that was only
+   * being written over is there by then. Any other is let go of, so that it
+   * is made anew once rather than read in vain every time.
+   */
+  private async readAgain(stored: Group, key: string): Promise<Uint8Array | null> {
+    let read: Uint8Array | null = null
+    await this.enqueue('picture read', async () => {
+      const entry = (await this.entryList(stored)).get(key)
+      if (!entry) return
+      const data = await this.deps.storage.readBinary(entryKey(stored, key))
+      if (data?.byteLength === entry.bytes) read = new Uint8Array(data)
+      else await this.dropEntry(stored, key, data?.byteLength ?? 0)
+      this.tellUsage()
+    })
+    return read
+  }
+
+  dropCachedPicture(kind: PictureKind, group: string, version: number, key: string): void {
+    void this.enqueue('picture drop', async () => {
+      const stored = await this.current(kind, group, version, false)
+      if (stored) await this.dropEntry(stored, key)
+      this.tellUsage()
+    })
   }
 
   cachePicture(kind: PictureKind, group: string, version: number, key: string, data: Uint8Array, picture: StoredPicture): void {
@@ -191,8 +220,9 @@ export class BoardCache implements BoardCacheApi {
     const record = (await this.load()).web.get(key)
     if (!record || record.bytes === 0) return null
     const data = await this.deps.storage.readBinary(webKey(key))
-    if (data) return new Uint8Array(data)
-    // gone from under the index: the browser shows it until it is fetched again
+    // `bytes` may have changed while it was read
+    if (data && data.byteLength === record.bytes) return new Uint8Array(data)
+    // gone or spoilt under the index: the browser shows it until it is fetched again
     record.bytes = 0
     this.mark('web')
     this.tellUsage()
@@ -387,12 +417,13 @@ export class BoardCache implements BoardCacheApi {
     return stored.bytes
   }
 
-  private async dropEntry(stored: Group, key: string): Promise<void> {
+  /** Lets go of a picture; `taken` is what its file takes, where that is not what was written. */
+  private async dropEntry(stored: Group, key: string, taken?: number): Promise<void> {
     const entries = await this.entryList(stored)
     const entry = entries.get(key)
     if (!entry) return
     entries.delete(key)
-    stored.bytes -= entry.bytes
+    stored.bytes -= taken ?? entry.bytes
     this.unlisted.add(stored)
     this.mark(stored.kind)
     await this.deps.storage.removeFile(entryKey(stored, key))
@@ -522,8 +553,9 @@ export class BoardCache implements BoardCacheApi {
     const files = new Map(await this.deps.sizes(WEB_ROOT))
     files.delete(`${WEB_ROOT}/${INDEX_FILE}`)
     for (const [key, record] of web) {
-      record.bytes = files.get(webKey(key)) ?? 0
-      files.delete(webKey(key))
+      // one that is not what was written goes with the strays
+      if (files.get(webKey(key)) === record.bytes) files.delete(webKey(key))
+      else record.bytes = 0
     }
     for (const stray of files.keys()) await this.deps.storage.removeFile(stray)
   }
@@ -595,7 +627,8 @@ export class BoardCache implements BoardCacheApi {
 const folderOf = ({ kind, dir }: Group) => `${KINDS[kind].root}/${dir}`
 const entryKey = (stored: Group, key: string) => `${folderOf(stored)}/${hashText(key)}`
 const webKey = (key: string) => `${WEB_ROOT}/${hashText(key)}`
-const toBuffer = (data: Uint8Array) => data.slice().buffer as ArrayBuffer
+/** The bytes alone: what Node reads and receives is a part of a larger buffer, which its own `slice` does not copy. */
+const toBuffer = (data: Uint8Array) => new Uint8Array(data).buffer
 const shownOf = ({ w, h, bytes }: WebRecord): WebImage => ({ w, h, bytes })
 
 function usageOf({ groups, web, limit }: State): CacheUsage {
@@ -636,9 +669,9 @@ function indexed(kind: PictureKind, stored: unknown): Group[] {
 function webRecord(value: unknown): WebRecord | null {
   if (!Array.isArray(value)) return null
   // an index from before there was one limit for everything has no times
-  const [w, h, , usedAt = 0] = value as unknown[]
+  const [w, h, bytes, usedAt = 0] = value as unknown[]
   if (typeof w !== 'number' || typeof h !== 'number' || w <= 0 || h <= 0) return null
-  return { w, h, bytes: 0, usedAt: typeof usedAt === 'number' ? usedAt : 0 }
+  return { w, h, bytes: typeof bytes === 'number' ? bytes : 0, usedAt: typeof usedAt === 'number' ? usedAt : 0 }
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)

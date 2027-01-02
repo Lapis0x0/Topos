@@ -39,10 +39,12 @@ export const DEFAULT_CACHE_LIMIT = 1024 * MB
 export interface BoardCacheApi {
   /** The pictures kept of this version of `group`, by key. An older version of it is let go of. */
   cachedPictures(kind: PictureKind, group: string, version: number): Promise<[key: string, picture: StoredPicture][]>
-  /** A kept picture, or null when it is not there. */
+  /** A kept picture, or null when it is not there; one that is not as it was written is let go of. */
   cachedPicture(kind: PictureKind, group: string, version: number, key: string): Promise<Uint8Array | null>
   /** Keep a picture, in place of any kept under its key. */
   cachePicture(kind: PictureKind, group: string, version: number, key: string, data: Uint8Array, picture: StoredPicture): void
+  /** Let go of a picture that turned out not to be one. */
+  dropCachedPicture(kind: PictureKind, group: string, version: number, key: string): void
   /** Let go of every picture of this version of `group` but those under `keys`. */
   keepCachedPictures(kind: PictureKind, group: string, version: number, keys: readonly string[]): void
   /** The images on the web that cards have shown, by address. */

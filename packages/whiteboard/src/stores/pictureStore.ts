@@ -34,6 +34,13 @@ export class PictureStore {
       .catch((error: unknown) => this.reportError(`${this.kind} picture write`, error))
   }
 
+  /** Lets go of a picture that cannot be read as one. */
+  drop(group: string, version: number, key: string): void {
+    this.cache
+      .dropCachedPicture(this.kind, group, version, key)
+      .catch((error: unknown) => this.reportError(`${this.kind} picture drop`, error))
+  }
+
   /** Lets go of every picture of this version of `group` but those under
    * `keys` — the cards a board no longer has. */
   keep(group: string, version: number, keys: ReadonlySet<string>): void {

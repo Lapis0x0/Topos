@@ -648,7 +648,11 @@ export class Pictures {
       }
       const win = this.deps.doc.defaultView
       if (!win) return
-      const bitmap = await win.createImageBitmap(new Blob([data]), resizedTo(level, stored.width))
+      const bitmap = await win.createImageBitmap(new Blob([data]), resizedTo(level, stored.width)).catch((error: unknown) => {
+        // not to be read again the next time, should it not be made by then
+        store.drop(group.group, group.version, want.key)
+        throw error
+      })
       if (this.destroyed || this.groups.get(gk) !== group) {
         bitmap.close()
         return
@@ -663,7 +667,7 @@ export class Pictures {
     })()
       .catch((error: unknown) => {
         if (this.groups.get(gk) !== group) return
-        // An unreadable image is made again, over it.
+        // An unreadable image is made again.
         this.deps.reportError(`${group.source.label} read`, error)
         group.stored?.delete(want.key)
       })

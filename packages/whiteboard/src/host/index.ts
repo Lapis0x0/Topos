@@ -36,6 +36,7 @@ export function whiteboardRemote(ctx: Context) {
     cachedPictures: (...args) => cache.cachedPictures(...args),
     cachedPicture: (...args) => cache.cachedPicture(...args),
     cachePicture: (...args) => cache.cachePicture(...args),
+    dropCachedPicture: (...args) => cache.dropCachedPicture(...args),
     keepCachedPictures: (...args) => cache.keepCachedPictures(...args),
     cachedWebImages: () => cache.cachedWebImages(),
     cachedWebImage: (key) => cache.cachedWebImage(key),

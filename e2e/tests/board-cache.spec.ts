@@ -1,3 +1,5 @@
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
 import { deflateSync } from 'node:zlib'
 import type { Page } from '@playwright/test'
 import { expect, stagePane, test, type ToposApp } from '../fixtures.ts'
@@ -64,6 +66,28 @@ const names = (name: string, count: number) => Array.from({ length: count }, (_,
 const part = (page: Page, name: string) => page.locator(`.topos-whiteboard-cache-parts [data-part="${name}"] dd`)
 const total = (page: Page) => page.locator('.topos-whiteboard-cache-total')
 
+test('a picture kept on the disk is the same picture after a restart', async ({ app }) => {
+  const image = png(7)
+  const asked = ['image', 'kept.png', 1, 'whole'] as const
+  await app.page.evaluate(
+    ([data, asked]) =>
+      window
+        .topos!.root.remote.service('whiteboard')
+        .cachePicture(...asked, new Uint8Array(data), { width: 240, height: 240, stamp: '', meta: null }),
+    [[...image], asked] as const,
+  )
+  await expect.poll(() => kept(app), { timeout: 15_000 }).toEqual(['kept.png'])
+  await app.restart()
+  const back = await app.page.evaluate(async (asked) => {
+    const data = await window.topos!.root.remote.service('whiteboard').cachedPicture(...asked)
+    if (!data) return null
+    const { width, height } = await createImageBitmap(new Blob([data.slice()]))
+    return { data: [...data], width, height }
+  }, asked)
+  expect(back).toMatchObject({ width: 240, height: 240 })
+  expect(Buffer.from(back!.data).equals(Buffer.from(image))).toBe(true)
+})
+
 test('two windows keep their pictures side by side, and the settings count, limit and clear them', async ({ app, browserName }) => {
   test.skip(browserName === 'webkit', 'pictures wait for `requestIdleCallback`, which WebKit has not')
   const { page } = app
@@ -80,13 +104,28 @@ test('two windows keep their pictures side by side, and the settings count, limi
   await Promise.all([openBoard(page, 'A'), openBoard(other, 'B')])
   await expect.poll(() => kept(app), { timeout: 15_000 }).toEqual([...names('A', 8), ...names('B', 8)])
 
+  // what is on the disk is a picture, and is shown from there by a page that comes later
+  const index = JSON.parse(await app.read(`${CACHE}/image-thumbnails/index.json`)) as { groups: Record<string, { dir: string }> }
+  const folder = `${CACHE}/image-thumbnails/${index.groups['A0.png']!.dir}`
+  const [file] = (await readdir(join(app.vault, folder))).filter((name) => name !== 'entries.json')
+  expect(
+    Buffer.from(await app.readBytes(`${folder}/${file}`))
+      .subarray(1, 12)
+      .toString('latin1'),
+  ).toMatch(/PNG|IFF.*WEBP/s)
+  await page.reload()
+  // the two windows share a layout, and this one has the other's now
+  await openBoard(page, 'A')
+  await page.waitForTimeout(1000)
+  expect(found).toEqual([])
+
   const settings = await app.settings('whiteboard')
   await expect(part(settings, 'images')).toHaveText(/^[\d.]+ (KB|MB)$/)
   await expect(part(settings, 'pdf')).toHaveText('0 B')
   const limit = settings.getByRole('combobox')
   await expect(limit.locator('option:checked')).toHaveText('1 GB')
   await limit.selectOption({ label: '200 MB' })
-  await expect.poll(() => app.read(`${CACHE}/limit.json`)).toContain(String(200 * 1024 * 1024))
+  await expect.poll(() => app.read(`${CACHE}/limit.json`).catch(() => '')).toContain(String(200 * 1024 * 1024))
   // far below any choice, all but what was used last goes
   const before = (await kept(app)).length
   await page.evaluate(() => window.topos!.root.remote.service('whiteboard').setCacheLimit(300_000))

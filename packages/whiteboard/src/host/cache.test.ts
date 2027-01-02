@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@topos/cordis'
 import { MemoryFileSystem } from '@topos/core/testing'
 import type { BoardCacheEvents, CacheUsage, StoredPicture } from '../shared/cache.ts'
+import { hashText } from '../domain/hash.ts'
 import { createPrivateScope } from '../shared/storage.ts'
 import { BoardCache } from './cache.ts'
 
@@ -59,6 +60,51 @@ describe('pictures kept for boards', () => {
       ['7', page()],
     ])
     expect((await later.cachedPicture('pdf', 'a.pdf', 1, '7'))?.byteLength).toBe(10)
+    expect(reportError).not.toHaveBeenCalled()
+  })
+
+  it('are the bytes that came, which Node hands over as a part of a larger buffer', async () => {
+    const { open, root } = await disk()
+    const { cache } = open()
+    const sent = Buffer.from('..a picture..').subarray(2, 11)
+    cache.cachePicture('pdf', 'a.pdf', 1, '1', sent, page())
+    await settle()
+    const read = vi.spyOn(root.fs, 'read').mockResolvedValue(Buffer.from('..a picture..').subarray(2, 11))
+    expect(Buffer.from((await cache.cachedPicture('pdf', 'a.pdf', 1, '1'))!).toString()).toBe('a picture')
+    read.mockRestore()
+    expect(Buffer.from((await cache.cachedPicture('pdf', 'a.pdf', 1, '1'))!).toString()).toBe('a picture')
+  })
+
+  it('are let go of when they are not as they were written, and made anew once', async () => {
+    const { open, root, paths } = await disk()
+    const first = open().cache
+    for (const key of ['long', 'gone', 'good']) first.cachePicture('pdf', 'a.pdf', 1, key, bytes(10), page())
+    await first.dispose()
+    const files = (await paths()).filter((path) => !path.endsWith('.json'))
+    // `long` and `gone`, in the order written
+    const fileOf = (key: string) => files.find((path) => path.endsWith(`/${hashText(key)}`))!
+    await root.fs.write(`${FOLDER}/${fileOf('long')}`, bytes(500))
+    await root.fs.remove(`${FOLDER}/${fileOf('gone')}`)
+
+    const { cache, reportError } = open()
+    const before = totalOf(await cache.cacheUsage())
+    expect(await cache.cachedPicture('pdf', 'a.pdf', 1, 'long')).toBeNull()
+    expect(await cache.cachedPicture('pdf', 'a.pdf', 1, 'gone')).toBeNull()
+    expect(await cache.cachedPicture('pdf', 'a.pdf', 1, 'good')).toEqual(bytes(10))
+    expect(await keysOf(cache, 'pdf', 'a.pdf')).toEqual(['good'])
+    expect(await paths()).not.toContain(fileOf('long'))
+    expect(before - totalOf(await cache.cacheUsage())).toBe(500)
+    const read = vi.spyOn(root.fs, 'read')
+    expect(await cache.cachedPicture('pdf', 'a.pdf', 1, 'long')).toBeNull()
+    expect(read).not.toHaveBeenCalled()
+
+    cache.cachePicture('pdf', 'a.pdf', 1, 'long', bytes(12), page())
+    await settle()
+    expect(await cache.cachedPicture('pdf', 'a.pdf', 1, 'long')).toEqual(bytes(12))
+    // one of the right length that is no picture is told by who cannot read it
+    cache.dropCachedPicture('pdf', 'a.pdf', 1, 'good')
+    await settle()
+    expect(await keysOf(cache, 'pdf', 'a.pdf')).toEqual(['long'])
     expect(reportError).not.toHaveBeenCalled()
   })
 
