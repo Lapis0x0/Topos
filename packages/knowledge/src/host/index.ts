@@ -71,6 +71,7 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
     fs: ctx.fs,
     metadata: ctx.metadata,
     settings: () => settings,
+    warn: (message, error) => logger.warn('%s: %s', message, error),
     embedder: (choice) => {
       const key = `${embeddingKey(choice)} ${isLocalEmbedding(choice) ? settings.localDevice : ''}`
       if (embedder?.key !== key) {

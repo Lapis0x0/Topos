@@ -20,6 +20,7 @@ export interface EngineDeps {
   settings(): KnowledgeSettingsValues
   /** The same one as long as the choice is the same. */
   embedder(choice: EmbeddingChoice): Embedder
+  warn(message: string, error: unknown): void
 }
 
 export interface SearchOutcome {
@@ -88,6 +89,7 @@ export class KnowledgeEngine {
         concurrency: settings.concurrency,
         signal: run.signal,
         onProgress: run.onProgress,
+        onUnreadable: (path, error) => this.deps.warn(`could not read ${path}`, error),
       })
     } finally {
       // a cancelled run leaves no model loaded for nothing

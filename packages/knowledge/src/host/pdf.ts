@@ -51,6 +51,10 @@ let engine: Promise<typeof PdfJs> | null = null
 
 function loadEngine() {
   return (engine ??= (async () => {
+    // pdf.js makes these as it loads, for drawing. Reading text draws nothing, and without them it would
+    // look for a native canvas package, which a published build does not have
+    const globals = globalThis as Record<string, unknown>
+    for (const name of ['DOMMatrix', 'ImageData', 'Path2D']) globals[name] ??= class {}
     // pdf.js looks its worker up by a path that a bundled host does not have
     // @ts-expect-error pdf.js ships no types for its worker
     const worker = await import('pdfjs-dist/legacy/build/pdf.worker.mjs')

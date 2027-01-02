@@ -45,6 +45,8 @@ export interface ReconcileOptions extends IndexConfig {
   concurrency: number
   signal?: AbortSignal
   onProgress?(progress: IndexProgress): void
+  /** A file could not be read or taken apart. */
+  onUnreadable?(path: string, error: unknown): void
   /** The first wait before a failed request is tried again. */
   retryDelayMs?: number
 }
@@ -116,8 +118,9 @@ export async function reconcile(store: IndexStore, embedder: Embedder, options: 
           : chunkMarkdown(new TextDecoder().decode(data), chunkSize)
         batch.push({ ...file, chunks })
         chunkCount += chunks.length
-      } catch {
+      } catch (error) {
         signal?.throwIfAborted()
+        options.onUnreadable?.(file.path, error)
         result.chunkifyFailedPaths.push(file.path)
         progress.completedFiles++
       }
