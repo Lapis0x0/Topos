@@ -66,6 +66,8 @@ test('builds a knowledge base, updates what changed, keeps it over a restart and
   const cards = similar(app).locator('.topos-knowledge-card')
   await expect(cards.first()).toHaveAttribute('data-path', 'notes/Apples.md', { timeout: 15_000 })
   expect(embeddings.inputs).toHaveLength(first + 1)
+  // without the heading and its mark
+  await expect(cards.first().locator('.topos-knowledge-card-preview')).toHaveText(/^The orchard apples ripen/)
 
   await cards
     .first()
