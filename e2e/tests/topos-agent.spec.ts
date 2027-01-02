@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, test, type ToposApp } from '../fixtures.ts'
+import { expect, stagePane, test, type ToposApp } from '../fixtures.ts'
 import { startScriptedModel } from '../scripted-model.ts'
 
 const MCP_SERVER = resolve(import.meta.dirname, '../../packages/agent/src/host/testing/mcp-server.mjs')
@@ -295,6 +295,35 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   }
 })
 
+test('the list of models stays inside the window, also while it is searched', async ({ app }) => {
+  const { page } = app
+  await openChat(app)
+  await chat(page).model.click()
+  const list = page.locator('.topos-agent-model-select-popover')
+  const sides = () =>
+    list.evaluate((element) => {
+      const { left, right, bottom } = element.getBoundingClientRect()
+      return { left: left >= 0, right: right <= innerWidth, bottom: Math.round(bottom) }
+    })
+  await expect(list).toBeVisible()
+  await expect.poll(sides).toMatchObject({ left: true, right: true })
+  const { bottom } = await sides()
+  await page.keyboard.type('nothing like it')
+  await expect(list.getByRole('menuitemradio')).toHaveCount(0)
+  expect(await sides()).toEqual({ left: true, right: true, bottom })
+})
+
+test('the size of the chat goes on changing while an arrow key is pressed again and again', async ({ app }) => {
+  const { page } = app
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/others'))
+  const slider = page.getByRole('slider')
+  await slider.focus()
+  for (let i = 0; i < 4; i++) await page.keyboard.press('ArrowRight')
+  await expect(slider).toHaveValue('1.2')
+  await expect(slider).toBeFocused()
+  await expect.poll(() => app.read('.topos/config/agent.json').catch(() => '')).toContain('1.2')
+})
+
 for (const mode of ['inline', 'badge'] as const) {
   test(`takes a passage another plugin hands over, shown ${mode === 'inline' ? 'in the text' : 'above it'}`, async ({ app }) => {
     const { page } = app
@@ -428,6 +457,11 @@ test('names a conversation with a model, tells when it is done, exports it and d
   await page.locator('.topos-agent-chat-topbar-icon[aria-label="More"]').click()
   await page.getByRole('menuitem', { name: /Export|导出/ }).click()
   const exported = `Exports/Apple orchard care - ${new Date().toLocaleDateString('sv')}.md`
+  await page
+    .locator('.topos-notice')
+    .getByRole('button', { name: /^(Open|打开)$/ })
+    .click()
+  await expect(stagePane(page, exported)).toBeVisible()
   await expect.poll(() => app.read(exported).catch(() => '')).toContain('## Assistant\n\nPrune in winter.')
   expect(await app.read(exported)).toContain('## User\n\nHow do I look after the apple trees')
 })

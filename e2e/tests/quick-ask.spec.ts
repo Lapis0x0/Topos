@@ -76,6 +76,34 @@ test('lets the agent change the note once that is approved in the window', async
   await expect(editor(page)).toContainText('A better body.')
 })
 
+test('the ready instructions are inside the window, wherever the caret is', async ({ app, model }) => {
+  expect(model.asked).toEqual([])
+  const { page } = app
+  await page.setViewportSize({ width: 1100, height: 640 })
+  await app.write('Long.md', Array.from({ length: 8 }, (_, i) => `Line ${i}.\n\n`).join('\n'))
+  await app.open('Long.md')
+  for (const line of ['Line 1.', 'Line 4.', 'Line 6.']) {
+    await caretAfter(page, line)
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Enter')
+    await page.keyboard.type('@')
+    await expect(input(page)).toBeFocused()
+    if (line === 'Line 1.') await mode(page, 'continue')
+    const list = panel(page).locator('.topos-writing-presets')
+    await expect(list).toBeVisible()
+    await expect
+      .poll(() =>
+        list.evaluate((element) => {
+          const { top, bottom } = element.getBoundingClientRect()
+          return top >= 0 && bottom <= innerHeight
+        }),
+      )
+      .toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(panel(page)).toHaveCount(0)
+  }
+})
+
 test('goes on in the chat with the same conversation, while it is still being answered', async ({ app, model }) => {
   const { page } = app
   await atTheEnd(app, 'Target body.')

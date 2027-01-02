@@ -183,9 +183,7 @@
 
   /* The presets of continuing: under the window, and no part of its height */
   .topos-writing-presets {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
+    position: fixed;
     display: flex;
     flex-direction: column;
     min-width: 200px;
@@ -196,11 +194,6 @@
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-float);
     overflow-y: auto;
-  }
-
-  .topos-writing-presets[data-above] {
-    top: auto;
-    bottom: calc(100% + 6px);
   }
 
   .topos-writing-presets > button {

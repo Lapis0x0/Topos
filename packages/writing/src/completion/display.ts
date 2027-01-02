@@ -20,7 +20,7 @@ export interface Display {
 
 export const setDisplay = StateEffect.define<Display | null>()
 
-const CLASS = 'topos-writing-suggestion'
+export const SUGGESTION = 'topos-writing-suggestion'
 
 class Suggestion extends WidgetType {
   constructor(private readonly display: Display) {
@@ -41,7 +41,7 @@ class Suggestion extends WidgetType {
 
   /** In place, not anew: the text grows many times a second, and a new element would make it flicker. */
   override updateDOM(dom: HTMLElement): boolean {
-    if (!dom.classList.contains(CLASS)) return false
+    if (!dom.classList.contains(SUGGESTION)) return false
     const rail = dom.querySelector('[data-part="status"]')
     if ((rail?.children.length ?? 0) !== this.display.statuses.length) return false
     this.fill(dom)
@@ -50,7 +50,7 @@ class Suggestion extends WidgetType {
 
   override toDOM(): HTMLElement {
     const dom = document.createElement('span')
-    dom.className = CLASS
+    dom.className = SUGGESTION
     if (this.display.statuses.length > 0) {
       const rail = document.createElement('span')
       rail.dataset.part = 'status'

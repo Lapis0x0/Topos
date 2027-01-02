@@ -361,7 +361,7 @@ export function Chat({
           includeThinking: chatExportIncludeThinking ?? false,
           includeToolCalls: chatExportIncludeToolCalls ?? false,
         })
-        notice(t('sidebar.chat.exportSuccess', 'Exported chat to {path}').replace('{path}', path))
+        notice(t('sidebar.chat.exportSuccess', 'Exported chat to {path}').replace('{path}', path), path)
       } catch (error) {
         console.error('Failed to export conversation', error)
         notice(t('sidebar.chat.exportError', 'Could not export conversation'))

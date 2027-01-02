@@ -2,7 +2,7 @@ import { EditorSelection, Prec, type Extension } from '@codemirror/state'
 import { EditorView, keymap, ViewPlugin } from '@codemirror/view'
 import type { Context } from '@topos/cordis'
 import { inCode } from '../editors.ts'
-import { displayField, setDisplay, type CandidateStatus } from './display.ts'
+import { displayField, setDisplay, SUGGESTION, type CandidateStatus } from './display.ts'
 import { escapeGenerated } from './escape.ts'
 
 /** A text offered at the caret, in gray, while it is being written and until the person takes it or goes on without it. */
@@ -16,7 +16,14 @@ export interface Suggestion {
   selected: number
   marked: boolean
   readonly waiting?: string
+  /** Whether the editor scrolls to keep the text in sight: until the person scrolls it. */
+  followed: boolean
+  /** Where that left it. */
+  scrolled?: number
 }
+
+/** Left free under the text and over the line it is at. */
+const MARGIN = 16
 
 /**
  * What is offered at the caret, one thing at a time in the whole app: the
@@ -45,6 +52,7 @@ export class Suggestions {
       selected: 0,
       marked: false,
       waiting: options.waiting,
+      followed: true,
     }
     this.current = suggestion
     this.show(suggestion)
@@ -164,6 +172,28 @@ export class Suggestions {
             ? this.ctx.i18n.t('writing.completion.switch', { index: ready.indexOf(candidates[selected]!) + 1, count: ready.length })
             : undefined,
       }),
+    })
+    this.follow(suggestion)
+  }
+
+  /** Scroll as far as the text reaches below the editor, while the line it is at stays in sight. */
+  private follow(suggestion: Suggestion): void {
+    const { view, at } = suggestion
+    view.requestMeasure({
+      key: this,
+      read: () => {
+        const text = view.dom.querySelector(`.${SUGGESTION}`)?.getBoundingClientRect()
+        const line = view.coordsAtPos(at, -1)
+        const { top, bottom } = view.scrollDOM.getBoundingClientRect()
+        return text && line ? Math.min(text.bottom + MARGIN - bottom, line.top - MARGIN - top) / view.scaleY : 0
+      },
+      write: (by) => {
+        const { scrollDOM } = view
+        if (Math.abs(scrollDOM.scrollTop - (suggestion.scrolled ?? scrollDOM.scrollTop)) > 1) suggestion.followed = false
+        if (suggestion !== this.current || !suggestion.followed) return
+        if (by > 0) scrollDOM.scrollTop += by
+        suggestion.scrolled = scrollDOM.scrollTop
+      },
     })
   }
 }

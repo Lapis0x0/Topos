@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
 import { PageStatus, settingsAddress, type PageViewProps } from '@topos/core/client'
+import { summarizeNote } from '@topos/markdown/client'
 import { Button, IconButton, Menu, type MenuEntry } from '@topos/ui'
 import type { SimilarNote } from '../domain/similarNotes.ts'
 import type { KnowledgeBase } from '../domain/types.ts'
@@ -25,6 +26,8 @@ const message = (error: unknown) => (error instanceof Error ? error.message : St
 
 /** Runs of blank lines collapse to one, so that a passage is not a wall with gaps. */
 const condense = (content: string) => content.trim().replace(/\n\s*\n\s*/g, '\n')
+/** What a folded card says: prose, unless the passage has none. */
+const previewOf = (content: string) => summarizeNote(content).preview || condense(content)
 
 /** The notes similar to the one the address names, which the framework fills in with the current note. */
 export function SimilarView({ ctx, target, active }: PageViewProps) {
@@ -265,7 +268,7 @@ function SimilarCard({ knowledge, note, source }: { knowledge: Knowledge; note: 
             </div>
           ))
         ) : (
-          <div className="topos-knowledge-card-preview">{condense(note.snippets[0]?.content ?? '')}</div>
+          <div className="topos-knowledge-card-preview">{previewOf(note.snippets[0]?.content ?? '')}</div>
         )}
       </div>
     </div>

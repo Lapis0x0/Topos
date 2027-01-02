@@ -128,6 +128,29 @@ test('Escape cuts the connection of what is being written', async ({ app, models
   await expect.poll(() => request.cut).toBe(true)
 })
 
+test('a completion at the bottom of the editor scrolls into sight, until the person scrolls', async ({ app, models }) => {
+  const { page } = app
+  await models.use('fake-endless')
+  await app.write('Long.md', Array.from({ length: 60 }, (_, i) => `Line ${i}.\n`).join('\n'))
+  await app.open('Long.md')
+  await editor(page).locator('.cm-line', { hasText: 'Line 3.' }).click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.press('Shift+Tab')
+  const scroller = stagePane(page).locator('.cm-scroller').first()
+  const top = () => scroller.evaluate((element) => element.scrollTop)
+  const below = async () => {
+    const [text, view] = [(await gray(app).boundingBox())!, (await scroller.boundingBox())!]
+    return text.y + text.height - view.y - view.height
+  }
+  await expect(gray(app)).toContainText(' 150 ')
+  expect((await gray(app).boundingBox())!.height).toBeGreaterThan(60)
+  expect(await below()).toBeLessThanOrEqual(0)
+  await scroller.evaluate((element) => (element.scrollTop -= 200))
+  const left = await top()
+  await expect(gray(app)).toContainText(' 300 ')
+  expect(await top()).toBe(left)
+})
+
 test('in reading mode the selection can be asked about, not rewritten', async ({ app, models }) => {
   const { page } = app
   await app.open('Target.md')
@@ -157,11 +180,16 @@ base('an action added in the settings is a command of its own, also after a rest
   }
   await openSettings('ai')
   await app.page.locator('.topos-settings-tabs [data-value="ai/writing"]').click()
-  const settings = app.page.locator('.topos-writing-settings')
+  const { page } = app
+  const settings = page.locator('.topos-writing-settings')
   await settings.getByRole('button', { name: 'Configure' }).nth(1).click()
   const dialog = app.page.getByRole('dialog')
   await dialog.getByRole('button', { name: 'Add', exact: true }).click()
-  await dialog.getByRole('textbox').first().fill('Make it rhyme')
+  await expect(dialog.getByRole('textbox').first()).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(dialog.getByRole('textbox')).toHaveCount(0)
+  await dialog.getByRole('button', { name: 'Add', exact: true }).click()
+  await page.keyboard.type('Make it rhyme')
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(async () => app.read('.topos/config/writing.json').catch(() => '')).toContain('Make it rhyme')
   await app.restart()

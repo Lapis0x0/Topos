@@ -95,7 +95,7 @@ export function ConversationMenu({
       {onStartSelection ? (
         <ContextMenuItem icon={<CheckSquare />} label={t('chat.projects.select', 'Select')} onClick={pick(onStartSelection)} />
       ) : null}
-      <ContextMenuItem icon={<Pencil />} label={t('common.edit', 'Edit')} onClick={pick(onRename)} />
+      <ContextMenuItem icon={<Pencil />} label={t('sidebar.chatList.rename', 'Rename')} onClick={pick(onRename)} />
       {projects && projects.length > 0 && onMoveToProject ? (
         <ContextSubmenu icon={<FolderInput />} label={t('chat.projects.moveToProject', 'Move to project')}>
           <ProjectMenuItems

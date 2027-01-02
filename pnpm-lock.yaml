@@ -378,6 +378,9 @@ importers:
       '@topos/core':
         specifier: workspace:*
         version: link:../core
+      '@topos/markdown':
+        specifier: workspace:*
+        version: link:../markdown
       '@topos/models':
         specifier: workspace:*
         version: link:../models
@@ -391,9 +394,6 @@ importers:
         specifier: ^19.3.1
         version: 19.3.1
     devDependencies:
-      '@topos/markdown':
-        specifier: workspace:*
-        version: link:../markdown
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)

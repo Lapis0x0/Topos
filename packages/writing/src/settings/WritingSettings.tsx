@@ -294,7 +294,7 @@ function PresetEditor({ ctx, onClose }: { ctx: Context; onClose(): void }) {
       onClose={onClose}
       form={(preset, change) => (
         <>
-          <TextField label={t('writing.item.label')} value={preset.label} onChange={(label) => change({ label })} />
+          <TextField autoFocus label={t('writing.item.label')} value={preset.label} onChange={(label) => change({ label })} />
           <Field label={t('writing.item.instruction')}>
             <TextArea
               label={t('writing.item.instruction')}
@@ -363,7 +363,7 @@ function ActionEditor({ ctx, onClose }: { ctx: Context; onClose(): void }) {
       onClose={onClose}
       form={(action, change) => (
         <>
-          <TextField label={t('writing.item.label')} value={action.label} onChange={(label) => change({ label })} />
+          <TextField autoFocus label={t('writing.item.label')} value={action.label} onChange={(label) => change({ label })} />
           <Field label={t('writing.item.mode')} description={t('writing.item.mode.description')}>
             <Select<SelectionMode>
               label={t('writing.item.mode')}

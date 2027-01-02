@@ -103,6 +103,19 @@ test('opens tooltips, menus and lists of a dialog in front of it, and Escape clo
   await expect(row).toHaveAttribute('aria-selected', 'true')
 })
 
+test('gives the focus back to what opened a dialog, also when one dialog led to the next', async ({ app }) => {
+  const { page } = app
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/models'))
+  const add = page.locator('.topos-setting-card-head button').first()
+  await add.focus()
+  await page.keyboard.press('Enter')
+  await dialogs(page).locator('[data-preset="custom"]').click()
+  await expect(dialogs(page).locator('input[type="password"]')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(dialogs(page)).toHaveCount(0)
+  await expect(add).toBeFocused()
+})
+
 test('keeps a notice in front of a dialog, where its button works', async ({ app }) => {
   const { page } = app
   await page.locator('.topos-files .topos-row[data-path="Target.md"]').click({ button: 'right' })

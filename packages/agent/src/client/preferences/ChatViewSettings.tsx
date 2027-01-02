@@ -13,7 +13,6 @@ export function ScaleSetting({ ctx }: { ctx: Context }) {
   return (
     <SettingRow label={t('agent.settings.scale')} description={t('agent.settings.scaleDescription')}>
       <Scale
-        key={chatFontScale}
         label={t('agent.settings.scale')}
         value={chatFontScale}
         onChange={(value) => void updateChatOptions(ctx, { chatFontScale: value === 1 ? undefined : value })}
@@ -45,8 +44,10 @@ export function ExportSettings({ ctx }: { ctx: Context }) {
 
 /** 70% to 150%, kept when the person lets go. */
 function Scale({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
-  const [draft, setDraft] = useState(value)
-  const save = () => draft !== value && onChange(draft)
+  // held until the slider is left, so that it stays the same element and the keys go on moving it
+  const [draft, setDraft] = useState<number | null>(null)
+  const shown = draft ?? value
+  const save = () => shown !== value && onChange(shown)
   return (
     <span className="topos-agent-settings-scale">
       <input
@@ -55,13 +56,16 @@ function Scale({ label, value, onChange }: { label: string; value: number; onCha
         min={0.7}
         max={1.5}
         step={0.05}
-        value={draft}
+        value={shown}
         onChange={(event) => setDraft(Math.round(Number(event.target.value) * 100) / 100)}
         onPointerUp={save}
         onKeyUp={save}
-        onBlur={save}
+        onBlur={() => {
+          save()
+          setDraft(null)
+        }}
       />
-      <span>{Math.round(draft * 100)}%</span>
+      <span>{Math.round(shown * 100)}%</span>
     </span>
   )
 }

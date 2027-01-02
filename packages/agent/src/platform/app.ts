@@ -104,7 +104,8 @@ export interface App {
   vault: AppVault
   workspace: AppWorkspace
   keymap: Keymap
-  notice(message: string): void
+  /** `file`: the notice offers to open it. */
+  notice(message: string, file?: string): void
   showMenu(items: readonly MenuItem[], at: Anchor): void
   /** Dialogs over the chat. */
   modals: Modals
@@ -206,6 +207,6 @@ export function connectApp(app: App): () => void {
 }
 
 /** Say something in the corner of the window. */
-export function notice(message: string): void {
-  connected?.notice(message)
+export function notice(message: string, file?: string): void {
+  connected?.notice(message, file)
 }

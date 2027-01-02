@@ -89,7 +89,9 @@ export function SearchSelect({ label, value, options, placeholder, empty, disabl
   const [query, setQuery] = useState('')
   const [at, setAt] = useState(-1)
   const found = useMemo(() => options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase())), [options, query])
-  useEffect(() => list.current?.children[at]?.scrollIntoView({ block: 'nearest' }), [at])
+  useEffect(() => {
+    list.current?.children[at]?.scrollIntoView({ block: 'nearest' })
+  }, [at])
 
   const choose = (option: string) => {
     onChange(option)

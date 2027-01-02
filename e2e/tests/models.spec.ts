@@ -61,7 +61,11 @@ test('adds a provider of the person’s own with its models, tries them out, and
   await embedding.locator('button').first().click()
   // the whole list shows, though the dialog ends above its last entry
   await dialog.getByRole('combobox').first().click()
-  await dialog.getByRole('option', { name: 'fake-embedding' }).click()
+  await expect(dialog.getByRole('option', { name: 'fake-embedding' })).toBeVisible()
+  await app.page.keyboard.type('embedding')
+  await app.page.keyboard.press('ArrowDown')
+  await expect(dialog.getByRole('option', { name: 'fake-embedding' })).toHaveAttribute('data-at', 'true')
+  await app.page.keyboard.press('Enter')
   await submit.click()
   await expect(embedding.locator('tbody tr')).toContainText('3')
   await expect(dialog).toHaveCount(0)

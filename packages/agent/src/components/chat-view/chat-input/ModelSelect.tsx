@@ -290,9 +290,6 @@ export const ModelSelect = forwardRef<
           maxHeight={popover?.maxHeight}
           className={popover?.className ? `topos-agent-model-select-popover ${popover.className}` : 'topos-agent-model-select-popover'}
           side={openedSide ?? side}
-          // Once the side is held, nothing may move it — collision avoidance
-          // is what flips it. The list only ever shrinks while open.
-          avoidCollisions={openedSide === null}
           sideOffset={sideOffset}
           align={align}
           alignOffset={alignOffset}

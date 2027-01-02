@@ -6,7 +6,7 @@ interface Window {
     enabled(name: 'wikilinks'): boolean
     /** As much of the app's context as a test uses to set something up. */
     root: {
-      workspace: { openModal(address: string): unknown }
+      workspace: { open(address: string): unknown; openModal(address: string): unknown }
       config: { update(namespace: string, patch: Readonly<Record<string, unknown>>): Promise<void> }
       remote: {
         service(name: 'models'): {

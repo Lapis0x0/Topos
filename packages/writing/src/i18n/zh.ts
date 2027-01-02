@@ -2,6 +2,7 @@ export const zh: Record<string, string> = {
   noModel: '写作还没有可用的模型。',
   'noModel.action': '设置模型',
   'failed.noKey': '这台设备上没有该提供商的密钥',
+  'failed.refused': '提供商拒绝了 API 密钥，请检查密钥是否正确、有没有权限',
   'failed.timeout': '等待超时',
   failed: '模型没有返回结果：{reason}',
   thinking: '思考中…',
@@ -37,7 +38,7 @@ export const zh: Record<string, string> = {
 
   quickAsk: 'Quick Ask',
   'mode.continue': '续写',
-  'mode.continue.description': '从光标处接着写，直接写进笔记',
+  'mode.continue.description': '从光标处接着写，按 Tab 写进笔记',
   'mode.rewrite': '改写',
   'mode.rewrite.description': '按要求重写选中的文字',
   'placeholder.continue': '留空则直接续写，或输入具体要求…',
@@ -110,7 +111,7 @@ export const zh: Record<string, string> = {
   'settings.selection.about': '围绕选中的文字就地提问、改写和解释。',
   'settings.selection': '启用选中文字的快捷操作',
   'settings.selection.description': '选中文字时，在末尾显示快捷操作的入口。',
-  'settings.actions': '快捷指令',
+  'settings.actions': '选区指令',
   'settings.actions.description': '选中文字后显示的指令。每条指令也是一条命令，可以在快捷键设置里单独绑定按键。',
   'settings.completion.title': 'Tab 补全',
   'settings.completion.about':
