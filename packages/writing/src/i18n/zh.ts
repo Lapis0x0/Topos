@@ -2,6 +2,7 @@ export const zh: Record<string, string> = {
   noModel: '写作还没有可用的模型。',
   'noModel.action': '设置模型',
   'failed.noKey': '这台设备上没有该提供商的密钥',
+  'failed.refused': '提供商拒绝了 API 密钥，请检查密钥是否正确、有没有权限',
   'failed.timeout': '等待超时',
   failed: '模型没有返回结果：{reason}',
   thinking: '思考中…',

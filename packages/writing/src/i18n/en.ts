@@ -2,6 +2,7 @@ export const en: Record<string, string> = {
   noModel: 'Writing has no model to ask yet.',
   'noModel.action': 'Choose a model',
   'failed.noKey': 'its provider has no key on this machine',
+  'failed.refused': 'the provider did not accept the API key; check that it is right and has access',
   'failed.timeout': 'it took too long',
   failed: 'The model did not answer: {reason}',
   thinking: 'Thinking…',

@@ -48,6 +48,19 @@ const SINGLE_REQUEST_PARAMETERS = new Set([
 ])
 
 /** The models on the host: the settings of the vault, the keys of this machine, and pi to ask with. */
+/** What the provider says, out of the JSON it says it in: `400: {"message":"no such model"}`. */
+function wordsIn(message: string): string {
+  const start = message.indexOf('{')
+  if (start < 0) return message
+  try {
+    const body = JSON.parse(message.slice(start)) as { message?: unknown; error?: { message?: unknown } }
+    const words = body.error?.message ?? body.message
+    return typeof words === 'string' && words ? words : message
+  } catch {
+    return message
+  }
+}
+
 export class HostModels extends Models {
   static inject = ['fs', 'net']
 
@@ -113,7 +126,7 @@ export class HostModels extends Models {
           yield { type: event.type === 'text_delta' ? 'text' : 'thinking', text: event.delta }
         } else if (event.type === 'error') {
           signal.throwIfAborted()
-          throw new ModelError('upstream', event.error.errorMessage ?? 'the request failed', status)
+          throw new ModelError('upstream', wordsIn(event.error.errorMessage ?? 'the request failed'), status)
         }
       }
     } finally {

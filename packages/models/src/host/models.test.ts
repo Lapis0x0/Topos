@@ -135,7 +135,7 @@ describe('asking a model', () => {
     await configure({ providers: [provider()], chatModels: [model('fake-broken')] })
     const error = await all(ask('fake-broken')).catch((reason: Error) => reason)
     expect(error).toMatchObject({ code: 'upstream', status: 400 })
-    expect((error as Error).message).toContain('bad request signed with •••')
+    expect((error as Error).message).toBe('bad request signed with •••')
     expect((error as Error).message).not.toContain(server.key)
   })
 

@@ -163,6 +163,19 @@ describe('tab completion', () => {
     expect(models.requests).toHaveLength(1)
   })
 
+  it('says so when the model answers with nothing, unless turned down', async () => {
+    const { complete, models, press, notices } = await editor('提出了|')
+    complete()
+    await settle()
+    press('Escape')
+    await settle()
+    expect(notices()).toHaveLength(0)
+    complete()
+    await settle()
+    await models.last.end()
+    await vi.waitFor(() => expect(notices()).toHaveLength(1))
+  })
+
   it('says where to choose a model when there is none', async () => {
     const { complete, models, notices } = await editor('提出了|')
     models.configured = false

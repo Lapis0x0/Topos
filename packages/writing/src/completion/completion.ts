@@ -147,8 +147,10 @@ export class Completion {
         throw error
       })
       const empty = suggestion.candidates.every(({ text }) => !text)
+      // finishing takes an empty one away, as the person does by turning it down
+      const wanted = asked && !suggestion.request.signal.aborted
       this.suggestions.finish(suggestion)
-      if (asked && empty && !suggestion.request.signal.aborted)
+      if (wanted && empty)
         this.ctx.notifications.show({ message: this.ctx.i18n.t('writing.completion.empty') })
     } catch (error) {
       if (suggestion.request.signal.aborted) return
