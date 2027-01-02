@@ -1197,7 +1197,7 @@ test('looks as the appearance settings say, at once and after a restart @smoke',
   const after = { dark: !before.dark, size: '18px', width: 'none' }
   await expect.poll(look).toEqual(after)
   await expect.poll(() => app.read('.topos/config/appearance.json').catch(() => '')).toContain('"noteWidth": "full"')
-  await settings.keyboard.press('Escape')
+  await app.closeSettings()
   // the layout is saved a moment after it changes
   await app.page.waitForTimeout(800)
   await app.restart()

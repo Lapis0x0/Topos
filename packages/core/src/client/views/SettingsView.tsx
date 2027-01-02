@@ -57,8 +57,8 @@ export function SettingsView({ ctx, target, setAddress, reveal }: PageViewProps)
     <div className="topos-settings-page">
       <SettingsNav ctx={ctx} current={asked.page?.id} />
       <div className="topos-settings-main">
-        <header className="topos-settings-header">
-          {page && <h2 className="topos-settings-title">{page.title()}</h2>}
+        <header className="topos-settings-header" data-tabs={tabs.length > 0 || undefined}>
+          {page && tabs.length === 0 && <h2 className="topos-settings-title">{page.title()}</h2>}
           {page && tabs.length > 0 && (
             <div className="topos-settings-tabs">
               <SegmentedControl
