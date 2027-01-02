@@ -47,6 +47,32 @@ test('Shift+Tab still takes a list item back a level, until there is text before
   await expect(gray(app)).toContainText('Hello there')
 })
 
+test('Shift+Tab completes a line of code that has only its indentation, and takes it out a level without a model', async ({
+  app,
+  models,
+}) => {
+  const { page } = app
+  const code = '```py\ndef f():\n    \n    return x\n```\n'
+  await app.write('Code.md', code)
+  await app.open('Code.md')
+  await caretAfter(page, 'def f():')
+  await page.keyboard.press('ArrowDown')
+  await page.keyboard.press('End')
+  await page.keyboard.press('Shift+Tab')
+  await expect(gray(app)).toContainText('Hello there')
+  await page.keyboard.press('Tab')
+  await expect.poll(() => app.read('Code.md')).toBe(code.replace('    \n', '    Hello there\n'))
+  expect(models.requests).toHaveLength(1)
+  await page.keyboard.press('ControlOrMeta+Z')
+  await expect.poll(() => app.read('Code.md')).toBe(code)
+
+  await page.evaluate(() => window.topos!.root.config.update('models', { chatModels: [] }))
+  await page.keyboard.press('Shift+Tab')
+  await expect.poll(() => app.read('Code.md')).not.toContain('():\n    \n')
+  expect(await app.read('Code.md')).toContain('    return x')
+  expect(models.requests).toHaveLength(1)
+})
+
 test('completes and asks in a card of a whiteboard, which stays open', async ({ app, models }) => {
   const { page } = app
   const node = { id: 'a', type: 'text', x: 100, y: 100, w: 320, h: 200, text: 'Ants.' }
