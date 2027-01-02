@@ -108,6 +108,8 @@ export class PiCliRuntime implements CliRuntime {
   private appliedThinkingLevel: string | null = null
   private sentUserMessageIds: string[] = []
   private disposed = false
+  /** Every process running, also those started for a single question. */
+  private readonly handles = new Set<PiProcessHandle>()
 
   constructor(private readonly options: PiCliRuntimeOptions) {
     this.dialect = options.dialect ?? PI_RUNTIME_DIALECT
@@ -137,13 +139,6 @@ export class PiCliRuntime implements CliRuntime {
     await this.shutdownActiveHandle()
     this.sentUserMessageIds = []
     const handle = await this.startProcessHandle(targetKey)
-    if (this.disposed) {
-      // `dispose()` ran while the process was spawning and found nothing to
-      // shut down (`activeHandle` was still null at that point) — this
-      // continuation owns cleanup instead of publishing a leaked process.
-      await this.disposeProcessHandle(handle)
-      throw new Error(this.disposedMessage())
-    }
     this.activeHandle = handle
     this.boundTargetKey = targetKey
     this.sessionBound = false
@@ -441,6 +436,7 @@ export class PiCliRuntime implements CliRuntime {
     if (this.disposed) return
     this.disposed = true
     await this.shutdownActiveHandle()
+    await Promise.all([...this.handles].map((handle) => this.disposeProcessHandle(handle)))
     this.listeners.clear()
   }
 
@@ -460,6 +456,7 @@ export class PiCliRuntime implements CliRuntime {
     const command = await this.resolveCommand()
     const args = ['--mode', 'rpc', '-e', await piToolExtension(), ...(sessionTarget ? ['--session', sessionTarget] : [])]
     const { url, headers } = await this.options.host.tools.serve()
+    if (this.disposed) throw new Error(this.disposedMessage())
     const process = await PiSubprocess.start({
       command,
       args,
@@ -469,10 +466,16 @@ export class PiCliRuntime implements CliRuntime {
     const transport = new PiRpcTransport(process, {
       ...(this.dialect.negotiateProtocolVersion !== undefined ? { negotiateProtocolVersion: this.dialect.negotiateProtocolVersion } : {}),
     })
-    return { process, transport }
+    const handle = { process, transport }
+    this.handles.add(handle)
+    if (!this.disposed) return handle
+    // `dispose()` ran while the process was starting, and found nothing to shut down
+    await this.disposeProcessHandle(handle)
+    throw new Error(this.disposedMessage())
   }
 
   private async disposeProcessHandle(handle: PiProcessHandle): Promise<void> {
+    this.handles.delete(handle)
     handle.transport.dispose()
     await handle.process.shutdown()
   }

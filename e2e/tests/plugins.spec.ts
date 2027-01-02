@@ -173,13 +173,16 @@ plain('neither: notes as ever, and boards still follow the notes they show', asy
   expect(found).toEqual([])
 })
 
-/** The processes under this one: the CLIs the host started. */
+/** The processes the host in this one started for the CLI, and not those of other tests. */
 const processes = () =>
-  execFileSync('ps', ['-axo', 'pid=,ppid=,command='], { encoding: 'utf8' })
+  execFileSync('ps', ['-axo', 'ppid=,pid=,command='], { encoding: 'utf8' })
     .split('\n')
-    .filter((line) => line.includes(CODEX))
+    .map((line) => line.trim().split(/\s+/))
+    .filter(([parent, , ...command]) => Number(parent) === process.pid && command.join(' ').includes(CODEX))
+    .map(([, pid]) => pid)
 
 plain('asks before it cuts a conversation short, and ends its process', async ({ app }) => {
+  test.setTimeout(90_000)
   const { page } = app
   await app.write('.topos/cache/agent/cli-paths.json', JSON.stringify({ codex: CODEX }))
   await app.write('.topos/config/agent.json', JSON.stringify({ chatOptions: { lastAgent: 'cli:codex' } }))
@@ -189,8 +192,8 @@ plain('asks before it cuts a conversation short, and ends its process', async ({
   await page.keyboard.type('慢慢来')
   await page.keyboard.press('Enter')
   await expect(page.locator('.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop')).toBeVisible()
-  const mine = processes()
-  expect(mine.length).toBeGreaterThan(0)
+  // the button is there before the process is
+  await expect.poll(() => processes().length, { timeout: 15_000 }).toBeGreaterThan(0)
 
   const settings = await app.settings('plugins')
   const button = settings.locator('button[data-plugin="yolo"]')
@@ -203,8 +206,30 @@ plain('asks before it cuts a conversation short, and ends its process', async ({
   await button.click()
   await dialog.getByRole('button', { name: 'Disable' }).click()
   await expect(button).toHaveAttribute('aria-checked', 'false')
-  const pids = mine.map((line) => line.trim().split(/\s+/)[0])
-  await expect.poll(() => processes().filter((line) => pids.includes(line.trim().split(/\s+/)[0]))).toEqual([])
+  await expect.poll(processes).toEqual([])
+})
+
+plain('leaves no process behind when it is switched off while one is being started', async ({ app }) => {
+  test.setTimeout(90_000)
+  const { page } = app
+  await app.write('.topos/cache/agent/cli-paths.json', JSON.stringify({ codex: CODEX }))
+  await app.write('.topos/config/agent.json', JSON.stringify({ chatOptions: { lastAgent: 'cli:codex' } }))
+  // each time a little later in its start
+  for (const later of [0, 5, 15, 40, 100, 250]) {
+    await page.evaluate(async (later) => {
+      const { root, enable, disable } = window.topos!
+      await enable('yolo')
+      void root.remote
+        .service('agent')
+        .warmRuntime('codex')
+        .catch(() => {})
+      await new Promise((done) => setTimeout(done, later))
+      await disable('yolo')
+    }, later)
+  }
+  // longer than one takes to start
+  await page.waitForTimeout(1500)
+  await expect.poll(processes).toEqual([])
 })
 
 test('ten times off and on leave nothing twice and nothing behind', async ({ app, models: _, browserName }) => {

@@ -69,8 +69,12 @@ export class CodexAppServerHost {
     if (process) await process.shutdown()
   }
 
-  private async getTransport(): Promise<CodexRpcTransport> {
+  private assertActive(): void {
     if (this.disposed) throw new Error('Codex app-server host is disposed.')
+  }
+
+  private async getTransport(): Promise<CodexRpcTransport> {
+    this.assertActive()
     if (this.transport) return this.transport
     if (this.transportPromise) return this.transportPromise
     const promise = this.createTransport()
@@ -87,7 +91,10 @@ export class CodexAppServerHost {
     const processOptions = this.options.resolveProcessOptions
       ? { ...this.options, ...(await this.options.resolveProcessOptions()) }
       : this.options
+    this.assertActive()
     const process = await createProcess(processOptions)
+    if (this.disposed) await process.shutdown()
+    this.assertActive()
     this.process = process
     const transport = new CodexRpcTransport(process)
     transport.onFatal((error) => this.handleFatal(transport, process, error))
@@ -101,6 +108,7 @@ export class CodexAppServerHost {
       await initializeCodexTransport(transport)
       const fatalError = transport.getFatalError()
       if (fatalError) throw fatalError
+      this.assertActive()
       this.transport = transport
       return transport
     } catch (error) {
@@ -127,10 +135,12 @@ export class CodexAppServerHost {
 
 export class CodexAppServerHostPool {
   private host: CodexAppServerHost | null = null
+  private disposed = false
 
   constructor(private readonly processOptions: CodexAppServerHostOptions) {}
 
   readonly acquire: CodexHostResolver = async () => {
+    if (this.disposed) throw new Error('Codex app-server host is disposed.')
     this.host ??= new CodexAppServerHost(this.processOptions)
     return this.host
   }
@@ -140,6 +150,7 @@ export class CodexAppServerHostPool {
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true
     const host = this.host
     this.host = null
     if (host) await host.dispose()

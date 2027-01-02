@@ -353,6 +353,7 @@ class HostCliRuntimeWorkspace {
   }
 
   async warmConversationRuntime(runtimeId: CliRuntimeId): Promise<void> {
+    this.assertActive()
     await this.factories[runtimeId].warm?.()
   }
 

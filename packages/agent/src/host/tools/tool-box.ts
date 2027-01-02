@@ -21,6 +21,7 @@ export function inVault(vaultPath: string, input: Record<string, unknown>): Reco
 export class ToolBox implements CliTools {
   private readonly headers = { Authorization: `Bearer ${randomUUID()}` }
   private server: Promise<Server> | null = null
+  private disposed = false
 
   constructor(
     private readonly ctx: Context,
@@ -46,12 +47,14 @@ export class ToolBox implements CliTools {
   }
 
   async serve(): Promise<ToolEndpoint> {
+    if (this.disposed) throw new Error('The tools are no longer served.')
     this.server ??= this.listen()
     const { port } = (await this.server).address() as AddressInfo
     return { url: `http://127.0.0.1:${port}/mcp`, headers: this.headers }
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true
     const server = await this.server
     server?.closeAllConnections()
     server?.close()

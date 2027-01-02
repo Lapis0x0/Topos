@@ -242,6 +242,7 @@ type AcpHostPoolEntry = {
  */
 export class AcpHostPool {
   private readonly entries = new Map<string, AcpHostPoolEntry>()
+  private disposed = false
 
   constructor(private readonly createOptions: (key: string) => AcpHostOptions) {}
 
@@ -282,6 +283,7 @@ export class AcpHostPool {
   }
 
   async dispose(): Promise<void> {
+    this.disposed = true
     const entries = [...this.entries.values()]
     this.entries.clear()
     await Promise.allSettled(entries.map((entry) => entry.host.dispose()))
@@ -290,6 +292,7 @@ export class AcpHostPool {
   private getOrCreateEntry(key: string): AcpHostPoolEntry {
     const existing = this.entries.get(key)
     if (existing) return existing
+    if (this.disposed) throw new Error('ACP host is disposed.')
     const created: AcpHostPoolEntry = {
       host: new AcpHost(this.createOptions(key)),
       refCount: 0,

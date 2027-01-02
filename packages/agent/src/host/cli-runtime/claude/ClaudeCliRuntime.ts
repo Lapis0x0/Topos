@@ -345,6 +345,8 @@ export class ClaudeCliRuntime implements CliRuntime {
     this.inputQueue = new AsyncPushQueue<SDKUserMessage>()
     const tools = this.host?.tools
     const toolServer = tools && (await createToolServer(tools))
+    // disposed meanwhile: nobody would end the process
+    this.assertUsable()
     const nativeAbortController = processSupport.createAbortController()
     const originalAbortController = globalThis.AbortController
     const NodeRealmAbortController = class {

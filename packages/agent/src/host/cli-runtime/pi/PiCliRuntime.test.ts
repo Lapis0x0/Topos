@@ -257,17 +257,10 @@ describe('PiCliRuntime — dispose racing ensureReady', () => {
     )
 
     const ensureReadyPromise = runtime.ensureReady({})
-    // `dispose()` races the in-flight spawn: at this point `activeHandle` is
-    // still null (ensureReady hasn't even reached `PiSubprocess.start()`
-    // yet — it awaits the command-resolution chain first), so dispose()
-    // itself finds nothing to shut down.
-    const disposePromise = runtime.dispose()
-    await disposePromise
-
-    // Let ensureReady's chain actually progress to (and past) the
-    // `PiSubprocess.start()` call before releasing the spawn.
-    await new Promise((resolve) => setTimeout(resolve, 0))
-    expect(releaseSpawn).toBeDefined()
+    // `dispose()` races the in-flight spawn: `activeHandle` is still null, so
+    // dispose() itself finds nothing to shut down.
+    await vi.waitFor(() => expect(releaseSpawn).toBeDefined())
+    await runtime.dispose()
     releaseSpawn?.()
 
     await expect(ensureReadyPromise).rejects.toThrow(/disposed/)
@@ -275,6 +268,24 @@ describe('PiCliRuntime — dispose racing ensureReady', () => {
     // Confirm ensureReady's post-dispose check actually shut down the
     // process it just spawned rather than leaking it.
     expect(startedProcesses[0].shutdownCalled).toBe(true)
+  })
+
+  it('spawns nothing once it is disposed of, and ends what was started for a question', async () => {
+    const { PiSubprocess } = (await import('./process.ts')) as unknown as { PiSubprocess: { start: Mock } }
+    const early = createRuntime()
+    PiSubprocess.start = vi.fn()
+    const ready = early.ensureReady({})
+    await Promise.all([early.dispose(), expect(ready).rejects.toThrow(/disposed/)])
+    expect(PiSubprocess.start).not.toHaveBeenCalled()
+
+    const asked = createRuntime()
+    const process = new FakePiProcess()
+    PiSubprocess.start = vi.fn(async () => process)
+    void asked.listModels().catch(() => undefined)
+    await vi.waitFor(() => expect(PiSubprocess.start).toHaveBeenCalled())
+    await new Promise((done) => setTimeout(done))
+    await asked.dispose()
+    expect(process.shutdownCalled).toBe(true)
   })
 })
 

@@ -103,6 +103,7 @@ export class ToposRuntime implements CliRuntime {
   )
   private session: Session | null = null
   private bound = false
+  private disposed = false
   private turn: Turn | null = null
   private modelId: string | null = null
   private reasoningEffort: string | null = null
@@ -168,6 +169,7 @@ export class ToposRuntime implements CliRuntime {
   }
 
   async sendTurn(input: CliTurnInput): Promise<void> {
+    this.assertUsable()
     if (!this.session) throw new Error('The conversation is not open.')
     if (this.turn) throw new Error('The agent is still at work.')
     const abort = new AbortController()
@@ -201,6 +203,11 @@ export class ToposRuntime implements CliRuntime {
     await this.sendTurn(input)
   }
 
+  /** What is started after it was disposed of would be stopped by nobody. */
+  private assertUsable(): void {
+    if (this.disposed) throw new Error('The agent has been stopped.')
+  }
+
   async cancel(): Promise<void> {
     this.turn?.abort.abort()
     await this.turn?.done
@@ -211,6 +218,7 @@ export class ToposRuntime implements CliRuntime {
     if (this.turn) throw new Error('The agent is still at work.')
     const abort = new AbortController()
     const { assistant } = await this.assistant()
+    this.assertUsable()
     const work = this.compactNow(this.modelFor(assistant), abort.signal, 0)
     this.turn = { abort, done: work.then(undefined, () => {}).then(() => void (this.turn = null)) }
     await work
@@ -219,6 +227,7 @@ export class ToposRuntime implements CliRuntime {
   setSessionTitle = async (): Promise<void> => {} // the list of conversations keeps it
 
   async dispose(): Promise<void> {
+    this.disposed = true
     await this.cancel()
     this.listeners.clear()
   }

@@ -65,6 +65,8 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
     settings: () => settings,
     warn: (message, error) => logger.warn('%s: %s', message, error),
     embedder: (choice) => {
+      // a worker started now would be ended by nobody
+      if (disposed) throw new Error('The knowledge bases are closed.')
       const key = `${embeddingKey(choice)} ${isLocalEmbedding(choice) ? settings.localDevice : ''}`
       if (embedder?.key !== key) {
         void embedder?.value.dispose?.()
