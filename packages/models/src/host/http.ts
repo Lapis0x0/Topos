@@ -1,12 +1,14 @@
 import { ModelError, originOf, requestBase, type ModelProvider } from '../shared/index.ts'
 import type { ProviderSecrets } from './secrets.ts'
 
+type Fetch = typeof globalThis.fetch
+
 /**
  * `fetch` for requests that carry secrets. They go to the address they were
  * given for, not to where that one points. Providers like to repeat a wrong
  * key in what they answer, which people get to read: it is taken out here.
  */
-export function guardedFetch(secrets: readonly (string | null | undefined)[]): typeof fetch {
+export function guardedFetch(fetch: Fetch, secrets: readonly (string | null | undefined)[]): Fetch {
   return async (input, init) => {
     const response = await fetch(input, { ...init, redirect: 'manual' })
     if (response.ok) return response
@@ -38,17 +40,18 @@ function headersFor({ api }: ModelProvider, { key, headers }: ProviderSecrets): 
 }
 
 interface JsonRequest {
+  fetch: Fetch
   url: string
   body?: unknown
   signal: AbortSignal
 }
 
-async function getJson(provider: ModelProvider, secrets: ProviderSecrets, { url, body, signal }: JsonRequest): Promise<unknown> {
+async function getJson(provider: ModelProvider, secrets: ProviderSecrets, { fetch, url, body, signal }: JsonRequest): Promise<unknown> {
   const fail = (message: string, status?: number) => new ModelError('upstream', message, status)
   let response: Response
   let text: string
   try {
-    response = await guardedFetch([secrets.key, ...Object.values(secrets.headers)])(url, {
+    response = await guardedFetch(fetch, [secrets.key, ...Object.values(secrets.headers)])(url, {
       method: body === undefined ? 'GET' : 'POST',
       headers: { ...headersFor(provider, secrets), ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -93,6 +96,7 @@ function listUrls(provider: ModelProvider, kind: 'chat' | 'embedding'): string[]
 
 /** The names of the models a provider says it has. */
 export async function listModels(
+  fetch: Fetch,
   provider: ModelProvider,
   secrets: ProviderSecrets,
   kind: 'chat' | 'embedding',
@@ -102,7 +106,7 @@ export async function listModels(
   let failure: unknown
   for (const url of listUrls(provider, kind)) {
     try {
-      const names = listIn(await getJson(provider, secrets, { url, signal })).flatMap((entry) => nameOf(entry) ?? [])
+      const names = listIn(await getJson(provider, secrets, { fetch, url, signal })).flatMap((entry) => nameOf(entry) ?? [])
       if (names.length > 0) return [...new Set(names)].sort()
     } catch (error) {
       signal.throwIfAborted()
@@ -122,6 +126,7 @@ export function embeddingBase(provider: ModelProvider): string | null {
 
 /** The length of the vectors an embedding model makes. */
 export async function probeDimension(
+  fetch: Fetch,
   provider: ModelProvider,
   secrets: ProviderSecrets,
   model: string,
@@ -130,7 +135,7 @@ export async function probeDimension(
   const base = embeddingBase(provider)
   if (!base) throw new ModelError('upstream', 'this protocol has no embeddings')
   const openai: ModelProvider = { ...provider, api: 'openai-compatible' }
-  const json = await getJson(openai, secrets, { url: `${base}/embeddings`, body: { model, input: 'test' }, signal })
+  const json = await getJson(openai, secrets, { fetch, url: `${base}/embeddings`, body: { model, input: 'test' }, signal })
   const [row] = listIn(json) as { embedding?: unknown }[]
   if (!Array.isArray(row?.embedding) || row.embedding.length === 0)
     throw new ModelError('upstream', 'the provider did not answer with a vector')

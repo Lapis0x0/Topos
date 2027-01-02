@@ -65,7 +65,7 @@ export function modelsRemote(ctx: Context) {
       const provider = await models.provider(providerId)
       const secrets = await models.secrets.read(providerId, provider.baseUrl)
       try {
-        return { models: await listModels(provider, secrets, kind, AbortSignal.timeout(LIST_TIMEOUT)) }
+        return { models: await listModels(ctx.net.fetch, provider, secrets, kind, AbortSignal.timeout(LIST_TIMEOUT)) }
       } catch (error) {
         return { models: kind === 'chat' ? await catalogModels(provider) : [], error: (error as Error).message }
       }
@@ -76,7 +76,7 @@ export function modelsRemote(ctx: Context) {
     },
   })
 }
-modelsRemote.inject = ['rpc', 'models']
+modelsRemote.inject = ['rpc', 'models', 'net']
 
 /** The models' host side: `ctx.models`, and what clients may ask of it. */
 export function modelsHost(ctx: Context, config: ModelsHostConfig) {

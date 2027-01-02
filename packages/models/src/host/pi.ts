@@ -142,7 +142,12 @@ function parameterValue({ type, value }: CustomParameter): unknown {
 const LIMITS = ['max_tokens', 'max_completion_tokens', 'max_output_tokens']
 
 /** The person's settings in what goes out, for whoever asks through pi: a request here or an agent's turn. */
-function withSettings(streams: ProviderStreams, provider: ModelProvider, models: readonly ChatModel[]): ProviderStreams {
+function withSettings(
+  fetch: typeof globalThis.fetch,
+  streams: ProviderStreams,
+  provider: ModelProvider,
+  models: readonly ChatModel[],
+): ProviderStreams {
   const adjust = <T extends StreamOptions>(model: Model<Api>, options: T | undefined): T => {
     const settings = models.find((candidate) => candidate.model === model.id)
     const limited = options?.maxTokens !== undefined || settings?.maxTokens !== undefined
@@ -151,7 +156,7 @@ function withSettings(streams: ProviderStreams, provider: ModelProvider, models:
       ...(options as T),
       temperature: options?.temperature ?? settings?.temperature,
       ...(provider.promptCaching === false ? { cacheRetention: 'none' } : {}),
-      fetch: guardedFetch([options?.apiKey, ...Object.values(options?.headers ?? {})]),
+      fetch: guardedFetch(fetch, [options?.apiKey, ...Object.values(options?.headers ?? {})]),
       onPayload: async (payload, asked) => {
         const sampling = { ...model.samplingParams, ...options?.samplingParams }
         const body = adjustBody(model.api, payload as Record<string, unknown>, sampling, limited)
@@ -178,6 +183,7 @@ function adjustBody(api: Api, body: Record<string, unknown>, sampling: Record<st
 
 /** A provider of the person's for pi. Its key is read when a request is made, from where only this machine has it. */
 export async function toPiProvider(
+  fetch: typeof globalThis.fetch,
   provider: ModelProvider,
   chatModels: readonly ChatModel[],
   secrets: () => Promise<ProviderSecrets>,
@@ -200,6 +206,6 @@ export async function toPiProvider(
       },
     },
     models: await Promise.all(chatModels.map((model) => toPiModel(provider, model))),
-    api: withSettings(PI_API[provider.api].streams(), provider, chatModels),
+    api: withSettings(fetch, PI_API[provider.api].streams(), provider, chatModels),
   })
 }
