@@ -271,7 +271,7 @@ export function ChatSidebar({
         <div className="topos-agent-chat-sidebar-panel">
           <div className={`topos-agent-chat-sidebar-header${searchOpen ? ' topos-agent-is-searching' : ''}`}>
             <span className="topos-agent-chat-sidebar-title" {...{ [SIDEBAR_FADE_ATTRIBUTE]: 'title' }}>
-              {t('sidebar.chatSidebar.title', 'AI Chat')}
+              {t('sidebar.chatSidebar.title', 'YOLO Chat')}
             </span>
             {/* 窄轨里没有搜索：搜索的结果在展开的列表里，展开了再搜（「打开
                 聊天历史」命令也是先展开） */}

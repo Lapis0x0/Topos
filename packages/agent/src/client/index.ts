@@ -3,7 +3,6 @@ import type { Context } from '@topos/cordis'
 import type { Descriptor, Translate } from '@topos/core/client'
 import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
-import { chatIconPath } from '../platform/icon-paths.ts'
 import { agentNotifications } from './agent-notifications.ts'
 import { ChatPage } from './ChatPage.tsx'
 import { CHAT_TYPE, chatAddress, openChat } from './open-chat.ts'
@@ -21,7 +20,10 @@ export { ConversationTimeline } from './ConversationTimeline.tsx'
 export { openChat } from './open-chat.ts'
 export { Agent } from './service.ts'
 
-const icon = { path: chatIconPath('message-square')! }
+/** YOLO's own: Lucide's orbit (ISC License). */
+const icon = {
+  path: 'M15 12a3 3 0 1 1-6 0a3 3 0 1 1 6 0zM21 5a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM7 19a2 2 0 1 1-4 0a2 2 0 1 1 4 0zM10.4 21.9a10 10 0 0 0 9.941-15.416M13.5 2.1a10 10 0 0 0-9.841 15.416',
+}
 
 /** The name of a section, in the interface's language or the one asked for. */
 const titled = (ctx: Context, key: string) => (t?: Translate) => (t ?? ((key) => ctx.i18n.t(key)))(`agent.settings.${key}`)
@@ -65,7 +67,7 @@ export function agentView(ctx: Context) {
   })
   // one page for everything about AI; a feature of its own adds its tab as `ai/<name>`, as `modelSettings` does
   const title = (key: string) => titled(ctx, key)
-  ctx.settings.register({ id: 'ai', title: title('title'), icon: 'agent', order: 50 })
+  ctx.settings.register({ id: 'ai', title: title('title'), icon, order: 50 })
   ctx.settings.register({ id: 'ai/agent', title: title('tabs.agent'), component: AgentSettings, items: agentItems, order: 10 })
   ctx.settings.register({ id: 'ai/others', title: title('tabs.others'), component: OtherSettings, items: otherItems, order: 100 })
   ctx.actions.register({

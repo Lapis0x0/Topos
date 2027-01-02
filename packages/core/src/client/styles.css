@@ -1646,6 +1646,7 @@
   }
 
   .topos-settings-main {
+    position: relative;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -1659,18 +1660,22 @@
   }
 
   .topos-settings-header {
-    position: relative;
-    z-index: 1;
     display: flex;
     flex: none;
     align-items: center;
-    gap: var(--topos-space-4);
     height: var(--topos-settings-top);
+    /* as the page below, whose bar takes room: both have the same middle */
+    overflow: hidden;
+    scrollbar-gutter: stable;
+  }
+
+  .topos-settings-header[data-tabs] {
+    justify-content: center;
   }
 
   /* the dialog's button is at the end of it */
-  .topos-modal-page .topos-settings-header {
-    padding-inline-end: max(52px, calc((100% - 720px) / 2));
+  .topos-modal-page .topos-settings-header[data-tabs] {
+    padding-inline: max(48px, calc((100% - 720px) / 2));
   }
 
   [data-platform='darwin'] .topos-settings-header {
@@ -1682,9 +1687,9 @@
   }
 
   /* what scrolls fades out below the title */
-  .topos-settings-header::after {
+  .topos-settings-main::after {
     position: absolute;
-    inset: 100% 12px auto 0;
+    inset: var(--topos-settings-top) 12px auto 0;
     height: 12px;
     background: linear-gradient(var(--topos-bg), transparent);
     content: '';
@@ -1738,6 +1743,10 @@
   @container topos-settings (max-width: 740px) {
     .topos-settings-side {
       width: 176px;
+    }
+
+    .topos-settings-tabs .topos-segmented-option {
+      padding-inline: 8px;
     }
   }
 

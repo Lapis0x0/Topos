@@ -56,6 +56,29 @@ test('leaves out the settings of a layout saved while they were a tab', async ({
   await expect(app.page.locator('.topos-pane[data-area="stage"]:not([hidden]) .topos-pane-header button').first()).toBeDisabled()
 })
 
+test('has the tabs of a page over the middle of its cards, whole in a narrow window too', async ({ app }) => {
+  const { page } = app
+  await app.settings('ai/others')
+  for (const width of [1280, 700]) {
+    await page.setViewportSize({ width, height: 700 })
+    const middle = (selector: string) =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((element) => {
+          const { left, width } = element.getBoundingClientRect()
+          return left + width / 2
+        })
+    await expect
+      .poll(async () => Math.abs((await middle('.topos-settings-tabs')) - (await middle('.topos-setting-panel'))))
+      .toBeLessThanOrEqual(1)
+    const tabs = page.locator('.topos-settings-tabs')
+    expect(await tabs.evaluate((element) => element.scrollWidth - element.clientWidth)).toBe(0)
+    const [end, close] = [await tabs.boundingBox(), await page.locator('.topos-pane-corner').boundingBox()]
+    expect(end!.x + end!.width).toBeLessThanOrEqual(close!.x)
+  }
+})
+
 test('finds a setting by its name or explanation in every section, and leads to it', async ({ app }) => {
   const { page } = app
   await app.settings()
