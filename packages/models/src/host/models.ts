@@ -49,7 +49,7 @@ const SINGLE_REQUEST_PARAMETERS = new Set([
 
 /** The models on the host: the settings of the vault, the keys of this machine, and pi to ask with. */
 export class HostModels extends Models {
-  static inject = ['fs']
+  static inject = ['fs', 'net']
 
   /** The person's providers and models for pi, keys included. A provider has its id here as in the settings. */
   readonly pi: PiModels
@@ -137,7 +137,13 @@ export class HostModels extends Models {
     const provider = await this.provider(id)
     const timeout = AbortSignal.timeout(this.config.timeoutSeconds * 1000)
     try {
-      return await probeDimension(provider, await this.secrets.read(id, provider.baseUrl), model, this.signal(timeout, signal))
+      return await probeDimension(
+        this.ctx.net.fetch,
+        provider,
+        await this.secrets.read(id, provider.baseUrl),
+        model,
+        this.signal(timeout, signal),
+      )
     } catch (error) {
       if (timeout.aborted && !signal?.aborted) throw new ModelError('timeout', `nothing came within ${this.config.timeoutSeconds} seconds`)
       throw error
@@ -164,12 +170,13 @@ export class HostModels extends Models {
 
   private async read(): Promise<void> {
     try {
-      const { fs } = this.ctx
+      const { fs, net } = this.ctx
       const text = (await fs.stat(CONFIG_PATH)) ? new TextDecoder().decode(await fs.read(CONFIG_PATH)) : '{}'
       const config = readModelsConfig(JSON.parse(text) as Record<string, unknown>)
       const providers = await Promise.all(
         config.providers.map((provider) =>
           toPiProvider(
+            net.fetch,
             provider,
             config.chatModels.filter(({ providerId }) => providerId === provider.id),
             () => this.secrets.read(provider.id, provider.baseUrl),

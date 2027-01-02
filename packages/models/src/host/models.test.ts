@@ -4,8 +4,10 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@topos/cordis'
 import { MemoryFileSystem } from '@topos/core/testing'
+import { Net } from '@topos/core/host'
 import { startFakeModelServer, type FakeModelServer } from '../testing/index.ts'
 import type { ApiType, ChatModel, ModelProvider, TextRequest } from '../shared/index.ts'
+import { listModels } from './http.ts'
 import { HostModels } from './models.ts'
 
 let server: FakeModelServer
@@ -47,6 +49,7 @@ beforeEach(async () => {
   root = new Context()
   await root.use((ctx: Context) => {
     ctx.use(MemoryFileSystem, {})
+    ctx.use(Net, { systemProxy: async () => `PROXY ${new URL(server.url).host}` })
     ctx.use(HostModels, { vault: join(dir, 'vault'), data: join(dir, 'data') })
   })
   await vi.waitFor(() => expect(root.get('models', false)).toBeDefined())
@@ -73,6 +76,23 @@ describe('asking a model', () => {
     expect(await all(ask('fake-answer', { system: 'Be brief.', messages }))).toEqual(['Hello', ' there'])
     for (const said of ['Be brief.', 'one', 'two', 'three']) expect(JSON.stringify(server.requests[0]!.body)).toContain(said)
     expect(server.requests[0]!.cut).toBe(false)
+  })
+
+  it.each<[ApiType, string]>([
+    ['openai-compatible', '/v1'],
+    ['openai-responses', '/v1'],
+    ['anthropic', ''],
+    ['gemini', ''],
+  ])('reaches %s by the proxy of the system', async (api, path) => {
+    // nobody is called that: only the proxy, which the fake server plays too, can answer
+    const away = provider({ api, baseUrl: `http://models.invalid${path}` })
+    await configure({ providers: [away], chatModels: [model('fake-answer')] })
+    expect(await all(ask('fake-answer'))).toEqual(['Hello', ' there'])
+    if (api !== 'openai-compatible') return
+    expect(await listModels(root.net.fetch, away, { key: server.key, headers: {} }, 'chat', AbortSignal.timeout(5000))).toContain(
+      'fake-answer',
+    )
+    expect(await models.dimension({ provider: 'relay-1', model: 'fake-embedding' })).toBe(3)
   })
 
   it('closes the connection when the signal is aborted, and throws its reason', async () => {

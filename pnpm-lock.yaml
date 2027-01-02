@@ -354,6 +354,9 @@ importers:
       react-dom:
         specifier: ^19.3.1
         version: 19.3.1(react@19.3.1)
+      undici:
+        specifier: 7.30.5
+        version: 7.30.5
       ws:
         specifier: ^8.23.1
         version: 8.23.1
@@ -8008,8 +8011,7 @@ snapshots:
 
   undici-types@7.24.6: {}
 
-  undici@7.30.5:
-    optional: true
+  undici@7.30.5: {}
 
   unicode-trie@2.0.0:
     dependencies:

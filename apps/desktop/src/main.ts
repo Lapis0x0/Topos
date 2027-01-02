@@ -14,6 +14,7 @@ import {
   nativeTheme,
   net,
   protocol,
+  session,
   shell,
   utilityProcess,
   type IpcMainInvokeEvent,
@@ -96,6 +97,15 @@ interface Host {
   token: string
 }
 
+/** Tell the host which proxies the system has for an address (apps/server, `systemProxyFrom`). */
+function answerAboutProxies(child: UtilityProcess): void {
+  child.on('message', ({ type, id, url }: { type?: string; id?: number; url?: string }) => {
+    if (type !== 'proxy' || !url) return
+    const answer = (proxies: string) => child.postMessage({ type: 'proxy', id, proxies })
+    session.defaultSession.resolveProxy(url).then(answer, () => answer(''))
+  })
+}
+
 function startHost(vault: string, parts: ReturnType<typeof partsOf>): Promise<Host> {
   const token = randomBytes(32).toString('base64url')
   return new Promise((done, fail) => {
@@ -103,6 +113,7 @@ function startHost(vault: string, parts: ReturnType<typeof partsOf>): Promise<Ho
       serviceName: 'Topos host',
       stdio: 'inherit',
     })
+    answerAboutProxies(child)
     const timer = setTimeout(() => fail(new Error('the Topos host did not start in time')), 15_000)
     child.on('message', (message: { type?: string; url?: string }) => {
       if (message.type !== 'ready' || !message.url) return
