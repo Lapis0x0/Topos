@@ -7,6 +7,7 @@
   /* No border at all, so the colour a card's hover, selection and theme
    * rules give theirs has nothing to land on. */
   border: none;
+  box-shadow: none;
   border-radius: var(--topos-radius-xs);
   background-color: transparent;
   /* A coloured card's wash (color.css): bare text is coloured in its ink. */

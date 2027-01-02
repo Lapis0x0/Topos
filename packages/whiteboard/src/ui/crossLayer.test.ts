@@ -17,6 +17,7 @@ import {
   CARD_RADIUS,
   GROUP_RADIUS,
   NODE_EXIT_MS,
+  PDF_DARK_FILTER,
   SHEET_RADIUS,
   TITLE_BLOCK_LINE_HEIGHT,
   TITLE_BLOCK_WORLD_FONT_PX,
@@ -66,6 +67,10 @@ describe('values written in both a stylesheet and TypeScript', () => {
     const css = join(STYLES, 'cards', 'group.css')
     expect(px(declared(css, '.topos-whiteboard-group', 'border-radius'))).toBe(GROUP_RADIUS.open)
     expect(px(declared(css, '.topos-whiteboard-group.topos-whiteboard-group-collapsed', 'border-radius'))).toBe(GROUP_RADIUS.folded)
+  })
+
+  it('a PDF page in the dark scheme', () => {
+    expect(declared(join(STYLES, 'root.css'), '.topos-whiteboard-root', '--topos-whiteboard-pdf-dark-filter')).toBe(PDF_DARK_FILTER)
   })
 
   it("a card's title block", () => {

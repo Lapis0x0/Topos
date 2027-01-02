@@ -16,7 +16,7 @@
  * being selected. */
 .topos-whiteboard-card.topos-whiteboard-spread-title,
 .topos-whiteboard-card.topos-whiteboard-spread-title.topos-whiteboard-card-selected {
-  border-color: transparent;
+  --topos-whiteboard-card-stroke: transparent;
   background-color: transparent;
   box-shadow: none;
 }
@@ -38,7 +38,7 @@
  * `syncSpreadHover`): which pieces of paper are one paper. The border a
  * pointed-at card gets, not a selection's accent: pointing selects nothing. */
 .topos-whiteboard-card.topos-whiteboard-spread-sheet.topos-whiteboard-spread-sibling:not(.topos-whiteboard-card-selected) {
-  border-color: var(--topos-line-strong);
+  --topos-whiteboard-card-stroke: color-mix(in srgb, var(--topos-text) 40%, transparent);
 }
 
 /* Every sheet of the spread whose title is selected (canvas.ts's
@@ -46,7 +46,7 @@
  * names can be found on the board — fainter than a selected card's ring,
  * since the sheets are not what is selected. */
 .topos-whiteboard-card.topos-whiteboard-spread-sheet.topos-whiteboard-spread-sheet-of-selected:not(.topos-whiteboard-card-selected) {
-  border-color: color-mix(in srgb, var(--topos-whiteboard-accent) 45%, transparent);
+  --topos-whiteboard-card-stroke: color-mix(in srgb, var(--topos-whiteboard-accent) 45%, transparent);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--topos-whiteboard-accent) 15%, transparent);
 }
 

@@ -474,6 +474,7 @@ export class CameraController {
       return
     }
     this.writeZoomScale(this.overviewChromeEls)
+    this.writeCardStroke()
   }
 
   /**
@@ -485,6 +486,7 @@ export class CameraController {
     if (!this.overviewChromeStale) return
     this.overviewChromeStale = false
     this.writeZoomScale(this.overviewChromeEls)
+    this.writeCardStroke()
   }
 
   /** The counter-scale for the zoom `applyZoomScale` last accepted — which is
@@ -495,6 +497,14 @@ export class CameraController {
     for (const el of els) {
       el.style.setProperty('--topos-whiteboard-zoom-multiplier', value)
     }
+  }
+
+  /** The width a card's line needs to be a pixel on screen (styles/cards/card.css).
+   * It restyles the cards mounted, which the overview tier does not show, and
+   * from 100% up it stays 1px and restyles nothing. */
+  private writeCardStroke(): void {
+    const width = Math.max(1, 1 / (this.appliedZoomScale ?? this.viewValue.scale))
+    this.worldEl.style.setProperty('--topos-whiteboard-card-stroke-width', `${width}px`)
   }
 
   /**

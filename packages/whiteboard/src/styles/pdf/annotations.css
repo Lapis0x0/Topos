@@ -382,7 +382,7 @@ textarea.topos-whiteboard-pdf-comment-input:focus-visible {
 }
 
 [data-scheme='dark'] .topos-whiteboard-pdf-drag-ghost canvas {
-  filter: invert(0.88) hue-rotate(180deg);
+  filter: var(--topos-whiteboard-pdf-dark-filter);
 }
 
 .topos-whiteboard-pdf-drag-ghost-text {

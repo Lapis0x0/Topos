@@ -16,7 +16,7 @@ function fakeElement(): HTMLElement {
   } as unknown as HTMLElement
 }
 
-function createController(): CameraController {
+function createController(options: { world?: HTMLElement; isOverviewActive?: () => boolean } = {}): CameraController {
   const win = {
     setTimeout: () => 0,
     clearTimeout: () => undefined,
@@ -25,7 +25,7 @@ function createController(): CameraController {
   const context = {
     getWindow: () => win,
   } as unknown as BoardViewContext
-  return new CameraController(context, fakeElement(), fakeElement(), [], [], {
+  return new CameraController(context, fakeElement(), options.world ?? fakeElement(), [], [], {
     isParseFailed: () => false,
     isEditingWheelTarget: () => false,
     scrollFocusedCardBy: () => false,
@@ -35,7 +35,7 @@ function createController(): CameraController {
     getAllNodes: () => [],
     commitCamera: () => undefined,
     afterCameraReset: () => undefined,
-    isOverviewActive: () => false,
+    isOverviewActive: options.isOverviewActive ?? (() => false),
   })
 }
 
@@ -77,5 +77,25 @@ describe('CameraController.subscribeViewChange', () => {
 
     expect(first).toBe(1)
     expect(second).toBe(2)
+  })
+})
+
+describe("a card's line", () => {
+  it('is a pixel on screen zoomed out, its own width zoomed in, and brought up to date as the overview ends', () => {
+    const written: string[] = []
+    const world = {
+      style: { setProperty: (name: string, value: string) => name === '--topos-whiteboard-card-stroke-width' && written.push(value) },
+    } as unknown as HTMLElement
+    let overview = false
+    const controller = createController({ world, isOverviewActive: () => overview })
+    controller.loadCamera({ ...DEFAULT_CAMERA, scale: 0.5 })
+    controller.loadCamera({ ...DEFAULT_CAMERA, scale: 2 })
+    expect(written).toEqual(['2px', '1px'])
+
+    overview = true
+    controller.loadCamera({ ...DEFAULT_CAMERA, scale: 0.25 })
+    expect(written).toHaveLength(2)
+    controller.flushOverviewChromeZoomScale()
+    expect(written.at(-1)).toBe('4px')
   })
 })

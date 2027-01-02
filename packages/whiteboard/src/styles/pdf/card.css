@@ -71,16 +71,15 @@
  * draw inverted (its opt-in "adapt to theme"); our engine runs stock pdf.js,
  * so the same result comes from a filter on the picture. On the canvas alone:
  * the text layer above it carries the selection highlight, which has to stay
- * the theme's selection colour rather than its inverse. Inverting to 0.88
- * rather than all the way puts a white page at the theme's own background
- * instead of pure black, and the hue rotation brings coloured figures back to
+ * the theme's selection colour rather than its inverse. Inverting part
+ * of the way puts a white page at a card's background instead of pure black, and the hue rotation brings coloured figures back to
  * their own hues. */
 [data-scheme='dark'] .topos-whiteboard-pdf-canvas {
-  filter: invert(0.88) hue-rotate(180deg);
+  filter: var(--topos-whiteboard-pdf-dark-filter);
 }
 
 [data-scheme='dark'] .topos-whiteboard-pdf-page {
-  background: var(--topos-bg);
+  background: var(--topos-whiteboard-card-background);
 }
 
 /* The host styles the layer itself (src/styles/pdf/text-layer.css): this is

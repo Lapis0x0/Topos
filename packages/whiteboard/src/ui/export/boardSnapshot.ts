@@ -103,6 +103,9 @@ export class BoardSnapshotter {
     const bodyStyle = win?.getComputedStyle(doc.body)
     const frame = doc.createElement('div')
     frame.className = `${doc.body.className} ${FRAME_CLASS}`
+    // The rules of the dark scheme ask for it on an ancestor.
+    const scheme = this.rootEl.closest<HTMLElement>('[data-scheme]')?.dataset.scheme
+    if (scheme) frame.dataset.scheme = scheme
     setCssProps(frame, {
       ...props,
       width: `${rect.w}px`,
