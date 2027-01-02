@@ -30,7 +30,7 @@ async function openSettings({ page }: ToposApp) {
 }
 
 async function createBase({ page }: ToposApp, name: string) {
-  await page.locator('.topos-knowledge-create').click()
+  await page.locator('.topos-tile-new').click()
   const dialog = page.locator('dialog.topos-dialog')
   await dialog.getByRole('textbox').first().fill(name)
   await dialog.locator('button[data-variant="primary"]').click()

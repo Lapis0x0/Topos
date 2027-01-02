@@ -94,7 +94,7 @@ export function ProviderPicker({ ctx, onPick, onClose }: { ctx: Context; onPick(
             )
           })}
         </div>
-        {!custom && found.length === 0 && <p className="topos-models-empty">{t('models.picker.empty')}</p>}
+        {!custom && found.length === 0 && <p className="topos-setting-empty">{t('models.picker.empty')}</p>}
       </div>
     </Dialog>
   )
@@ -117,12 +117,12 @@ const Tile = ({ preset, name, badges, own, added, onClick }: TileProps) => (
       <span className="topos-models-tile-name">{name}</span>
       <span className="topos-models-tile-badges">
         {badges.map((badge) => (
-          <span key={badge} className="topos-models-badge" data-tone={own ? 'orange' : undefined}>
+          <span key={badge} className="topos-badge" data-tone={own ? 'orange' : undefined}>
             {badge}
           </span>
         ))}
         {added && (
-          <span className="topos-models-badge" data-tone="purple">
+          <span className="topos-badge" data-tone="purple">
             {added}
           </span>
         )}

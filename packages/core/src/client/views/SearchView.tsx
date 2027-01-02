@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
 import { TextField } from '@topos/ui'
 import { parseAddress, toposAddress, type SearchResult } from '../../shared/index.ts'
@@ -36,6 +36,44 @@ export function openSearch(ctx: Context, query?: string): void {
 }
 
 /**
+ * The search's box. Its own component because the toolbar takes its content only after the view is mounted:
+ * an effect of the view would find no box yet.
+ */
+function SearchField({
+  ctx,
+  fieldRef,
+  value,
+  onChange,
+  reveal,
+}: {
+  ctx: Context
+  fieldRef: RefObject<HTMLDivElement | null>
+  value: string
+  onChange: (value: string) => void
+  reveal: PageViewProps['reveal']
+}) {
+  const t = useT(ctx)
+  // before the next key: what is typed right after the key that opened the search belongs in the box
+  useLayoutEffect(() => {
+    if (!reveal?.focus) return
+    const input = fieldRef.current?.querySelector('input')
+    input?.focus()
+    if (reveal.select) input?.select()
+  }, [fieldRef, reveal])
+  return (
+    <div ref={fieldRef} className="topos-search-field">
+      <TextField
+        label={t('core.search.title')}
+        showLabel={false}
+        placeholder={t('core.search.placeholder')}
+        value={value}
+        onChange={onChange}
+      />
+    </div>
+  )
+}
+
+/**
  * `topos:search?q=<query>`: full-text search over the vault, answered by the
  * host's metadata index. The query is in the address, so a search can be
  * linked, pinned and stepped back to; the box writes it there as you type.
@@ -57,20 +95,6 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
   const list = useRef<HTMLDivElement>(null)
   const field = useRef<HTMLDivElement>(null)
 
-  // at once: what is typed right after the key that opened the search belongs in the box
-  useLayoutEffect(() => {
-    if (!reveal?.focus) return
-    const focus = () => {
-      const input = field.current?.querySelector('input')
-      input?.focus()
-      if (reveal.select) input?.select()
-      return input !== null && input === document.activeElement
-    }
-    if (focus()) return
-    // a dock just coming out does not take the focus yet
-    const frame = requestAnimationFrame(focus)
-    return () => cancelAnimationFrame(frame)
-  }, [reveal])
   // results follow edits made anywhere in the vault
   useEffect(() => ctx.remote.subscribe('metadata/changed', () => setVersion((v) => v + 1)), [ctx])
   useEffect(() => {
@@ -109,15 +133,7 @@ export function SearchView({ ctx, target, setAddress, reveal }: PageViewProps) {
   return (
     <div className="topos-search" onKeyDown={onKeyDown}>
       <PageToolbar>
-        <div ref={field} className="topos-search-field">
-          <TextField
-            label={t('core.search.title')}
-            showLabel={false}
-            placeholder={t('core.search.placeholder')}
-            value={query}
-            onChange={setQuery}
-          />
-        </div>
+        <SearchField ctx={ctx} fieldRef={field} value={query} onChange={setQuery} reveal={reveal} />
       </PageToolbar>
       {query.trim() === '' ? (
         <PageStatus status="empty" icon="search" title={t('core.search.prompt')} description={t('core.search.hint')} />

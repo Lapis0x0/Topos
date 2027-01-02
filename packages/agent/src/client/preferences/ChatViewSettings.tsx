@@ -1,35 +1,45 @@
 import { useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useObservable, useT } from '@topos/core/client'
-import { Switch } from '@topos/ui'
+import { useObservable, useT } from '@topos/core/client'
+import { SettingCard, SettingRow, Switch } from '@topos/ui'
 import { AGENT_CONFIG, settingsIn, updateChatOptions } from '../settings.ts'
 
-/** How large the chat is drawn, and what an exported conversation holds. */
-export function ChatViewSettings({ ctx }: { ctx: Context }) {
+const useChatOptions = (ctx: Context) => settingsIn(useObservable(ctx.config.values(AGENT_CONFIG))).chatOptions
+
+/** How large the chat is drawn. */
+export function ScaleSetting({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
-  const {
-    chatFontScale = 1,
-    chatExportIncludeThinking,
-    chatExportIncludeToolCalls,
-  } = settingsIn(useObservable(ctx.config.values(AGENT_CONFIG))).chatOptions
-  const toggle = (key: 'chatExportIncludeThinking' | 'chatExportIncludeToolCalls', name: string, checked = false) => (
+  const { chatFontScale = 1 } = useChatOptions(ctx)
+  return (
+    <SettingRow label={t('agent.settings.scale')} description={t('agent.settings.scaleDescription')}>
+      <Scale
+        key={chatFontScale}
+        label={t('agent.settings.scale')}
+        value={chatFontScale}
+        onChange={(value) => void updateChatOptions(ctx, { chatFontScale: value === 1 ? undefined : value })}
+      />
+    </SettingRow>
+  )
+}
+
+/** What an exported conversation holds. */
+export function ExportSettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const options = useChatOptions(ctx)
+  const toggle = (key: 'chatExportIncludeThinking' | 'chatExportIncludeToolCalls', name: string) => (
     <SettingRow label={t(`agent.settings.${name}`)} description={t(`agent.settings.${name}Description`)}>
-      <Switch label={t(`agent.settings.${name}`)} checked={checked} onChange={(value) => void updateChatOptions(ctx, { [key]: value })} />
+      <Switch
+        label={t(`agent.settings.${name}`)}
+        checked={options[key] ?? false}
+        onChange={(value) => void updateChatOptions(ctx, { [key]: value })}
+      />
     </SettingRow>
   )
   return (
-    <>
-      <SettingRow label={t('agent.settings.scale')} description={t('agent.settings.scaleDescription')}>
-        <Scale
-          key={chatFontScale}
-          label={t('agent.settings.scale')}
-          value={chatFontScale}
-          onChange={(value) => void updateChatOptions(ctx, { chatFontScale: value === 1 ? undefined : value })}
-        />
-      </SettingRow>
-      {toggle('chatExportIncludeThinking', 'exportThinking', chatExportIncludeThinking)}
-      {toggle('chatExportIncludeToolCalls', 'exportToolCalls', chatExportIncludeToolCalls)}
-    </>
+    <SettingCard title={t('agent.settings.export')}>
+      {toggle('chatExportIncludeThinking', 'exportThinking')}
+      {toggle('chatExportIncludeToolCalls', 'exportToolCalls')}
+    </SettingCard>
   )
 }
 
@@ -38,7 +48,7 @@ function Scale({ label, value, onChange }: { label: string; value: number; onCha
   const [draft, setDraft] = useState(value)
   const save = () => draft !== value && onChange(draft)
   return (
-    <div className="topos-agent-settings-scale">
+    <span className="topos-agent-settings-scale">
       <input
         type="range"
         aria-label={label}
@@ -52,6 +62,6 @@ function Scale({ label, value, onChange }: { label: string; value: number; onCha
         onBlur={save}
       />
       <span>{Math.round(draft * 100)}%</span>
-    </div>
+    </span>
   )
 }

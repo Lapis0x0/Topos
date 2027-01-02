@@ -18,7 +18,7 @@ async function openChat(app: ToposApp) {
   await page.locator('.topos-settings-button').click()
   await page.locator('.topos-settings-nav [data-section="ai"]').click()
   const dialog = page.locator('dialog.topos-dialog[open]')
-  await page.locator('.topos-models-card-head button').click()
+  await page.locator('.topos-setting-card-head button').click()
   await dialog.locator('[data-preset="custom"]').click()
   await dialog.locator('input[inputmode="url"]').fill(model.url)
   await dialog.locator('button[type="submit"]').click()
@@ -224,7 +224,7 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   const confirm = dialog.last().locator('.topos-dialog-actions .topos-button').last()
 
   // an assistant that does without commands and has the skill in every request
-  await agents.getByRole('button', { name: 'New assistant' }).click()
+  await agents.getByRole('button', { name: 'New assistant' }).first().click()
   await dialog.getByRole('textbox', { name: 'Name' }).fill('Reviewer')
   await dialog.getByRole('textbox', { name: 'System prompt' }).fill('Find the weak claims.')
   await dialog.getByRole('button', { name: 'Choose icon' }).click()
@@ -263,7 +263,7 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
     .fill(JSON.stringify({ mcpServers: { tester: server } }))
   await confirm.click()
   await expect(dialog).toHaveCount(1)
-  await expect(dialog.locator('.topos-agents-row', { hasText: 'tester' })).toContainText('2 of 2', { timeout: 15_000 })
+  await expect(dialog.locator('.topos-list-row', { hasText: 'tester' })).toContainText('2 of 2', { timeout: 15_000 })
 
   await dialog.getByRole('button', { name: 'Web search settings' }).click()
   await dialog.last().getByRole('button', { name: 'Add', exact: true }).click()

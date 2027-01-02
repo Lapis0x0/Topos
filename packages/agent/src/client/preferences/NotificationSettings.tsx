@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useObservable, useT } from '@topos/core/client'
-import { Card } from '@topos/models/client'
-import { SegmentedControl, Switch } from '@topos/ui'
+import { useObservable, useT } from '@topos/core/client'
+import { SegmentedControl, SettingCard, SettingRow, Switch } from '@topos/ui'
 import type { NotificationOptions } from '../../settings/settings.ts'
 import { AGENT_CONFIG, settingsIn, updateSettings } from '../settings.ts'
 
@@ -35,7 +34,7 @@ export function NotificationSettings({ ctx }: { ctx: Context }) {
   const blocked = channel !== 'sound' && (granted === 'denied' || granted === 'unsupported')
 
   return (
-    <Card title={t('agent.settings.notifications.title')}>
+    <SettingCard title={t('agent.settings.notifications.title')}>
       {toggle('enabled', 'enabled', false)}
       {options.enabled && (
         <>
@@ -68,6 +67,6 @@ export function NotificationSettings({ ctx }: { ctx: Context }) {
           {toggle('notifyOnTaskCompleted', 'completed', true)}
         </>
       )}
-    </Card>
+    </SettingCard>
   )
 }

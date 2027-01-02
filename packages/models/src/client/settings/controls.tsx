@@ -1,51 +1,15 @@
-import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
-import { useObservable, useT } from '@topos/core/client'
-import { cx, Icon, useLayer } from '@topos/ui'
+import { showSettings, useObservable, useT } from '@topos/core/client'
+import { Button, Select, SettingCard, useLayer } from '@topos/ui'
 import { isEnabled, modelName, readModelsConfig, refOf, type ModelRef, type ModelsConfig } from '../../shared/index.ts'
 import { modelsValues } from '../service.ts'
+import { MODELS_SECTION } from './section.ts'
 
 /** The settings of the models, and every later change to them. */
 export function useModelsConfig(ctx: Context): ModelsConfig {
   const values = useObservable(modelsValues(ctx))
   return useMemo(() => readModelsConfig(values), [values])
-}
-
-export interface SelectOption {
-  value: string
-  label: string
-}
-
-export interface SelectProps {
-  label: string
-  value: string
-  options?: readonly SelectOption[]
-  groups?: readonly { label: string; options: readonly SelectOption[] }[]
-  disabled?: boolean
-  onChange(value: string): void
-}
-
-/** One choice among many. */
-export function Select({ label, value, options = [], groups = [], disabled, onChange }: SelectProps) {
-  const list = (items: readonly SelectOption[]) =>
-    items.map((option) => (
-      <option key={option.value} value={option.value}>
-        {option.label}
-      </option>
-    ))
-  return (
-    <span className="topos-models-select">
-      <select aria-label={label} value={value} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
-        {list(options)}
-        {groups.map((group) => (
-          <optgroup key={group.label} label={group.label}>
-            {list(group.options)}
-          </optgroup>
-        ))}
-      </select>
-      <Icon icon="chevronDown" size={14} />
-    </span>
-  )
 }
 
 export interface ModelSelectProps {
@@ -61,23 +25,40 @@ export interface ModelSelectProps {
 export function ModelSelect({ ctx, label, value, none, onChange }: ModelSelectProps) {
   const t = useT(ctx)
   const { providers, chatModels } = useModelsConfig(ctx)
-  const groups = providers.flatMap(({ id, name }) => {
-    const options = chatModels
+  const options = providers.flatMap(({ id, name }) =>
+    chatModels
       .filter((model) => model.providerId === id && isEnabled(model))
-      .map((model) => ({ value: JSON.stringify(refOf(model)), label: modelName(model) }))
-    return options.length ? [{ label: name, options }] : []
-  })
+      .map((model) => ({ value: JSON.stringify(refOf(model)), label: modelName(model), group: name })),
+  )
   const chosen = value ? JSON.stringify({ provider: value.provider, model: value.model }) : ''
-  const known = groups.some(({ options }) => options.some((option) => option.value === chosen))
-  const first = none ?? (known ? undefined : t(groups.length ? 'models.select.choose' : 'models.select.empty'))
+  const known = options.some((option) => option.value === chosen)
+  const first = none ?? (known ? undefined : t(options.length ? 'models.select.choose' : 'models.select.empty'))
   return (
     <Select
       label={label}
       value={known ? chosen : ''}
-      options={first === undefined ? [] : [{ value: '', label: first }]}
-      groups={groups}
-      disabled={groups.length === 0}
+      options={first === undefined ? options : [{ value: '', label: first }, ...options]}
+      disabled={options.length === 0}
       onChange={(next) => onChange(next ? (JSON.parse(next) as ModelRef) : undefined)}
+    />
+  )
+}
+
+/** For the head of a page whose settings need a model: where to add the first one, while there is none. */
+export function NoModels({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const { chatModels } = useModelsConfig(ctx)
+  if (chatModels.some(isEnabled)) return null
+  return (
+    <SettingCard
+      data-tone="notice"
+      title={t('models.none.title')}
+      description={t('models.none.description')}
+      action={
+        <Button size="sm" variant="primary" onClick={() => showSettings(ctx, MODELS_SECTION)}>
+          {t('models.none.action')}
+        </Button>
+      }
     />
   )
 }
@@ -188,60 +169,3 @@ export function SearchSelect({ label, value, options, placeholder, empty, disabl
     </div>
   )
 }
-
-/** A setting whose control takes the whole width, under its name. */
-export function Block({
-  label,
-  aside,
-  children,
-  className,
-}: {
-  label: string
-  aside?: ReactNode
-  children: ReactNode
-  className?: string
-}) {
-  return (
-    <div className={cx('topos-models-block', className)}>
-      <div className="topos-models-block-head">
-        <span className="topos-setting-label">{label}</span>
-        {aside}
-      </div>
-      {children}
-    </div>
-  )
-}
-
-/** A card of settings that belong together. */
-export function Card({
-  title,
-  description,
-  action,
-  children,
-}: {
-  title: string
-  description?: string
-  action?: ReactNode
-  children: ReactNode
-}) {
-  return (
-    <section className="topos-models-card">
-      <div className="topos-models-card-head">
-        <div>
-          <h3 className="topos-models-card-title">{title}</h3>
-          {description && <div className="topos-setting-description">{description}</div>}
-        </div>
-        {action}
-      </div>
-      {children}
-    </section>
-  )
-}
-
-/** What went wrong, at the foot of a form. */
-export const Problem = ({ children }: { children: ReactNode }) =>
-  children ? (
-    <p role="alert" className="topos-models-problem">
-      {children}
-    </p>
-  ) : null

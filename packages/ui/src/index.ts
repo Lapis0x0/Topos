@@ -36,6 +36,21 @@ export {
 export { Ref, type RefProps } from './Ref.tsx'
 export { Decoration, Row, type DotColor, type RowDecoration, type RowLeading, type RowProps, type RowTrailing } from './Row.tsx'
 export { EmptyState, Section, type EmptyStateProps, type SectionProps } from './Section.tsx'
+export {
+  Field,
+  FormError,
+  ListRow,
+  NewTile,
+  NumberField,
+  Select,
+  SettingCard,
+  SettingRow,
+  TextArea,
+  useDraft,
+  type ListRowProps,
+  type SelectOption,
+  type TextAreaProps,
+} from './Settings.tsx'
 export { Tooltip, TooltipBubble, TOOLTIP_DELAY, type TooltipProps } from './Tooltip.tsx'
 
 /**

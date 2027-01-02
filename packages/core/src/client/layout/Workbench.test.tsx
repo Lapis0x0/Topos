@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Context } from '@topos/cordis'
@@ -15,6 +15,7 @@ import { Views, type PageViewProps } from '../framework/views.ts'
 import { Actions } from '../framework/actions.ts'
 import { fileAddresses } from '../framework/files.ts'
 import { CordisContext, FrameworkContext } from '../ui/hooks.ts'
+import { openSearch, SearchView } from '../views/SearchView.tsx'
 import { Workbench } from './Workbench.tsx'
 import { ModalPage } from './ModalPage.tsx'
 import { stacksOf } from './tree.ts'
@@ -162,6 +163,23 @@ describe('workbench', () => {
     act(() => buttons[0]!.click())
     expect(host.querySelector('.topos-dock[data-edge="left"]')).toBe(dock)
     expect(dock.dataset.state).toBe('open')
+  })
+
+  it('takes what is typed right after opening the search, before the next frame', async () => {
+    const { root, host } = await setup()
+    root.views.register({
+      id: 'core.search',
+      title: () => 'Search',
+      patterns: [{ topos: 'search' }],
+      scale: 'page',
+      component: SearchView,
+    })
+    const frame = vi.spyOn(window, 'requestAnimationFrame').mockReturnValue(0)
+    cleanups.push(() => frame.mockRestore())
+    act(() => openSearch(root))
+    const input = host.querySelector('.topos-search-field input')
+    expect(input).not.toBeNull()
+    expect(document.activeElement).toBe(input)
   })
 
   it('closes a tab added to a dock with the middle button, but none that every layout has', async () => {

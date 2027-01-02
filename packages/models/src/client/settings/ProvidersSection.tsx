@@ -3,7 +3,7 @@ import { closestCenter, DndContext, MeasuringStrategy, type DragEndEvent } from 
 import { arrayMove, SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
-import { Button, Icon, IconButton, Switch } from '@topos/ui'
+import { Button, Icon, IconButton, SettingCard, Switch } from '@topos/ui'
 import {
   isEnabled,
   isModel,
@@ -16,7 +16,7 @@ import {
 import { editModels, isChosen, movedWithin, providerRemoved, type Edit } from '../edits.ts'
 import { ChatModelForm } from './ChatModelForm.tsx'
 import { ConnectivityTest } from './ConnectivityTest.tsx'
-import { Card, useModelsConfig } from './controls.tsx'
+import { useModelsConfig } from './controls.tsx'
 import { EmbeddingModelForm } from './EmbeddingModelForm.tsx'
 import { ACTIVITY } from './icons.ts'
 import { ModelTable } from './ModelTable.tsx'
@@ -70,7 +70,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
   }
 
   return (
-    <Card
+    <SettingCard
       title={t('models.providers.title')}
       description={t('models.providers.count', { count: providers.length })}
       action={
@@ -169,7 +169,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
             })}
           </SortableContext>
         </DndContext>
-        {providers.length === 0 && <p className="topos-models-empty">{t('models.providers.empty')}</p>}
+        {providers.length === 0 && <p className="topos-setting-empty">{t('models.providers.empty')}</p>}
       </div>
 
       {open?.dialog === 'pick' && <ProviderPicker ctx={ctx} onPick={(preset) => setOpen({ dialog: 'provider', preset })} onClose={close} />}
@@ -188,7 +188,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
       {open?.dialog === 'chat' && <ChatModelForm ctx={ctx} provider={open.provider} model={open.model} onClose={close} />}
       {open?.dialog === 'embedding' && <EmbeddingModelForm ctx={ctx} provider={open.provider} model={open.model} onClose={close} />}
       {open?.dialog === 'test' && <ConnectivityTest ctx={ctx} provider={open.provider} onClose={close} />}
-    </Card>
+    </SettingCard>
   )
 }
 

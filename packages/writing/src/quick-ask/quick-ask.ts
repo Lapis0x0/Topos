@@ -1,6 +1,7 @@
 import type { Extension } from '@codemirror/state'
 import { type EditorView, ViewPlugin } from '@codemirror/view'
 import type { Context } from '@topos/cordis'
+import { OPEN_MODEL_SETTINGS } from '@topos/models/client'
 import { createElement, type PointerEvent as ReactPointerEvent } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { composerOf } from '../agent.ts'
@@ -8,7 +9,6 @@ import type { Suggestions } from '../completion/suggestions.ts'
 import { readConfig, updateConfig } from '../config.ts'
 import { pathOf, titleOf } from '../editors.ts'
 import { openLayer } from '../layer.ts'
-import { OPEN_MODELS } from '../notices.ts'
 import type { Rewrites } from '../rewrite/rewrites.ts'
 import { columnOf } from '../rewrite/view.ts'
 import { endOf, pick, type Picked } from '../selection/picked.ts'
@@ -114,7 +114,7 @@ export class QuickAsk {
         }),
       openModels: () => {
         this.close({ focus: false })
-        ctx.actions.run(OPEN_MODELS)
+        ctx.actions.run(OPEN_MODEL_SETTINGS)
       },
       busy: (stop) => {
         open.stop = stop

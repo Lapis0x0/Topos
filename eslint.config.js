@@ -37,7 +37,7 @@ const layers = [
 const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
 
 export default tseslint.config(
-  { ignores: ['**/dist/**', '**/lib/**', 'vendor/**', 'docs/plans/**', 'test-results/**', 'playwright-report/**'] },
+  { ignores: ['.claude/**', '**/dist/**', '**/lib/**', 'vendor/**', 'docs/plans/**', 'test-results/**', 'playwright-report/**'] },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   comments.recommended,

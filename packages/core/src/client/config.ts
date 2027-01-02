@@ -114,7 +114,7 @@ export interface SettingsSection {
   /** `<page>`, or `<page>/<tab>` for a tab of a page any plugin registered. */
   id: string
   title: () => string
-  /** Left out by a page that is only its tabs. */
+  /** Left out by a page that is only its tabs. Give one from `lazy`, so that the app starts without it. */
   component?: ComponentType<{ ctx: Context }>
   /** Lower comes first, among the pages or among the tabs of its page. Default 0. */
   order?: number
