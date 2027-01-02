@@ -1,0 +1,204 @@
+@layer views {
+  .topos-writing-group + .topos-writing-group {
+    margin-top: var(--topos-space-6);
+  }
+
+  .topos-writing-group > h3 {
+    margin: 0;
+    font-size: var(--topos-text-lg);
+    font-weight: 600;
+  }
+
+  .topos-writing-group > .topos-setting-description {
+    margin: 4px 0 var(--topos-space-1);
+  }
+
+  .topos-writing-short-field {
+    width: 96px;
+  }
+
+  .topos-writing-count {
+    margin-right: var(--topos-space-3);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-writing-settings textarea.topos-input,
+  .topos-writing-list textarea.topos-input {
+    flex: 1 1 100%;
+    height: auto;
+    padding: 8px 10px;
+    font: inherit;
+    resize: vertical;
+  }
+
+  .topos-writing-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .topos-writing-select > select {
+    height: 32px;
+    padding: 0 28px 0 10px;
+    border: 1px solid var(--topos-line-strong);
+    border-radius: var(--topos-radius-md);
+    outline: none;
+    background: var(--topos-bg);
+    color: var(--topos-text);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .topos-writing-select > select:focus-visible {
+    box-shadow: 0 0 0 3px var(--topos-line);
+  }
+
+  .topos-writing-select > svg {
+    position: absolute;
+    right: 9px;
+    color: var(--topos-icon);
+    pointer-events: none;
+  }
+
+  /* The rules */
+  .topos-writing-rules {
+    padding: var(--topos-space-3) 0;
+    border-bottom: 1px solid var(--topos-line-soft);
+    overflow-x: auto;
+  }
+
+  .topos-writing-rules > table {
+    width: 100%;
+    margin-top: var(--topos-space-2);
+    border-collapse: collapse;
+  }
+
+  .topos-writing-rules th {
+    padding: 4px 8px 4px 0;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+    font-weight: 500;
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  .topos-writing-rules td {
+    padding: 4px 8px 4px 0;
+  }
+
+  .topos-writing-rules .topos-input {
+    width: 100%;
+    min-width: 72px;
+    height: 32px;
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-writing-rules tbody > tr > td:nth-child(3) .topos-input {
+    font-family: var(--topos-font-mono);
+  }
+
+  /* The lists of presets and actions */
+  .topos-writing-list-head {
+    display: flex;
+    gap: var(--topos-space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .topos-writing-list-head p {
+    margin: 2px 0 0;
+  }
+
+  .topos-writing-list {
+    display: flex;
+    flex-direction: column;
+    max-height: 60vh;
+    margin: 0 -8px;
+    padding: 0 8px;
+    overflow-y: auto;
+  }
+
+  .topos-writing-list > .topos-writing-list-head {
+    margin-bottom: var(--topos-space-2);
+  }
+
+  .topos-writing-list-group {
+    padding: 10px 0 4px;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-writing-item {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    height: 36px;
+    padding: 0 4px;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-bg);
+  }
+
+  .topos-writing-item:hover {
+    background: color-mix(in srgb, var(--topos-text) 4%, var(--topos-bg));
+  }
+
+  .topos-writing-item[data-dragging] {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-writing-item[data-hidden] > .topos-writing-item-label {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-writing-item-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-writing-item-note {
+    flex: none;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-writing-item-grip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--topos-radius-xs);
+    background: none;
+    color: var(--topos-icon);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .topos-writing-item-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-3);
+    margin: 4px 0 var(--topos-space-3);
+    padding: var(--topos-space-3) var(--topos-space-4);
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-lg);
+  }
+
+  .topos-writing-item-form .topos-writing-select {
+    align-self: flex-start;
+  }
+
+  .topos-writing-item-form-actions {
+    display: flex;
+    gap: var(--topos-space-2);
+    justify-content: flex-end;
+  }
+}

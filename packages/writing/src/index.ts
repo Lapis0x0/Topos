@@ -13,6 +13,8 @@ import { Rewrites } from './rewrite/rewrites.ts'
 import { selectionCommands, selectionHandlers } from './selection/commands.ts'
 import { selectionToolbar } from './selection/toolbar.ts'
 
+export { WritingSettings } from './settings/WritingSettings.tsx'
+
 /** Writing with a model inside the editor, of notes and of the cards of a whiteboard. */
 export function writingClient(ctx: Context) {
   ctx.i18n.define(writingMessages)
