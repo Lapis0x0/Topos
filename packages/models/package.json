@@ -7,6 +7,7 @@
     "./shared": "./src/shared/index.ts",
     "./host": "./src/host/index.ts",
     "./client": "./src/client/index.ts",
+    "./client/settings": "./src/client/settings/ProvidersSection.tsx",
     "./client/styles.css": "./src/styles/index.css",
     "./testing": "./src/testing/index.ts"
   },

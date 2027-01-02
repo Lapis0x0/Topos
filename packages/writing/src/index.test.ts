@@ -165,7 +165,7 @@ describe('tab completion', () => {
     const { complete, models, notices } = await editor('提出了|')
     models.configured = false
     complete()
-    expect(notices()).toMatchObject([{ action: { id: 'writing.models' } }])
+    expect(notices()).toMatchObject([{ action: { id: 'models.settings' } }])
   })
 
   it('escapes tags in prose, not in code', async () => {

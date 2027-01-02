@@ -1,10 +1,9 @@
 import { useRef } from 'react'
 import type { Context } from '@topos/cordis'
 import { deletePaths, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Switch } from '@topos/ui'
+import { Button, Dialog, IconButton, ListRow, Switch } from '@topos/ui'
 import { SKILLS_FOLDER } from '../../core/assistants/skill.ts'
 import { createSkill, importSkills, SkillImportError } from './import-skill.ts'
-import { ListRow } from './parts.tsx'
 import { toggled, useAssistantSettings, useSkills } from './state.ts'
 
 /** The skills of the vault: notes in folders of their own, which assistants read when a task asks for it. */
@@ -68,7 +67,7 @@ export function SkillsDialog({ ctx, onClose }: { ctx: Context; onClose(): void }
           }}
         />
       </div>
-      <ul className="topos-agents-list">
+      <ul className="topos-list">
         {skills?.map(({ name, description, path = '' }) => (
           <ListRow key={name} title={name} description={description} note={path}>
             <IconButton icon="pencil" size="sm" label={t('agent.skills.open', { name })} onClick={() => open(path)} />
@@ -88,7 +87,7 @@ export function SkillsDialog({ ctx, onClose }: { ctx: Context; onClose(): void }
           </ListRow>
         ))}
       </ul>
-      {skills?.length === 0 && <p className="topos-agents-empty">{t('agent.skills.none', { path: SKILLS_FOLDER })}</p>}
+      {skills?.length === 0 && <p className="topos-setting-empty">{t('agent.skills.none', { path: SKILLS_FOLDER })}</p>}
     </Dialog>
   )
 }

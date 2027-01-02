@@ -1,9 +1,6 @@
 import type { Context } from '@topos/cordis'
-import { ModelError, type Models } from '@topos/models/client'
+import { ModelError, OPEN_MODEL_SETTINGS, type Models } from '@topos/models/client'
 import type { WriterHost } from '../../platform/types.ts'
-
-/** The action of `@topos/writing` that opens where models are set up. */
-const OPEN_MODELS = 'writing.models'
 
 /** The model the person chose for writing. The models may be switched off, and a board does without them then. */
 export function createWriter(ctx: Context): WriterHost {
@@ -13,7 +10,7 @@ export function createWriter(ctx: Context): WriterHost {
     isAvailable: () => models() !== undefined,
     isReady: () => {
       if (models()?.resolve('writing')) return true
-      const action = ctx.actions.get(OPEN_MODELS) && { id: OPEN_MODELS, label: t('chooseModel') }
+      const action = ctx.actions.get(OPEN_MODEL_SETTINGS) && { id: OPEN_MODEL_SETTINGS, label: t('chooseModel') }
       ctx.notifications.show({ message: t('noModel'), action, timeout: 10_000 })
       return false
     },

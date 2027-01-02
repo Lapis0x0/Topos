@@ -1,12 +1,13 @@
+import { lazy } from 'react'
 import type { Context } from '@topos/cordis'
 import { parseAddress, settingsAddress, toposAddress, type Descriptor } from '@topos/core/client'
-import { KnowledgeSettings } from './KnowledgeSettings.tsx'
 import { knowledgeMessages } from './messages.ts'
 import { Knowledge } from './service.ts'
 import { SETTINGS_SECTION, SimilarView } from './SimilarView.tsx'
 
+const KnowledgeSettings = lazy(async () => ({ default: (await import('./KnowledgeSettings.tsx')).KnowledgeSettings }))
+
 export { Knowledge } from './service.ts'
-export { KnowledgeSettings } from './KnowledgeSettings.tsx'
 
 const SIMILAR = 'similar'
 const address = () => toposAddress(SIMILAR)

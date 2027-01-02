@@ -1,17 +1,18 @@
+import { lazy } from 'react'
 import type { Context } from '@topos/cordis'
 import type { Descriptor } from '@topos/core/client'
 import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
-import { AgentSettings } from './AgentSettings.tsx'
 import { ChatPage } from './ChatPage.tsx'
-import { ModelSettings } from './ModelSettings.tsx'
 import { CHAT_TYPE, chatAddress, openChat } from './open-chat.ts'
-import { OtherSettings } from './OtherSettings.tsx'
 import { Agent } from './service.ts'
 
+const AgentSettings = lazy(async () => ({ default: (await import('./AgentSettings.tsx')).AgentSettings }))
+const ModelSettings = lazy(async () => ({ default: (await import('./ModelSettings.tsx')).ModelSettings }))
+const OtherSettings = lazy(async () => ({ default: (await import('./OtherSettings.tsx')).OtherSettings }))
+
 export type { ComposeDraft } from '../shared/compose.ts'
-export { AgentsSettings } from './agents/AgentsSettings.tsx'
 export type { AgentMode, EmbeddedConversation, EmbeddedMessage } from './embedded.ts'
 export { type ComposerExtraMode, ConversationComposer, type ConversationComposerProps } from './ConversationComposer.tsx'
 export { ConversationTimeline } from './ConversationTimeline.tsx'

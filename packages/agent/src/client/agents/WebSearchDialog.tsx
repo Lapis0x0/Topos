@@ -1,7 +1,20 @@
 import { useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Menu, Switch, TextField } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import {
+  Button,
+  Dialog,
+  FormError,
+  IconButton,
+  ListRow,
+  Menu,
+  NumberField,
+  Select,
+  SettingRow,
+  Switch,
+  TextArea,
+  TextField,
+} from '@topos/ui'
 import {
   activeProvider,
   newWebSearchProvider,
@@ -12,8 +25,6 @@ import {
   ZHIPU_ENGINES,
   ZHIPU_RECENCIES,
 } from '../../core/web-search/types.ts'
-import { NumberField } from './NumberField.tsx'
-import { ListRow, Select, TextArea } from './parts.tsx'
 import { attempt, failure } from './state.ts'
 
 /** Where the web is searched, and how much of it the model gets. */
@@ -42,13 +53,13 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
       {settings && (
         <>
           <section>
-            <div className="topos-agents-heading-row">
-              <h4 className="topos-agents-capability-title">{t('agent.webSearch.providers')}</h4>
+            <div className="topos-list-head">
+              <h4 className="topos-setting-label">{t('agent.webSearch.providers')}</h4>
               <Button size="sm" icon="plus" onClick={(event) => setMenu(event.currentTarget)}>
                 {t('agent.webSearch.add')}
               </Button>
             </div>
-            <ul className="topos-agents-list">
+            <ul className="topos-list">
               {settings.providers.map((provider) => {
                 const chosen = provider.id === activeProvider(settings)?.id
                 return (
@@ -85,7 +96,7 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
                 )
               })}
             </ul>
-            {settings.providers.length === 0 && <p className="topos-agents-empty">{t('agent.webSearch.none')}</p>}
+            {settings.providers.length === 0 && <p className="topos-setting-empty">{t('agent.webSearch.none')}</p>}
           </section>
           {(
             [
@@ -237,9 +248,7 @@ function ProviderDialog({
       onClose={onClose}
       actions={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('agent.assistants.cancel')}
-          </Button>
+          <Button onClick={onClose}>{t('agent.assistants.cancel')}</Button>
           <Button variant="primary" onClick={() => void save()}>
             {t('agent.assistants.save')}
           </Button>
@@ -252,13 +261,14 @@ function ProviderDialog({
       {provider.type === 'bing' && <p className="topos-setting-description">{t('agent.webSearch.bingDescription')}</p>}
       {FIELDS[provider.type].map((field) =>
         field.kind === 'prompt' ? (
-          <TextArea
-            key={field.key}
-            label={t(`agent.webSearch.field.${field.key}`)}
-            rows={4}
-            value={String(draft[field.key])}
-            onChange={(text) => set(field.key, text)}
-          />
+          <SettingRow key={field.key} stacked label={t(`agent.webSearch.field.${field.key}`)}>
+            <TextArea
+              label={t(`agent.webSearch.field.${field.key}`)}
+              rows={4}
+              value={String(draft[field.key])}
+              onChange={(text) => set(field.key, text)}
+            />
+          </SettingRow>
         ) : (
           <SettingRow
             key={field.key}
@@ -269,11 +279,7 @@ function ProviderDialog({
           </SettingRow>
         ),
       )}
-      {error && (
-        <p className="topos-field-note" data-tone="danger" role="alert">
-          {error}
-        </p>
-      )}
+      <FormError>{error}</FormError>
     </Dialog>
   )
 }

@@ -1,10 +1,10 @@
 import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
-import { useState, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
-import { Button, Dialog, Icon, Tooltip, type IconSource } from '@topos/ui'
+import { Button, Dialog, Icon, IconButton, ListRow, type IconSource } from '@topos/ui'
 
 const GRIP: IconSource = { path: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01' }
 const COPY: IconSource = {
@@ -84,7 +84,7 @@ export function ListEditor<T extends { id: string }>({
     <div className="topos-writing-item-form">
       {form(editing, (patch) => setEditing({ ...editing, ...patch }))}
       <div className="topos-writing-item-form-actions">
-        <Button size="sm" variant="ghost" onClick={() => setEditing(null)}>
+        <Button size="sm" onClick={() => setEditing(null)}>
           {t('writing.cancel')}
         </Button>
         <Button
@@ -122,26 +122,27 @@ export function ListEditor<T extends { id: string }>({
         </>
       }
     >
-      <div className="topos-writing-list">
-        <div className="topos-writing-list-head">
-          <p className="topos-setting-description">{description}</p>
-          <Button size="sm" icon="plus" onClick={() => setEditing(create())}>
-            {t('writing.list.add')}
-          </Button>
-        </div>
-        {adding && editor}
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-          <SortableContext items={items.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+      <div className="topos-list-head">
+        <p className="topos-setting-text topos-setting-description">{description}</p>
+        <Button size="sm" icon="plus" onClick={() => setEditing(create())}>
+          {t('writing.list.add')}
+        </Button>
+      </div>
+      {adding && editor}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
+        <SortableContext items={items.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+          <ul className="topos-list">
             {items.map((item, index) => {
               const shown = show(item)
               const open = editing?.id === item.id
               const heads = shown.group !== undefined && (index === 0 || show(items[index - 1]!).group !== shown.group)
               return (
-                <div key={item.id}>
-                  {heads && <div className="topos-writing-list-group">{shown.group}</div>}
+                <Fragment key={item.id}>
+                  {heads && <li className="topos-writing-list-group">{shown.group}</li>}
                   <Row item={shown} sortable={editing === null} dragLabel={t('writing.list.drag', { name: shown.label })}>
                     {shown.shown !== undefined && toggle && (
-                      <ItemButton
+                      <IconButton
+                        size="sm"
                         icon={shown.shown ? SHOWN : HIDDEN}
                         label={t(shown.shown ? 'writing.list.hide' : 'writing.list.show')}
                         onClick={() => save(items.map((other) => (other.id === item.id ? toggle(item) : other)))}
@@ -149,13 +150,15 @@ export function ListEditor<T extends { id: string }>({
                     )}
                     {!shown.fixed && (
                       <>
-                        <ItemButton
+                        <IconButton
+                          size="sm"
                           icon={open ? 'close' : 'pencil'}
                           label={t(open ? 'writing.cancel' : 'writing.list.edit')}
                           onClick={() => setEditing(open ? null : item)}
                         />
-                        <ItemButton icon={COPY} label={t('writing.list.copy')} onClick={() => save([...items, copy(item)])} />
-                        <ItemButton
+                        <IconButton size="sm" icon={COPY} label={t('writing.list.copy')} onClick={() => save([...items, copy(item)])} />
+                        <IconButton
+                          size="sm"
                           icon="trash"
                           label={t('writing.list.remove')}
                           onClick={() => save(items.filter(({ id }) => id !== item.id))}
@@ -163,13 +166,13 @@ export function ListEditor<T extends { id: string }>({
                       </>
                     )}
                   </Row>
-                  {open && editor}
-                </div>
+                  {open && <li>{editor}</li>}
+                </Fragment>
               )
             })}
-          </SortableContext>
-        </DndContext>
-      </div>
+          </ul>
+        </SortableContext>
+      </DndContext>
     </Dialog>
   )
 }
@@ -177,32 +180,25 @@ export function ListEditor<T extends { id: string }>({
 function Row({ item, sortable, dragLabel, children }: { item: ListItem; sortable: boolean; dragLabel: string; children: ReactNode }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !sortable })
   return (
-    <div
+    <ListRow
       ref={setNodeRef}
       className="topos-writing-item"
       data-item={item.id}
       data-dragging={isDragging || undefined}
       data-hidden={item.shown === false || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
+      leading={
+        <>
+          <button type="button" className="topos-grip" {...attributes} {...listeners} aria-label={dragLabel}>
+            <Icon icon={GRIP} size={15} />
+          </button>
+          {item.icon && <Icon icon={item.icon} size={15} />}
+        </>
+      }
+      title={item.label}
+      note={item.note}
     >
-      <button type="button" className="topos-writing-item-grip" {...attributes} {...listeners} aria-label={dragLabel}>
-        <Icon icon={GRIP} size={15} />
-      </button>
-      {item.icon && <Icon icon={item.icon} size={15} />}
-      <span className="topos-writing-item-label">{item.label}</span>
-      {item.note && <span className="topos-writing-item-note">{item.note}</span>}
-      <span className="topos-writing-toolbar-space" />
       {children}
-    </div>
-  )
-}
-
-function ItemButton({ icon, label, onClick }: { icon: IconSource; label: string; onClick(): void }) {
-  return (
-    <Tooltip label={label}>
-      <button type="button" className="topos-writing-panel-button" aria-label={label} onClick={onClick}>
-        <Icon icon={icon} size={14} />
-      </button>
-    </Tooltip>
+    </ListRow>
   )
 }

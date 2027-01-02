@@ -49,7 +49,7 @@ export function ModelTable<T extends ChatModel | EmbeddingModel>({
         <div className="topos-models-list-actions">{actions}</div>
       </div>
       {models.length === 0 ? (
-        <p className="topos-models-empty">{empty}</p>
+        <p className="topos-setting-empty">{empty}</p>
       ) : (
         <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
           <SortableContext items={ids} strategy={verticalListSortingStrategy}>

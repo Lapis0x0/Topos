@@ -1464,6 +1464,7 @@
 
   .topos-settings-body {
     flex: 1;
+    min-width: 0;
     max-width: 720px;
     padding: var(--topos-space-5) var(--topos-space-6);
   }
@@ -1480,31 +1481,12 @@
     scrollbar-width: none;
   }
 
-  .topos-setting,
   .topos-hotkey {
     display: flex;
     align-items: center;
     gap: var(--topos-space-3);
-    padding: var(--topos-space-3) 0;
-    border-bottom: 1px solid var(--topos-line-soft);
-  }
-
-  .topos-hotkey {
     padding: var(--topos-space-2) 0;
-  }
-
-  .topos-setting-text {
-    flex: 1;
-    min-width: 0;
-  }
-
-  /* in a narrow page the control goes below its name instead of squeezing it */
-  .topos-setting {
-    flex-wrap: wrap;
-  }
-
-  .topos-setting > .topos-setting-text {
-    flex: 1 1 150px;
+    border-bottom: 1px solid var(--topos-line-soft);
   }
 
   .topos-note-sample {
@@ -1513,20 +1495,6 @@
     border-bottom: 1px solid var(--topos-line-soft);
     font-size: var(--topos-note-size);
     line-height: var(--topos-leading-body);
-  }
-
-  .topos-setting-label {
-    font-weight: 500;
-  }
-
-  .topos-setting-description {
-    margin-top: 2px;
-    color: var(--topos-text-faint);
-    font-size: var(--topos-text-sm);
-  }
-
-  .topos-setting-description[data-tone='danger'] {
-    color: var(--topos-danger-text);
   }
 
   .topos-hotkey-recording {

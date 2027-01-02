@@ -1,124 +1,16 @@
 /* The settings of the models, laid out as in YOLO and drawn with Topos's tokens. */
 @layer views {
-  /* Cards */
-  .topos-models-card {
-    padding: var(--topos-space-4);
-    border-radius: var(--topos-radius-lg);
-    box-shadow: var(--topos-shadow-flat);
-  }
-
-  .topos-models-card + .topos-models-card {
-    margin-top: var(--topos-space-4);
-  }
-
-  .topos-models-card-head {
-    display: flex;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: var(--topos-space-3);
-    margin-bottom: var(--topos-space-3);
-  }
-
-  .topos-models-card-title {
-    margin: 0;
-    font-size: var(--topos-text-lg);
-    font-weight: 600;
-  }
-
-  .topos-models-card > .topos-setting:last-child,
-  .topos-models-form > .topos-setting:last-child {
-    border-bottom: 0;
-  }
-
-  .topos-models-empty {
-    margin: 0;
-    padding: var(--topos-space-3);
-    color: var(--topos-text-faint);
-    font-size: var(--topos-text-sm);
-    text-align: center;
-  }
-
-  .topos-models-mono,
   .topos-models-count {
     font-family: var(--topos-font-mono);
     font-size: var(--topos-text-xs);
-  }
-
-  .topos-models-count {
     color: var(--topos-text-faint);
     font-weight: 400;
     white-space: nowrap;
   }
 
-  .topos-models-problem {
-    margin: var(--topos-space-3) 0 0;
-    color: var(--topos-danger-text);
-    font-size: var(--topos-text-sm);
-    overflow-wrap: anywhere;
-  }
-
-  .topos-models-badge {
-    display: inline-flex;
-    padding: 1px 6px;
-    border-radius: var(--topos-radius-xs);
-    background: var(--topos-tint-gray);
-    color: var(--topos-text-faint);
-    font-size: 11px;
-    line-height: 16px;
-    white-space: nowrap;
-  }
-
-  .topos-models-badge[data-tone='orange'] {
-    background: var(--topos-tint-orange);
-    color: color-mix(in srgb, var(--topos-dot-orange) 75%, var(--topos-text));
-  }
-
-  .topos-models-badge[data-tone='purple'] {
-    background: var(--topos-tint-purple);
-    color: color-mix(in srgb, var(--topos-dot-purple) 75%, var(--topos-text));
-  }
-
   /* Controls */
-  .topos-models-select {
-    position: relative;
-    display: inline-flex;
-    align-items: center;
-    max-width: 260px;
-  }
-
-  .topos-models-select > select {
-    width: 100%;
-    height: var(--topos-control-height);
-    padding: 0 28px 0 10px;
-    border: 1px solid var(--topos-line-strong);
-    border-radius: var(--topos-radius-md);
-    background: var(--topos-bg);
-    color: var(--topos-text);
-    font: inherit;
-    font-size: var(--topos-text-sm);
-    text-overflow: ellipsis;
-    appearance: none;
-  }
-
-  .topos-models-select > select:focus-visible {
-    box-shadow: var(--topos-focus-ring);
-    outline: none;
-  }
-
-  .topos-models-select > select:disabled {
-    opacity: 0.5;
-  }
-
-  .topos-models-select > .topos-icon {
-    position: absolute;
-    right: 9px;
-    color: var(--topos-icon);
-    pointer-events: none;
-  }
-
   .topos-input.topos-models-number {
     width: 110px;
-    height: var(--topos-control-height);
   }
 
   .topos-models-search-select {
@@ -415,47 +307,12 @@
   }
 
   /* Forms */
-  .topos-models-form :is(.topos-setting, .topos-models-block):has(:required) .topos-setting-label::after {
-    color: var(--topos-danger-text);
-    content: ' *';
-  }
-
-  .topos-models-form .topos-setting-control {
-    display: flex;
-    align-items: center;
-    gap: var(--topos-space-2);
-  }
-
-  .topos-models-form .topos-setting-control > .topos-input:not(.topos-models-number) {
-    width: 260px;
-  }
-
-  .topos-models-form .topos-input,
-  .topos-models-picker .topos-input,
-  .topos-models-batch .topos-input {
-    font: inherit;
-    font-size: var(--topos-text-sm);
-  }
-
   .topos-models-form input[type='range'] {
     width: 160px;
     accent-color: var(--topos-ink);
   }
 
-  .topos-models-block {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    padding: var(--topos-space-3) 0;
-    border-bottom: 1px solid var(--topos-line-soft);
-  }
-
-  .topos-models-block-head {
-    display: flex;
-    justify-content: space-between;
-  }
-
-  .topos-models-block-head > a {
+  .topos-models-form .topos-setting > a {
     color: var(--topos-text-soft);
     font-size: var(--topos-text-sm);
   }
@@ -466,22 +323,6 @@
   }
 
   .topos-models-key > .topos-input {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .topos-models-block .topos-models-mono {
-    overflow-wrap: anywhere;
-  }
-
-  .topos-models-pair {
-    display: flex;
-    align-items: center;
-    gap: var(--topos-space-2);
-    padding: var(--topos-space-2) 0 0;
-  }
-
-  .topos-models-pair > .topos-input {
     flex: 1;
     min-width: 0;
   }
@@ -566,7 +407,7 @@
     opacity: 0.55;
   }
 
-  .topos-models-batch-row > .topos-models-mono {
+  .topos-models-batch-row > .topos-mono {
     flex: 1;
     min-width: 0;
     overflow-wrap: anywhere;
@@ -834,7 +675,7 @@
     white-space: nowrap;
   }
 
-  .topos-models-test-name > .topos-models-mono {
+  .topos-models-test-name > .topos-mono {
     color: var(--topos-text-faint);
   }
 

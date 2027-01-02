@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, Icon, IconButton, SegmentedControl, Switch } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, Dialog, FormError, Icon, IconButton, SegmentedControl, Select, SettingRow, Switch } from '@topos/ui'
 import {
   isModel,
   PARAMETER_TYPES,
@@ -14,7 +14,7 @@ import {
   type ThinkingStyle,
 } from '../../shared/index.ts'
 import { chatModelReplaced, editModels } from '../edits.ts'
-import { Problem, SearchSelect, Select, useModelsConfig } from './controls.tsx'
+import { SearchSelect, useModelsConfig } from './controls.tsx'
 import { useAvailable, useKnown } from './useAvailable.ts'
 
 interface FormProps {
@@ -107,7 +107,7 @@ export function ChatModelForm({ ctx, provider, model: edited, onClose }: FormPro
           }
         />
       )}
-      <Problem>{problem}</Problem>
+      <FormError>{problem}</FormError>
     </Dialog>
   )
 }
@@ -265,7 +265,7 @@ function Single({ ctx, id, provider, model: edited, available, onProblem, onSubm
           </Button>
         </SettingRow>
         {parameters.map((parameter, index) => (
-          <div key={index} className="topos-models-pair">
+          <div key={index} className="topos-pair">
             <input
               className="topos-input"
               aria-label={t('models.parameters.key')}
@@ -441,9 +441,9 @@ function Batch({
         </div>
         <div className="topos-models-batch-rows">
           {loading ? (
-            <p className="topos-models-empty">{t('models.loading')}</p>
+            <p className="topos-setting-empty">{t('models.loading')}</p>
           ) : found.length === 0 ? (
-            <p className="topos-models-empty">
+            <p className="topos-setting-empty">
               {error && !models.length ? t('models.availableFailed', { reason: error }) : t('models.noMatch')}
             </p>
           ) : (
@@ -459,8 +459,8 @@ function Batch({
                     onChoose(next)
                   }}
                 />
-                <span className="topos-models-mono">{model}</span>
-                {added.has(model) && <span className="topos-models-badge">{t('models.added')}</span>}
+                <span className="topos-mono">{model}</span>
+                {added.has(model) && <span className="topos-badge">{t('models.added')}</span>}
               </label>
             ))
           )}

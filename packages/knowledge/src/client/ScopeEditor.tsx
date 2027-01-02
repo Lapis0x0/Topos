@@ -159,7 +159,7 @@ export function ScopeEditor({
         </>
       }
     >
-      <p className="topos-knowledge-hint">{t('editor.subtitle')}</p>
+      <p className="topos-setting-description">{t('editor.subtitle')}</p>
       <p className="topos-knowledge-scope-status">
         {scopeText(t, rules)}
         {rules.length > 0 && (
@@ -178,7 +178,7 @@ export function ScopeEditor({
         {shown.length > 0 ? (
           render(shown, 0)
         ) : (
-          <p className="topos-knowledge-hint">{t(onlyRules && !lowered ? 'editor.noRules' : 'editor.noMatch')}</p>
+          <p className="topos-setting-description">{t(onlyRules && !lowered ? 'editor.noRules' : 'editor.noMatch')}</p>
         )}
       </div>
     </Dialog>

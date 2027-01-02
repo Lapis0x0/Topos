@@ -29,7 +29,6 @@
 @import './cli-chat-surface.css' layer(views.agent);
 @import './runtime-badge.css' layer(views.agent);
 @import './rail-menu.css' layer(views.agent);
-@import './settings.css' layer(views.agent);
 @import './agents-settings.css' layer(views.agent);
 @import './motion.css' layer(views);
 @import './markdown.css';

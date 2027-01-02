@@ -1,7 +1,21 @@
 import { useEffect, useState, type MouseEvent } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow } from '@topos/core/client'
-import { Button, Dialog, Icon, IconButton, Menu, Switch, TextField, type MenuEntry } from '@topos/ui'
+import { showSettings } from '@topos/core/client'
+import { MODELS_SECTION } from '@topos/models/client'
+import {
+  Button,
+  Dialog,
+  Icon,
+  IconButton,
+  Menu,
+  NewTile,
+  NumberField,
+  Select,
+  SettingCard,
+  SettingRow,
+  Switch,
+  type MenuEntry,
+} from '@topos/ui'
 import { LOCAL_EMBEDDING_PROVIDER, getLocalEmbeddingCatalogEntry } from '../domain/catalog.ts'
 import { rulesFromScope } from '../domain/scopeRules.ts'
 import type { KnowledgeBase } from '../domain/types.ts'
@@ -129,10 +143,8 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
 
   return (
     <div className="topos-knowledge-settings">
-      <p className="topos-knowledge-hint">{t('settings.desc')}</p>
-
-      <div
-        className="topos-knowledge-status"
+      <section
+        className="topos-setting-card topos-knowledge-status"
         data-busy={busy || undefined}
         data-off={!enabled || undefined}
         data-warn={gone || !!absent || undefined}
@@ -200,23 +212,26 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
             </>
           )}
         </div>
-      </div>
+      </section>
 
-      <div className={enabled ? undefined : 'topos-knowledge-dimmed'}>
-        <div className="topos-knowledge-divider">
-          <span>{t('title')}</span>
+      <SettingCard
+        data-off={!enabled || undefined}
+        title={t('title')}
+        description={t('settings.desc')}
+        action={
           <Button size="sm" variant="primary" onClick={() => setEditing({})}>
             {t('new')}
           </Button>
-        </div>
-        <div className="topos-knowledge-grid">
+        }
+      >
+        <div className="topos-tiles">
           {bases.map((base) => {
             const count = stats[base.id]
             const run = runs[base.id]
             const kind = badge(base)
             const note = problem(run)
             return (
-              <article key={base.id} className="topos-knowledge-base" data-base={base.id} data-state={kind}>
+              <article key={base.id} className="topos-tile topos-knowledge-base" data-base={base.id} data-state={kind}>
                 <div className="topos-knowledge-base-head">
                   <button type="button" className="topos-knowledge-base-name" onClick={() => setEditing({ base })}>
                     {base.name}
@@ -263,21 +278,16 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
               </article>
             )
           })}
-          <button type="button" className="topos-knowledge-create" onClick={() => setEditing({})}>
-            <Icon icon="plus" size={20} />
-            {t('new')}
-          </button>
+          <NewTile label={t('new')} onClick={() => setEditing({})} />
         </div>
-      </div>
+      </SettingCard>
 
-      <div className="topos-knowledge-divider">
-        <span>{t('embeddingModelShelf')}</span>
-        <small>{t('embeddingModelShelfDesc')}</small>
-      </div>
-      <div className="topos-knowledge-models">
-        <ApiRow knowledge={knowledge} />
-        <LocalShelf knowledge={knowledge} />
-      </div>
+      <SettingCard title={t('embeddingModelShelf')} description={t('embeddingModelShelfDesc')}>
+        <div className="topos-knowledge-models">
+          <ApiRow knowledge={knowledge} />
+          <LocalShelf knowledge={knowledge} />
+        </div>
+      </SettingCard>
 
       <Advanced knowledge={knowledge} />
 
@@ -290,7 +300,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
 
 /** An API model is chosen first and used only when confirmed: changing the model means building the index anew. */
 function ApiRow({ knowledge }: { knowledge: Knowledge }) {
-  const { t, settings, apiModels } = useKnowledge(knowledge)
+  const { ctx, t, settings, apiModels } = useKnowledge(knowledge)
   const current = apiModels.find((model) => model.provider === settings.embedding?.provider && model.model === settings.embedding.model)
   const value = (model: { provider: string; model: string }) => JSON.stringify([model.provider, model.model])
   const [chosen, setChosen] = useState<string>()
@@ -301,18 +311,12 @@ function ApiRow({ knowledge }: { knowledge: Knowledge }) {
         <div className="topos-knowledge-model-name">
           {t('apiRow')}
           {apiModels.length > 0 && (
-            <select
-              className="topos-input"
-              aria-label={t('apiRow')}
+            <Select
+              label={t('apiRow')}
               value={value(pending!)}
-              onChange={(event) => setChosen(event.target.value)}
-            >
-              {apiModels.map((model) => (
-                <option key={value(model)} value={value(model)}>
-                  {model.label}
-                </option>
-              ))}
-            </select>
+              options={apiModels.map((model) => ({ value: value(model), label: model.label }))}
+              onChange={setChosen}
+            />
           )}
         </div>
         <div className="topos-knowledge-model-meta">
@@ -320,65 +324,23 @@ function ApiRow({ knowledge }: { knowledge: Knowledge }) {
         </div>
       </div>
       <div className="topos-knowledge-model-side">
-        <Button
-          size="sm"
-          variant="ghost"
-          disabled={!pending || pending === current}
-          onClick={() => pending && void knowledge.update({ embedding: { provider: pending.provider, model: pending.model } })}
-        >
-          {t('setAsCurrent')}
-        </Button>
+        {!pending ? (
+          <Button size="sm" onClick={() => showSettings(ctx, MODELS_SECTION)}>
+            {t('apiRowAdd')}
+          </Button>
+        ) : pending === current ? (
+          <span className="topos-badge">{t('current')}</span>
+        ) : (
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => void knowledge.update({ embedding: { provider: pending.provider, model: pending.model } })}
+          >
+            {t('setAsCurrent')}
+          </Button>
+        )}
       </div>
     </div>
-  )
-}
-
-function NumberRow({
-  label,
-  description,
-  value,
-  integer,
-  min,
-  max,
-  onChange,
-}: {
-  label: string
-  description: string
-  value: number
-  integer?: boolean
-  min: number
-  max?: number
-  onChange(value: number): void
-}) {
-  const [draft, setDraft] = useState(String(value))
-  const parse = (text: string) => {
-    const number = Number(text)
-    return text.trim() !== '' &&
-      Number.isFinite(number) &&
-      (!integer || Number.isInteger(number)) &&
-      number >= min &&
-      number <= (max ?? Infinity)
-      ? number
-      : null
-  }
-  return (
-    <SettingRow label={label} description={description}>
-      <TextField
-        className="topos-knowledge-number"
-        label={label}
-        showLabel={false}
-        inputMode="decimal"
-        value={draft}
-        onChange={setDraft}
-        // applied when done typing: a chunk size of "1" on the way to "1000" must not reach the index
-        onBlur={() => {
-          const next = parse(draft)
-          if (next === null) setDraft(String(value))
-          else if (next !== value) onChange(next)
-        }}
-        onKeyDown={(event) => event.key === 'Enter' && event.currentTarget.blur()}
-      />
-    </SettingRow>
   )
 }
 
@@ -386,7 +348,7 @@ function Advanced({ knowledge }: { knowledge: Knowledge }) {
   const { t, settings } = useKnowledge(knowledge)
   const [open, setOpen] = useState(false)
   return (
-    <div className="topos-knowledge-advanced">
+    <section className="topos-setting-card topos-knowledge-advanced">
       <button type="button" className="topos-knowledge-advanced-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon icon={open ? 'chevronDown' : 'chevronRight'} size={12} />
         {t('advanced')}
@@ -396,46 +358,39 @@ function Advanced({ knowledge }: { knowledge: Knowledge }) {
           <SettingRow label={t('indexPdf')} description={t('indexPdfDesc')}>
             <Switch label={t('indexPdf')} checked={settings.indexPdf} onChange={(indexPdf) => void knowledge.update({ indexPdf })} />
           </SettingRow>
-          <NumberRow
-            key={settings.chunkSize}
-            label={t('chunkSize')}
-            description={t('chunkSizeDesc')}
-            value={settings.chunkSize}
-            integer
-            min={100}
-            onChange={(chunkSize) => void knowledge.update({ chunkSize })}
-          />
-          <NumberRow
-            key={settings.minSimilarity}
-            label={t('minSimilarity')}
-            description={t('minSimilarityDesc')}
-            value={settings.minSimilarity}
-            min={0}
-            max={1}
-            onChange={(minSimilarity) => void knowledge.update({ minSimilarity })}
-          />
-          <NumberRow
-            key={settings.limit}
-            label={t('limit')}
-            description={t('limitDesc')}
-            value={settings.limit}
-            integer
-            min={1}
-            onChange={(limit) => void knowledge.update({ limit })}
-          />
-          <NumberRow
-            key={settings.concurrency}
-            label={t('concurrency')}
-            description={t('concurrencyDesc')}
-            value={settings.concurrency}
-            integer
-            min={1}
-            max={24}
-            onChange={(concurrency) => void knowledge.update({ concurrency })}
-          />
+          <SettingRow label={t('chunkSize')} description={t('chunkSizeDesc')}>
+            <NumberField
+              label={t('chunkSize')}
+              value={settings.chunkSize}
+              min={100}
+              onChange={(chunkSize) => void knowledge.update({ chunkSize })}
+            />
+          </SettingRow>
+          <SettingRow label={t('minSimilarity')} description={t('minSimilarityDesc')}>
+            <NumberField
+              label={t('minSimilarity')}
+              value={settings.minSimilarity}
+              min={0}
+              max={1}
+              decimal
+              onChange={(minSimilarity) => void knowledge.update({ minSimilarity })}
+            />
+          </SettingRow>
+          <SettingRow label={t('limit')} description={t('limitDesc')}>
+            <NumberField label={t('limit')} value={settings.limit} min={1} onChange={(limit) => void knowledge.update({ limit })} />
+          </SettingRow>
+          <SettingRow label={t('concurrency')} description={t('concurrencyDesc')}>
+            <NumberField
+              label={t('concurrency')}
+              value={settings.concurrency}
+              min={1}
+              max={24}
+              onChange={(concurrency) => void knowledge.update({ concurrency })}
+            />
+          </SettingRow>
         </>
       )}
-    </div>
+    </section>
   )
 }
 
@@ -448,7 +403,7 @@ function DataDialog({ knowledge, onClose }: { knowledge: Knowledge; onClose(): v
   const currentKey = settings.embedding && embeddingKey(settings.embedding)
   return (
     <Dialog title={t('manageData')} width="wide" onClose={onClose} actions={<Button onClick={onClose}>{t('close')}</Button>}>
-      {data?.length === 0 && <p className="topos-knowledge-hint">{t('noIndexData')}</p>}
+      {data?.length === 0 && <p className="topos-setting-empty">{t('noIndexData')}</p>}
       {data?.map(({ kbId, key, bytes }) => (
         <SettingRow
           key={`${kbId}/${key}`}

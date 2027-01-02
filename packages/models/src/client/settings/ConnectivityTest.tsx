@@ -46,7 +46,7 @@ export function ConnectivityTest({ ctx, provider, onClose }: { ctx: Context; pro
     <div key={item.id} className="topos-models-test-row" data-model={model.model}>
       <div className="topos-models-test-name">
         <div>{modelName(model)}</div>
-        <div className="topos-models-mono">{model.model}</div>
+        <div className="topos-mono">{model.model}</div>
       </div>
       <Measure ctx={ctx} result={results[item.id]} />
       <Status ctx={ctx} result={results[item.id]} />
@@ -65,7 +65,7 @@ export function ConnectivityTest({ ctx, provider, onClose }: { ctx: Context; pro
 
   return (
     <Dialog title={t('models.test.title')} width="wide" actions={<Button onClick={onClose}>{t('models.close')}</Button>} onClose={onClose}>
-      <p className="topos-models-mono topos-models-test-provider">
+      <p className="topos-mono topos-models-test-provider">
         {provider.name} · {provider.baseUrl}
       </p>
       <div className="topos-models-test-summary">
@@ -95,7 +95,7 @@ export function ConnectivityTest({ ctx, provider, onClose }: { ctx: Context; pro
           </Button>
         )}
       </div>
-      {total === 0 && <p className="topos-models-empty">{t('models.test.empty')}</p>}
+      {total === 0 && <p className="topos-setting-empty">{t('models.test.empty')}</p>}
       {chat.length > 0 && (
         <h3 className="topos-models-test-group">
           {t('models.chat.title')} <span className="topos-models-count">{chat.length}</span>

@@ -1,5 +1,6 @@
 /** The texts by key; `index.ts` puts `models.` before each. */
 export const en: Record<string, string> = {
+  open: 'Set up models',
   add: 'Add',
   save: 'Save',
   cancel: 'Cancel',
@@ -15,6 +16,9 @@ export const en: Record<string, string> = {
   searchModels: 'Search models…',
   available: 'Available models (fetched automatically)',
   availableFailed: 'Could not fetch the models: {reason}',
+  'none.title': 'No chat model yet',
+  'none.description': 'Add a provider and a chat model under Models first. What is set here works once there is one.',
+  'none.action': 'Add a model',
   'select.choose': 'Choose a model',
   'select.empty': 'No models yet',
   'chosen.keep': 'This model is in use. Choose another default model before deleting it.',
