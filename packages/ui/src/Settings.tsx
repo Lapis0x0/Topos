@@ -12,7 +12,7 @@ import { cx } from './Button.tsx'
 import { TextField } from './Field.tsx'
 import { Icon } from './Icon.tsx'
 
-/** Settings that belong together: a name, what they are for, then a row for each. */
+/** Settings that belong together: a name and what they are for if the page does not say, then a panel with a row for each. */
 export function SettingCard({
   title,
   description,
@@ -20,22 +20,24 @@ export function SettingCard({
   children,
   ...rest
 }: {
-  title: string
+  title?: string
   description?: string
   /** At the right of the title. */
   action?: ReactNode
   children?: ReactNode
 } & Omit<HTMLAttributes<HTMLElement>, 'title'>) {
   return (
-    <section {...rest} className={cx('topos-setting-card', rest.className)}>
-      <div className="topos-setting-card-head">
-        <div className="topos-setting-text">
-          <h3 className="topos-setting-card-title">{title}</h3>
-          {description && <div className="topos-setting-description">{description}</div>}
+    <section data-setting={title} {...rest} className={cx('topos-setting-card', rest.className)}>
+      {(title || description || action) && (
+        <div className="topos-setting-card-head">
+          <div className="topos-setting-text">
+            {title && <h3 className="topos-setting-card-title">{title}</h3>}
+            {description && <div className="topos-setting-description">{description}</div>}
+          </div>
+          {action}
         </div>
-        {action}
-      </div>
-      {children}
+      )}
+      <div className="topos-setting-panel">{children}</div>
     </section>
   )
 }
@@ -43,12 +45,15 @@ export function SettingCard({
 /** One setting: its name and explanation on the left, its control on the right, or below when it needs the whole width. */
 export function SettingRow({
   label,
+  name = label,
   description,
   aside,
   stacked,
   children,
 }: {
   label: string
+  /** What the search of the settings knows it by, where the label says more, such as a version. */
+  name?: string
   description?: string
   /** At the right of the name of a stacked setting. */
   aside?: ReactNode
@@ -56,7 +61,7 @@ export function SettingRow({
   children?: ReactNode
 }) {
   return (
-    <div className="topos-setting" data-stacked={stacked || undefined}>
+    <div className="topos-setting" data-setting={name} data-stacked={stacked || undefined}>
       <div className="topos-setting-text">
         <div className="topos-setting-label">{label}</div>
         {description && <div className="topos-setting-description">{description}</div>}

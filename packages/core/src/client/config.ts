@@ -1,12 +1,10 @@
 import { Service, type Context } from '@topos/cordis'
-import type { ComponentType } from 'react'
-import { callerContext, inspectRegistrations, isToposError } from '../shared/index.ts'
+import { isToposError } from '../shared/index.ts'
 import { Observable } from './store.ts'
 
 declare module '@topos/cordis' {
   interface Context {
     config: Config
-    settings: Settings
   }
 }
 
@@ -33,6 +31,8 @@ export class Config extends Service {
   static inject = ['fs']
 
   private spaces = new Map<string, Space>()
+  /** The updates on their way to a file. */
+  private updating = new Set<Promise<void>>()
 
   constructor(ctx: Context) {
     super(ctx, 'config')
@@ -42,6 +42,7 @@ export class Config extends Service {
         if (match && this.spaces.has(match[1]!)) void this.load(match[1]!)
       }
     })
+    ctx.on('client/saving', async () => void (await Promise.all(this.updating)))
   }
 
   /** The file a namespace lives in. */
@@ -65,7 +66,15 @@ export class Config extends Service {
   }
 
   /** Merge `patch` into the namespace and write it. */
-  async update(namespace: string, patch: Values): Promise<void> {
+  update(namespace: string, patch: Values): Promise<void> {
+    const done = this.write(namespace, patch)
+    this.updating.add(done)
+    const forget = () => void this.updating.delete(done)
+    done.then(forget, forget)
+    return done
+  }
+
+  private async write(namespace: string, patch: Values): Promise<void> {
     const space = this.space(namespace)
     await space.loaded
     const next = { ...space.values.getSnapshot(), ...patch }
@@ -107,51 +116,5 @@ export class Config extends Service {
     } catch (error) {
       if (!isToposError(error, 'NOT_FOUND')) this.ctx.logger('config').warn('ignored unreadable %s: %s', Config.pathOf(namespace), error)
     }
-  }
-}
-
-export interface SettingsSection {
-  /** `<page>`, or `<page>/<tab>` for a tab of a page any plugin registered. */
-  id: string
-  title: () => string
-  /** Left out by a page that is only its tabs. Give one from `lazy`, so that the app starts without it. */
-  component?: ComponentType<{ ctx: Context }>
-  /** Lower comes first, among the pages or among the tabs of its page. Default 0. */
-  order?: number
-}
-
-export interface RegisteredSection extends SettingsSection {
-  ctx: Context
-}
-
-/** What a settings address leads to: its page, the tabs of that page, and the one of them that is shown. */
-export function settingsAt(sections: readonly RegisteredSection[], path: string) {
-  const pages = sections.filter(({ id }) => !id.includes('/'))
-  const pageId = path.split('/')[0] || pages[0]?.id
-  const page = pages.find(({ id }) => id === pageId)
-  const tabs = page ? sections.filter(({ id }) => id.startsWith(`${page.id}/`)) : []
-  return { pages, page, tabs, shown: tabs.find(({ id }) => id === path) ?? tabs[0] ?? page }
-}
-
-/** The sections of the settings dialog (`ctx.settings`), registered by any plugin. */
-export class Settings extends Service {
-  readonly sections = new Observable<readonly RegisteredSection[]>([])
-
-  constructor(ctx: Context) {
-    super(ctx, 'settings')
-  }
-
-  [inspectRegistrations]() {
-    return this.sections.getSnapshot().map((s) => s.id)
-  }
-
-  /** Add a section. Returns a disposer; unloading the caller also removes it. */
-  register(section: SettingsSection): () => void {
-    const entry: RegisteredSection = { ...section, ctx: callerContext(this.ctx) }
-    return this.ctx.effect(() => {
-      const sorted = [...this.sections.getSnapshot(), entry].sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-      this.sections.set(sorted)
-      return () => this.sections.set(this.sections.getSnapshot().filter((s) => s !== entry))
-    }, `settings.register(${section.id})`) as () => void
   }
 }

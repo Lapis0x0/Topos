@@ -8,9 +8,11 @@ export { Card, type CardProps } from './Card.tsx'
 export { Dialog, type DialogProps } from './Dialog.tsx'
 export {
   Kbd,
+  SearchField,
   SegmentedControl,
   Switch,
   TextField,
+  type SearchFieldProps,
   type SegmentedControlProps,
   type SegmentedOption,
   type SwitchProps,

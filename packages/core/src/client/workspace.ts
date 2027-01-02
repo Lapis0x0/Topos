@@ -12,7 +12,7 @@ import {
 } from '../shared/index.ts'
 import type { Location, RevealRequest } from './framework/views.ts'
 import * as tree from './layout/tree.ts'
-import { parseLayout } from './layout/persist.ts'
+import { isSettings, parseLayout } from './layout/persist.ts'
 import { Observable } from './store.ts'
 import type { Area, Drop, Dock, Edge, LayoutState, TabState } from './layout/tree.ts'
 
@@ -31,6 +31,12 @@ export interface WorkspaceConfig {
   clientKind: string
   /** Delay before a changed layout is written, in milliseconds. Default 500. */
   saveDelay?: number
+  /**
+   * For a page that shows no tabs, the desktop app's settings window: where
+   * what is opened there goes instead. The saved layout is the other page's,
+   * and is neither read nor written.
+   */
+  openIn?: (address: string) => void
 }
 
 export interface OpenOptions {
@@ -182,6 +188,11 @@ export class Workspace extends Service {
     ctx.on('client/saving', () => this.flush())
   }
 
+  /** Whether this page shows no tabs, only the page in `modal`. What is done once per vault is not its to do. */
+  get tabless(): boolean {
+    return this.config.openIn !== undefined
+  }
+
   get file(): string {
     return `.topos/workspace/${this.config.clientKind}.json`
   }
@@ -203,6 +214,7 @@ export class Workspace extends Service {
    * current one. A tab with nothing in it yet is taken over either way. Returns the tab's id.
    */
   open(address: string, options: OpenOptions = {}): string {
+    if (this.openElsewhere(address)) return this.current()?.id ?? ''
     // going somewhere in the stage leaves the page shown in a dialog, and a dock floating over it
     this.closeModal()
     this.floatDock(null)
@@ -239,12 +251,22 @@ export class Workspace extends Service {
     return id
   }
 
+  /** Show what is never a tab here in the place it has. Returns whether `address` was such. */
+  private openElsewhere(address: string): boolean {
+    const target = parseAddress(address)
+    const open = this.ctx.addresses.openerOf(target)
+    if (open) open(target)
+    else this.config.openIn?.(normalizeAddress(address))
+    return open !== undefined || this.tabless
+  }
+
   /**
    * Show an address beside the current tab: in the stage's next stack if there
    * is one, in its front tab, else in a new stack to the right. Returns the
    * tab's id.
    */
   openBeside(address: string): string {
+    if (this.openElsewhere(address)) return this.current()?.id ?? ''
     const layout = this.layout.getSnapshot()
     const stacks = tree.stacksOf(layout.stage)
     const current = this.current()
@@ -531,6 +553,9 @@ export class Workspace extends Service {
     const { recent } = value as { recent?: unknown }
     this.visited = Array.isArray(recent) ? recent.filter((address) => typeof address === 'string').slice(0, MAX_RECENT) : []
     this.layout.set(this.fillStage(parsed.layout))
+    // the settings were a tab once
+    for (const { tab } of tree.allTabs(parsed.layout))
+      if (isSettings(tab.address)) this.layout.set(this.fillStage(tree.removeTab(this.layout.getSnapshot(), tab.id, this.ids)))
   }
 
   /** Write the layout now instead of after the delay. */
@@ -608,6 +633,7 @@ export class Workspace extends Service {
   }
 
   private async load(): Promise<void> {
+    if (this.tabless) return
     try {
       const bytes = await this.ctx.fs.read(this.file)
       this.restore(JSON.parse(new TextDecoder().decode(bytes)))
@@ -643,6 +669,7 @@ export class Workspace extends Service {
   }
 
   private scheduleSave(): void {
+    if (this.tabless) return
     clearTimeout(this.saveTimer)
     this.saveTimer = setTimeout(() => {
       this.saveTimer = undefined

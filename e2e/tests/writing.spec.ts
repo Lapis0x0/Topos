@@ -200,16 +200,11 @@ base('without a model the way to one is shown', async ({ app }) => {
 })
 
 base('an action added in the settings is a command of its own, also after a restart', async ({ app }) => {
-  const openSettings = async (section: string) => {
-    await app.page.locator('.topos-settings-button').click()
-    await app.page.locator(`.topos-settings-nav [data-section="${section}"]`).click()
-  }
-  await openSettings('ai')
-  await app.page.locator('.topos-settings-tabs [data-value="ai/writing"]').click()
+  await app.settings('ai/writing')
   const { page } = app
   const settings = page.locator('.topos-writing-settings')
   await settings.getByRole('button', { name: 'Configure' }).nth(1).click()
-  const dialog = app.page.getByRole('dialog')
+  const dialog = app.page.locator('dialog.topos-dialog[open]')
   await dialog.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(dialog.getByRole('textbox').first()).toBeFocused()
   await page.keyboard.press('Escape')
@@ -219,7 +214,7 @@ base('an action added in the settings is a command of its own, also after a rest
   await dialog.getByRole('button', { name: 'Save', exact: true }).click()
   await expect.poll(async () => app.read('.topos/config/writing.json').catch(() => '')).toContain('Make it rhyme')
   await app.restart()
-  await openSettings('hotkeys')
+  await app.settings('hotkeys')
   await expect(app.page.locator('.topos-hotkey', { hasText: 'Selected text: Make it rhyme' })).toBeVisible()
 })
 
@@ -230,9 +225,7 @@ test('the completion can have a model of its own', async ({ app, models }) => {
       chatModels: ['fake-answer', 'fake-other'].map((model) => ({ providerId: 'fake', model })),
     }),
   )
-  await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="ai"]').click()
-  await page.locator('.topos-settings-tabs [data-value="ai/writing"]').click()
+  await app.settings('ai/writing')
   await page.getByLabel('Completion model').selectOption({ label: 'fake-other' })
   await expect.poll(() => app.read('.topos/config/models.json')).toMatch(/"completion": \{[^}]*fake-other/)
   await page.keyboard.press('Escape')

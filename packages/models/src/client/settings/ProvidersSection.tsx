@@ -81,7 +81,7 @@ export function ProvidersSection({ ctx }: { ctx: Context }) {
         </Button>
       }
     >
-      <div className="topos-models-providers">
+      <div className="topos-setting-block topos-models-providers">
         <Sortable
           items={providers}
           idOf={({ id }) => id}

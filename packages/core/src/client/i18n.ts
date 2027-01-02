@@ -8,7 +8,8 @@ declare module '@topos/cordis' {
   }
 }
 
-export type Locale = 'en' | 'zh'
+export const LOCALES = ['en', 'zh'] as const
+export type Locale = (typeof LOCALES)[number]
 
 /** One plugin's messages, by locale. English is the fallback, so it should be complete. */
 export type Messages = Partial<Record<Locale, Record<string, string>>>
@@ -28,6 +29,9 @@ export function translate(messages: readonly Messages[], locale: Locale, key: st
   text ??= key
   return params ? text.replace(/\{(\w+)\}/g, (match, name: string) => (name in params ? String(params[name]) : match)) : text
 }
+
+/** `I18n.t`, or the same for one locale. */
+export type Translate = (key: string, params?: Record<string, string | number>) => string
 
 export interface I18nConfig {
   /** Force a locale instead of following the browser. */
@@ -70,5 +74,10 @@ export class I18n extends Service {
   /** The message `key` in the current locale. */
   t(key: string, params?: Record<string, string | number>): string {
     return translate(this.messages, this.locale.getSnapshot(), key, params)
+  }
+
+  /** `t` for a locale that need not be the current one. */
+  in(locale: Locale): Translate {
+    return (key, params) => translate(this.messages, locale, key, params)
   }
 }

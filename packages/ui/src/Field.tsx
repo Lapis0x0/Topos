@@ -1,6 +1,7 @@
-import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
-import { cx } from './Button.tsx'
+import { useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
+import { cx, IconButton } from './Button.tsx'
 import { Glider } from './Glider.tsx'
+import { Icon } from './Icon.tsx'
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   label: string
@@ -35,6 +36,44 @@ export function TextField({ label, showLabel = true, value, onChange, descriptio
         <span id={noteId} className="topos-field-note" data-tone={error ? 'danger' : undefined}>
           {error ?? description}
         </span>
+      )}
+    </div>
+  )
+}
+
+export interface SearchFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value' | 'type'> {
+  label: string
+  /** The name of the button that empties it. */
+  clearLabel: string
+  value: string
+  onChange(value: string): void
+}
+
+/** A field that filters what is shown beside it as it is typed in. */
+export function SearchField({ label, clearLabel, value, onChange, className, ...rest }: SearchFieldProps) {
+  const input = useRef<HTMLInputElement>(null)
+  return (
+    <div className={cx('topos-search-input', className)}>
+      <Icon icon="search" size={15} />
+      <input
+        {...rest}
+        ref={input}
+        className="topos-input"
+        aria-label={label}
+        spellCheck={false}
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+      {value && (
+        <IconButton
+          icon="close"
+          size="sm"
+          label={clearLabel}
+          onClick={() => {
+            onChange('')
+            input.current!.focus()
+          }}
+        />
       )}
     </div>
   )

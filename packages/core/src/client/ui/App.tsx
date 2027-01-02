@@ -8,7 +8,7 @@ import { ModalPage } from '../layout/ModalPage.tsx'
 import { Notices } from './Notices.tsx'
 import { VaultFooter } from './VaultFooter.tsx'
 
-function ConnectionBanner({ ctx }: { ctx: Context }) {
+export function ConnectionBanner({ ctx }: { ctx: Context }) {
   const t = useT(ctx)
   const status = useObservable(ctx.remote.statusObservable)
   if (status === 'open' || status === 'closed') return null

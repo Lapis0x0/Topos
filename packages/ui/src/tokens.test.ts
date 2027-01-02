@@ -52,6 +52,13 @@ describe.each([
     if (tokens === dark) expect(contrast(surfaces[2]!, surfaces[0]!)).toBeGreaterThanOrEqual(1.1)
   })
 
+  it('a group of settings can be told from the page, and all in it be read', () => {
+    const [page] = surfaces
+    on('fill-soft').forEach((group, at) => expect(contrast(group, surfaces[at]!)).toBeGreaterThanOrEqual(1.03))
+    for (const name of ['text', 'text-soft', 'text-faint'])
+      expect(contrast(color(tokens, name), over(color(tokens, 'fill-soft'), page!))).toBeGreaterThanOrEqual(4.5)
+  })
+
   it('what is set into a surface shows on a page, beside it and over it alike', () => {
     on('fill').forEach((inset, at) => expect(contrast(inset, surfaces[at]!)).toBeGreaterThanOrEqual(1.1))
   })

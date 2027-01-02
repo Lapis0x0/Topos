@@ -1,6 +1,7 @@
 import { existsSync, type Dirent } from 'node:fs'
 import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
+import type { Bounds } from './bounds.ts'
 
 /**
  * The vaults the desktop app knows, kept in its own settings file (not in
@@ -24,6 +25,8 @@ export interface DesktopSettings {
   vaults?: VaultRecord[]
   /** Light or dark, as the vault opened last asked; absent follows the system. */
   scheme?: 'light' | 'dark'
+  /** Where the settings' window was last. */
+  settingsWindow?: Bounds
 }
 
 /** A vault as the manager shows it. */

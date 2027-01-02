@@ -13,13 +13,39 @@ declare module '@topos/cordis' {
 }
 
 export interface DesktopUpdatesConfig {
-  bridge: Pick<DesktopBridge, 'updateState' | 'prepareUpdate' | 'applyUpdate' | 'restart' | 'onUpdate'>
+  bridge: Pick<DesktopBridge, 'updateState' | 'prepareUpdate' | 'applyUpdate' | 'restart' | 'onUpdate' | 'settings'>
   /** How long after the last key or click the page may change, in milliseconds: no key is lost on the way. Default 500. */
   pause?: number
 }
 
+export function restartAction(ctx: Context, bridge: Pick<DesktopBridge, 'restart'>): void {
+  ctx.actions.register({
+    id: 'app.restart',
+    title: () => ctx.i18n.t('core.command.restart'),
+    group: 'open',
+    run: () => bridge.restart(),
+  })
+}
+
 /** What is not to be cut off half way. */
 const ACTIVITY = ['keydown', 'keyup', 'pointerdown', 'pointerup'] as const
+/** Follow what the person does in this page: how long it was quiet, in milliseconds, and whether a word is being composed. */
+export function watchActivity() {
+  let last = 0
+  let composing = false
+  const active = () => (last = Date.now())
+  const compose = (event: Event) => {
+    composing = event.type === 'compositionstart'
+    active()
+  }
+  const listen = (act: 'addEventListener' | 'removeEventListener') => {
+    for (const type of ACTIVITY) window[act](type, active, true)
+    for (const type of ['compositionstart', 'compositionend']) window[act](type, compose, true)
+  }
+  listen('addEventListener')
+  return { quietFor: () => Date.now() - last, composing: () => composing, stop: () => listen('removeEventListener') }
+}
+
 /** How long until another look, in milliseconds, while something is half done or could not be saved. */
 const AGAIN = 1000
 
@@ -36,12 +62,11 @@ function fillingIn(): boolean {
  * Tabs, caret and scroll come back with the layout; undo history does not.
  */
 export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpdatesConfig) {
-  ctx.actions.register({
-    id: 'app.restart',
-    title: () => ctx.i18n.t('core.command.restart'),
-    group: 'open',
-    run: () => bridge.restart(),
-  })
+  restartAction(ctx, bridge)
+  ctx.effect(
+    () => bridge.settings?.onOpen((address) => ctx.workspace.open(address, { newTab: true })) ?? (() => {}),
+    'opened from the settings',
+  )
 
   // the page before this one had the caret in its note
   const url = new URL(location.href)
@@ -53,29 +78,18 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
   }
 
   ctx.effect(() => {
-    let last = 0
     let timer: ReturnType<typeof setTimeout> | undefined
     let changing = false
     /** Another build came while one was being prepared. */
     let another = false
     let stopped = false
-    let composing = false
-    const active = () => (last = Date.now())
-    const compose = (event: Event) => {
-      composing = event.type === 'compositionstart'
-      active()
-    }
-    const listen = (act: 'addEventListener' | 'removeEventListener') => {
-      for (const type of ACTIVITY) window[act](type, active, true)
-      for (const type of ['compositionstart', 'compositionend']) window[act](type, compose, true)
-    }
-    listen('addEventListener')
+    const activity = watchActivity()
 
     /** How long to wait still, in milliseconds. */
     const wait = (now: boolean) => {
       if (now) return 0
-      if (composing || ctx.dialogs.current.getSnapshot() || fillingIn()) return AGAIN
-      return Math.max(0, last + pause - Date.now())
+      if (activity.composing() || ctx.dialogs.current.getSnapshot() || fillingIn()) return AGAIN
+      return Math.max(0, pause - activity.quietFor())
     }
 
     const later = (delay: number) => {
@@ -97,7 +111,9 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
         if (wait(now) > 0) return later(wait(now))
         await ctx.parallel('client/saving')
         if (wait(now) > 0) return later(wait(now))
-        await bridge.applyUpdate(document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable)
+        const focus = document.activeElement instanceof HTMLElement && document.activeElement.isContentEditable
+        // something is half done in the settings' window
+        if ((await bridge.applyUpdate(focus)) === false) later(AGAIN)
       } catch (error) {
         ctx.logger('updates').warn('kept this build for now: %s', error)
         later(AGAIN)
@@ -120,7 +136,7 @@ export function desktopUpdates(ctx: Context, { bridge, pause = 500 }: DesktopUpd
       stopped = true
       off()
       clearTimeout(timer)
-      listen('removeEventListener')
+      activity.stop()
     }
   }, 'desktop updates')
 }

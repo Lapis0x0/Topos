@@ -36,7 +36,7 @@ export function apiEmbeddingModels(values: Readonly<Record<string, unknown>>): A
  * page it is put.
  */
 export class Knowledge extends Service {
-  static inject = ['config', 'remote', 'i18n', 'vault', 'workspace', 'dialogs', 'notifications', 'plugins', 'previews']
+  static inject = ['config', 'remote', 'i18n', 'vault', 'workspace', 'dialogs', 'notifications', 'plugins', 'previews', 'settings']
 
   readonly state = new Observable<KnowledgeState | null>(null)
   readonly own: Context

@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { Context } from '@topos/cordis'
 import { MemoryFileSystem } from '../testing/memory-fs.ts'
-import { Config, Settings, settingsAt } from './config.ts'
+import { Config } from './config.ts'
 
 const FILE = Config.pathOf('look')
 const encode = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
@@ -47,23 +47,16 @@ it('follows a change made elsewhere', async () => {
   await vi.waitFor(() => expect(look.getSnapshot()).toEqual({ size: 5 }))
 })
 
-it('leads a settings address to a page, or to a tab of one', async () => {
+it('has written everything once the page may go', async () => {
   const root = new Context()
-  await root.use(Settings)
-  const component = () => null
-  root.settings.register({ id: 'ai/others', title: () => '', component, order: 9 })
-  root.settings.register({ id: 'ai', title: () => '', order: 1 })
-  root.settings.register({ id: 'ai/models', title: () => '', component })
-  root.settings.register({ id: 'general', title: () => '', component })
-  const at = (path: string) => {
-    const { pages, page, tabs, shown } = settingsAt(root.settings.sections.getSnapshot(), path)
-    return { pages: pages.map(({ id }) => id), page: page?.id, tabs: tabs.map(({ id }) => id), shown: shown?.id }
-  }
-  const ai = { pages: ['general', 'ai'], page: 'ai', tabs: ['ai/models', 'ai/others'] }
-  expect(at('ai')).toEqual({ ...ai, shown: 'ai/models' })
-  expect(at('ai/others')).toEqual({ ...ai, shown: 'ai/others' })
-  // a tab of a plugin that is switched off
-  expect(at('ai/gone')).toEqual({ ...ai, shown: 'ai/models' })
-  expect(at('')).toMatchObject({ page: 'general', tabs: [], shown: 'general' })
-  expect(at('gone').shown).toBeUndefined()
+  await root.use(MemoryFileSystem, {})
+  await root.use(Config)
+  const write = root.fs.write.bind(root.fs)
+  vi.spyOn(root.fs, 'write').mockImplementation(async (...args) => {
+    await new Promise((done) => setTimeout(done, 10))
+    return write(...args)
+  })
+  void root.config.update('look', { size: 2 })
+  await root.parallel('client/saving')
+  expect(new TextDecoder().decode(await root.fs.read(FILE))).toContain('2')
 })

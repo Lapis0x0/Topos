@@ -16,7 +16,7 @@ export function Notices({ ctx }: { ctx: Context }) {
   const notices = useObservable(ctx.notifications.list)
   const ref = useRef<HTMLDivElement>(null)
   const modal = useTopModal()
-  const docked = useSelector(ctx.workspace.docks, (docks) => docks.right === 'open')
+  const docked = useSelector(ctx.workspace.docks, (docks) => docks.right === 'open') && !ctx.workspace.tabless
   const dock = useSelector(ctx.workspace.layout, (layout) => layout.docks.right.size)
   useLayoutEffect(() => enterTopLayer(ref.current), [modal])
   // the stylesheet brings a notice in; this slides the others and fades one out
@@ -25,7 +25,7 @@ export function Notices({ ctx }: { ctx: Context }) {
     <div
       ref={ref}
       className="topos-notices"
-      data-over={modal ? 'dialog' : docked ? 'dock' : 'page'}
+      data-over={modal ? 'dialog' : ctx.workspace.tabless ? 'settings' : docked ? 'dock' : 'page'}
       // no wider than the dock it is over
       style={!modal && docked ? { maxWidth: Math.min(360, dock - 32) } : undefined}
       role="status"

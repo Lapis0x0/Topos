@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
 import { showSettings, useObservable, useT } from '@topos/core/client'
-import { Button, Select, SettingCard, useLayer } from '@topos/ui'
+import { Button, Select, SettingCard, SettingRow, useLayer } from '@topos/ui'
 import { isEnabled, modelName, readModelsConfig, refOf, type ModelRef, type ModelsConfig } from '../../shared/index.ts'
 import { modelsValues } from '../service.ts'
 import { MODELS_SECTION } from './section.ts'
@@ -50,16 +50,13 @@ export function NoModels({ ctx }: { ctx: Context }) {
   const { chatModels } = useModelsConfig(ctx)
   if (chatModels.some(isEnabled)) return null
   return (
-    <SettingCard
-      data-tone="notice"
-      title={t('models.none.title')}
-      description={t('models.none.description')}
-      action={
+    <SettingCard data-tone="notice">
+      <SettingRow label={t('models.none.title')} description={t('models.none.description')}>
         <Button size="sm" variant="primary" onClick={() => showSettings(ctx, MODELS_SECTION)}>
           {t('models.none.action')}
         </Button>
-      }
-    />
+      </SettingRow>
+    </SettingCard>
   )
 }
 

@@ -5,6 +5,8 @@ import { AGENT_CONFIG, readSettings } from './settings.ts'
 
 /** Tell the person, by sound or the system's notifications, that a conversation waits for them or is done. */
 export function agentNotifications(ctx: Context) {
+  // the vault's window tells, and has the conversation to go to
+  if (ctx.workspace.tabless) return
   const sound = createSound()
   const t = (key: string) => ctx.i18n.t(`agent.chat.notification.${key}`)
 

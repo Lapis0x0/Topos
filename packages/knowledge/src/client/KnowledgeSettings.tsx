@@ -1,6 +1,5 @@
 import { useEffect, useState, type MouseEvent } from 'react'
-import type { Context } from '@topos/cordis'
-import { showSettings } from '@topos/core/client'
+import { showSettings, type SettingsSectionProps } from '@topos/core/client'
 import { MODELS_SECTION } from '@topos/models/client'
 import {
   Button,
@@ -23,6 +22,7 @@ import type { KnowledgeBase } from '../domain/types.ts'
 import type { IndexData } from '../shared/remote.ts'
 import type { IndexRun } from '../shared/runs.ts'
 import { embeddingKey, type EmbeddingChoice } from '../shared/settings.ts'
+import { ADVANCED } from './settings-items.ts'
 import { BaseDialog } from './BaseDialog.tsx'
 import { formatBytes, percentOf } from './format.ts'
 import { LocalShelf } from './LocalShelf.tsx'
@@ -31,9 +31,9 @@ import { RollingNumber } from './RollingNumber.tsx'
 import { useKnowledge, useService, useStats, type Knowledge } from './service.ts'
 
 /** The knowledge base page of the settings. Shows nothing while the plugin is not loaded. */
-export function KnowledgeSettings({ ctx }: { ctx: Context }) {
+export function KnowledgeSettings({ ctx, sought }: SettingsSectionProps) {
   const knowledge = useService(ctx)
-  return knowledge ? <Page knowledge={knowledge} /> : null
+  return knowledge ? <Page knowledge={knowledge} sought={sought} /> : null
 }
 
 const percentOfRun = (run: IndexRun) => (run.totalFiles ? percentOf(run.completedFiles ?? 0, run.totalFiles) : 0)
@@ -41,7 +41,7 @@ const percentOfRun = (run: IndexRun) => (run.totalFiles ? percentOf(run.complete
 const time = (at: number) =>
   new Date(at).toLocaleString(undefined, { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 
-function Page({ knowledge }: { knowledge: Knowledge }) {
+function Page({ knowledge, sought }: { knowledge: Knowledge; sought?: string }) {
   const { ctx, t, settings, apiModels, state } = useKnowledge(knowledge)
   const stats = useStats(knowledge, state?.indexVersion)
   const [editing, setEditing] = useState<{ base?: KnowledgeBase } | null>(null)
@@ -146,7 +146,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   return (
     <div className="topos-knowledge-settings">
       <section
-        className="topos-setting-card topos-knowledge-status"
+        className="topos-setting-panel topos-knowledge-status"
         data-busy={busy || undefined}
         data-off={!enabled || undefined}
         data-warn={gone || !!absent || undefined}
@@ -291,13 +291,13 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
       </SettingCard>
 
       <SettingCard title={t('embeddingModelShelf')} description={t('embeddingModelShelfDesc')}>
-        <div className="topos-knowledge-models">
+        <div className="topos-setting-block topos-knowledge-models">
           <ApiRow knowledge={knowledge} />
           <LocalShelf knowledge={knowledge} />
         </div>
       </SettingCard>
 
-      <Advanced knowledge={knowledge} />
+      <Advanced knowledge={knowledge} sought={sought} />
 
       {editing && <BaseDialog knowledge={knowledge} base={editing.base} onClose={() => setEditing(null)} />}
       {managing && <DataDialog knowledge={knowledge} onClose={() => setManaging(false)} />}
@@ -352,9 +352,15 @@ function ApiRow({ knowledge }: { knowledge: Knowledge }) {
   )
 }
 
-function Advanced({ knowledge }: { knowledge: Knowledge }) {
+function Advanced({ knowledge, sought }: { knowledge: Knowledge; sought?: string }) {
   const { t, settings } = useKnowledge(knowledge)
   const [open, setOpen] = useState(false)
+  // unfolded for what was searched for, and then the person's to fold again
+  const [led, setLed] = useState<string>()
+  if (led !== sought) {
+    setLed(sought)
+    if (ADVANCED.some((key) => t(key) === sought)) setOpen(true)
+  }
   return (
     <section className="topos-setting-card topos-knowledge-advanced">
       <button type="button" className="topos-knowledge-advanced-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
@@ -362,7 +368,7 @@ function Advanced({ knowledge }: { knowledge: Knowledge }) {
         {t('advanced')}
       </button>
       {open && (
-        <>
+        <div className="topos-setting-panel">
           <SettingRow label={t('indexPdf')} description={t('indexPdfDesc')}>
             <Switch label={t('indexPdf')} checked={settings.indexPdf} onChange={(indexPdf) => void knowledge.update({ indexPdf })} />
           </SettingRow>
@@ -396,7 +402,7 @@ function Advanced({ knowledge }: { knowledge: Knowledge }) {
               onChange={(concurrency) => void knowledge.update({ concurrency })}
             />
           </SettingRow>
-        </>
+        </div>
       )}
     </section>
   )

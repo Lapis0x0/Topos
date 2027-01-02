@@ -5,6 +5,7 @@ import { Completion, COMPLETE, COMPLETE_HOTKEY } from './completion/completion.t
 import { Suggestions } from './completion/suggestions.ts'
 import { readConfig, WRITING_CONFIG } from './config.ts'
 import { activeEditor } from './editors.ts'
+import { writingItems } from './settings/items.ts'
 import { writingMessages } from './i18n/index.ts'
 import { continueWriting } from './quick-ask/continue.ts'
 import { QuickAsk } from './quick-ask/quick-ask.ts'
@@ -61,7 +62,13 @@ export function writingClient(ctx: Context) {
       if (view) void continueWriting(ctx, suggestions, view, '')
     },
   })
-  ctx.settings.register({ id: 'ai/writing', title: () => ctx.i18n.t('writing.settings.title'), component: WritingSettings, order: 20 })
+  ctx.settings.register({
+    id: 'ai/writing',
+    title: (t) => (t ?? ((key) => ctx.i18n.t(key)))('writing.settings.title'),
+    component: WritingSettings,
+    items: writingItems,
+    order: 20,
+  })
   ctx.markdown.registerSyntax({
     id: 'writing',
     extensions: [

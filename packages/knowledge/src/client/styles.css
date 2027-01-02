@@ -9,9 +9,10 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--topos-space-3);
+    padding-block: 13px;
   }
 
-  .topos-setting-card[data-off] > .topos-tiles > :not(.topos-tile-new) {
+  .topos-setting-card[data-off] > .topos-setting-panel > .topos-tiles > :not(.topos-tile-new) {
     opacity: 0.6;
   }
 
@@ -57,6 +58,7 @@
   .topos-knowledge-status-sub {
     overflow: hidden;
     color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
     text-overflow: ellipsis;
     white-space: nowrap;
   }
@@ -128,6 +130,7 @@
   .topos-knowledge-models {
     overflow: hidden;
     border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
     box-shadow: var(--topos-shadow-flat);
   }
 
@@ -175,9 +178,11 @@
 
   .topos-knowledge-model-meta {
     color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
   }
 
   .topos-knowledge-shelf-group span {
+    font-size: var(--topos-text-sm);
     flex: 1 1 200px;
     color: var(--topos-text-faint);
   }
@@ -230,7 +235,12 @@
     border: 0;
     background: none;
     color: var(--topos-text);
+    font-weight: 500;
     cursor: pointer;
+  }
+
+  .topos-knowledge-advanced > .topos-setting-panel {
+    margin-top: 10px;
   }
 
   .topos-knowledge-scope-status,

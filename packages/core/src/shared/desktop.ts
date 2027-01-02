@@ -1,9 +1,9 @@
 /**
  * What the desktop app's preload script gives its windows as
  * `window.toposDesktop`. The web version has none of it. The vault manager
- * window gets all of it; a vault's window may only open the manager, set the
- * scheme and change to a new build (the desktop main process refuses the rest
- * from anywhere else).
+ * window gets all of it; a vault's window and its settings' may only open the
+ * manager and each other, set the scheme and change to a new build (the
+ * desktop main process refuses the rest from anywhere else).
  */
 
 /** A vault the desktop app knows, as the vault manager shows it. */
@@ -31,19 +31,57 @@ export interface DesktopVaults {
   home: string
 }
 
+export interface DesktopUpdateState {
+  /** A newer build waits to take this one's place. */
+  waiting: boolean
+  /** The app must start again for all of it. */
+  restartNeeded: boolean
+  /** The build in use; absent when the app runs from source. */
+  build?: string
+}
+
+/** The settings' own window, and what its page may ask for. */
+export interface DesktopSettingsBridge {
+  /** Show it at a section, or as it is for `''`. */
+  open(section: string): Promise<void>
+  /** From the settings' page: it is drawn, and its window may be seen. */
+  ready(): Promise<void>
+  close(): Promise<void>
+  /** From the settings' page: open an address in the vault's window. */
+  openInVault(address: string): Promise<void>
+  /** To the settings' page: go to a section. */
+  onShow(listener: (section: string) => void): () => void
+  /**
+   * To the settings' page: it is about to go. Resolves once everything is
+   * saved; `false` keeps it for now when a newer build would take its place.
+   */
+  onLeave(listener: (reason: 'close' | 'update') => Promise<boolean>): () => void
+  /** To the vault's page: open an address. */
+  onOpen(listener: (address: string) => void): () => void
+  /** Where the open vault is. */
+  vault(): Promise<string>
+  revealVault(): Promise<void>
+  /** Change to the newer build at once. */
+  updateNow(): Promise<void>
+}
+
 export interface DesktopBridge {
+  /** Absent for a page newer than the app around it, which was started before the settings had a window. */
+  settings?: DesktopSettingsBridge
   platform: 'darwin' | 'win32' | 'linux'
   version: string
   /** Show the vault manager (from a vault's window). */
   openManager(): Promise<void>
   /** Draw the app's own parts light or dark, now and at the next start (from a vault's window). */
   setScheme(scheme: 'auto' | 'light' | 'dark'): Promise<void>
-  /** Whether a newer build waits to take this one's place, and whether the app must start again for all of it. */
-  updateState(): Promise<{ waiting: boolean; restartNeeded: boolean }>
+  updateState(): Promise<DesktopUpdateState>
   /** Get the newer build ready beside this one. False when there is none, or it does not start. */
   prepareUpdate(): Promise<boolean>
-  /** Replace this page with the prepared build's; `focus` puts the caret back in the note. Everything must be saved. */
-  applyUpdate(focus: boolean): Promise<void>
+  /**
+   * Replace this page, and the settings', with the prepared build's; `focus` puts the caret back in the note.
+   * Everything must be saved. False when the settings cannot go now.
+   */
+  applyUpdate(focus: boolean): Promise<boolean | void>
   /** Quit the app and start it again. */
   restart(): Promise<void>
   /** Called when a newer build is there; `now` when the person asked for it. */

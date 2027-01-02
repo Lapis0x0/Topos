@@ -159,7 +159,7 @@ test('deletes a file into the trash of the vault', async ({ app }) => {
 test('switches plugins and the language in the settings, saved with the vault', async ({ app }) => {
   const { page } = app
   await app.open('Welcome.md')
-  await page.locator('.topos-settings-button').click()
+  await app.settings()
   await page.getByRole('radio', { name: '中文' }).click()
   await expect(page.locator('.topos-dock-tab[data-address="/"] button')).toHaveAttribute('aria-label', '文件')
   await page.locator('.topos-settings-nav [data-section="plugins"]').click()
@@ -437,12 +437,22 @@ test('keeps actions at hand on the ribbon, in the order and choice of the person
 
 test('rebinds a hotkey in the settings', async ({ app }) => {
   const { page } = app
-  await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="hotkeys"]').click()
+  await app.settings('hotkeys')
+  await page.locator('.topos-hotkey-filter input').fill('search in all')
+  await expect(page.locator('.topos-hotkey')).toHaveCount(1)
   const search = page.locator('.topos-hotkey[data-action="app.search"]')
   await search.getByRole('button', { name: 'Change' }).click()
   await page.keyboard.press('Alt+KeyK')
   await expect.poll(() => app.read('.topos/config/hotkeys.json').catch(() => '')).toContain('"app.search": "Alt+')
+  await page.locator('.topos-hotkey-filter input').fill('')
+  await page.locator('.topos-hotkey-filter [data-value="changed"]').click()
+  await expect(page.locator('.topos-hotkey')).toHaveCount(1)
+  // while keys are waited for, Escape is not the dialog's
+  await search.getByRole('button', { name: 'Change' }).click()
+  await page.keyboard.press('Escape')
+  await expect(search.getByRole('button', { name: 'Change' })).not.toHaveAttribute('data-recording')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.topos-modal-page')).toHaveCount(0)
   await page.keyboard.press(`Alt+KeyK`)
   await expect(page.locator('.topos-pane[data-address="topos:search"]')).toBeVisible()
 })
@@ -1177,18 +1187,17 @@ test('looks as the appearance settings say, at once and after a restart @smoke',
     })
   const before = (await look())!
   expect(before).toMatchObject({ size: '16px', width: '656px' })
-  await app.page.locator('.topos-settings-button').click()
-  await app.page.locator('.topos-settings-nav [data-section="appearance"]').click()
+  const settings = await app.settings('appearance')
   // by place, not name: the desktop app speaks the system's language
   const choose = (setting: number, option: number) =>
-    app.page.locator('.topos-settings-body .topos-setting').nth(setting).getByRole('radio').nth(option).click()
+    settings.locator('.topos-settings-body .topos-setting').nth(setting).getByRole('radio').nth(option).click()
   await choose(0, before.dark ? 1 : 2)
   await choose(1, 4)
   await choose(2, 2)
-  await app.page.locator('.topos-tabbar[data-area="stage"] [data-address="Welcome.md"]').click()
   const after = { dark: !before.dark, size: '18px', width: 'none' }
   await expect.poll(look).toEqual(after)
   await expect.poll(() => app.read('.topos/config/appearance.json').catch(() => '')).toContain('"noteWidth": "full"')
+  await settings.keyboard.press('Escape')
   // the layout is saved a moment after it changes
   await app.page.waitForTimeout(800)
   await app.restart()

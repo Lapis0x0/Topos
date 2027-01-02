@@ -10,7 +10,7 @@ import '@topos/writing/client/styles.css'
 import { agentClient } from '@topos/agent/client'
 import { Context } from '@topos/cordis'
 import { knowledgeClient } from '@topos/knowledge/client'
-import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
+import { clientShell, coreClient, coreMessages, detectLocale, SETTINGS_QUERY, translate, type OptionalPlugin } from '@topos/core/client'
 import { markdownClient } from '@topos/markdown/client'
 import { obsidianMarks, wikilinks } from '@topos/markdown-obsidian/client'
 import { modelsClient } from '@topos/models/client'
@@ -125,7 +125,11 @@ declare global {
   }
 }
 
+/** The section to start at when this is the page of the desktop app's settings window; null for the app itself. */
+const settingsPage = window.toposDesktop?.settings ? new URL(location.href).searchParams.get(SETTINGS_QUERY) : null
+
 function start(container: HTMLElement, token: string): void {
+  const desktop = window.toposDesktop?.settings
   const root = new Context()
   root.on('remote/status', (status) => {
     if (status !== 'unauthorized') return
@@ -135,7 +139,11 @@ function start(container: HTMLElement, token: string): void {
   })
   root.use(coreClient, {
     remote: { url: location.origin, token },
-    workspace: { clientKind: /Electron/i.test(navigator.userAgent) ? 'desktop' : 'web' },
+    workspace: {
+      clientKind: /Electron/i.test(navigator.userAgent) ? 'desktop' : 'web',
+      openIn: settingsPage === null ? undefined : (address) => void desktop!.openInVault(address),
+    },
+    settings: { window: settingsPage === null && desktop ? (section) => void desktop.open(section) : undefined },
     plugins: catalog(root),
   })
   root.inject(['i18n'], (ctx) => void ctx.i18n.define(messages))

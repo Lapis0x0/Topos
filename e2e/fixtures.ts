@@ -39,6 +39,8 @@ export interface ToposApp {
   write(path: string, content: string | Uint8Array): Promise<void>
   /** Open a file from the file tree and wait for its view. */
   open(path: string, options?: { newTab?: boolean }): Promise<void>
+  /** Open the settings with their button, at a section if asked. Gives the page they are in: a window of their own on the desktop. */
+  settings(section?: string): Promise<Page>
   /** Close the app and start it again on the same vault (and, on the web, the same browser profile). */
   restart(): Promise<void>
 }
@@ -103,6 +105,18 @@ export const test = base.extend<{ app: ToposApp }>({
         await row.click({ button: options?.newTab ? 'middle' : 'left' })
         await expect(stagePane(page, path)).toBeVisible()
       },
+      settings: async (section) => {
+        const opened = () => (desktop ? settingsWindow(electronApp!) : page)
+        await page.locator('.topos-settings-button').click()
+        await expect.poll(() => opened() !== undefined).toBe(true)
+        const settings = opened()!
+        if (section) {
+          await settings.locator(`.topos-settings-nav [data-section="${section.split('/')[0]}"]`).click()
+          if (section.includes('/')) await settings.locator(`.topos-settings-tabs [data-value="${section}"]`).click()
+          await expect(settings.locator(`.topos-settings-body[data-section="${section}"]`)).toBeVisible()
+        }
+        return settings
+      },
       restart: async () => {
         if (desktop) {
           await electronApp!.close()
@@ -123,6 +137,9 @@ export const test = base.extend<{ app: ToposApp }>({
 })
 
 export { expect }
+
+/** The page of the desktop app's settings window, while it is open. */
+export const settingsWindow = (app: ElectronApplication) => app.windows().find((window) => window.url().includes('settings='))
 
 /** The page of `address` shown in the stage, or the stage page in front when no address is given. */
 export function stagePane(page: Page, address?: string) {

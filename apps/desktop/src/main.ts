@@ -14,13 +14,16 @@ import {
   nativeTheme,
   net,
   protocol,
+  screen,
   session,
   shell,
   utilityProcess,
+  type IpcMainEvent,
   type IpcMainInvokeEvent,
   type MenuItemConstructorOptions,
   type UtilityProcess,
 } from 'electron'
+import { placeWindow } from './bounds.ts'
 import { claimBuild, partsOf, watchBuilds, type Build } from './builds.ts'
 import { hostArguments } from './host-arguments.ts'
 import {
@@ -43,7 +46,8 @@ import {
  *
  * One vault is open at a time. Without one to open at start, the vault
  * manager shows: a small window of its own, a page of the built client served
- * over `topos://app/`, with no host behind it.
+ * over `topos://app/`, with no host behind it. The settings are a window too:
+ * the open vault's client once more, which shows nothing else.
  *
  * The installed app (scripts/app.mjs) runs builds kept outside its bundle.
  * When a new one arrives, the open vault's page picks the moment, and a host
@@ -182,6 +186,116 @@ interface OpenVault {
   window: BrowserWindow
 }
 
+/** The settings of the open vault, in a window of their own. */
+let settings: BrowserWindow | undefined
+/** The section they were at when they were closed. */
+let lastSection = ''
+
+const settingsPage = (host: Host, section: string) => `${pageOf(host)}&settings=${encodeURIComponent(section)}`
+const sectionOf = (window: BrowserWindow) => new URL(window.webContents.getURL()).searchParams.get('settings') ?? ''
+
+/** Bring a window to the front, but the app only when the person is in it already. */
+function bringOut(window: BrowserWindow): void {
+  if (hidden) return
+  if (!BrowserWindow.getFocusedWindow()) return window.showInactive()
+  window.show()
+  window.focus()
+}
+
+/** How long the settings' page may take to save, or to be drawn, before its window goes on without it, in milliseconds. */
+const PATIENCE = 2000
+
+/** Have the settings' page save what it has. False when it asks to be kept. */
+function leaveSettings(window: BrowserWindow, reason: 'close' | 'update'): Promise<boolean> {
+  return new Promise((done) => {
+    const finish = (ok: boolean) => {
+      clearTimeout(timer)
+      ipcMain.off('settings:left', answer)
+      done(ok)
+    }
+    const answer = (event: IpcMainEvent, ok: boolean) => {
+      if (event.sender === window.webContents) finish(ok)
+    }
+    const timer = setTimeout(() => finish(true), PATIENCE)
+    ipcMain.on('settings:left', answer)
+    window.webContents.send('settings:leave', reason)
+  })
+}
+
+/** Show the settings at `section`, or where they are or were: the one window of them. */
+async function openSettings(section: string): Promise<void> {
+  if (!current) return
+  if (settings) {
+    if (section) settings.webContents.send('settings:show', section)
+    return bringOut(settings)
+  }
+  const mac = process.platform === 'darwin'
+  const { host, window: vault } = current
+  const usual = { width: 960, height: 720 }
+  const window = new BrowserWindow({
+    ...usual,
+    minWidth: 680,
+    minHeight: 440,
+    show: false,
+    title: 'Topos',
+    icon,
+    titleBarStyle: mac ? 'hiddenInset' : 'default',
+    ...(mac ? { trafficLightPosition: { x: 18, y: 19 } } : {}),
+    fullscreenable: false,
+    backgroundColor: nativeTheme.shouldUseDarkColors ? '#1e1d1a' : '#ffffff',
+    webPreferences,
+  })
+  settings = window
+  if (!mac) window.removeMenu()
+  keepInside(window, () => current?.host.url ?? host.url)
+  // seen once its page is drawn, or is not going to be
+  const show = () => {
+    clearTimeout(timer)
+    if (!window.isDestroyed() && !window.isVisible()) bringOut(window)
+  }
+  const timer = setTimeout(show, PATIENCE)
+  window.webContents.ipc.handle('settings:ready', show)
+
+  let saving: ReturnType<typeof setTimeout> | undefined
+  const keepPlace = () => {
+    clearTimeout(saving)
+    const settingsWindow = window.getNormalBounds()
+    return update((known) => ({ ...known, settingsWindow }))
+  }
+  const moved = () => {
+    clearTimeout(saving)
+    saving = setTimeout(() => void keepPlace(), 300)
+  }
+  window.on('close', (event) => {
+    void keepPlace()
+    // on the way out nothing is held up
+    if (quitting || settings !== window) return
+    event.preventDefault()
+    lastSection = sectionOf(window)
+    settings = undefined
+    window.hide()
+    void leaveSettings(window, 'close').then(() => window.destroy())
+  })
+  window.on('closed', () => {
+    clearTimeout(timer)
+    clearTimeout(saving)
+    if (settings === window) settings = undefined
+  })
+  const { settingsWindow: saved } = await readSettings(settingsFile())
+  if (window.isDestroyed()) return
+  window.setBounds(
+    placeWindow(
+      saved,
+      screen.getAllDisplays().map(({ workArea }) => workArea),
+      usual,
+      vault.isDestroyed() ? screen.getPrimaryDisplay().workArea : vault.getBounds(),
+    ),
+  )
+  window.on('move', moved)
+  window.on('resize', moved)
+  void window.loadURL(settingsPage(current?.host ?? host, section || lastSection))
+}
+
 let current: OpenVault | undefined
 let manager: BrowserWindow | undefined
 
@@ -212,11 +326,15 @@ async function openVault(vault: string): Promise<void> {
     if (current?.window !== window) return
     const { host } = current
     current = undefined
+    settings?.destroy()
+    lastSection = ''
     host.child.kill()
     dropPrepared()
     void remember(vault)
   })
   if (previous) {
+    settings?.destroy()
+    lastSection = ''
     previous.window.destroy()
     previous.host.child.kill()
     void remember(previous.vault)
@@ -247,7 +365,7 @@ async function followBuilds(root: string): Promise<void> {
   await watchBuilds(root, own, (build) => {
     waiting = build
     restartNeeded = ownDesktop !== undefined && build.desktop !== ownDesktop
-    current?.window.webContents.send('update:ready', false)
+    for (const window of [current?.window, settings]) window?.webContents.send('update:ready', false)
   })
 }
 
@@ -274,25 +392,34 @@ async function prepareUpdate(): Promise<boolean> {
   }
 }
 
-/** Put the prepared host and its page in the place of the old ones. The page has saved. */
-async function applyUpdate(focus: boolean): Promise<void> {
-  if (!prepared || !current || prepared.vault !== current.vault) return
+/**
+ * Put the prepared host and its pages in the place of the old ones. The
+ * vault's page has saved; the settings' is asked to, and may refuse.
+ */
+async function applyUpdate(focus: boolean): Promise<boolean> {
+  if (settings && !(await leaveSettings(settings, 'update'))) return false
+  if (!prepared || !current || prepared.vault !== current.vault) return true
   const { build, host } = prepared
   const old = current.host
   prepared = undefined
   parts = partsOf(join(buildsDir!, build.id))
   if (waiting === build) waiting = undefined
   current.host = host
-  await current.window.loadURL(pageOf(host) + (focus ? '&focus=1' : ''))
-  old.child.kill()
+  const pages = [current.window.loadURL(pageOf(host) + (focus ? '&focus=1' : ''))]
+  if (settings) pages.push(settings.loadURL(settingsPage(host, sectionOf(settings))))
+  // not awaited: the page that asked goes away with its answer
+  void Promise.allSettled(pages).then(() => old.child.kill())
+  return true
 }
 
 /** Reload the page in front, or change to the new build at once when one waits. */
 function reload(): void {
   const window = BrowserWindow.getFocusedWindow()
-  if (waiting && window && window === current?.window) window.webContents.send('update:ready', true)
+  if (waiting && window && (window === current?.window || window === settings)) updateNow()
   else window?.webContents.reload()
 }
+
+const updateNow = () => current?.window.webContents.send('update:ready', true)
 
 function showManager(): void {
   if (manager) return manager.focus()
@@ -369,23 +496,34 @@ function handleRequests(): void {
       return run(...args)
     })
   ipcMain.handle('manager:open', () => showManager())
+  const fromVault = (event: IpcMainInvokeEvent) => event.sender === current?.window.webContents
+  const fromSettings = (event: IpcMainInvokeEvent) => event.sender === settings?.webContents
+  ipcMain.handle('settings:open', (event, section) => (fromVault(event) ? openSettings(String(section)) : undefined))
+  ipcMain.handle('settings:close', (event) => {
+    if (fromSettings(event)) settings!.close()
+  })
+  ipcMain.handle('settings:open-in-vault', (event, address) => {
+    if (!current || !fromSettings(event)) return
+    current.window.webContents.send('vault:open', String(address))
+    bringOut(current.window)
+  })
+  ipcMain.handle('settings:vault', () => current?.vault ?? '')
+  ipcMain.handle('settings:reveal-vault', () => current && shell.showItemInFolder(current.vault))
   ipcMain.handle('scheme:set', async (event, asked: unknown) => {
-    // only the open vault's window: the manager has no choice of its own
-    if (event.sender !== current?.window.webContents) return
+    // the open vault's choice, from either of its windows: the manager has none of its own
+    if (!fromVault(event) && !fromSettings(event)) return
     const scheme = asked === 'light' || asked === 'dark' ? asked : undefined
     nativeTheme.themeSource = scheme ?? 'system'
     await update((settings) => (settings.scheme === scheme ? settings : { ...settings, scheme }))
   })
-  // these come from the open vault's page alone
-  const fromVault = (event: IpcMainInvokeEvent) => event.sender === current?.window.webContents
-  ipcMain.handle('update:state', () => ({ waiting: waiting !== undefined, restartNeeded }))
+  ipcMain.handle('update:state', () => ({ waiting: waiting !== undefined, restartNeeded, build: buildsDir && basename(parts.dir) }))
   ipcMain.handle('update:prepare', (event) => fromVault(event) && prepareUpdate())
-  // not awaited: the page that asked goes away with its answer
-  ipcMain.handle('update:apply', (event, focus) => {
-    if (fromVault(event)) void applyUpdate(focus === true)
+  ipcMain.handle('update:apply', (event, focus) => (fromVault(event) ? applyUpdate(focus === true) : undefined))
+  ipcMain.handle('update:now', (event) => {
+    if (waiting && fromSettings(event)) updateNow()
   })
   ipcMain.handle('app:restart', (event) => {
-    if (!fromVault(event)) return
+    if (!fromVault(event) && !fromSettings(event)) return
     app.relaunch()
     app.quit()
   })
@@ -432,6 +570,12 @@ function setMenu(): void {
   const say = (en: string, cn: string) => (zh ? cn : en)
   const mac = process.platform === 'darwin'
   const separator = { type: 'separator' } as const
+  // the key reaches the page first, whose own action it is there
+  const openSettingsItem = {
+    label: say('Settings…', '设置…'),
+    accelerator: 'CmdOrCtrl+,',
+    click: () => void openSettings(''),
+  } satisfies MenuItemConstructorOptions
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       ...(mac
@@ -440,6 +584,8 @@ function setMenu(): void {
               label: 'Topos',
               submenu: [
                 { role: 'about', label: say('About Topos', '关于 Topos') },
+                separator,
+                openSettingsItem,
                 separator,
                 { role: 'hide', label: say('Hide Topos', '隐藏 Topos') },
                 { role: 'hideOthers', label: say('Hide Others', '隐藏其他') },
@@ -454,6 +600,7 @@ function setMenu(): void {
         label: say('File', '文件'),
         submenu: [
           { label: say('Open Another Vault…', '打开其他库…'), click: () => showManager() },
+          ...(mac ? [] : [openSettingsItem]),
           separator,
           { role: 'close', label: say('Close Window', '关闭窗口'), accelerator: 'Shift+CmdOrCtrl+W' },
           ...(mac ? [] : [{ role: 'quit', label: say('Quit', '退出') } satisfies MenuItemConstructorOptions]),

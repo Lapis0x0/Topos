@@ -16,6 +16,7 @@ export interface Build {
 
 /** Where the parts of the build in `dir` are; the repository itself is laid out the same. */
 export const partsOf = (dir: string) => ({
+  dir,
   server: join(dir, 'apps/server/dist/main.mjs'),
   client: join(dir, 'apps/client/dist'),
 })

@@ -2,7 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, rename, rm, symlink, writeFile } from 'no
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect, test } from '@playwright/test'
-import { WINDOW_ENV } from '../../fixtures.ts'
+import { settingsWindow, WINDOW_ENV } from '../../fixtures.ts'
 
 /** The installed app changing to a newer build while a vault is open (apps/desktop/src/builds.ts). */
 
@@ -57,6 +57,21 @@ test('changes to a new build in place, with what was typed saved and the tab ope
     await page.keyboard.type(' again')
     await expect.poll(() => readFile(join(vault, 'Note.md'), 'utf8')).toContain('First line and more again')
     expect(app.windows()).toHaveLength(1)
+
+    // the settings change along, where they are, but not while a form is open in them
+    await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/models'))
+    await expect.poll(() => settingsWindow(app) !== undefined).toBe(true)
+    const settings = settingsWindow(app)!
+    await settings.locator('.topos-setting-card-head button').click()
+    const form = settings.locator('dialog.topos-dialog[open]')
+    await expect(form).toBeVisible()
+    await publish('third')
+    await page.waitForTimeout(2500)
+    await expect(page.locator('body[data-build="second"]')).toBeAttached()
+    await settings.keyboard.press('Escape')
+    for (const window of [page, settings]) await expect(window.locator('body[data-build="third"]')).toBeAttached({ timeout: 20_000 })
+    await expect(settings.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/models')
+    expect(new URL(settings.url()).port).toBe(new URL(page.url()).port)
   } finally {
     await app.close()
     await rm(root, { recursive: true, force: true })

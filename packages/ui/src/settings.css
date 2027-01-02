@@ -1,41 +1,38 @@
 /* The pages and dialogs of settings. Every plugin's look the same: a plugin styles only what no other has. */
 @layer controls {
-  /* Cards */
+  /* Cards: a name on the page, and under it a quiet panel with a row for each setting */
   .topos-setting-card {
     min-width: 0;
-    padding: var(--topos-space-4);
-    border-radius: var(--topos-radius-lg);
-    background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-flat);
   }
 
   * + .topos-setting-card {
-    margin-top: var(--topos-space-4);
+    margin-top: 28px;
   }
 
   .topos-setting-card-head {
     display: flex;
-    align-items: flex-start;
+    align-items: flex-end;
     gap: var(--topos-space-3);
-  }
-
-  .topos-setting-card-head + * {
-    margin-top: var(--topos-space-3);
-  }
-
-  .topos-setting-card-head + .topos-setting {
-    margin-top: var(--topos-space-1);
+    margin-bottom: 10px;
   }
 
   .topos-setting-card-title {
     margin: 0;
     color: var(--topos-text);
-    font-size: var(--topos-text-lg);
+    font-size: 15px;
     font-weight: 600;
+    line-height: var(--topos-leading-ui);
   }
 
-  .topos-setting-card > .topos-setting:last-child {
-    padding-bottom: 0;
+  .topos-setting-panel {
+    padding: 2px 18px;
+    border-radius: var(--topos-radius-xl);
+    background: var(--topos-fill-soft);
+  }
+
+  /* things with a shape of their own keep the same room on every side */
+  .topos-setting-panel > :is(.topos-tiles, .topos-list, .topos-sortable, .topos-setting-block) {
+    margin: 12px -4px;
   }
 
   /* One setting. In a narrow page the control goes below its name instead of squeezing it. */
@@ -43,14 +40,43 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: var(--topos-space-2) var(--topos-space-3);
+    gap: var(--topos-space-2) var(--topos-space-5);
     padding: var(--topos-space-3) 0;
     border-bottom: 1px solid var(--topos-line-soft);
     line-height: var(--topos-leading-ui);
   }
 
+  .topos-setting-panel > .topos-setting {
+    min-height: 62px;
+    padding-block: 13px;
+    border-bottom-color: var(--topos-line);
+  }
+
   .topos-setting:last-child {
     border-bottom: 0;
+  }
+
+  /* searched for: marked until the eye is there */
+  [data-sought] {
+    position: relative;
+  }
+
+  [data-sought]::after {
+    position: absolute;
+    inset: 4px -10px;
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-active);
+    content: '';
+    opacity: 0;
+    pointer-events: none;
+    animation: topos-sought 1.8s ease-out;
+  }
+
+  @keyframes topos-sought {
+    0%,
+    45% {
+      opacity: 1;
+    }
   }
 
   .topos-setting-text {
@@ -86,7 +112,9 @@
 
   .topos-setting-control {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: var(--topos-space-2);
     max-width: 100%;
   }

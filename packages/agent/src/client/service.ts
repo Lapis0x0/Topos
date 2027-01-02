@@ -27,6 +27,7 @@ export class Agent extends Service {
     'notifications',
     'pendingEdits',
     'remote',
+    'settings',
     'vault',
     'views',
     'workspace',

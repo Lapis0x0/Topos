@@ -241,6 +241,57 @@ describe('workspace', () => {
     expect(ws.modal.getSnapshot()).toBeNull()
   })
 
+  it('leaves what has a place of its own to whoever shows it, and no longer keeps the settings in tabs', async () => {
+    const { root, ws } = await setup()
+    const shown: string[] = []
+    root.addresses.register({
+      id: 'settings',
+      scheme: { type: 'settings' },
+      open: (address) => void shown.push(address.scheme === 'topos' ? address.path : ''),
+      describe: () => () => {},
+    })
+    const tab = ws.open('a.md')
+    expect(ws.open('topos:settings/ai', { newTab: true })).toBe(tab)
+    ws.openBeside('topos:settings')
+    expect(shown).toEqual(['ai', ''])
+    expect(stage(ws)).toEqual([['a.md']])
+
+    const saved = ws.serialize()
+    const [stack] = stacksOf(saved.stage)
+    const old = (id: string) => ({ ...stack!.tabs[0]!, id, address: 'topos:settings/ai' })
+    const aside = { ...stack!, id: 'aside', active: 'alone', tabs: [old('alone')] }
+    const kept = { ...stack!, tabs: [{ ...stack!.tabs[0]!, back: [{ address: 'topos:settings' }] }, old('beside')] }
+    ws.restore({
+      ...saved,
+      stage: { kind: 'split', id: 'split', direction: 'row', sizes: [1, 1], children: [kept, aside] },
+      current: 'alone',
+    })
+    expect(stage(ws)).toEqual([['a.md']])
+    expect(ws.current()).toMatchObject({ address: 'a.md', back: [] })
+    // nothing else was open
+    ws.restore({ ...saved, stage: aside, current: 'alone' })
+    expect(stage(ws)).toEqual([['topos:new']])
+  })
+
+  it('without tabs, has pages opened elsewhere and lets the saved layout be', async () => {
+    const root = new Context()
+    const layout = '{"version":3}'
+    await root.use(MemoryFileSystem, { '.topos/workspace/desktop.json': layout })
+    await root.use(Addresses)
+    const opened: string[] = []
+    const fiber = root.use(Workspace, { clientKind: 'desktop', saveDelay: 0, openIn: (address) => void opened.push(address) })
+    await fiber
+    const ws = root.workspace
+    expect(ws.tabless).toBe(true)
+    ws.openModal('topos:settings')
+    ws.open('a.md', { newTab: true })
+    expect(opened).toEqual(['a.md'])
+    expect(ws.modal.getSnapshot()?.address).toBe('topos:settings')
+    ws.setViewState('x', 1)
+    await settle()
+    expect(new TextDecoder().decode(await root.fs.read('.topos/workspace/desktop.json'))).toBe(layout)
+  })
+
   it('floats a preview, and pins it into the right dock', async () => {
     const { ws } = await setup()
     const float = ws.float('a.md', { x: 10, y: 20 })

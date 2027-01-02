@@ -23,7 +23,7 @@ async function setup(state = { waiting: false, restartNeeded: false }) {
   const bridge = {
     updateState: vi.fn(async () => state),
     prepareUpdate: vi.fn(async () => true),
-    applyUpdate: vi.fn(async (_: boolean) => {}),
+    applyUpdate: vi.fn(async (_: boolean): Promise<boolean | void> => {}),
     restart: vi.fn(async () => {}),
     onUpdate: vi.fn((listener: (now: boolean) => void) => {
       tell = listener
@@ -105,6 +105,17 @@ describe('desktop updates', () => {
     broken = false
     await vi.advanceTimersByTimeAsync(2000)
     expect(bridge.applyUpdate).toHaveBeenCalledOnce()
+  })
+
+  it('wait for the settings’ window when that is in use, and for no answer of an older app', async () => {
+    const { bridge, load, tell } = await setup()
+    bridge.applyUpdate.mockResolvedValueOnce(false)
+    await load()
+    tell()
+    await vi.advanceTimersByTimeAsync(0)
+    expect(bridge.applyUpdate).toHaveBeenCalledOnce()
+    await vi.advanceTimersByTimeAsync(10_000)
+    expect(bridge.applyUpdate).toHaveBeenCalledTimes(2)
   })
 
   it('keep the page when typing went on while the new build started', async () => {

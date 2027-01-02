@@ -40,15 +40,13 @@ export function OtherSettings({ ctx }: { ctx: Context }) {
         <ScaleSetting ctx={ctx} />
       </SettingCard>
       <ExportSettings ctx={ctx} />
-      <SettingCard
-        title={t('agent.settings.snippets')}
-        description={t('agent.settings.snippetsDescription', { path: SNIPPETS_PATH })}
-        action={
+      <SettingCard>
+        <SettingRow label={t('agent.settings.snippets')} description={t('agent.settings.snippetsDescription', { path: SNIPPETS_PATH })}>
           <Button size="sm" onClick={() => void openSnippetsFile(ctx.agent.createApp())}>
             {t('agent.settings.snippetsOpen')}
           </Button>
-        }
-      />
+        </SettingRow>
+      </SettingCard>
     </>
   )
 }

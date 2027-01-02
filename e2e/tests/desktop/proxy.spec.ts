@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { _electron as electron, expect, test } from '@playwright/test'
-import { WINDOW_ENV } from '../../fixtures.ts'
+import { settingsWindow, WINDOW_ENV } from '../../fixtures.ts'
 import { startFakeModelServer } from '../../../packages/models/src/testing/index.ts'
 
 /** What only the desktop app does: the host asks Electron which proxy the system has. */
@@ -27,8 +27,9 @@ test('reaches a model provider by the proxy of the system @smoke', async () => {
     env: { ...process.env, ...WINDOW_ENV },
   })
   try {
-    const page = await app.firstWindow()
-    await page.locator('.topos-settings-button').click()
+    await (await app.firstWindow()).locator('.topos-settings-button').click()
+    await expect.poll(() => settingsWindow(app) !== undefined).toBe(true)
+    const page = settingsWindow(app)!
     await page.locator('.topos-settings-nav [data-section="ai"]').click()
     const provider = page.locator('.topos-models-provider')
     const dialog = page.locator('dialog.topos-dialog[open]')

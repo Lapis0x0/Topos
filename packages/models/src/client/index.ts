@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { settingsAddress } from '@topos/core/client'
+import { showSettings } from '@topos/core/client'
 import { modelsMessages } from '../i18n/index.ts'
 import { RemoteModels } from './service.ts'
 import { MODELS_SECTION } from './settings/section.ts'
@@ -20,7 +20,7 @@ function openSettings(ctx: Context) {
     icon: 'settings',
     group: 'open',
     available: () => ctx.settings.sections.getSnapshot().some(({ id }) => id === MODELS_SECTION),
-    run: () => void ctx.workspace.openModal(settingsAddress(MODELS_SECTION)),
+    run: () => showSettings(ctx, MODELS_SECTION),
   })
 }
 openSettings.inject = ['actions', 'i18n', 'settings', 'workspace']

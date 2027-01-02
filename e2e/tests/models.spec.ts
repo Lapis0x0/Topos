@@ -22,28 +22,26 @@ const settings = (page: Page) => {
   }
 }
 
-async function openSettings({ page }: ToposApp) {
-  await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="ai"]').click()
-}
+const openSettings = (app: ToposApp) => app.settings('ai/models')
 
 async function addRelay(app: ToposApp) {
-  const { dialog, submit, provider } = settings(app.page)
-  await openSettings(app)
-  await app.page.locator('.topos-setting-card-head button').click()
+  const page = await openSettings(app)
+  const { dialog, submit, provider } = settings(page)
+  await page.locator('.topos-setting-card-head button').click()
   await dialog.locator('[data-preset="custom"]').click()
   await dialog.locator('input[type="password"]').fill(fake.key)
   await dialog.locator('input[inputmode="url"]').fill(`${fake.url}/v1`)
   await submit.click()
   await expect(dialog).toHaveCount(0)
   await expect(provider).toHaveCount(1)
+  return page
 }
 
 const config = async (app: ToposApp) => JSON.parse(await app.read('.topos/config/models.json')) as Record<string, { model: string }[]>
 
 test('adds a provider of the person’s own with its models, tries them out, and has them after a restart @smoke', async ({ app }) => {
-  await addRelay(app)
-  const { dialog, submit, chat, embedding, defaultModel } = settings(app.page)
+  const page = await addRelay(app)
+  const { dialog, submit, chat, embedding, defaultModel } = settings(page)
   await chat.locator('button').nth(1).click()
   await dialog.getByRole('combobox').first().click()
   await dialog.getByRole('option', { name: 'fake-answer' }).click()
@@ -62,10 +60,10 @@ test('adds a provider of the person’s own with its models, tries them out, and
   // the whole list shows, though the dialog ends above its last entry
   await dialog.getByRole('combobox').first().click()
   await expect(dialog.getByRole('option', { name: 'fake-embedding' })).toBeVisible()
-  await app.page.keyboard.type('embedding')
-  await app.page.keyboard.press('ArrowDown')
+  await page.keyboard.type('embedding')
+  await page.keyboard.press('ArrowDown')
   await expect(dialog.getByRole('option', { name: 'fake-embedding' })).toHaveAttribute('data-at', 'true')
-  await app.page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
   await submit.click()
   await expect(embedding.locator('tbody tr')).toContainText('3')
   await expect(dialog).toHaveCount(0)
@@ -80,15 +78,14 @@ test('adds a provider of the person’s own with its models, tries them out, and
   // leaving hangs up on the one that is still asked
   const silent = () => fake.requests.find(({ body }) => body.model === 'fake-silent')
   expect(silent()?.cut).toBe(false)
-  await app.page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
   await expect.poll(() => silent()?.cut).toBe(true)
 
   await defaultModel.selectOption({ label: 'fake-broken' })
   await expect.poll(async () => (await config(app)).defaults).toMatchObject({ chat: { model: 'fake-broken' } })
   await app.restart()
-  const again = settings(app.page)
-  await openSettings(app)
+  const again = settings(await openSettings(app))
   await expect(again.defaultModel.locator('option:checked')).toHaveText('fake-broken')
   await again.provider.locator('.topos-models-provider-name').click()
   await expect(again.chat.locator('tbody tr')).toHaveCount(3)
@@ -167,7 +164,7 @@ test('sorts the models of a provider by dragging, and keeps the one in use', asy
 test('without a model, a page that needs one leads to where to add it, in the dialog the settings are open in', async ({
   app: { page },
 }) => {
-  await page.evaluate(() => void window.topos!.root.workspace.openModal('topos:settings/ai/writing'))
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/writing'))
   const modal = page.locator('dialog[open]')
   await modal.locator('.topos-setting-card[data-tone="notice"] button').click()
   await expect(modal.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/models')

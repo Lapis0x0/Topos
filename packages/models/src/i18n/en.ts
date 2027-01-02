@@ -25,6 +25,7 @@ export const en: Record<string, string> = {
   'chosen.enabled': 'This model is in use. Choose another default model before turning it off.',
 
   'providers.title': 'Providers',
+  'providers.about': 'Where models come from: addresses, API keys, and the chat and embedding models of each.',
   'providers.count': 'Providers added: {count}',
   'providers.empty': 'Add a provider, then add its models.',
   'providers.models': '{chat} chat · {embedding} embedding',

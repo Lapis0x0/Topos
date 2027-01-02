@@ -1,40 +1,42 @@
-import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  Fragment,
+  Suspense,
+  useDeferredValue,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type RefObject,
+} from 'react'
 import type { Context } from '@topos/cordis'
-import { Button, Kbd, Row, SegmentedControl, SettingRow, Switch } from '@topos/ui'
-import { toposAddress } from '../../shared/index.ts'
-import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
-import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
-import { settingsAt } from '../config.ts'
-import type { PageViewProps } from '../framework/views.ts'
-import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
-import type { Locale } from '../i18n.ts'
+import { Icon, Row, SearchField, SegmentedControl } from '@topos/ui'
+import type { PageViewProps, RevealRequest } from '../framework/views.ts'
+import { LOCALES } from '../i18n.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
+import {
+  searchSettings,
+  SETTINGS_GROUPS,
+  settingsAddress,
+  settingsAt,
+  showSettings,
+  type FoundSetting,
+  type SettingItem,
+} from '../settings.ts'
 import { useObservable, useT } from '../ui/hooks.ts'
-
-/** The address of a settings section: a page, or a tab of one. */
-export const settingsAddress = (section?: string) => toposAddress('settings', section ?? '')
-
-/** Go to a section: in the dialog the settings are open in, where the tabs of its page are open, or else as a page. */
-export function showSettings({ workspace }: Context, section: string): void {
-  const address = settingsAddress(section)
-  const page = settingsAddress(section.split('/')[0])
-  const open = workspace.modal.getSnapshot() ?? workspace.findTab((other) => other === page || other.startsWith(`${page}/`))
-  if (!open) return void workspace.open(address)
-  workspace.replaceAddress(open.id, address)
-  if (!workspace.modal.getSnapshot()) workspace.showTab(open.id)
-}
 
 /**
  * `topos:settings/<section>`: every section any plugin registered, listed on
- * the left, the one the address names on the right, under its tabs if it has
- * any. Each section has an address of its own, so it can be linked, docked or reopened.
+ * the left under a search field, the one the address names on the right. It is
+ * shown in the desktop app's settings window or in a dialog, never in a tab,
+ * and draws up to its own top edge.
  */
-export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
+export function SettingsView({ ctx, target, setAddress, reveal }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
   const asked = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
   // a section loads when it is first opened: the one before stays until it is there, so that no empty page comes between
-  const { pages, page, tabs, shown } = settingsAt(sections, useDeferredValue(asked.shown?.id ?? ''))
+  const { page, tabs, shown } = settingsAt(sections, useDeferredValue(asked.shown?.id ?? ''))
   const body = useRef<HTMLDivElement>(null)
   const at = tabs.findIndex(({ id }) => id === shown?.id)
   const [entered, setEntered] = useState<{ id?: string; page?: string; at: number; from?: 'left' | 'right' }>({
@@ -48,208 +50,210 @@ export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
   }
   useLayoutEffect(() => {
     // another section starts at its top
-    body.current?.closest('.topos-pane-body')?.scrollTo?.({ top: 0 })
+    if (body.current) body.current.scrollTop = 0
   }, [shown?.id])
+  const sought = useSought(body, reveal, shown !== undefined && shown.id === asked.shown?.id)
   return (
     <div className="topos-settings-page">
-      <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
-        {pages.map((candidate) => (
-          <Row
-            key={candidate.id}
-            title={candidate.title()}
-            current={candidate === asked.page}
-            data-section={candidate.id}
-            role="link"
-            tabIndex={0}
-            onClick={() => showSettings(ctx, candidate.id)}
-          />
-        ))}
-      </nav>
-      <div ref={body} className="topos-settings-body" data-section={shown?.id}>
-        {page && shown?.component ? (
-          <>
-            <h2 className="topos-settings-title">{page.title()}</h2>
-            {tabs.length > 0 && (
-              <div className="topos-settings-tabs">
-                <SegmentedControl
-                  label={page.title()}
-                  value={asked.page === page ? asked.shown!.id : shown.id}
-                  options={tabs.map(({ id, title }) => ({ value: id, label: title() }))}
-                  // not a step to go back to, and the page stays as it is around its tabs
-                  onChange={(id) => setAddress(settingsAddress(id))}
-                />
-              </div>
-            )}
+      <SettingsNav ctx={ctx} current={asked.page?.id} />
+      <div className="topos-settings-main">
+        <header className="topos-settings-header">
+          {page && <h2 className="topos-settings-title">{page.title()}</h2>}
+          {page && tabs.length > 0 && (
+            <div className="topos-settings-tabs">
+              <SegmentedControl
+                label={page.title()}
+                value={asked.page === page ? asked.shown!.id : shown!.id}
+                options={tabs.map(({ id, title }) => ({ value: id, label: title() }))}
+                // not a step to go back to, and the page stays as it is around its tabs
+                onChange={(id) => setAddress(settingsAddress(id))}
+              />
+            </div>
+          )}
+        </header>
+        <div ref={body} className="topos-settings-body" data-section={shown?.id}>
+          {shown?.component ? (
             <Suspense>
               <div key={shown.id} className="topos-settings-section" data-from={entered.from}>
-                <shown.component ctx={shown.ctx} />
+                <shown.component ctx={shown.ctx} sought={sought?.label} />
               </div>
             </Suspense>
-          </>
-        ) : (
-          <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />
-        )}
+          ) : (
+            <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />
+          )}
+        </div>
       </div>
     </div>
   )
 }
 
-/** General settings: the interface language. */
-export function GeneralSettings({ ctx }: { ctx: Context }) {
-  const t = useT(ctx)
-  const values = useObservable(ctx.config.values('general'))
-  const language = (values.language as Locale | 'auto' | undefined) ?? 'auto'
-  return (
-    <SettingRow label={t('core.settings.language')}>
-      <SegmentedControl
-        label={t('core.settings.language')}
-        value={language}
-        options={[
-          { value: 'auto', label: t('core.settings.languageAuto') },
-          { value: 'en', label: 'English' },
-          { value: 'zh', label: '中文' },
-        ]}
-        onChange={(value) => void ctx.config.update('general', { language: value })}
-      />
-    </SettingRow>
-  )
+/** The element of a setting by its label: the setting itself before the card that may be named the same. */
+function settingIn(body: HTMLElement, label: string): HTMLElement | null {
+  const named = `[data-setting="${CSS.escape(label)}"]`
+  return body.querySelector<HTMLElement>(`.topos-setting${named}`) ?? body.querySelector<HTMLElement>(named)
 }
 
-/** How the app looks: light or dark, and the size and width of a note's text. */
-export function AppearanceSettings({ ctx }: { ctx: Context }) {
-  const t = useT(ctx)
-  const { scheme, noteSize, noteWidth } = readAppearance(useObservable(ctx.config.values(APPEARANCE_CONFIG)))
-  const ribbon = readRibbon(useObservable(ctx.config.values(RIBBON_CONFIG))).shown
-  const update = (patch: Partial<Appearance>) => void ctx.config.update(APPEARANCE_CONFIG, patch)
-  return (
-    <>
-      <SettingRow label={t('core.appearance.scheme')}>
-        <SegmentedControl
-          label={t('core.appearance.scheme')}
-          value={scheme}
-          options={SCHEMES.map((value) => ({ value, label: t(`core.appearance.scheme.${value}`) }))}
-          onChange={(value) => update({ scheme: value })}
-        />
-      </SettingRow>
-      <SettingRow label={t('core.appearance.noteSize')}>
-        <SegmentedControl
-          label={t('core.appearance.noteSize')}
-          value={String(noteSize)}
-          options={NOTE_SIZES.map((value) => ({ value: String(value), label: String(value) }))}
-          onChange={(value) => update({ noteSize: Number(value) as Appearance['noteSize'] })}
-        />
-      </SettingRow>
-      {/* the notes are behind this page: show here what the size does */}
-      <p className="topos-note-sample">{t('core.appearance.sample')}</p>
-      <SettingRow label={t('core.appearance.noteWidth')}>
-        <SegmentedControl
-          label={t('core.appearance.noteWidth')}
-          value={noteWidth}
-          options={NOTE_WIDTHS.map((value) => ({ value, label: t(`core.appearance.noteWidth.${value}`) }))}
-          onChange={(value) => update({ noteWidth: value })}
-        />
-      </SettingRow>
-      <SettingRow label={t('core.ribbon.show')} description={t('core.ribbon.description')}>
-        <Switch label={t('core.ribbon.show')} checked={ribbon} onChange={(shown) => void ctx.config.update(RIBBON_CONFIG, { shown })} />
-      </SettingRow>
-    </>
-  )
-}
+/** How long a section may take to load and bring in what was searched for, in milliseconds. */
+const PATIENCE = 3000
 
-/** Plugins: switch each optional plugin on or off. */
-export function PluginSettings({ ctx }: { ctx: Context }) {
-  const t = useT(ctx)
-  useObservable(ctx.config.values('plugins'))
-  useObservable(ctx.plugins.loaded)
-  if (ctx.plugins.catalog.length === 0) return <p className="topos-setting-description">{t('core.settings.noPlugins')}</p>
-  return (
-    <>
-      {ctx.plugins.catalog.map((plugin) => (
-        <SettingRow key={plugin.id} label={plugin.title()} description={plugin.description?.()}>
-          <Switch
-            label={plugin.title()}
-            data-plugin={plugin.id}
-            checked={ctx.plugins.isEnabled(plugin.id)}
-            onChange={(checked) => void ctx.plugins.setEnabled(plugin.id, checked)}
-          />
-        </SettingRow>
-      ))}
-    </>
-  )
-}
-
-const MODIFIERS = new Set(['Meta', 'Control', 'Shift', 'Alt'])
-
-/** The hotkey a key press spells, or undefined for a lone modifier. */
-function hotkeyOfEvent(event: KeyboardEvent): string | undefined {
-  if (MODIFIERS.has(event.key)) return undefined
-  const mac = /Mac|iPhone|iPad/.test(navigator.platform)
-  const parts: string[] = []
-  if (mac ? event.metaKey : event.ctrlKey) parts.push('Mod')
-  if (mac && event.ctrlKey) parts.push('Ctrl')
-  if (event.altKey) parts.push('Alt')
-  if (event.shiftKey) parts.push('Shift')
-  const key = keyOfCode(event.code)?.toUpperCase() ?? (event.key.length === 1 ? event.key.toUpperCase() : event.key)
-  return [...parts, key].join('+')
-}
-
-/** Hotkeys: every action's key, which the person can change, remove or reset. Keys taken twice are marked. */
-export function HotkeySettings({ ctx }: { ctx: Context }) {
-  const t = useT(ctx)
-  const actions = useObservable(ctx.actions.list)
-  const overrides = useObservable(ctx.actions.overrides)
-  const [recording, setRecording] = useState<string | null>(null)
-  const lost = new Map(ctx.actions.conflicts().map((conflict) => [conflict.lost, conflict.kept]))
-
+/** Bring the setting that was searched for into sight and mark it for a moment, once it is on the page. */
+function useSought(body: RefObject<HTMLElement | null>, reveal: RevealRequest | undefined, there: boolean): SettingItem | undefined {
+  const item = reveal?.setting as SettingItem | undefined
+  const done = useRef(0)
   useEffect(() => {
-    if (!recording) return
-    const onKey = (event: KeyboardEvent) => {
-      event.preventDefault()
-      event.stopPropagation()
-      if (event.key === 'Escape') return setRecording(null)
-      const hotkey = hotkeyOfEvent(event)
-      if (!hotkey) return
-      setRecording(null)
-      void ctx.config.update('hotkeys', { [recording]: hotkey })
+    if (!item || !reveal || !there || done.current === reveal.seq) return
+    const container = body.current!
+    const mark = (found: HTMLElement) => {
+      done.current = reveal.seq
+      stop()
+      found.scrollIntoView({ block: 'center' })
+      delete found.dataset.sought
+      // started anew when the same one is asked for again
+      void found.offsetWidth
+      found.dataset.sought = ''
+      found.addEventListener('animationend', () => delete found.dataset.sought, { once: true })
     }
-    // captured before the window's own hotkeys see the key
-    window.addEventListener('keydown', onKey, true)
-    return () => window.removeEventListener('keydown', onKey, true)
-  }, [ctx, recording])
+    const observer = new MutationObserver(() => {
+      const found = settingIn(container, item.label)
+      if (found) mark(found)
+    })
+    const timer = setTimeout(() => {
+      // it is not there as things are set: what brings it there is
+      const found = item.under === undefined ? null : settingIn(container, item.under)
+      if (found) mark(found)
+      stop()
+    }, PATIENCE)
+    const stop = () => {
+      observer.disconnect()
+      clearTimeout(timer)
+    }
+    const found = settingIn(container, item.label)
+    const instead = item.under === undefined ? null : settingIn(container, item.under)
+    if (found ?? instead) mark((found ?? instead)!)
+    else observer.observe(container, { childList: true, subtree: true })
+    return stop
+  }, [body, reveal, item, there])
+  return item
+}
 
-  const titled = actions.map((action) => ({ action, title: action.title({ targets: [] }) })).sort((a, b) => a.title.localeCompare(b.title))
+/** The pages in their groups, or what the search found. */
+function SettingsNav({ ctx, current }: { ctx: Context; current?: string }) {
+  const t = useT(ctx)
+  const sections = useObservable(ctx.settings.sections)
+  const [query, setQuery] = useState('')
+  const [at, setAt] = useState(0)
+  const list = useRef<HTMLDivElement>(null)
+  const searching = query.trim() !== ''
+  const own = ctx.i18n.locale.getSnapshot()
+  const found = searching
+    ? searchSettings(
+        sections,
+        query,
+        ctx.i18n.in(own),
+        LOCALES.filter((locale) => locale !== own).map((locale) => ctx.i18n.in(locale)),
+      )
+    : []
+  useLayoutEffect(() => {
+    list.current?.querySelector('[data-selected]')?.scrollIntoView({ block: 'nearest' })
+  }, [at, query])
+
+  const go = ({ section, item }: FoundSetting) => showSettings(ctx, section, item)
+  const type = (next: string) => {
+    setQuery(next)
+    setAt(0)
+  }
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (!searching || event.nativeEvent.isComposing) return
+    if (event.key === 'ArrowDown') setAt(Math.min(at + 1, found.length - 1))
+    else if (event.key === 'ArrowUp') setAt(Math.max(at - 1, 0))
+    else if (event.key === 'Enter') {
+      if (found[at]) go(found[at])
+    }
+    // it leaves the search first, and the settings with the next one
+    else if (event.key === 'Escape') type('')
+    else return
+    event.preventDefault()
+  }
+
+  const pages = sections.filter(({ id }) => !id.includes('/'))
   return (
-    <div className="topos-hotkeys" role="list">
-      {titled.map(({ action, title }) => {
-        const hotkey = ctx.actions.hotkeyOf(action)
-        const own = Object.hasOwn(overrides, action.id) && overrides[action.id] !== undefined
-        const takenBy = lost.get(action.id)
-        return (
-          <div key={action.id} className="topos-hotkey" role="listitem" data-action={action.id}>
-            <div className="topos-setting-text">
-              <div className="topos-setting-label">{title}</div>
-              {takenBy && (
-                <div className="topos-setting-description" data-tone="danger">
-                  {t('core.hotkeys.taken', { name: ctx.actions.get(takenBy)?.title({ targets: [] }) ?? takenBy })}
-                </div>
-              )}
+    <div className="topos-settings-side">
+      <SearchField
+        label={t('core.settings.search')}
+        placeholder={t('core.settings.searchPlaceholder')}
+        clearLabel={t('core.settings.searchClear')}
+        value={query}
+        autoFocus
+        aria-controls="topos-settings-found"
+        onChange={type}
+        onKeyDown={onKeyDown}
+      />
+      {searching ? (
+        <div ref={list} id="topos-settings-found" className="topos-settings-found" role="listbox" aria-label={t('core.settings.found')}>
+          {found.map((result, i) => (
+            <div
+              key={`${result.section}\n${result.item ? `=${result.label}` : ''}`}
+              className="topos-settings-result"
+              role="option"
+              aria-selected={i === at}
+              data-selected={i === at || undefined}
+              data-section={result.section}
+              data-label={result.label}
+              onClick={() => {
+                setAt(i)
+                go(result)
+              }}
+            >
+              <span className="topos-settings-result-label">
+                <Marked text={result.label} query={query} />
+              </span>
+              {result.path.length > 0 && <span className="topos-settings-result-path">{result.path.join(' › ')}</span>}
             </div>
-            {recording === action.id ? (
-              <span className="topos-hotkey-recording">{t('core.hotkeys.recording')}</span>
-            ) : (
-              hotkey && <Kbd>{hotkeyLabel(hotkey)}</Kbd>
-            )}
-            <Button size="sm" variant="ghost" onClick={() => setRecording(action.id)}>
-              {t('core.hotkeys.change')}
-            </Button>
-            {own && (
-              <Button size="sm" variant="ghost" onClick={() => void ctx.config.update('hotkeys', { [action.id]: undefined })}>
-                {t('core.hotkeys.reset')}
-              </Button>
-            )}
-          </div>
-        )
-      })}
+          ))}
+          {found.length === 0 && (
+            <div className="topos-settings-none" role="status">
+              <Icon icon="search" size={20} />
+              <span>{t('core.settings.none', { query: query.trim() })}</span>
+              <span className="topos-settings-none-hint">{t('core.settings.noneHint')}</span>
+            </div>
+          )}
+        </div>
+      ) : (
+        <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
+          {SETTINGS_GROUPS.map((group) => {
+            const listed = pages.filter((page) => (page.group ?? 'features') === group)
+            if (listed.length === 0) return null
+            return (
+              <Fragment key={group}>
+                <h3 className="topos-settings-group">{t(`core.settings.group.${group}`)}</h3>
+                {listed.map(({ id, title, icon = 'settings' }) => (
+                  <Row
+                    key={id}
+                    title={title()}
+                    leading={{ kind: 'icon', icon }}
+                    current={id === current}
+                    data-section={id}
+                    role="link"
+                    tabIndex={0}
+                    aria-current={id === current ? 'page' : undefined}
+                    onClick={() => showSettings(ctx, id)}
+                    onKeyDown={(event) => event.key === 'Enter' && showSettings(ctx, id)}
+                  />
+                ))}
+              </Fragment>
+            )
+          })}
+        </nav>
+      )}
     </div>
   )
+}
+
+/** `text` with the words of `query` marked. */
+function Marked({ text, query }: { text: string; query: string }) {
+  const words = query
+    .trim()
+    .split(/\s+/)
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+  return text.split(new RegExp(`(${words.join('|')})`, 'gi')).map((part, i) => (i % 2 ? <mark key={i}>{part}</mark> : part))
 }

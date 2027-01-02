@@ -25,6 +25,7 @@ export const zh: Record<string, string> = {
   'chosen.enabled': '这个模型正在使用，请先改选其他默认模型，再停用它。',
 
   'providers.title': '提供商',
+  'providers.about': '模型的来源：地址、API 密钥，以及各自的对话模型和嵌入模型。',
   'providers.count': '已添加 {count} 个提供商',
   'providers.empty': '添加一个提供商，再为它添加模型。',
   'providers.models': '{chat} 个对话模型 · {embedding} 个嵌入模型',

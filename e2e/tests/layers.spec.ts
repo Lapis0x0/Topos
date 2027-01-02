@@ -112,7 +112,8 @@ test('gives the focus back to what opened a dialog, also when one dialog led to 
   await dialogs(page).locator('[data-preset="custom"]').click()
   await expect(dialogs(page).locator('input[type="password"]')).toBeVisible()
   await page.keyboard.press('Escape')
-  await expect(dialogs(page)).toHaveCount(0)
+  // the settings, which are one themselves
+  await expect(dialogs(page)).toHaveCount(1)
   await expect(add).toBeFocused()
 })
 
@@ -158,7 +159,7 @@ test('puts a notice where it covers no button, over the chat, a board and a dial
   await expectInFront(notice)
   expect(await covered()).toEqual([])
 
-  await page.evaluate(() => void window.topos!.root.workspace.openModal('topos:settings/ai/models'))
+  await page.evaluate(() => void window.topos!.root.workspace.open('topos:settings/ai/models'))
   await expect(dialogs(page).locator('.topos-setting-card').first()).toBeVisible()
   await expectInFront(notice)
   expect(await covered()).toEqual([])

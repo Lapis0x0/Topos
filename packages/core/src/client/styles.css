@@ -1098,6 +1098,12 @@
     right: 56px;
   }
 
+  /* in the settings' window the controls begin at the top: here only the end of a long page is */
+  .topos-notices[data-over='settings'] {
+    top: auto;
+    bottom: 16px;
+  }
+
   /* in a row over the window's tabs, which are out of reach now: further down they would cover the dialog's own buttons */
   .topos-notices[data-over='dialog'] {
     top: 8px;
@@ -1217,6 +1223,19 @@
     box-shadow: var(--topos-shadow-dialog);
     color: var(--topos-text);
     animation: topos-rise-in var(--topos-duration-enter) var(--topos-ease-out);
+  }
+
+  .topos-modal-page:has(.topos-settings-page) {
+    width: min(980px, calc(100vw - 48px));
+    height: min(84vh, 760px);
+  }
+
+  /* what the dialog itself adds to a page without a header */
+  .topos-pane-corner {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    z-index: 2;
   }
 
   .topos-modal-page[open] {
@@ -1476,25 +1495,203 @@
     color: var(--topos-text);
   }
 
-  /* Settings: sections on the left, the chosen one on the right */
+  /*
+   * Settings: a search and the sections on the left, the chosen one on the
+   * right, on one sheet without a line between. Both columns begin with a strip
+   * of the same height: on macOS the window's buttons and its title bar.
+   */
   .topos-settings-page {
+    --topos-settings-top: 52px;
+    /* from the edge of the list to its text */
+    --topos-settings-inset: 10px;
+
     display: flex;
-    min-height: 100%;
+    height: 100%;
+    container: topos-settings / inline-size;
   }
 
-  .topos-settings-nav {
-    flex-shrink: 0;
-    width: 200px;
-    padding: var(--topos-space-3) var(--topos-space-2);
+  .topos-settings-window {
+    height: 100%;
+  }
+
+  .topos-settings-window > .topos-pane,
+  .topos-modal-page:has(.topos-settings-page) .topos-pane-body {
+    height: 100%;
+  }
+
+  .topos-settings-side {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    width: 232px;
+    padding-top: 10px;
+  }
+
+  [data-platform='darwin'] .topos-settings-side {
+    padding-top: 0;
+  }
+
+  /* under the window's buttons; the page moves the window by it */
+  [data-platform='darwin'] .topos-settings-side::before {
+    flex: none;
+    height: var(--topos-settings-top);
+    content: '';
+    -webkit-app-region: drag;
+  }
+
+  .topos-settings-side > .topos-search-input {
+    flex: none;
+    margin: 0 12px;
+  }
+
+  .topos-settings-nav,
+  .topos-settings-found {
+    flex: 1;
+    min-height: 0;
+    /* the bar has room of its own, so that the rows keep their width */
+    padding: 4px 12px var(--topos-space-4);
+    overflow-y: auto;
+  }
+
+  .topos-settings-found {
+    padding-top: 10px;
+  }
+
+  .topos-settings-group {
+    margin: 14px 0 6px;
+    padding-inline: var(--topos-settings-inset);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+    font-weight: 600;
+  }
+
+  .topos-settings-group:not(:first-child) {
+    margin-top: 22px;
+  }
+
+  .topos-settings-nav .topos-row {
+    gap: 10px;
+    height: 32px;
+    padding-inline: var(--topos-settings-inset);
+    border-radius: var(--topos-radius-md);
+  }
+
+  .topos-settings-result {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    padding: 6px var(--topos-settings-inset);
+    border-radius: var(--topos-radius-md);
+    cursor: default;
+    line-height: 1.4;
+  }
+
+  .topos-settings-result:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-settings-result[data-selected] {
+    background: var(--topos-active);
+  }
+
+  .topos-settings-result-label {
+    color: var(--topos-text);
+    overflow-wrap: anywhere;
+  }
+
+  .topos-settings-result-label mark {
+    background: none;
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .topos-settings-result-path {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-settings-none {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 48px 12px 0;
+    color: var(--topos-text-soft);
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
+
+  .topos-settings-none > .topos-icon {
+    margin-bottom: 4px;
+    color: var(--topos-line-strong);
+  }
+
+  .topos-settings-none-hint {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-settings-main {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .topos-settings-header,
+  .topos-settings-body {
+    /* as wide as reads well, in the middle of a wider window */
+    padding-inline: max(28px, calc((100% - 720px) / 2));
+  }
+
+  .topos-settings-header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: var(--topos-space-4);
+    height: var(--topos-settings-top);
+  }
+
+  [data-platform='darwin'] .topos-settings-header {
+    -webkit-app-region: drag;
+  }
+
+  [data-platform='darwin'] .topos-settings-tabs {
+    -webkit-app-region: no-drag;
+  }
+
+  /* what scrolls fades out below the title */
+  .topos-settings-header::after {
+    position: absolute;
+    inset: 100% 12px auto 0;
+    height: 12px;
+    background: linear-gradient(var(--topos-bg), transparent);
+    content: '';
+    pointer-events: none;
+  }
+
+  .topos-settings-title {
+    flex: none;
+    margin: 0;
+    font-size: var(--topos-text-h3);
+    font-weight: 600;
+  }
+
+  .topos-settings-tabs {
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 
   .topos-settings-body {
     flex: 1;
-    min-width: 0;
-    /* what comes in from the side makes no scrollbar */
-    overflow-x: clip;
-    max-width: 720px;
-    padding: var(--topos-space-5) var(--topos-space-6);
+    min-height: 0;
+    padding-block: 12px var(--topos-space-7);
+    overflow: hidden auto;
+    /* with or without its bar, the page stays where it is */
+    scrollbar-gutter: stable;
   }
 
   /* The section before gives way at once: they differ too much in height to be shown over each other. */
@@ -1519,37 +1716,114 @@
     }
   }
 
-  .topos-settings-title {
-    margin: 0 0 var(--topos-space-4);
-    font-size: var(--topos-text-h2);
-    font-weight: 600;
+  @container topos-settings (max-width: 620px) {
+    .topos-settings-side {
+      width: 176px;
+    }
   }
 
-  .topos-settings-tabs {
-    margin-bottom: var(--topos-space-4);
-    overflow-x: auto;
-    scrollbar-width: none;
+  /* on a phone the sections are their icons */
+  @container topos-settings (max-width: 480px) {
+    .topos-settings-side {
+      width: 52px;
+    }
+
+    .topos-settings-side > .topos-search-input,
+    .topos-settings-group,
+    .topos-settings-nav .topos-row-title {
+      display: none;
+    }
+
+    .topos-settings-nav {
+      padding-inline: 8px 0;
+    }
+
+    .topos-settings-header,
+    .topos-settings-body {
+      padding-inline: 14px;
+    }
   }
 
-  .topos-hotkey {
+  /* Hotkeys */
+  .topos-hotkey-filter {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--topos-space-3);
-    padding: var(--topos-space-2) 0;
-    border-bottom: 1px solid var(--topos-line-soft);
+    margin-bottom: var(--topos-space-4);
+  }
+
+  .topos-hotkey-filter > .topos-search-input {
+    flex: 1 1 200px;
+  }
+
+  .topos-setting.topos-hotkey {
+    flex-wrap: nowrap;
+    min-height: 48px;
+    padding-block: 9px;
+  }
+
+  .topos-hotkey-actions {
+    display: flex;
+    flex: none;
+    transition: opacity var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  @media (hover: hover) {
+    .topos-hotkey:not(:hover, :focus-within) > .topos-hotkey-actions {
+      opacity: 0;
+    }
+  }
+
+  button.topos-hotkey-keys {
+    flex: none;
+    min-width: 44px;
+    height: 26px;
+    padding: 0 9px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: none;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    cursor: pointer;
+  }
+
+  button.topos-hotkey-keys[data-set] {
+    background: var(--topos-bg);
+    box-shadow: inset 0 0 0 1px var(--topos-line-strong);
+    color: var(--topos-text-soft);
+  }
+
+  button.topos-hotkey-keys:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  button.topos-hotkey-keys[data-recording] {
+    background: var(--topos-ink);
+    box-shadow: none;
+    color: var(--topos-on-ink);
+  }
+
+  button.topos-hotkey-keys:focus-visible {
+    box-shadow: var(--topos-focus-ring);
   }
 
   .topos-note-sample {
     margin: 0;
-    padding: var(--topos-space-3) 0;
-    border-bottom: 1px solid var(--topos-line-soft);
+    padding: 0 0 var(--topos-space-4);
+    color: var(--topos-text-soft);
     font-size: var(--topos-note-size);
     line-height: var(--topos-leading-body);
   }
 
-  .topos-hotkey-recording {
-    color: var(--topos-ink);
-    font-size: var(--topos-text-sm);
+  /* the sample belongs to the size above it */
+  .topos-setting:has(+ .topos-note-sample) {
+    border-bottom: 0;
+  }
+
+  .topos-note-sample + .topos-setting {
+    border-top: 1px solid var(--topos-line-soft);
   }
 
   /* The welcome page of an empty stage */

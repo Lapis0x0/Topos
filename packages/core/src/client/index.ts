@@ -1,6 +1,7 @@
 import { createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import type { Context } from '@topos/cordis'
+import { parseAddress } from '../shared/index.ts'
 import { I18n, type I18nConfig } from './i18n.ts'
 import { coreMessages } from './messages.ts'
 import { RemoteClient, type RemoteClientConfig } from './rpc-client.ts'
@@ -14,26 +15,23 @@ import { coreActions } from './file-actions.ts'
 import { FileUndo } from './file-undo.ts'
 import { desktopUpdates } from './desktop-updates.ts'
 import { APPEARANCE_CONFIG, applyAppearance, readAppearance } from './appearance.ts'
-import { Config, Settings, settingsAt } from './config.ts'
+import { Config } from './config.ts'
+import { Settings, settingsAt, showSettings, type SettingsConfig } from './settings.ts'
 import { readRibbon, RIBBON_CONFIG } from './ribbon.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
-import {
-  AppearanceSettings,
-  GeneralSettings,
-  HotkeySettings,
-  PluginSettings,
-  settingsAddress,
-  SettingsView,
-} from './views/SettingsView.tsx'
-import { detectLocale, type Locale } from './i18n.ts'
+import { SettingsView } from './views/SettingsView.tsx'
+import { AppearanceSettings, GeneralSettings, HotkeySettings, PluginSettings } from './views/SettingsPages.tsx'
+import { appearanceItems, generalItems, hotkeyItems, pluginItems } from './views/settings-items.ts'
+import { detectLocale, type Locale, type Translate } from './i18n.ts'
 import { Vault } from './vault.ts'
 import { Addresses, type AddressProvider, type Descriptor } from './framework/addresses.ts'
 import { Decorations } from './framework/decorations.ts'
 import { fileAddresses } from './framework/files.ts'
 import { Views } from './framework/views.ts'
 import { Workspace, type WorkspaceConfig } from './workspace.ts'
-import * as tree from './layout/tree.ts'
 import { App } from './ui/App.tsx'
+import { SettingsWindow } from './ui/SettingsWindow.tsx'
+import { settingsWindow } from './settings-window.ts'
 import { ImageCard, IMAGE_EXTENSIONS } from './views/ImageCard.tsx'
 import { FilesView } from './views/FilesView.tsx'
 import { SearchView } from './views/SearchView.tsx'
@@ -75,6 +73,7 @@ export {
 export * from './dialogs.ts'
 export * from './notifications.ts'
 export { FileUndo } from './file-undo.ts'
+export { SETTINGS_QUERY } from './settings-window.ts'
 export { desktopUpdates } from './desktop-updates.ts'
 export { pageScheme } from './appearance.ts'
 export * from './file-actions.ts'
@@ -98,7 +97,14 @@ export {
   type AddressRefProps,
   type AddressRowProps,
 } from './framework/AddressViews.tsx'
-export { settingsAddress, showSettings } from './views/SettingsView.tsx'
+export {
+  Settings,
+  showSettings,
+  type SettingItem,
+  type SettingsConfig,
+  type SettingsSection,
+  type SettingsSectionProps,
+} from './settings.ts'
 export { openSearch } from './views/SearchView.tsx'
 export { Snippet } from './views/Snippet.tsx'
 export { coreMessages } from './messages.ts'
@@ -160,20 +166,49 @@ export function coreContributions(ctx: Context) {
 }
 coreContributions.inject = ['i18n', 'addresses', 'views', 'actions', 'vault', 'workspace', 'dialogs', 'fs', 'vaultOps', 'remote']
 
-/** The settings dialog, its core sections, and the interface language following the `general` configuration. */
+/** The settings, their core sections, and the interface language following the `general` configuration. */
 export function coreSettings(ctx: Context) {
-  ctx.settings.register({ id: 'general', title: () => ctx.i18n.t('core.settings.general'), component: GeneralSettings, order: -100 })
+  const title = (key: string) => (t?: Translate) => (t ?? ctx.i18n.t.bind(ctx.i18n))(`core.settings.${key}`)
+  ctx.settings.register({
+    id: 'general',
+    title: title('general'),
+    icon: 'sliders',
+    group: 'options',
+    component: GeneralSettings,
+    items: generalItems,
+    order: -100,
+  })
   ctx.settings.register({
     id: 'appearance',
-    title: () => ctx.i18n.t('core.settings.appearance'),
+    title: title('appearance'),
+    icon: 'palette',
+    group: 'options',
     component: AppearanceSettings,
+    items: appearanceItems,
     order: -90,
   })
-  ctx.settings.register({ id: 'plugins', title: () => ctx.i18n.t('core.settings.plugins'), component: PluginSettings, order: 100 })
-  ctx.settings.register({ id: 'hotkeys', title: () => ctx.i18n.t('core.settings.hotkeys'), component: HotkeySettings, order: 200 })
+  ctx.settings.register({
+    id: 'hotkeys',
+    title: title('hotkeys'),
+    icon: 'keyboard',
+    group: 'options',
+    component: HotkeySettings,
+    items: () => hotkeyItems(ctx),
+    order: -80,
+  })
+  ctx.settings.register({
+    id: 'plugins',
+    title: title('plugins'),
+    icon: 'plugin',
+    group: 'options',
+    component: PluginSettings,
+    items: () => pluginItems(ctx),
+    order: -70,
+  })
   ctx.addresses.register({
     id: 'core.settings',
     scheme: { type: 'settings' },
+    open: (address) => showSettings(ctx, address.scheme === 'topos' ? address.path : ''),
     describe: (address, emit) => {
       const update = () => {
         const path = address.scheme === 'topos' ? address.path : ''
@@ -194,19 +229,25 @@ export function coreSettings(ctx: Context) {
     title: () => ctx.i18n.t('core.settings.title'),
     patterns: [{ topos: 'settings' }],
     scale: 'page',
+    header: false,
     component: SettingsView,
   })
+  ctx.effect(
+    () =>
+      ctx.workspace.modal.subscribe(() => {
+        const address = ctx.workspace.modal.getSnapshot()?.address
+        const target = address === undefined ? undefined : parseAddress(address)
+        if (target?.scheme === 'topos' && target.type === 'settings') ctx.settings.last = target.path
+      }),
+    'the settings open where they were',
+  )
   ctx.actions.register({
     id: 'app.settings',
     title: () => ctx.i18n.t('core.command.settings'),
     icon: 'settings',
     group: 'open',
     hotkey: 'Mod+,',
-    run: () => {
-      const open = tree.allTabs(ctx.workspace.layout.getSnapshot()).find(({ tab }) => tab.address.startsWith(settingsAddress()))
-      if (open) ctx.workspace.activate(open.tab.id)
-      else ctx.workspace.open(settingsAddress(), { newTab: true })
-    },
+    run: () => showSettings(ctx),
   })
   ctx.actions.register({
     id: 'layout.toggle.ribbon',
@@ -236,7 +277,7 @@ export function coreSettings(ctx: Context) {
   applyHotkeys()
   ctx.effect(() => ctx.config.values(HOTKEYS_CONFIG).subscribe(applyHotkeys), 'hotkeys follow the configuration')
 }
-coreSettings.inject = ['settings', 'config', 'actions', 'dialogs', 'i18n', 'plugins', 'addresses', 'views', 'workspace']
+coreSettings.inject = ['remote', 'settings', 'config', 'actions', 'dialogs', 'i18n', 'plugins', 'addresses', 'views', 'workspace']
 
 /** The vault configuration namespace of rebound hotkeys. */
 export const HOTKEYS_CONFIG = 'hotkeys'
@@ -249,10 +290,18 @@ export interface ClientShellConfig {
 export function clientShell(ctx: Context, config: ClientShellConfig) {
   ctx.effect(() => {
     const root = createRoot(config.container)
-    root.render(createElement(App, { ctx }))
+    const { tabless } = ctx.workspace
+    root.render(createElement(tabless ? SettingsWindow : App, { ctx }))
     const detach = ctx.views.attachShell(config.container, ctx)
     const stopPreviews = ctx.previews.attach(config.container.ownerDocument)
     const view = config.container.ownerDocument.defaultView ?? window
+    const unmount = () => {
+      stopPreviews()
+      detach()
+      root.unmount()
+    }
+    // the actions are the vault's window's; this one has a few keys of its own
+    if (tabless) return unmount
     // Two passes: a few application keys before the focused view sees them, the rest after, if the view left them alone.
     const pass = (which: 'preempt' | 'after') => (event: KeyboardEvent) => {
       if (!ctx.dialogs.current.getSnapshot()) ctx.actions.handleKey(event, ctx.workspace.current()?.address, which)
@@ -264,9 +313,7 @@ export function clientShell(ctx: Context, config: ClientShellConfig) {
     return () => {
       view.removeEventListener('keydown', preempt, true)
       view.removeEventListener('keydown', after)
-      stopPreviews()
-      detach()
-      root.unmount()
+      unmount()
     }
   }, 'client shell')
 }
@@ -291,6 +338,7 @@ export interface CoreClientConfig {
   remote: RemoteClientConfig
   workspace: WorkspaceConfig
   i18n?: I18nConfig
+  settings?: SettingsConfig
   /** The optional plugins of this build, switched on and off in the settings. */
   plugins?: readonly OptionalPlugin[]
 }
@@ -315,10 +363,13 @@ export function coreClient(ctx: Context, config: CoreClientConfig) {
   ctx.use(Views)
   ctx.use(Workspace, config.workspace)
   ctx.use(Config)
-  ctx.use(Settings)
+  ctx.use(Settings, config.settings ?? {})
   ctx.use(PluginManager, { catalog: config.plugins ?? [] })
   ctx.use(coreContributions)
   ctx.use(coreActions)
   ctx.use(coreSettings)
-  if (typeof window !== 'undefined' && window.toposDesktop) ctx.use(desktopUpdates, { bridge: window.toposDesktop })
+  const desktop = typeof window === 'undefined' ? undefined : window.toposDesktop
+  if (!desktop) return
+  if (config.workspace.openIn) ctx.use(settingsWindow, { bridge: desktop })
+  else ctx.use(desktopUpdates, { bridge: desktop })
 }

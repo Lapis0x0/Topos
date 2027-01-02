@@ -6,7 +6,7 @@ import {
   allTabs,
   parseAddress,
   resolveLinkpath,
-  settingsAddress,
+  showSettings,
   splitLinktext,
   type FileEntry,
 } from '@topos/core/client'
@@ -204,7 +204,7 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
     isDragged: (data) => data?.types.includes(ADDRESSES_MIME) ?? false,
     pathOfDropped: (file) => window.toposDesktop?.pathForFile(file) || null,
     assistants: assistantSettings(ctx),
-    openSettings: (tab = 'agent') => void workspace.openModal(settingsAddress(`ai/${tab}`)),
+    openSettings: (tab = 'agent') => showSettings(ctx, `ai/${tab}`),
   }
   return (modals = new Modals()) => ({ ...shared, modals })
 }

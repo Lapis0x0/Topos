@@ -41,10 +41,10 @@ async function targets() {
   return (await response.json()).filter((target) => target.type === 'page')
 }
 
-/** The open vault's window. The vault manager is one only when there is no other. */
+/** The open vault's window, not that of its settings. The vault manager is one only when there is no other. */
 async function connect() {
   const pages = await targets()
-  const page = pages.find((target) => !target.url.startsWith('topos:')) ?? pages[0]
+  const page = pages.find((target) => !target.url.startsWith('topos:') && !target.url.includes('settings=')) ?? pages[0]
   if (!page) throw new Error('Topos has no window open')
   const socket = new WebSocket(page.webSocketDebuggerUrl)
   await new Promise((done, fail) => {

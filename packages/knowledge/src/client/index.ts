@@ -1,8 +1,9 @@
 import { lazy } from 'react'
 import type { Context } from '@topos/cordis'
-import { parseAddress, settingsAddress, toposAddress, type Descriptor } from '@topos/core/client'
+import { parseAddress, showSettings, toposAddress, type Descriptor } from '@topos/core/client'
 import { knowledgeMessages } from './messages.ts'
 import { Knowledge } from './service.ts'
+import { knowledgeItems } from './settings-items.ts'
 import { SETTINGS_SECTION, SimilarView } from './SimilarView.tsx'
 
 const KnowledgeSettings = lazy(async () => ({ default: (await import('./KnowledgeSettings.tsx')).KnowledgeSettings }))
@@ -45,7 +46,13 @@ export function knowledgeViews(ctx: Context) {
     component: SimilarView,
   })
   // a tab of the AI's settings page
-  ctx.settings.register({ id: SETTINGS_SECTION, title: () => t('title'), component: KnowledgeSettings, order: 30 })
+  ctx.settings.register({
+    id: SETTINGS_SECTION,
+    title: (own) => (own ? own('knowledge.title') : t('title')),
+    component: KnowledgeSettings,
+    items: knowledgeItems,
+    order: 30,
+  })
   ctx.actions.register({
     id: 'knowledge.similar',
     title: () => t('similar.open'),
@@ -59,7 +66,7 @@ export function knowledgeViews(ctx: Context) {
     title: () => t('similar.manage'),
     icon: 'settings',
     group: 'open',
-    run: () => void ctx.workspace.open(settingsAddress(SETTINGS_SECTION), { newTab: true }),
+    run: () => showSettings(ctx, SETTINGS_SECTION),
   })
 }
 knowledgeViews.inject = ['actions', 'addresses', 'i18n', 'knowledge', 'settings', 'views', 'workspace', 'vault', 'plugins', 'notifications']

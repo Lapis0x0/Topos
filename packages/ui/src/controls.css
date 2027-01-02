@@ -169,6 +169,38 @@
     border-color: var(--topos-danger);
   }
 
+  /* A field that filters, with its glass in front and, while it has text, a cross at the end */
+  .topos-search-input {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .topos-search-input > .topos-icon {
+    position: absolute;
+    left: 10px;
+    color: var(--topos-icon);
+    pointer-events: none;
+  }
+
+  .topos-search-input > .topos-input {
+    width: 100%;
+    height: var(--topos-control-height);
+    padding-inline: 32px;
+    font-size: var(--topos-text-sm);
+  }
+
+  /* the button in its tooltip's wrapper */
+  .topos-search-input > :last-child:not(.topos-input) {
+    position: absolute;
+    right: 4px;
+  }
+
+  .topos-search-input .topos-icon-button {
+    width: 24px;
+    height: 24px;
+  }
+
   .topos-field-note {
     color: var(--topos-text-faint);
     font-size: var(--topos-text-sm);

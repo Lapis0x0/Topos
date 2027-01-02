@@ -69,6 +69,8 @@ export interface AddressProvider {
    * When a file is renamed, these follow it.
    */
   addressParams?: readonly string[]
+  /** Shows it, when it has a place of its own and is never a tab, as the settings are. */
+  open?(address: ParsedAddress): void
   /**
    * Start describing `address`: call `emit` now or later with the descriptor,
    * and again whenever it changes; `null` means nothing is there. Return a
@@ -158,6 +160,11 @@ export class Addresses extends Service {
 
   /** The parameters of a `topos:` type that hold addresses: `of`, and what its provider declares (see `AddressProvider.addressParams`). */
   addressParamsOf = (type: string): readonly string[] => ['of', ...(this.provider(`topos:${type}`)?.addressParams ?? [])]
+
+  /** What shows `address` in a place of its own, if it has one (see `AddressProvider.open`). */
+  openerOf(address: ParsedAddress): AddressProvider['open'] {
+    return address.scheme === 'topos' ? this.provider(`topos:${address.type}`)?.open : undefined
+  }
 
   private provider(key: string): AddressProvider | undefined {
     return this.providers.getSnapshot().find((entry) => schemeKey(entry.value.scheme) === key)?.value

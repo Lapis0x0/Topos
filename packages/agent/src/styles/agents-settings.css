@@ -188,6 +188,7 @@
 
 .topos-agent-settings-scale span {
   min-width: 4ch;
+  font-size: var(--topos-text-sm);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react'
-import { PageStatus, settingsAddress, type PageViewProps } from '@topos/core/client'
+import { PageStatus, showSettings, type PageViewProps } from '@topos/core/client'
 import { summarizeNote } from '@topos/markdown/client'
 import { Button, IconButton, Menu, type MenuEntry } from '@topos/ui'
 import type { SimilarNote } from '../domain/similarNotes.ts'
@@ -66,7 +66,7 @@ export function SimilarView({ ctx, target, active }: PageViewProps) {
     return () => clearTimeout(loading)
   }, [knowledge, path, scopeKey, model, bases, version, active, refresh])
 
-  const openSettings = () => ctx.workspace.open(settingsAddress(SETTINGS_SECTION), { newTab: true })
+  const openSettings = () => showSettings(ctx, SETTINGS_SECTION)
 
   if (path === undefined) return <PageStatus status="empty" title={t('similar.noNote')} description={t('similar.noNoteHint')} />
 

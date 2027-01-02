@@ -117,6 +117,8 @@ interface ViewDefinitionBase {
 
 export interface PageViewDefinition<S = unknown> extends ViewDefinitionBase {
   scale: 'page'
+  /** Whether the framework draws the page's header. False for a page that is never a tab and has a top edge of its own. Default true. */
+  header?: boolean
   component: ComponentType<PageViewProps<S>>
 }
 

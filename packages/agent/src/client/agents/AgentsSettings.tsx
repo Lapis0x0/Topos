@@ -176,7 +176,7 @@ function Capability({
   onOpen(): void
 }) {
   return (
-    <article className="topos-tile">
+    <article className="topos-tile" data-setting={title}>
       <div className="topos-list-head">
         <h4 className="topos-setting-label">{title}</h4>
         <Button size="sm" onClick={onOpen}>

@@ -1,4 +1,4 @@
-import { isToposError, normalizeAddress } from '../../shared/index.ts'
+import { isToposError, normalizeAddress, parseAddress } from '../../shared/index.ts'
 import { EDGES, type Dock, type Edge, type HistoryEntry, type LayoutNode, type LayoutState, type TabState } from './tree.ts'
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -14,11 +14,19 @@ function address(value: unknown): string | undefined {
   }
 }
 
+/** Whether a saved address leads to the settings, which have a place of their own and are no longer kept in tabs. */
+export function isSettings(saved: string): boolean {
+  const target = parseAddress(saved)
+  return target.scheme === 'topos' && target.type === 'settings'
+}
+
 function history(value: unknown): HistoryEntry[] {
   if (!Array.isArray(value)) return []
   return value.flatMap((item) => {
     const saved = isObject(item) ? address(item.address) : undefined
-    return saved === undefined ? [] : [item.state === undefined ? { address: saved } : { address: saved, state: item.state }]
+    return saved === undefined || isSettings(saved)
+      ? []
+      : [item.state === undefined ? { address: saved } : { address: saved, state: item.state }]
   })
 }
 

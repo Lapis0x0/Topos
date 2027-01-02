@@ -21,6 +21,8 @@
     --topos-bg-side: #f4f2ee;
     --topos-bg-float: #ffffff;
     --topos-fill: rgba(64, 42, 8, 0.073);
+    /* a group of settings: as little as shows where it ends */
+    --topos-fill-soft: rgba(64, 42, 8, 0.03);
     --topos-scrim: rgba(30, 24, 16, 0.18);
 
     /* Lines */
@@ -194,6 +196,7 @@
     --topos-bg-side: #141312;
     --topos-bg-float: #292724;
     --topos-fill: rgba(255, 250, 244, 0.05);
+    --topos-fill-soft: rgba(255, 250, 244, 0.03);
     --topos-scrim: rgba(0, 0, 0, 0.5);
 
     --topos-line: #2d2b28;
@@ -263,6 +266,22 @@
     --topos-line-strong: #494640;
     /* it is made of a line, and inherited as it was on the page */
     --topos-shadow-flat: 0 0 0 1px var(--topos-line);
+  }
+
+  /* So is what stands out in a group of settings: a field, a button, a card. In light it is white on the tint. */
+  :root[data-scheme='dark'] .topos-setting-panel {
+    --topos-bg: #2e2c28;
+    --topos-line: #34322e;
+    --topos-line-soft: #34322e;
+    --topos-line-strong: #423f3a;
+    --topos-shadow-flat: 0 0 0 1px var(--topos-line);
+  }
+
+  :root[data-scheme='dark'] dialog .topos-setting-panel {
+    --topos-bg: #383531;
+    --topos-line: #3e3b36;
+    --topos-line-soft: #3e3b36;
+    --topos-line-strong: #4e4b45;
   }
 
   /* Reduced motion keeps fades and drops movement: nothing rises, scales or

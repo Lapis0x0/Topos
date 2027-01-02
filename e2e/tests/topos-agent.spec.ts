@@ -15,8 +15,7 @@ async function openChat(app: ToposApp) {
   const { page } = app
   await page.locator('[data-action="agent.open"]').click()
   await expect(chat(page).input).toBeVisible({ timeout: 15_000 })
-  await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="ai"]').click()
+  await app.settings('ai/models')
   const dialog = page.locator('dialog.topos-dialog[open]')
   await page.locator('.topos-setting-card-head button').click()
   await dialog.locator('[data-preset="custom"]').click()
@@ -28,6 +27,8 @@ async function openChat(app: ToposApp) {
   await dialog.getByRole('option', { name: 'scripted' }).click()
   await dialog.locator('button[type="submit"]').click()
   await expect(dialog).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.topos-modal-page')).toHaveCount(0)
   await expect(chat(page).model).toContainText('scripted', { timeout: 15_000 })
 }
 

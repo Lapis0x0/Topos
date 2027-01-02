@@ -257,6 +257,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
 
   // a dock's tab already names the vault's files, a search or a view that follows; anything else says what it is about
   const docked = area !== 'stage' && area !== 'modal'
+  const bare = view?.scale === 'page' && view.header === false
   const named = tab.address === '/' || (target?.scheme === 'topos' && !(SUBJECT_PARAM in target.params))
   // on the stage, the parts of a page slide by themselves while its sheet stretches, so text keeps its shape
   const flip = (part: string, by?: 'center' | 'end') =>
@@ -279,7 +280,7 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
       onPointerDownCapture={focus}
       onFocusCapture={focus}
     >
-      {!(docked && named) && (
+      {!bare && !(docked && named) && (
         <header className="topos-pane-header">
           {(area === 'stage' || area === 'modal') && (
             <>
@@ -317,6 +318,8 @@ export const PageShell = memo(function PageShell({ ctx, tab, area, active, heade
           <EmbedChain chain={shown === undefined ? [] : [shown]}>{body}</EmbedChain>
         </SlotsContext.Provider>
       </div>
+      {/* last: a dialog puts the focus on the first thing in it */}
+      {bare && <div className="topos-pane-corner">{headerEnd}</div>}
       <div ref={setFooter} className="topos-pane-footer" {...flip('footer', 'end')} />
     </section>
   )
