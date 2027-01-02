@@ -57,8 +57,8 @@
   --ome-padding-y: calc(var(--topos-space-4) + var(--topos-note-title-height) + var(--topos-space-3));
 }
 
-/* on the stage the sheet behind the page is the paper */
-.topos-stage .topos-markdown-editor > .ome-root {
+/* the page it is in is the paper: the sheet on the stage, and a dock's own surface in a dock */
+.topos-pane .topos-markdown-editor > .ome-root {
   background-color: transparent;
 }
 
