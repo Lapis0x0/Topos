@@ -12,7 +12,7 @@
   max-width: calc(100% - 120px);
   padding: 2px 2px 2px 4px;
   border-radius: var(--topos-radius-md);
-  background: var(--topos-bg);
+  background: var(--topos-bg-float);
   box-shadow:
     var(--topos-shadow-float),
     0 0 0 1px var(--topos-line);
@@ -32,6 +32,12 @@ input.topos-whiteboard-find-input {
   height: 26px;
   padding: 0 6px;
   font-size: var(--topos-text-sm);
+  border: 0;
+  outline: none;
+  background: transparent;
+  /* the bar around it is its frame */
+  box-shadow: none;
+  color: var(--topos-text);
 }
 
 .topos-whiteboard-find-count {

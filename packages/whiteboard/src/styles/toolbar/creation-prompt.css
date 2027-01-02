@@ -24,7 +24,7 @@
   width: min(30em, 90%);
   max-height: 60vh;
   padding: var(--topos-space-3);
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   border-radius: var(--topos-radius-md);
   box-shadow: var(--topos-shadow-dialog);
 }

@@ -10,7 +10,7 @@
   top: calc(100% + 4px);
   width: fit-content;
   padding: 2px;
-  background-color: var(--topos-bg);
+  background-color: var(--topos-bg-float);
   border-radius: var(--topos-radius-xs);
   box-shadow: var(--topos-shadow-float);
 }

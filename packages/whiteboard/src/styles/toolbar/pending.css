@@ -11,7 +11,7 @@
   max-width: calc(100% - var(--topos-space-4) * 2);
   padding: var(--topos-space-1);
   border-radius: var(--topos-radius-lg);
-  background: var(--topos-bg);
+  background: var(--topos-bg-float);
   box-shadow:
     var(--topos-shadow-float),
     0 0 0 1px var(--topos-line);

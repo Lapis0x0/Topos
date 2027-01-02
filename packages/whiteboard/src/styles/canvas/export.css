@@ -23,7 +23,7 @@
   padding: var(--topos-space-4);
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-xl);
-  background: var(--topos-bg-side);
+  background: var(--topos-bg-float);
   box-shadow: var(--topos-shadow-float);
 }
 

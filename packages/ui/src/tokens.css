@@ -14,9 +14,12 @@
      * the tab bar, a page's own sidebar. What is set into either (code, a quiet
      * card, a track) is --topos-fill, laid over like the interaction states so
      * that it shows on both; a field or a card that stands out is --topos-bg.
+     * What floats over a page is --topos-bg-float; in the top layer --topos-bg
+     * already is that, and only a bar inside a page asks for it by name.
      */
     --topos-bg: #ffffff;
     --topos-bg-side: #f4f2ee;
+    --topos-bg-float: #ffffff;
     --topos-fill: rgba(64, 42, 8, 0.073);
     --topos-scrim: rgba(30, 24, 16, 0.18);
 
@@ -176,6 +179,7 @@
 
     --topos-bg: #1e1d1a;
     --topos-bg-side: #141312;
+    --topos-bg-float: #292724;
     --topos-fill: rgba(255, 250, 244, 0.05);
     --topos-scrim: rgba(0, 0, 0, 0.5);
 
@@ -184,7 +188,7 @@
     --topos-line-strong: #3a3834;
 
     --topos-icon: #a09b93;
-    --topos-text-faint: #918c84;
+    --topos-text-faint: #969188;
     --topos-text-soft: #b6b2ab;
     --topos-text: #ebe9e5;
 
@@ -240,7 +244,7 @@
 
   /* Shadows hardly show in the dark, so what floats is a step lighter: whatever is in the top layer, and a link's preview. */
   :root[data-scheme='dark'] :is(dialog, [popover], .topos-float) {
-    --topos-bg: #292724;
+    --topos-bg: var(--topos-bg-float);
     --topos-line: #3b3834;
     --topos-line-soft: #33302c;
     --topos-line-strong: #494640;
