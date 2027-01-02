@@ -149,6 +149,12 @@
     gap: var(--topos-space-1) var(--topos-space-3);
   }
 
+  .topos-knowledge-base-meta > span {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--topos-space-1);
+  }
+
   .topos-knowledge-numbers {
     display: flex;
     gap: var(--topos-space-5);
@@ -192,8 +198,13 @@
     background: var(--topos-selected);
   }
 
+  .topos-knowledge-model-name a {
+    color: var(--topos-text);
+    overflow-wrap: anywhere;
+  }
+
   .topos-knowledge-model-main {
-    flex: 1 1 260px;
+    flex: 1 1 200px;
     min-width: 0;
   }
 
