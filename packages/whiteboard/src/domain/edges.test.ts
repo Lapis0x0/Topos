@@ -14,6 +14,7 @@ import {
   computeEdgeGeometry,
   distanceToEdgeCurve,
   edgeAtPoint,
+  edgeBounds,
   findConnectTarget,
   oppositeSide,
   rectAnchoredAt,
@@ -568,5 +569,17 @@ describe('anchorEdgeEnd', () => {
     const released = anchorEdgeEnd(anchored, 'from', undefined, 'file')
     expect(released.fromAnchor).toBeUndefined()
     expect(released.fromPage).toBe(4)
+  })
+})
+
+describe('edgeBounds', () => {
+  it('takes in how far the curve bows out past its ends', () => {
+    const from = { id: 'a', x: 0, y: 0, w: 100, h: 100 }
+    const to = { id: 'b', x: 0, y: 400, w: 100, h: 100 }
+    const geometry = computeEdgeGeometry(from, to, 'right', 'right')
+    const box = edgeBounds(geometry)
+    expect(box.x).toBe(100)
+    expect(box.x + box.w).toBeCloseTo(100 + 0.75 * EDGE_CONTROL_MAX_PX)
+    expect([box.y, box.y + box.h]).toEqual([50, 450])
   })
 })

@@ -126,6 +126,7 @@ export const zh = {
     pdf: '导出为 PDF · {scale}×（{width} × {height}）',
     copy: '复制为图片 · {scale}×（{width} × {height}）',
     copyTooLarge: '复制为图片：{width} × {height} 过大，无法复制',
+    huge: ' · 尺寸过大，许多软件打不开',
     pngFilter: 'PNG 图片',
     pdfFilter: 'PDF 文档',
     title: '正在导出…',
@@ -134,6 +135,7 @@ export const zh = {
   },
   notice: {
     exported: '已导出到 {name}',
+    exportIncomplete: '有 {count} 处内容没能加载或无法复制，图片里可能缺失。',
     copiedImage: '已复制图片',
     exportCancelled: '已取消导出',
     exportNothing: '白板上没有可导出的内容。',

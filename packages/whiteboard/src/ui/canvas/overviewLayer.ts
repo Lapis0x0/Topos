@@ -449,6 +449,18 @@ export class OverviewLayer {
     ctx.globalAlpha = 1
   }
 
+  /** Draws the groups' washes onto a picture of the board, whose other
+   * parts are copied from the DOM (../export/boardExport.ts). */
+  paintGroupWashes(
+    ctx: CanvasRenderingContext2D,
+    view: CanvasView,
+    size: Readonly<{ width: number; height: number }>,
+    includes: (id: NodeId) => boolean,
+  ): void {
+    this.palette ??= this.readPalette(ctx)
+    this.drawGroupWashes(ctx, view, { ...size, text: false, selection: false, screen: false }, null, includes)
+  }
+
   /** Edges, then cards — the board's own, then each portal's in its frame
    * — and the portals' frames over what they frame (`drawFrames`). Behind a
    * portal, what `skipBehind` names is left out: in the tier, the cards a
@@ -588,12 +600,14 @@ export class OverviewLayer {
     view: CanvasView,
     surface: Surface,
     live: ReadonlyMap<NodeId, CardRect> | null,
+    includes?: (id: NodeId) => boolean,
   ): boolean {
     const palette = this.palette
     if (!palette) return false
     const lit = this.callbacks.litGroup()
     let drew = false
     for (const node of this.callbacks.getGroupNodes()) {
+      if (includes && !includes(node.id)) continue
       const rect = this.callbacks.poseOf(node.id) ?? live?.get(node.id) ?? node
       const x = rect.x * view.scale + view.tx
       const y = rect.y * view.scale + view.ty

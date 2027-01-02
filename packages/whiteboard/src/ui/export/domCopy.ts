@@ -216,7 +216,7 @@ function tagLive(live: HTMLElement, hooks: CopyHooks): Map<string, Tagged> {
       tag(el, { kind: 'scroll', top: el.scrollTop, left: el.scrollLeft })
       continue
     }
-    if (el.matches(PDF_PAGE_SELECTOR) && el.querySelector('canvas')) {
+    if (el.matches(PDF_PAGE_SELECTOR)) {
       const redraw = hooks.pdfPage?.(el)
       if (redraw) {
         tag(el, { kind: 'pdf-page', redraw })

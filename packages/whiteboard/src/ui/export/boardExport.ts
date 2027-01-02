@@ -14,7 +14,7 @@
 // Popout safety: frames, observers and canvases come from the board's own
 // window and document.
 
-import { type ExportRect, exportPixelSize, exportRows } from '../../domain/exportLayout.ts'
+import { type ExportRect, exportPixelSize, exportRows, isBlank } from '../../domain/exportLayout.ts'
 import { type ByteSink, ImagePdfWriter, PDF_POINTS_PER_WORLD_UNIT, PngWriter } from '../../domain/imageFiles.ts'
 
 import { BoardSnapshotter, type SnapshotServices } from './boardSnapshot.ts'
@@ -26,10 +26,13 @@ export type ExportFormat = 'png' | 'pdf'
 /** How long the board must have changed nothing before a stop counts as
  * built, in milliseconds: the work it does arrives over several frames. */
 const SETTLED_QUIET_MS = 150
-/** How long a stop is waited on at most. Something on it that never
+/** How long a stop that changes nothing is waited on. Something on it that never
  * settles — a card still loading a file that is not coming — must not hold
- * the export up for ever; the stop is photographed as it stands. */
+ * the export up for ever; the stop is photographed as it stands, and
+ * counted as incomplete. */
 const STOP_TIMEOUT_MS = 8000
+/** The same for a stop that goes on changing. */
+const STOP_MAX_MS = 60_000
 /** Bytes gathered before a write to the file: the encoders hand over
  * pieces as small as a chunk's four-byte length. */
 const WRITE_BUFFER_BYTES = 1 << 20
@@ -39,6 +42,9 @@ export type BoardExportDeps = Readonly<{
   viewportEl: HTMLElement
   worldEl: HTMLElement
   snapshot: SnapshotServices
+  /** Draws what the board shows under its DOM: `world`, at `scale` pixels a
+   * world unit, from the context's top left corner. */
+  paintUnder(ctx: CanvasRenderingContext2D, world: ExportRect, scale: number): void
   /** Puts the camera at scale 1 with world point (`x`, `y`) at the
    * viewport's top-left corner. */
   moveCamera(x: number, y: number): void
@@ -53,6 +59,8 @@ export type BoardExportDeps = Readonly<{
 
 export type ExportRequest = Readonly<{
   region: ExportRect
+  /** Where there is something to show (`isBlank`). */
+  contents: readonly ExportRect[]
   pixelRatio: number
 }>
 
@@ -65,17 +73,19 @@ export class ExportCancelled extends Error {
 
 /**
  * Draws `request` and writes it as `format` to `sink`. Rejects with
- * `ExportCancelled` when the user stops it.
+ * `ExportCancelled` when the user stops it. Resolves to how many things the
+ * picture lacks: parts that never finished loading, and images and PDF pages
+ * that could not be copied.
  */
 export async function writeBoardPicture(
   deps: BoardExportDeps,
   request: ExportRequest,
   format: ExportFormat,
   sink: ByteSink,
-): Promise<void> {
+): Promise<number> {
   const { width, height } = exportPixelSize(request.region, request.pixelRatio)
   const buffered = bufferedSink(sink)
-  await tourBoard(deps, request, async () => {
+  const missing = await tourBoard(deps, request, async () => {
     if (format === 'png') {
       const png = new PngWriter(width, height, buffered.write, createBrowserDeflater)
       return {
@@ -95,6 +105,7 @@ export async function writeBoardPicture(
     }
   })
   await buffered.flush()
+  return missing
 }
 
 type RowWriter = Readonly<{
@@ -102,7 +113,7 @@ type RowWriter = Readonly<{
   finish(): Promise<void>
 }>
 
-async function tourBoard(deps: BoardExportDeps, request: ExportRequest, begin: () => Promise<RowWriter>): Promise<void> {
+async function tourBoard(deps: BoardExportDeps, request: ExportRequest, begin: () => Promise<RowWriter>): Promise<number> {
   const doc = deps.rootEl.ownerDocument
   const win = doc.defaultView
   if (!win) throw new Error('The board has no window')
@@ -121,20 +132,29 @@ async function tourBoard(deps: BoardExportDeps, request: ExportRequest, begin: (
     })
     const total = rows.reduce((sum, row) => sum + row.tiles.length, 0)
     let done = 0
+    let unsettled = 0
     overlay.setProgress(0, total, deps.text.progress(0, total))
     const snapshotter = new BoardSnapshotter(deps.rootEl, deps.worldEl, deps.snapshot)
     const background = snapshotter.background()
     const writer = await begin()
     const rowBytes = new Uint8Array(width * 3 * (rows[0]?.h ?? 0))
     const canvas = doc.createElement('canvas')
+    const blank = rgbOf(canvas, background)
     for (const row of rows) {
       for (const tile of row.tiles) {
         check()
+        if (isBlank(tile.world, request.contents)) {
+          fillRgb(rowBytes, blank, tile.px.x, tile.px.w, tile.px.h, width)
+          done += 1
+          continue
+        }
         deps.moveCamera(tile.world.x, tile.world.y)
-        await settle(deps, win, check)
+        if (!(await settle(deps, win, check))) unsettled += 1
         const svg = await snapshotter.tile(tile.world, tile.px.w, tile.px.h, request.pixelRatio)
         check()
-        const pixels = await rasterize(canvas, svg, tile.px.w, tile.px.h, background)
+        const pixels = await rasterize(canvas, svg, tile.px.w, tile.px.h, background, (ctx) =>
+          deps.paintUnder(ctx, tile.world, request.pixelRatio),
+        )
         copyRgb(pixels, rowBytes, tile.px.x, tile.px.w, tile.px.h, width)
         done += 1
         overlay.setProgress(done, total, deps.text.progress(done, total))
@@ -143,15 +163,18 @@ async function tourBoard(deps: BoardExportDeps, request: ExportRequest, begin: (
       await writer.row(rowBytes, row.h)
     }
     await writer.finish()
+    return unsettled + snapshotter.missing.size
   } finally {
     overlay.destroy()
   }
 }
 
-/** Waits for the board to have built what the camera now shows. */
-async function settle(deps: BoardExportDeps, win: Window, check: () => void): Promise<void> {
+/** Waits for the board to have built what the camera now shows; false when it
+ * was given up on. */
+async function settle(deps: BoardExportDeps, win: Window, check: () => void): Promise<boolean> {
   const started = win.performance.now()
   let changedAt = started
+  let settled = false
   const observer = new (win as Window & typeof globalThis).MutationObserver(() => {
     changedAt = win.performance.now()
   })
@@ -166,13 +189,17 @@ async function settle(deps: BoardExportDeps, win: Window, check: () => void): Pr
       await new Promise<void>((resolve) => win.requestAnimationFrame(() => resolve()))
       check()
       const now = win.performance.now()
-      if (deps.isSettled() && now - changedAt >= SETTLED_QUIET_MS) break
-      if (now - started >= STOP_TIMEOUT_MS) break
+      if (deps.isSettled() && now - changedAt >= SETTLED_QUIET_MS) {
+        settled = true
+        break
+      }
+      if (now - changedAt >= STOP_TIMEOUT_MS || now - started >= STOP_MAX_MS) break
     }
   } finally {
     observer.disconnect()
   }
   await Promise.all(Array.from(deps.worldEl.querySelectorAll('img'), (img) => img.decode().catch(() => undefined)))
+  return settled
 }
 
 /** The pixels of one part, drawn from its SVG onto the board's background. */
@@ -182,6 +209,7 @@ async function rasterize(
   width: number,
   height: number,
   background: string,
+  paintUnder: (ctx: CanvasRenderingContext2D) => void,
 ): Promise<Uint8ClampedArray> {
   const doc = canvas.ownerDocument
   const img = doc.createElement('img')
@@ -196,8 +224,27 @@ async function rasterize(
   if (!ctx) throw new Error('No 2D context for the export')
   ctx.fillStyle = background
   ctx.fillRect(0, 0, width, height)
+  paintUnder(ctx)
   ctx.drawImage(img, 0, 0, width, height)
   return ctx.getImageData(0, 0, width, height).data
+}
+
+/** A CSS colour's bytes. */
+function rgbOf(canvas: HTMLCanvasElement, color: string): Uint8ClampedArray {
+  canvas.width = 1
+  canvas.height = 1
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
+  if (!ctx) throw new Error('No 2D context for the export')
+  ctx.fillStyle = color
+  ctx.fillRect(0, 0, 1, 1)
+  return ctx.getImageData(0, 0, 1, 1).data.slice(0, 3)
+}
+
+/** One colour into a part's place in the row's RGB bytes. */
+function fillRgb(row: Uint8Array, rgb: Uint8ClampedArray, left: number, width: number, height: number, rowWidth: number): void {
+  const line = new Uint8Array(width * 3)
+  for (let at = 0; at < line.length; at += 3) line.set(rgb, at)
+  for (let y = 0; y < height; y += 1) row.set(line, (y * rowWidth + left) * 3)
 }
 
 /** One part's RGBA pixels into its place in the row's RGB bytes. */

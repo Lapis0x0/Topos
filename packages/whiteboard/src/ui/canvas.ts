@@ -2280,7 +2280,7 @@ export class WhiteboardCanvas {
       // it, so that one built to be edited never shows its body empty; so
       // does the overview canvas while it is still drawing the board, which
       // it goes on doing until every card is shown (`settleOverviewLinger`).
-      drawnUnder: (id) => this.overviewChromeHidden || (this.gpuBoard?.drawable(id) ?? false),
+      drawnUnder: (id) => !this.exporter?.isRunning && (this.overviewChromeHidden || (this.gpuBoard?.drawable(id) ?? false)),
       onShown: () => this.overviewLayer?.markDirty(),
       // An image on the web a card shows: remembered once the browser has
       // shown it, and its bytes fetched (../host/remoteImages.ts).
@@ -2710,6 +2710,7 @@ export class WhiteboardCanvas {
         this.lastRecomputeTime >= this.exportCameraMovedAt &&
         this.engine.pendingMountCount === 0 &&
         this.contentSyncQueue.size === 0 &&
+        this.cardRenderer.complete &&
         // A portal still reading its board has nothing to show yet.
         !this.sources.loading &&
         !this.sourceRefreshPending,
@@ -2717,6 +2718,7 @@ export class WhiteboardCanvas {
         this.exportCameraMovedAt = this.context.getWindow().performance.now()
       },
       commitEdit: () => this.editing.forceCommitActiveEdit(),
+      paintGroupWashes: (ctx, view, size, includes) => this.overviewLayer?.paintGroupWashes(ctx, view, size, includes),
     })
 
     this.setupInteraction()
@@ -4747,6 +4749,7 @@ export class WhiteboardCanvas {
       this.board,
       this.pinsRevision,
       this.engine.revision,
+      this.exporter?.isRunning,
       // What the GPU scene can draw, and the card a selection opens.
       this.gpuBoard?.revision ?? 0,
       this.gpuBoard ? this.selectedIds : null,
@@ -4994,7 +4997,8 @@ export class WhiteboardCanvas {
    * selected does. The card selected is read there too (`setReading`).
    */
   private gpuDraws(id: NodeId): boolean {
-    if (!this.gpuBoard?.drawable(id)) return false
+    // A picture copies elements, so every card in it needs one.
+    if (this.exporter?.isRunning || !this.gpuBoard?.drawable(id)) return false
     if (this.pinnedIds.has(id)) return false
     if (this.cardGeneration.isGenerating(id) || this.cardGeneration.wantsChips(id)) return false
     return !this.editing.isEditing(id) && this.pendingEdit?.id !== id

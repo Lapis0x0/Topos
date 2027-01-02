@@ -14,8 +14,10 @@
 
 import type { BoardHost, MenuItem, PdfDocument } from '../../platform/types.ts'
 import { cameraFromView } from '../../domain/camera.ts'
-import { type ExportRect, exportPixelSize, exportRegion, fitsOneCanvas } from '../../domain/exportLayout.ts'
+import { edgeBounds } from '../../domain/edges.ts'
+import { type ExportRect, exportPixelSize, exportRegion, fitsOneCanvas, isWidelyReadable } from '../../domain/exportLayout.ts'
 import type { Camera, NodeId } from '../../domain/fileFormat.ts'
+import type { CanvasView } from '../../domain/virtualization.ts'
 import { nodesToDragWith } from '../../domain/groups.ts'
 import { basenameWithoutExtension } from '../../domain/naming.ts'
 import { shownPart } from '../../domain/portals.ts'
@@ -44,7 +46,7 @@ export type ExportControllerDeps = Readonly<{
   viewportEl: HTMLElement
   worldEl: HTMLElement
   camera: Pick<CameraController, 'view' | 'loadCamera'>
-  edges: Pick<EdgeLayer, 'elementsOf'>
+  edges: Pick<EdgeLayer, 'elementsOf' | 'edgeGeometry'>
   /** Whether the board has nothing left to mount or build since the camera
    * last moved. */
   isSettled: () => boolean
@@ -52,10 +54,20 @@ export type ExportControllerDeps = Readonly<{
    * has caught up with this. */
   cameraMoved: () => void
   commitEdit: () => void
+  /** Draws the washes of the groups `includes` names: on the board they are
+   * the overview canvas's, under every card. */
+  paintGroupWashes: (
+    ctx: CanvasRenderingContext2D,
+    view: CanvasView,
+    size: Readonly<{ width: number; height: number }>,
+    includes: (id: NodeId) => boolean,
+  ) => void
 }>
 
 type Scope = Readonly<{
   region: ExportRect
+  /** What is in it, each where it is. */
+  contents: readonly ExportRect[]
   /** What the picture includes, or null for everything. */
   ids: ReadonlySet<NodeId> | null
 }>
@@ -116,7 +128,8 @@ export class ExportController {
     const t = this.deps.core.t
     const label = (key: string, ratio: number): string => {
       const { width, height } = exportPixelSize(target.region, ratio)
-      return t(key).replace('{scale}', String(ratio)).replace('{width}', String(width)).replace('{height}', String(height))
+      const huge = key !== 'export.copyTooLarge' && !isWidelyReadable({ width, height }) ? t('export.huge') : ''
+      return (t(key) + huge).replace('{scale}', String(ratio)).replace('{width}', String(width)).replace('{height}', String(height))
     }
     const items: MenuItem[] = PNG_RATIOS.map((ratio) => ({
       title: label('export.png', ratio),
@@ -146,13 +159,20 @@ export class ExportController {
     const ids = scope === 'selection' && selected.size > 0 ? new Set(nodesToDragWith(selected, board.nodes)) : null
     const nodes = ids ? board.nodes.filter((n) => ids.has(n.id)) : board.nodes
     // A card behind a portal is in the picture as far as it shows through it.
-    const shown = []
+    const shown: ExportRect[] = []
     for (const node of nodes) {
       const part = shownPart(node, this.deps.core.clipOf(node.id))
       if (part) shown.push(part)
     }
+    // An edge bows out past the cards it joins; behind a portal it stays in it.
+    for (const edge of board.edges) {
+      if (ids && !(ids.has(edge.fromNode) && ids.has(edge.toNode))) continue
+      if (this.deps.core.clipOf(edge.fromNode) || this.deps.core.clipOf(edge.toNode)) continue
+      const geometry = this.deps.edges.edgeGeometry(edge.id)
+      if (geometry && !geometry.hidden) shown.push(edgeBounds(geometry))
+    }
     const region = exportRegion(shown)
-    return region ? { region, ids } : null
+    return region ? { region, contents: shown, ids } : null
   }
 
   private async exportToFile(scope: ExportScope, format: ExportFormat, ratio: number): Promise<void> {
@@ -172,9 +192,10 @@ export class ExportController {
     })
     if (!file) return
     try {
-      await this.run(target, ratio, format, (chunk) => file.write(chunk))
+      const missing = await this.run(target, ratio, format, (chunk) => file.write(chunk))
       await file.close()
       core.host.ui.notice(core.t('notice.exported').replace('{name}', file.name))
+      this.reportMissing(missing)
     } catch (error) {
       await file.abort().catch(() => undefined)
       this.reportFailure(error)
@@ -188,7 +209,7 @@ export class ExportController {
     if (!target) return
     const parts: Uint8Array<ArrayBuffer>[] = []
     try {
-      await this.run(target, COPY_RATIO, 'png', async (chunk) => {
+      const missing = await this.run(target, COPY_RATIO, 'png', async (chunk) => {
         parts.push(chunk.slice())
       })
       const win = rootEl.ownerDocument.defaultView
@@ -196,9 +217,15 @@ export class ExportController {
       const blob = new win.Blob(parts, { type: 'image/png' })
       await win.navigator.clipboard.write([new win.ClipboardItem({ 'image/png': blob })])
       core.host.ui.notice(core.t('notice.copiedImage'))
+      this.reportMissing(missing)
     } catch (error) {
       this.reportFailure(error)
     }
+  }
+
+  private reportMissing(count: number): void {
+    const { core } = this.deps
+    if (count > 0) core.host.ui.notice(core.t('notice.exportIncomplete').replace('{count}', String(count)))
   }
 
   private reportFailure(error: unknown): void {
@@ -212,15 +239,21 @@ export class ExportController {
   }
 
   /** Walks the board for the picture and hands its bytes to `sink`, with
-   * the camera put back where it was however it ends. */
-  private async run(target: Scope, ratio: number, format: ExportFormat, sink: (chunk: Uint8Array) => Promise<void>): Promise<void> {
+   * the camera put back where it was however it ends. Resolves to how many
+   * things the picture lacks (`writeBoardPicture`). */
+  private async run(target: Scope, ratio: number, format: ExportFormat, sink: (chunk: Uint8Array) => Promise<void>): Promise<number> {
     const { core, camera } = this.deps
     this.running = true
     this.deps.commitEdit()
     const home: Camera = cameraFromView(camera.view)
     const pages = new PdfPages(core.host)
     try {
-      await writeBoardPicture(this.exportDeps(target, pages), { region: target.region, pixelRatio: ratio }, format, sink)
+      return await writeBoardPicture(
+        this.exportDeps(target, pages),
+        { region: target.region, contents: target.contents, pixelRatio: ratio },
+        format,
+        sink,
+      )
     } finally {
       pages.release()
       camera.loadCamera(home)
@@ -246,6 +279,13 @@ export class ExportController {
       viewportEl,
       worldEl,
       snapshot: services,
+      paintUnder: (ctx, world, scale) =>
+        this.deps.paintGroupWashes(
+          ctx,
+          { tx: -world.x * scale, ty: -world.y * scale, scale },
+          { width: world.w * scale, height: world.h * scale },
+          (id) => target.ids?.has(id) ?? true,
+        ),
       moveCamera: (x, y) => {
         camera.loadCamera({ x: -x, y: -y, scale: 1 })
         this.deps.cameraMoved()

@@ -23,14 +23,17 @@ const SVG_NS = 'http://www.w3.org/2000/svg'
 const FRAME_CLASS = 'topos-whiteboard-export-frame'
 const FILL_CLASS = 'topos-whiteboard-export-fill'
 const COPY_CLASS = 'topos-whiteboard-export-world'
+/** A PDF page's canvas (ui/pdf/pdfReader.ts). */
+const PDF_CANVAS_CLASS = 'topos-whiteboard-pdf-canvas'
 
-/** Laid over every stylesheet in the copy: no scrollbars to show. */
+/** Laid over every stylesheet in the copy: no scrollbars to show. A card keeps
+ * the room its own takes, which its lines are wrapped short of. */
 const SNAPSHOT_CSS = `
 .${FRAME_CLASS} { position: relative; overflow: hidden; }
 .${FILL_CLASS} { position: absolute; inset: 0; background: none !important; overflow: visible; }
 .${COPY_CLASS} { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-* { scrollbar-width: none !important; }
-*::-webkit-scrollbar { display: none !important; }
+*:not(.topos-whiteboard-card-view) { scrollbar-width: none !important; }
+*::-webkit-scrollbar-thumb { background: transparent !important; }
 ${COPY_CSS}`
 
 export type WorldRect = Readonly<{ x: number; y: number; w: number; h: number }>
@@ -50,6 +53,8 @@ export type SnapshotServices = Readonly<{
 
 export class BoardSnapshotter {
   private styles: string | null = null
+  /** Images and PDF pages asked for that could not be had. */
+  readonly missing = new Set<string>()
   private readonly resources = new Map<string, Promise<string | null>>()
 
   constructor(
@@ -74,13 +79,19 @@ export class BoardSnapshotter {
     const styles = await this.collectStyles()
     const { copy, finish } = copyDom(this.worldEl, {
       excluded: this.services.excluded(),
-      image: (src) => this.resource(src),
+      image: async (src) => {
+        const data = await this.resource(src)
+        if (data === null) this.missing.add(src)
+        return data
+      },
       pdfPage: (live) => {
         const card = live.closest<HTMLElement>('[data-node-id]')
         const nodeId = card?.dataset.nodeId ?? null
         const page = Number(live.dataset.page)
         const where = this.services.worldRectOf(live)
-        return (pageCopy) => this.redrawPage(pageCopy, nodeId, page, where, rect, pixelRatio)
+        // Most pages of a long document are laid out past its card's edge.
+        const shown = nodeId !== null && overlap(where, rect) && overlap(where, this.services.worldRectOf(card!))
+        return (pageCopy) => this.redrawPage(pageCopy, shown ? nodeId : null, page, where.w, pixelRatio)
       },
     })
     await finish()
@@ -110,10 +121,10 @@ export class BoardSnapshotter {
       ...props,
       width: `${rect.w}px`,
       height: `${rect.h}px`,
-      background: this.background(),
       'font-family': bodyStyle?.fontFamily ?? 'sans-serif',
       'font-size': bodyStyle?.fontSize ?? '16px',
       'line-height': bodyStyle?.lineHeight ?? 'normal',
+      '-webkit-font-smoothing': bodyStyle?.getPropertyValue('-webkit-font-smoothing') || 'auto',
       color: bodyStyle?.color ?? '#000',
     })
     const style = doc.createElement('style')
@@ -139,28 +150,21 @@ export class BoardSnapshotter {
   }
 
   /** A PDF page's canvases replaced by one picture of the page at the
-   * export's resolution — or by nothing, for a page outside the tile, whose
-   * picture would be drawn for no one. */
-  private async redrawPage(
-    pageEl: HTMLElement,
-    nodeId: string | null,
-    page: number,
-    where: WorldRect,
-    tile: WorldRect,
-    pixelRatio: number,
-  ): Promise<void> {
-    const canvases = Array.from(pageEl.querySelectorAll('canvas'))
-    const first = canvases[0]
-    if (!first) return
-    const outside = where.x >= tile.x + tile.w || where.x + where.w <= tile.x || where.y >= tile.y + tile.h || where.y + where.h <= tile.y
-    const file = outside || nodeId === null ? null : this.services.pdfFileOf(nodeId)
-    const data = file === null ? null : await this.services.pdfPage(file, page, where.w, pixelRatio)
-    for (const canvas of canvases.slice(1)) canvas.remove()
+   * export's resolution — or by nothing, for a page that does not show, which
+   * has no `nodeId`. */
+  private async redrawPage(pageEl: HTMLElement, nodeId: string | null, page: number, cssWidth: number, pixelRatio: number): Promise<void> {
+    for (const canvas of Array.from(pageEl.querySelectorAll('canvas'))) canvas.remove()
+    if (nodeId === null) return
+    const file = this.services.pdfFileOf(nodeId)
+    const data = file === null ? null : await this.services.pdfPage(file, page, cssWidth, pixelRatio)
     if (data === null) {
-      first.remove()
+      this.missing.add(`${file ?? nodeId} ${page}`)
       return
     }
-    first.replaceWith(imageLike(first, data))
+    // Whether or not the board had drawn the page yet.
+    const canvas = pageEl.ownerDocument.createElement('canvas')
+    canvas.className = PDF_CANVAS_CLASS
+    pageEl.prepend(imageLike(canvas, data))
   }
 
   /** Every stylesheet in the document, the board's own included, with the
@@ -235,6 +239,10 @@ export class BoardSnapshotter {
     }
     return pending
   }
+}
+
+function overlap(a: WorldRect, b: WorldRect): boolean {
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
 }
 
 function unquote(family: string): string {

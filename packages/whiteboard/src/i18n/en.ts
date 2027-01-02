@@ -132,6 +132,7 @@ export const en = {
     pdf: 'Export as PDF · {scale}× ({width} × {height})',
     copy: 'Copy as image · {scale}× ({width} × {height})',
     copyTooLarge: 'Copy as image: too large at {width} × {height}',
+    huge: ' · too large for many apps to open',
     pngFilter: 'PNG image',
     pdfFilter: 'PDF document',
     title: 'Exporting…',
@@ -140,6 +141,7 @@ export const en = {
   },
   notice: {
     exported: 'Exported to {name}',
+    exportIncomplete: '{count} thing(s) did not load or cannot be copied, and may be missing from the picture.',
     copiedImage: 'Image copied',
     exportCancelled: 'Export cancelled',
     exportNothing: 'There is nothing on this whiteboard to export.',

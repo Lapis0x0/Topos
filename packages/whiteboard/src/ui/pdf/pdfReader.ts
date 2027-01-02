@@ -774,6 +774,11 @@ export class PdfReader {
     return this.shownReported
   }
 
+  /** Whether its pages are laid out, or will not be: the file cannot be read. */
+  get opened(): boolean {
+    return this.failed || this.layout !== null
+  }
+
   /** Whether every page in view has shown its own picture (`onDrawn`). */
   get drawn(): boolean {
     return this.drawnReported

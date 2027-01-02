@@ -2187,6 +2187,17 @@ export class CardRenderer {
     return false
   }
 
+  /** Whether every mounted card shows its content itself, with nothing
+   * standing in for it and nothing still loading. */
+  get complete(): boolean {
+    for (const [id, runtime] of this.runtimeByNodeId) {
+      if (!runtime.el || this.parkedCards.has(id)) continue
+      if (runtime.drawnUnder || runtime.picture || runtime.pdfReader?.opened === false) return false
+      if (runtime.bodyEl?.classList.contains(CARD_BODY_LOADING_CLASS)) return false
+    }
+    return true
+  }
+
   /** Whether a mounted card's DOM shows it, rather than the board's drawing
    * of it still standing in for it (`drawUnder`). */
   showsItself(id: NodeId): boolean {

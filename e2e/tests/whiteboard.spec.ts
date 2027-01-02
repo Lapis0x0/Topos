@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises'
 import type { Page } from '@playwright/test'
 import { expect, stagePane, test, type ToposApp } from '../fixtures.ts'
 
@@ -11,15 +12,17 @@ interface Card {
   text?: string
   file?: string
   members?: string[]
+  color?: string
+  label?: string
 }
 
 const text = (id: string, x: number, y: number, content: string): Card => ({ id, type: 'text', x, y, w: 200, h: 100, text: content })
 
 /** A board file, looked at from its origin at full size. */
-const board = (nodes: Card[]) => JSON.stringify({ version: 1, camera: { x: 0, y: 0, scale: 1 }, nodes, edges: [] })
+const board = (nodes: Card[], camera = { x: 0, y: 0, scale: 1 }) => JSON.stringify({ version: 1, camera, nodes, edges: [] })
 
-async function openBoard(app: ToposApp, nodes: Card[]) {
-  await app.write('Board.yoloboard', board(nodes))
+async function openBoard(app: ToposApp, nodes: Card[], camera?: { x: number; y: number; scale: number }) {
+  await app.write('Board.yoloboard', board(nodes, camera))
   await app.page.locator('.topos-files .topos-row[data-path="Board.yoloboard"]').waitFor()
   await app.open('Board.yoloboard')
   const viewport = stagePane(app.page).locator('.topos-whiteboard-viewport')
@@ -285,16 +288,64 @@ test('imports an Obsidian canvas as a board beside it', async ({ app }) => {
   expect(await app.read('Plan.yoloboard')).toContain('From the canvas')
 })
 
-test('saves a picture of the board outside the vault', async ({ app }) => {
+/** Exports the open board as a PNG of one pixel a unit, and reads it back. */
+async function exportPng(app: ToposApp) {
   const { page } = app
   // without a dialog to ask in, the browser downloads it
   await page.evaluate(() => Object.defineProperty(window, 'showSaveFilePicker', { value: undefined }))
-  await openBoard(app, [text('a', 100, 100, 'One'), text('b', 400, 100, 'Two')])
   await fileRow(page, 'Board.yoloboard').click({ button: 'right' })
   await menuItem(page, /Export whiteboard/).click()
   const download = page.waitForEvent('download')
   await menuItem(page, /PNG/).first().click()
-  expect((await download).suggestedFilename()).toBe('Board.png')
+  const file = await download
+  const png = (await readFile(await file.path())).toString('base64')
+  /** The pixels of a part of the board; what is exported starts 40 units before its first card. */
+  const pixels = (x: number, y: number, w = 1, h = 1) =>
+    page.evaluate(
+      async ({ png, x, y, w, h }) => {
+        const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob())
+        const ctx = new OffscreenCanvas(w, h).getContext('2d')!
+        ctx.drawImage(picture, -x - 40, -y - 40)
+        const { data } = ctx.getImageData(0, 0, w, h)
+        return Array.from({ length: w * h }, (_, i) => Array.from(data.slice(i * 4, i * 4 + 3)) as [number, number, number])
+      },
+      { png, x, y, w, h },
+    )
+  return { name: file.suggestedFilename(), pixels }
+}
+
+test('exports every card, text and group of the board, wherever the board is looked at from', async ({ app }) => {
+  const nodes = [
+    text('first', 0, 0, 'First'),
+    { ...text('sticky', 400, 400, 'Sticky'), color: '1' },
+    { ...text('far', 2400, 1800, 'Far away'), h: 120 },
+    { id: 'group', type: 'group', x: 380, y: 380, w: 240, h: 140, color: '4', label: 'Group', members: ['sticky'] },
+  ]
+  await openBoard(app, nodes, { x: 100, y: 100, scale: 0.2 })
+  const { name, pixels } = await exportPng(app)
+  expect(name).toBe('Board.png')
+
+  const [[background], [wash], [sticky], [card], [border]] = await Promise.all([
+    pixels(200, 250),
+    pixels(390, 450),
+    pixels(580, 480),
+    pixels(2580, 1900),
+    pixels(2500, 1800),
+  ])
+  expect(background).toEqual([255, 255, 255])
+  // a green group, a red card in it, a white card with a line round it
+  expect(wash![1]).toBeGreaterThan(wash![0])
+  expect(sticky![0]).toBeGreaterThan(sticky![1])
+  expect(card).toEqual([255, 255, 255])
+  expect(border![0]).toBeLessThan(240)
+  for (const [x, y] of [
+    [0, 0],
+    [400, 400],
+    [2400, 1800],
+  ] as const) {
+    const ink = (await pixels(x + 15, y + 12, 100, 30)).filter(([r]) => r < 100)
+    expect(ink.length, `the text of the card at ${x}, ${y}`).toBeGreaterThan(50)
+  }
 })
 
 test('finds words in cards and notes, and goes to them', async ({ app }) => {

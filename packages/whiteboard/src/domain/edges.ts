@@ -40,6 +40,24 @@ export type EdgeGeometry = Readonly<{
   hidden?: true
 }>
 
+/** The smallest box an edge's curve stays in. */
+export function edgeBounds({ start, c1, c2, end }: EdgeGeometry): Readonly<{ x: number; y: number; w: number; h: number }> {
+  const span = (a: number, b: number, c: number, d: number): [number, number] => {
+    // Where the curve turns back: the roots of its derivative.
+    const qa = d - a + 3 * (b - c)
+    const qb = 2 * (a - 2 * b + c)
+    const qc = b - a
+    const root = Math.sqrt(Math.max(0, qb * qb - 4 * qa * qc))
+    const turns = Math.abs(qa) < 1e-9 ? [-qc / qb] : [(-qb + root) / (2 * qa), (-qb - root) / (2 * qa)]
+    const at = (t: number) => (1 - t) ** 3 * a + 3 * (1 - t) ** 2 * t * b + 3 * (1 - t) * t * t * c + t ** 3 * d
+    const values = [a, d, ...turns.filter((t) => t > 0 && t < 1).map(at)]
+    return [Math.min(...values), Math.max(...values)]
+  }
+  const [left, right] = span(start.x, c1.x, c2.x, end.x)
+  const [top, bottom] = span(start.y, c1.y, c2.y, end.y)
+  return { x: left, y: top, w: right - left, h: bottom - top }
+}
+
 /** How far a control point is pushed out along its anchor side's outward
  * normal, as a fraction of the straight-line distance between the two
  * anchor points ("外推距离与两卡距离正相关"). */

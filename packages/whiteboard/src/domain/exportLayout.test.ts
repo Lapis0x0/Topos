@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXPORT_PADDING, exportPixelSize, exportRegion, exportRows, fitsOneCanvas } from './exportLayout.ts'
+import { EXPORT_PADDING, exportPixelSize, exportRegion, exportRows, fitsOneCanvas, isBlank } from './exportLayout.ts'
 
 describe('exportRegion', () => {
   it('covers every rectangle with room round them', () => {
@@ -62,5 +62,18 @@ describe('exportRows', () => {
     const wide = { x: 0, y: 0, w: 100000, h: 1000 }
     const rows = exportRows(wide, 1, { w: 2000, h: 1000 }, 3 * 100000 * 50)
     expect(rows[0].h).toBe(50)
+  })
+})
+
+describe('isBlank', () => {
+  const part = { x: 1000, y: 1000, w: 500, h: 500 }
+
+  it('tells a part nothing reaches from one a card, its title or an edge may show in', () => {
+    expect(isBlank(part, [{ x: 0, y: 5000, w: 200, h: 100 }])).toBe(true)
+    expect(isBlank(part, [{ x: 1200, y: 1200, w: 200, h: 100 }])).toBe(false)
+    // a card just below, whose title is above it
+    expect(isBlank(part, [{ x: 1200, y: 1520, w: 200, h: 100 }])).toBe(false)
+    // one to the left, whose title may run on
+    expect(isBlank(part, [{ x: 0, y: 1200, w: 200, h: 100 }])).toBe(false)
   })
 })

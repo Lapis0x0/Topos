@@ -82,6 +82,30 @@ export function exportRegion(rects: readonly ExportRect[]): ExportRect | null {
   }
 }
 
+/** How far what belongs to a card is drawn outside it: its title above, in one
+ * line that may run on past its right side, and an edge's arrowhead and label. */
+const REACH = { around: 100, right: 2000 }
+
+/** Whether nothing of `contents` can show in `part`, so that it is background
+ * and need not be photographed. */
+export function isBlank(part: ExportRect, contents: readonly ExportRect[]): boolean {
+  return !contents.some(
+    (rect) =>
+      rect.x - REACH.around < part.x + part.w &&
+      rect.x + rect.w + REACH.right > part.x &&
+      rect.y - REACH.around < part.y + part.h &&
+      rect.y + rect.h + REACH.around > part.y,
+  )
+}
+
+/** Past this many pixels, much software refuses a picture: it takes 2 GB to
+ * hold at four bytes a pixel. */
+const WIDELY_READ_MAX_PIXELS = 2 ** 29
+
+export function isWidelyReadable(size: Readonly<{ width: number; height: number }>): boolean {
+  return size.width * size.height <= WIDELY_READ_MAX_PIXELS
+}
+
 /**
  * The rows of parts that make the picture of `region`, top to bottom, each
  * row's parts left to right, given the viewport a part is photographed in
