@@ -158,6 +158,7 @@ function Single({ ctx, id, provider, model: edited, available, onProblem, onSubm
       id={id}
       className="topos-models-form"
       autoComplete="off"
+      noValidate
       onSubmit={(event) => {
         event.preventDefault()
         submit()
@@ -168,6 +169,7 @@ function Single({ ctx, id, provider, model: edited, available, onProblem, onSubm
         <input
           className="topos-input"
           aria-label={t('models.chat.id')}
+          required
           placeholder="gpt-5-mini"
           spellCheck={false}
           value={draft.model}
