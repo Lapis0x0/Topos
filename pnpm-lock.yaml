@@ -115,6 +115,9 @@ importers:
       '@topos/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@topos/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@topos/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -163,6 +166,9 @@ importers:
       '@topos/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@topos/knowledge':
+        specifier: workspace:*
+        version: link:../../packages/knowledge
       '@topos/markdown':
         specifier: workspace:*
         version: link:../../packages/markdown
@@ -363,6 +369,34 @@ importers:
       ws:
         specifier: ^8.23.1
         version: 8.23.1
+
+  packages/knowledge:
+    dependencies:
+      '@topos/cordis':
+        specifier: workspace:*
+        version: link:../../vendor/cordis
+      '@topos/core':
+        specifier: workspace:*
+        version: link:../core
+      '@topos/models':
+        specifier: workspace:*
+        version: link:../models
+      '@topos/ui':
+        specifier: workspace:*
+        version: link:../ui
+      pdfjs-dist:
+        specifier: 5.4.624
+        version: 5.4.624
+      react:
+        specifier: ^19.3.1
+        version: 19.3.1
+    devDependencies:
+      '@topos/markdown':
+        specifier: workspace:*
+        version: link:../markdown
+      react-dom:
+        specifier: ^19.3.1
+        version: 19.3.1(react@19.3.1)
 
   packages/markdown:
     dependencies:

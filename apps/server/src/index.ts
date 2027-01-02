@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { agentHost } from '@topos/agent/host'
 import { Context } from '@topos/cordis'
 import { coreHost, type NetConfig } from '@topos/core/host'
+import { knowledgeHost } from '@topos/knowledge/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
 import { modelsHost } from '@topos/models/host'
@@ -60,6 +61,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     const local = { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) }
     ctx.use(modelsHost, local)
     ctx.use(agentHost, local)
+    ctx.use(knowledgeHost, local)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

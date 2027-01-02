@@ -11,6 +11,7 @@
     "@topos/agent": "workspace:*",
     "@topos/cordis": "workspace:*",
     "@topos/core": "workspace:*",
+    "@topos/knowledge": "workspace:*",
     "@topos/markdown": "workspace:*",
     "@topos/markdown-obsidian": "workspace:*",
     "@topos/models": "workspace:*",
