@@ -132,6 +132,13 @@ test('keeps a notice in front of a dialog, where its button works', async ({ app
   await expect(page.locator('.topos-palette')).toBeVisible()
 })
 
+test('puts nothing unseen over the title bar, which would keep it from moving the window on a Mac', async ({ app: { page } }) => {
+  const shown = page.locator('[popover]:popover-open')
+  await expect(shown.first()).toBeAttached()
+  const backdrops = await shown.evaluateAll((layers) => layers.map((layer) => getComputedStyle(layer, '::backdrop').display))
+  expect(new Set(backdrops)).toEqual(new Set(['none']))
+})
+
 test('puts a notice where it covers no button, over the chat, a board and a dialog', async ({ app }) => {
   const { page } = app
   const notice = page.locator('.topos-notice:not([data-exiting])')
