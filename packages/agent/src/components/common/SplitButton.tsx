@@ -6,6 +6,8 @@ import { YoloDropdownContent } from './popover/index.ts'
 
 type SplitButtonProps = {
   primaryText: string
+  /** Names the button that opens the other options. */
+  moreLabel: string
   menuOptions: {
     label: string
     onClick: () => void
@@ -13,7 +15,7 @@ type SplitButtonProps = {
   onPrimaryClick: () => void
 }
 
-export function SplitButton({ primaryText, menuOptions, onPrimaryClick }: SplitButtonProps) {
+export function SplitButton({ primaryText, moreLabel, menuOptions, onPrimaryClick }: SplitButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
 
@@ -23,7 +25,7 @@ export function SplitButton({ primaryText, menuOptions, onPrimaryClick }: SplitB
         {primaryText}
       </button>
       <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
-        <DropdownMenu.Trigger ref={triggerRef} className="topos-agent-split-button-toggle" aria-label="Show more options">
+        <DropdownMenu.Trigger ref={triggerRef} className="topos-agent-split-button-toggle" aria-label={moreLabel}>
           <ChevronDown size={16} />
         </DropdownMenu.Trigger>
         <YoloDropdownContent anchorRef={triggerRef} variant="default" minWidth={180} maxHeight={400}>

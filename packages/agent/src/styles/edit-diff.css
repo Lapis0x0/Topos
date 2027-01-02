@@ -73,7 +73,6 @@ button.topos-agent-edit-diff-file-toggle:hover .topos-agent-edit-diff-path {
 
 .topos-agent-edit-diff-body {
   min-width: 0;
-  overflow-x: auto;
   padding: var(--topos-space-1) 0;
   border: 1px solid color-mix(in srgb, var(--topos-line) 85%, transparent);
   border-radius: var(--topos-radius-xs);
@@ -87,9 +86,6 @@ button.topos-agent-edit-diff-file-toggle:hover .topos-agent-edit-diff-path {
   display: flex;
   align-items: baseline;
   gap: var(--topos-space-1);
-  /* 行要能被内容撑宽，容器才有东西可横向滚动。 */
-  width: max-content;
-  min-width: 100%;
   padding: 0 6px;
   color: var(--topos-text);
 }
@@ -127,9 +123,11 @@ button.topos-agent-edit-diff-file-toggle:hover .topos-agent-edit-diff-path {
 }
 
 .topos-agent-edit-diff-text {
-  flex: 0 0 auto;
-  /* diff 行不折行：折行会让行号与内容对不上，宽度交给容器横向滚动。 */
-  white-space: pre;
+  flex: 1 1 auto;
+  min-width: 0;
+  /* 笔记的一段就是一行，批准前要能看全；行号与首行对齐。 */
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
   tab-size: 4;
 }
 

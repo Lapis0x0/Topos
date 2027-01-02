@@ -38,7 +38,7 @@ export const zh: Record<string, string> = {
 
   quickAsk: 'Quick Ask',
   'mode.continue': '续写',
-  'mode.continue.description': '从光标处接着写，直接写进笔记',
+  'mode.continue.description': '从光标处接着写，按 Tab 写进笔记',
   'mode.rewrite': '改写',
   'mode.rewrite.description': '按要求重写选中的文字',
   'placeholder.continue': '留空则直接续写，或输入具体要求…',

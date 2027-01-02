@@ -362,6 +362,7 @@ export const en: Record<string, string> = {
   'chat.toolCall.abort': 'Abort',
   'chat.toolCall.allow': 'Allow',
   'chat.toolCall.allowForThisChat': 'Allow for this chat',
+  'chat.toolCall.moreOptions': 'More options',
   'chat.toolCall.approvePlan': 'Approve plan',
   'chat.toolCall.displayName.terminal_command': 'Terminal command',
   'chat.toolCall.editDiff.collapsedLines': '⋯ {{count}} unchanged lines hidden',

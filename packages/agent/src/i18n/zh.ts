@@ -355,6 +355,7 @@ export const zh: Record<string, string> = {
   'chat.toolCall.abort': '停止执行',
   'chat.toolCall.allow': '允许',
   'chat.toolCall.allowForThisChat': '本对话内允许',
+  'chat.toolCall.moreOptions': '更多选项',
   'chat.toolCall.approvePlan': '批准计划',
   'chat.toolCall.displayName.terminal_command': '终端命令',
   'chat.toolCall.editDiff.collapsedLines': '⋯ 省略 {{count}} 行',

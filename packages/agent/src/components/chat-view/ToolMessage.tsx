@@ -52,6 +52,7 @@ export type ToolLabels = {
   reject: string
   abort: string
   allowForThisChat: string
+  moreOptions: string
   approvePlan: string
   stayInPlan: string
 }
@@ -83,6 +84,7 @@ export const getToolLabels = (t: TranslateFn): ToolLabels => ({
   reject: t('chat.toolCall.reject', 'Reject'),
   abort: t('chat.toolCall.abort', 'Abort'),
   allowForThisChat: t('chat.toolCall.allowForThisChat', 'Allow for this chat'),
+  moreOptions: t('chat.toolCall.moreOptions', 'More options'),
   approvePlan: t('chat.toolCall.approvePlan', 'Approve plan'),
   stayInPlan: t('chat.toolCall.stayInPlan', 'Stay in plan'),
 })
@@ -477,6 +479,7 @@ function ToolCallCard({ request, response, conversationId, showRunningFooter = t
               ) : (
                 <SplitButton
                   primaryText={pendingAllowLabel}
+                  moreLabel={toolLabels.moreOptions}
                   onPrimaryClick={() => {
                     void handleToolCall()
                     setIsOpen(false)
