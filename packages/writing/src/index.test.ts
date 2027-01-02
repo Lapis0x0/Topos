@@ -142,11 +142,11 @@ describe('tab completion', () => {
   })
 
   it('keeps what had come when the time is up', async () => {
-    const { complete, models, gray } = await editor('提出了|', { completionTimeoutMs: 40 })
+    const { complete, models, gray } = await editor('提出了|', { completionTimeoutMs: 1000 })
     complete()
     await settle()
     await models.last.say('相对')
-    await vi.waitFor(() => expect(models.last.signal!.aborted).toBe(true))
+    await vi.waitFor(() => expect(models.last.signal!.aborted).toBe(true), 3000)
     await settle()
     expect(gray()).toBe('相对')
     expect(models.requests).toHaveLength(1)

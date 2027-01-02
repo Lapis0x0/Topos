@@ -226,3 +226,22 @@ test('the completion can have a model of its own', async ({ app, models }) => {
   await expect(gray(app)).toContainText('Hello there')
   expect(models.requests.at(-1)!.body).toMatchObject({ model: 'fake-other' })
 })
+
+test('works in a note shown in a dialog, over the dialog', async ({ app, models }) => {
+  const { page } = app
+  await page.evaluate(() => void window.topos!.root.workspace.openModal('Target.md'))
+  const dialog = page.locator('dialog[open]')
+  const line = dialog.locator('.cm-line', { hasText: 'Target body.' })
+  await line.click()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Shift+End')
+  await dialog.locator('.topos-writing-selection-button').hover()
+  // a click lands only on what is on top
+  await dialog.locator('[data-action="explain"]').click()
+  await expect(dialog.locator('.topos-writing-panel')).toContainText('Hello there')
+  expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('Target body.')
+  await page.keyboard.press('Escape')
+  await expect(dialog.locator('.topos-writing-panel')).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+  await expect(line).toBeVisible()
+})

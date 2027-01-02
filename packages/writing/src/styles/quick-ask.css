@@ -36,7 +36,6 @@
     top: 0;
     right: 36px;
     left: 36px;
-    z-index: 1;
     display: grid;
     justify-items: center;
     height: 12px;
@@ -80,7 +79,6 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    z-index: 1;
   }
 
   .topos-writing-messages {

@@ -36,6 +36,21 @@ async function send(it: Editor, text: string): Promise<void> {
   await settle()
 }
 
+/** A chat that only notes what it is handed. */
+async function chat({ root }: Editor): Promise<unknown[]> {
+  const drafts: unknown[] = []
+  class Chat extends Service {
+    constructor(ctx: Context) {
+      super(ctx, 'agent')
+    }
+    compose(draft: unknown) {
+      drafts.push(draft)
+    }
+  }
+  await root.use(Chat)
+  return drafts
+}
+
 const SHORTEN = { id: 'shorten', label: 'Shorten', instruction: 'Make it shorter', mode: 'rewrite' as const, enabled: true }
 
 describe('a rewrite', () => {
@@ -148,19 +163,28 @@ describe('Quick Ask', () => {
     select(it, 'Two.')
     const available = () => it.root.actions.get('writing.selection.chat')!.available!({ targets: [] } as never)
     expect(available()).toBe(false)
-    const drafts: unknown[] = []
-    class Chat extends Service {
-      constructor(ctx: Context) {
-        super(ctx, 'agent')
-      }
-      compose(draft: unknown) {
-        drafts.push(draft)
-      }
-    }
-    await it.root.use(Chat)
+    const drafts = await chat(it)
     expect(available()).toBe(true)
     await it.root.actions.run('writing.selection.chat')
     await settle()
     expect(drafts).toMatchObject([{ text: 'Make it shorter', send: false, selection: { content: 'Two.', startLine: 1, endLine: 1 } }])
+  })
+
+  it('takes what was asked and answered along to a new conversation, without sending it', async () => {
+    const it = await editor('|')
+    const drafts = await chat(it)
+    typeAt(it)
+    await settle()
+    await send(it, 'Why two?')
+    await it.models.last.say('Because.')
+    await it.models.last.end()
+    await settle()
+    done(it, 'chat')
+    await settle()
+    expect(panel(it)).toBeNull()
+    expect(drafts).toMatchObject([{ newConversation: true }])
+    const [draft] = drafts as { text: string; send?: boolean }[]
+    expect(draft!.text).toMatch(/Why two\?[^]*Because\./)
+    expect(draft!.send).toBeUndefined()
   })
 })
