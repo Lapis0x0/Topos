@@ -24,8 +24,10 @@ const chatInput = (page: Page) => page.locator('.topos-agent-chat-view .topos-ag
 /** Every problem the page reports, in the order they come. */
 function problems(page: Page): string[] {
   const found: string[] = []
-  page.on('pageerror', (error) => found.push(error.message))
-  page.on('console', (message) => message.type() === 'error' && found.push(message.text()))
+  // WebKit has no `requestIdleCallback`, which the typesetting of boards reports whether or not anything is switched
+  const note = (text: string) => void (/requestIdleCallback/.test(text) || found.push(text))
+  page.on('pageerror', (error) => note(error.message))
+  page.on('console', (message) => message.type() === 'error' && note(message.text()))
   return found
 }
 
