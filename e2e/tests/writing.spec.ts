@@ -65,7 +65,7 @@ test('completes and asks in a card of a whiteboard, which stays open', async ({ 
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await page.keyboard.type('@')
-  await panel(app).locator('textarea').fill('What is this?')
+  await panel(app).locator('.topos-writing-composer [contenteditable="true"]').fill('What is this?')
   await page.keyboard.press('Enter')
   await expect(panel(app)).toContainText('Hello there')
   expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('Ants.')
@@ -79,7 +79,7 @@ test('a rewrite is written only when it is accepted, as one step to undo', async
   await app.open('Target.md')
   const rewrite = async () => {
     await (await actionsOn(app, 'Target body.'))('custom-rewrite').click()
-    await panel(app).locator('textarea').fill('Greet instead')
+    await panel(app).locator('.topos-writing-composer [contenteditable="true"]').fill('Greet instead')
     await page.keyboard.press('Enter')
     await expect(stagePane(page).locator('.topos-writing-candidate')).toHaveText('Hello there')
   }
@@ -113,22 +113,6 @@ test('dragging the bar under a selection asks for a longer text', async ({ app, 
   expect(models.requests.length).toBe(asked + 1)
   await button(app, 'accept').click()
   await expect.poll(() => app.read('Target.md')).toBe('# Target\n\nHello there\n')
-})
-
-test('Quick Ask answers beside the note, and the answer can go into it', async ({ app, models }) => {
-  const { page } = app
-  await app.open('Welcome.md')
-  await caretAfter(page, 'Last line.')
-  await page.keyboard.press('Enter')
-  await page.keyboard.press('Enter')
-  await page.keyboard.type('@')
-  await panel(app).locator('textarea').fill('What is this?')
-  await page.keyboard.press('Enter')
-  await expect(panel(app)).toContainText('Hello there')
-  await panel(app).locator('[data-do="insert"]').click()
-  await expect.poll(() => app.read('Welcome.md')).toMatch(/Last line\.\n\nHello there\n/)
-  expect(await app.read('Welcome.md')).not.toContain('@')
-  expect(JSON.stringify(models.requests.at(-1)!.body)).toContain('What is this?')
 })
 
 test('Escape cuts the connection of what is being written', async ({ app, models }) => {
@@ -286,22 +270,4 @@ test('an action can send the selection to the chat at once, and leaves what is b
   await expect(questions).toContainText('list the files')
   await expect(questions).not.toContainText('My own words')
   await expect(input).toContainText('My own words')
-})
-
-test('takes what was asked and answered along to the chat, after what is being written there', async ({ app, models }) => {
-  const { page } = app
-  const { input, questions } = await chatOf(app)
-  await page.locator('[data-action="agent.open"]').click()
-  await expect(input).toBeVisible({ timeout: 15_000 })
-  await input.click()
-  await page.keyboard.type('My own words')
-  await app.open('Target.md')
-  await (await actionsOn(app, 'Target body.'))('explain').click()
-  await expect(panel(app)).toContainText('Hello there')
-  const asked = models.requests.length
-  await panel(app).locator('[data-do="chat"]').click()
-  await expect(panel(app)).toHaveCount(0)
-  await expect(input).toContainText(/My own words[^]*Explain in depth[^]*Hello there/)
-  await expect(questions).toHaveCount(0)
-  expect(models.requests.length).toBe(asked)
 })

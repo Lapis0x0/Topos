@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { composerOf } from '../agent.ts'
+import { agentOf } from '../agent.ts'
 import { readConfig } from '../config.ts'
 
 /** What an action does with the selection: ask about it, rewrite it in place, or put it in the chat's input, sent or not. */
@@ -62,10 +62,8 @@ export function selectionActions(ctx: Context): ResolvedAction[] {
   })
 }
 
-/** The ones that can be used now: the chat may be switched off, and a place that is only read cannot be rewritten. */
+/** The ones that can be used now: without the agent only a rewrite is left, and a place that is only read cannot be rewritten. */
 export function usableActions(ctx: Context, readOnly: boolean): ResolvedAction[] {
-  const chat = composerOf(ctx) !== undefined
-  return selectionActions(ctx).filter(
-    ({ enabled, mode }) => enabled && !(readOnly && mode === 'rewrite') && (chat || (mode !== 'chat-input' && mode !== 'chat-send')),
-  )
+  const agent = agentOf(ctx) !== undefined
+  return selectionActions(ctx).filter(({ enabled, mode }) => enabled && (mode === 'rewrite' ? !readOnly : agent))
 }

@@ -1,3 +1,4 @@
+import type { ComposeDraft, EmbeddedConversation, EmbeddedMessage } from '@topos/agent/client'
 import { Context, Service } from '@topos/cordis'
 import {
   Actions,
@@ -6,6 +7,7 @@ import {
   Dialogs,
   I18n,
   Notifications,
+  Observable,
   PendingEditsClient,
   Settings,
   Vault,
@@ -50,6 +52,51 @@ export class FakeModels extends Models {
       if (item instanceof Error) throw item
       if (item) yield item
     }
+  }
+}
+
+/** The agent as far as writing asks of it. What a conversation does, the test says. */
+export class FakeAgent extends Service {
+  readonly drafts: ComposeDraft[] = []
+  readonly conversations: ReturnType<typeof fakeConversation>[] = []
+
+  constructor(ctx: Context) {
+    super(ctx, 'agent')
+  }
+
+  compose(draft: ComposeDraft): void {
+    this.drafts.push(draft)
+  }
+
+  embed(): EmbeddedConversation {
+    const conversation = fakeConversation()
+    this.conversations.push(conversation)
+    return conversation
+  }
+}
+
+function fakeConversation() {
+  const state = new Observable({ hasMessages: false, running: false })
+  const sent: EmbeddedMessage[] = []
+  const did: string[] = []
+  return {
+    state,
+    sent,
+    /** What was called, in order. */
+    did,
+    refuse: undefined as Error | undefined,
+    send(message: EmbeddedMessage) {
+      if (this.refuse) return Promise.reject(this.refuse)
+      sent.push(message)
+      state.set({ hasMessages: true, running: true })
+      return Promise.resolve()
+    },
+    stop() {
+      did.push('stop')
+      state.set({ hasMessages: true, running: false })
+    },
+    openInChat: () => void did.push('openInChat'),
+    dispose: () => void did.push('dispose'),
   }
 }
 

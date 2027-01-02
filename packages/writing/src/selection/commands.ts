@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import { composerOf } from '../agent.ts'
+import { agentOf } from '../agent.ts'
 import { readConfig, WRITING_CONFIG } from '../config.ts'
 import { activeEditor } from '../editors.ts'
 import { reference, type QuickAsk } from '../quick-ask/quick-ask.ts'
@@ -16,7 +16,7 @@ export function selectionHandlers(ctx: Context, quickAsk: QuickAsk, rewrites: Re
         if (instruction && !askInstruction) rewrites.rewrite(picked, instruction)
         else quickAsk.show(picked.view, { picked, mode: 'rewrite' })
       } else if (mode === 'ask') quickAsk.show(picked.view, { picked, mode: 'ask', prompt: instruction || undefined })
-      else composerOf(ctx)?.compose({ text: instruction || undefined, selection: reference(picked), send: mode === 'chat-send' })
+      else agentOf(ctx)?.compose({ text: instruction || undefined, selection: reference(picked), send: mode === 'chat-send' })
     },
     adjustLength: (picked, drag) => rewrites.adjustLength(picked, drag),
   }

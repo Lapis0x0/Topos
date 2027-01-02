@@ -1013,6 +1013,24 @@ button.topos-agent-assistant-annotation-marker.topos-agent-is-active {
   }
 }
 
+/* The window around it is its frame, and a line is enough to begin with. */
+.topos-agent-embedded-composer .topos-agent-chat-user-input-container {
+  padding: 0;
+  border: 0;
+  background: none;
+
+  &:focus-within,
+  &:focus,
+  &:focus-visible,
+  &:active {
+    box-shadow: none;
+  }
+
+  .topos-agent-content-editable {
+    min-height: 32px;
+  }
+}
+
 .topos-agent-chat-user-input-container[data-file-drag-active='true'] {
   background: color-mix(in srgb, var(--topos-ink) 11%, var(--topos-bg));
   border-color: color-mix(in srgb, var(--topos-ink) 72%, transparent);

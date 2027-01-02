@@ -4,6 +4,8 @@ import { loadAndUnload } from '@topos/core/testing'
 import { writingClient } from './index.ts'
 import { app, closeEditors, editor, settle } from './testing/index.ts'
 
+vi.mock('@topos/agent/client', () => import('./testing/agent-client.ts'))
+
 afterEach(() => {
   closeEditors()
   vi.useRealTimers()

@@ -7,39 +7,36 @@ export interface Surroundings {
   path: string
   before: string
   after: string
-  /** What the question is about; `before` and `after` are then the text around it. */
-  selection?: string
+  /** The question is about a selection; `before` and `after` are then the text around it. */
+  selected: boolean
 }
 
 const SCOPE = `Scope rules:
-1. The text between <selected_text_start> and </selected_text_end> is the only target of the user's request.
-2. Do not translate, rewrite, summarize, or explain text outside the selected text unless the user explicitly asks for broader context.
-3. Use the surrounding text only to understand the selected text.
-4. Your output should correspond only to the selected text.
-5. If the user's request is ambiguous, assume it applies only to the selected text.`
+1. The selected passage is the only target of the user's request.
+2. Do not translate, rewrite, summarize, or explain text outside the selected passage unless the user explicitly asks for broader context.
+3. Use the surrounding text only to understand the selected passage.
+4. Your output should correspond only to the selected passage.
+5. If the user's request is ambiguous, assume it applies only to the selected passage.`
 
-/** What goes with every question: where the person is, and the text around. */
-export function askSystemPrompt({ title, path, before, after, selection }: Surroundings): string {
+/** What the agent is told of the place a question comes from, besides the question and the quoted selection. */
+export function askContext({ title, path, before, after, selected }: Surroundings): string {
   const file = [title && `File title: ${title}`, path && `File path: ${path}`]
-  const around = before + after
-  const body =
-    selection === undefined
-      ? [
-          'The user is asking a question in the context of their current document.',
-          ...file,
-          around.trim() &&
-            `Here is the text around the cursor (context). The marker ${CURSOR} indicates the cursor position:\n"""\n${before}${CURSOR}${after}\n"""`,
-          "Answer the user's question based on this context when relevant.",
-        ]
-      : [
-          'You are answering a request about a user-selected passage.',
-          SCOPE,
-          ...file,
-          `<selection_context>\n${before}<selected_text_start>\n${selection}\n</selected_text_end>${after}\n</selection_context>`,
-        ]
+  const body = selected
+    ? [
+        'The user is asking about the passage they selected, which is quoted in the message.',
+        SCOPE,
+        ...file,
+        `The text around it:\n<selection_context>\n${before}<<SELECTED PASSAGE>>${after}\n</selection_context>`,
+      ]
+    : [
+        'The user is asking in the context of their current document.',
+        ...file,
+        (before + after).trim() &&
+          `Here is the text around the cursor. The marker ${CURSOR} indicates the cursor position:\n"""\n${before}${CURSOR}${after}\n"""`,
+        'Go by it when it is relevant.',
+      ]
   return [
-    "You help the user inside their notes. Answer in the language of the user's request, in Markdown, directly and without preamble: the answer may be put into the note as it is.",
-    '# Editor Snapshot',
+    'The user asks from a small window inside a note. Answer directly and without preamble, in the language of the request: the answer may be put into the note as it is.',
     ...body,
   ]
     .filter(Boolean)

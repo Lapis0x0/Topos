@@ -39,7 +39,9 @@ export interface WritingConfig {
 
   quickAskEnabled: boolean
   quickAskTrigger: string
-  quickAskMode: 'ask' | 'continue'
+  quickAskMode: 'ask' | 'agent' | 'agent-yolo' | 'continue'
+  /** Undefined for the default one. */
+  quickAskAssistant?: string
   quickAskAutoDock: boolean
   quickAskContextBefore: number
   quickAskContextAfter: number

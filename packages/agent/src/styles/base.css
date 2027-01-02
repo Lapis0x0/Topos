@@ -45,6 +45,11 @@
   overflow: hidden;
 }
 
+/* The window around it may go by what was said, up to a height of its own. */
+.topos-agent-embedded-timeline .topos-agent-chat-conversation-surface > .topos-agent-chat-messages {
+  contain: layout paint style;
+}
+
 /* the outermost element of the chat, in its page or put straight into the body */
 :where([class*='topos-agent-']:not([class*='topos-agent-'] *)) {
   font-size: 15px;

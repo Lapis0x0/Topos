@@ -1,10 +1,10 @@
 import type { Extension } from '@codemirror/state'
 import { type EditorView, ViewPlugin } from '@codemirror/view'
+import type { EmbeddedConversation } from '@topos/agent/client'
 import type { Context } from '@topos/cordis'
 import { OPEN_MODEL_SETTINGS } from '@topos/models/client'
 import { createElement, type PointerEvent as ReactPointerEvent } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { composerOf } from '../agent.ts'
 import type { Suggestions } from '../completion/suggestions.ts'
 import { readConfig, updateConfig } from '../config.ts'
 import { pathOf, titleOf } from '../editors.ts'
@@ -14,8 +14,8 @@ import { columnOf } from '../rewrite/view.ts'
 import { endOf, pick, type Picked } from '../selection/picked.ts'
 import { askedField, setAsked } from './asked.ts'
 import { continueWriting } from './continue.ts'
-import { Panel, type Message, type Mode, type PanelHost } from './Panel.tsx'
-import { askSystemPrompt } from './prompt.ts'
+import { Panel, type Mode, type PanelHost, type WriteMode } from './Panel.tsx'
+import { askContext } from './prompt.ts'
 import { quickAskTrigger } from './trigger.ts'
 
 const MARGIN = 12
@@ -37,7 +37,7 @@ interface Open {
   frame: HTMLElement
   /** The person has put it somewhere: it stays there. */
   moved: boolean
-  stop: (() => void) | null
+  conversation?: EmbeddedConversation
   /** The selection it was opened on. */
   range?: { from: number; to: number }
   dispose(): void
@@ -46,12 +46,24 @@ interface Open {
 /** The small window a question is asked in, next to the caret (see `Panel`). There is one at a time. */
 export class QuickAsk {
   private open?: Open
+  /** One that the agent can be had from, while it is there. */
+  private withAgent?: Context
 
   constructor(
     private readonly ctx: Context,
     private readonly suggestions: Suggestions,
     private readonly rewrites: Rewrites,
-  ) {}
+  ) {
+    ctx.inject(['agent'], (inner) => {
+      inner.effect(() => {
+        this.withAgent = inner
+        return () => {
+          this.withAgent = undefined
+          if (this.open?.conversation) this.close()
+        }
+      }, 'writing.quickAsk.agent')
+    })
+  }
 
   extension(): Extension {
     return [
@@ -77,12 +89,15 @@ export class QuickAsk {
     const anchor = () =>
       picked && picked.to === picked.from ? first : view.coordsAtPos(Math.min(at, view.state.doc.length), picked ? -1 : 1)
     const readOnly = view.state.readOnly || (picked !== undefined && !picked.editable)
-    const modes: Mode[] = [...(mode === 'rewrite' ? (['rewrite'] as const) : []), 'ask', ...(readOnly ? [] : (['continue'] as const))]
+    const { withAgent } = this
+    const writeModes: WriteMode[] = readOnly ? [] : mode === 'rewrite' ? ['rewrite', 'continue'] : ['continue']
+    const modes: Mode[] = [...(withAgent ? (['ask', 'agent', 'agent-yolo'] as const) : []), ...writeModes]
+    if (modes.length === 0) return
 
     const layer = openLayer(view, 'quick-ask', () => this.follow(open, anchor()))
     const frame = layer.element.appendChild(document.createElement('div'))
     frame.className = 'topos-writing-panel-frame'
-    const open: Open = { view, layer, root: createRoot(frame), frame, moved: false, stop: null, dispose: this.listen(view) }
+    const open: Open = { view, layer, root: createRoot(frame), frame, moved: false, dispose: this.listen(view) }
     this.open = open
     // the mark stands for the selection, which the caret leaves so that an answer goes after it
     const range = picked && picked.to > picked.from ? { from: picked.from, to: picked.to } : undefined
@@ -90,38 +105,46 @@ export class QuickAsk {
     if (range) view.dispatch({ selection: { anchor: range.to }, effects: setAsked.of({ ...range, busy: false }) })
     open.range = range
 
-    const composer = composerOf(ctx)
+    const conversation = withAgent?.agent.embed()
+    open.conversation = conversation
+    if (conversation) {
+      const unfollow = conversation.state.subscribe(() => mark(conversation.state.getSnapshot().running))
+      const unlisten = open.dispose
+      open.dispose = () => {
+        unlisten()
+        unfollow()
+        conversation.dispose()
+      }
+    }
+    const remembered = modes.includes(config.quickAskMode) ? config.quickAskMode : modes[0]!
     const host: PanelHost = {
       ctx,
-      path: pathOf(view),
       selection: picked && { text: picked.content.replace(/\s+/g, ' ').slice(0, 80), lines: linesText(ctx, picked) },
-      modes,
-      mode: mode ?? (modes.includes(config.quickAskMode) && !prompt ? config.quickAskMode : 'ask'),
+      writeModes,
+      mode: mode && modes.includes(mode) ? mode : remembered,
       setMode: (next) => void (next !== 'rewrite' && updateConfig(ctx, { quickAskMode: next })),
       prompt,
-      ask: (messages, withSelection, signal) => this.ask(view, messages, withSelection ? picked : undefined, signal),
+      agent: conversation && { ctx: withAgent!, conversation },
+      context: (withSelection) => {
+        const about = withSelection ? picked : undefined
+        return { selection: about && reference(about), context: this.contextOf(view, about) }
+      },
+      asked: () => {
+        if (config.quickAskAutoDock && !open.moved) this.dock(open)
+      },
       write: (next, instruction) => {
         this.close()
         if (next === 'continue') void continueWriting(ctx, this.suggestions, view, instruction)
         else if (picked) this.rewrites.rewrite(picked, instruction)
       },
       insert: view.state.readOnly ? undefined : (text) => this.insert(view, text),
-      openInChat:
-        composer &&
-        ((messages) => {
-          this.close({ focus: false })
-          composer.compose({ text: this.transcript(messages), selection: picked && reference(picked), newConversation: true })
-        }),
+      openInChat: () => {
+        conversation?.openInChat()
+        this.close({ focus: false })
+      },
       openModels: () => {
         this.close({ focus: false })
         ctx.actions.run(OPEN_MODEL_SETTINGS)
-      },
-      busy: (stop) => {
-        open.stop = stop
-        mark(stop !== null)
-      },
-      started: () => {
-        if (config.quickAskAutoDock && !open.moved) this.dock(open)
       },
       close: () => this.close(),
       move: {
@@ -140,7 +163,6 @@ export class QuickAsk {
     const { open } = this
     if (!open) return
     this.open = undefined
-    open.stop?.()
     open.dispose()
     const { view, range } = open
     // before the field that has it goes: a card of a whiteboard whose editor loses the focus is closed
@@ -160,10 +182,13 @@ export class QuickAsk {
     const window = view.dom.ownerDocument.defaultView!
     const onKey = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing || !this.open) return
+      // a menu or a question of the agent's is open in it, which the key closes
+      if (this.open.layer.element.querySelector('[role="menu"], [role="listbox"], dialog[open]')) return
       event.preventDefault()
       event.stopPropagation()
       // the first Escape only stops an answer; the next one closes
-      if (this.open.stop) this.open.stop()
+      const { conversation } = this.open
+      if (conversation?.state.getSnapshot().running) conversation.stop()
       else this.close()
     }
     const onResize = () => this.open && this.keepInside(this.open)
@@ -175,22 +200,17 @@ export class QuickAsk {
     }
   }
 
-  private ask(view: EditorView, messages: readonly Message[], picked: Picked | undefined, signal: AbortSignal): AsyncIterable<string> {
+  private contextOf(view: EditorView, picked: Picked | undefined): string {
     const { quickAskContextBefore, quickAskContextAfter } = readConfig(this.ctx)
     const { doc, selection } = view.state
     const from = picked ? Math.min(picked.from, doc.length) : selection.main.head
     const to = picked ? Math.min(picked.to, doc.length) : from
-    return this.ctx.models.stream({
-      model: 'writing',
-      system: askSystemPrompt({
-        title: titleOf(view),
-        path: pathOf(view),
-        before: doc.sliceString(Math.max(0, from - quickAskContextBefore), from),
-        after: doc.sliceString(to, to + quickAskContextAfter),
-        selection: picked?.content,
-      }),
-      messages: [...messages],
-      signal,
+    return askContext({
+      title: titleOf(view),
+      path: pathOf(view),
+      before: doc.sliceString(Math.max(0, from - quickAskContextBefore), from),
+      after: doc.sliceString(to, to + quickAskContextAfter),
+      selected: picked !== undefined,
     })
   }
 
@@ -205,11 +225,6 @@ export class QuickAsk {
       scrollIntoView: true,
       userEvent: 'input.paste',
     })
-  }
-
-  private transcript(messages: readonly Message[]): string {
-    const t = (key: string) => this.ctx.i18n.t(`writing.transcript.${key}`)
-    return [t('intro'), ...messages.map(({ role, content }) => `${t(role)}\n${content}`), ''].join('\n\n')
   }
 
   /** The text is elsewhere on screen: stay with it, unless the person put the window where it is. */
