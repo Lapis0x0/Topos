@@ -411,8 +411,13 @@ export class AnnotationStores {
 
   dispose(): void {
     this.unsubscribe()
-    for (const { store } of this.stores.values()) void store.flush()
+    void this.flush()
     this.stores.clear()
+  }
+
+  /** Write now what is not written yet, of every PDF. */
+  async flush(): Promise<void> {
+    await Promise.all([...this.stores.values()].map(({ store }) => store.flush()))
   }
 
   private onVaultEvent(event: VaultEvent): void {

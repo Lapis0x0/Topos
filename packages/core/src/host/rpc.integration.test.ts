@@ -38,7 +38,7 @@ describe('host and client over a real WebSocket', () => {
     received = []
     client.on('fs/changed', (changes) => void received.push(...changes))
     clientFiber = client.use((ctx) => {
-      ctx.use(RemoteClient, { url: host.server.url, token, backoff: [20] })
+      ctx.use(RemoteClient, { url: host.server.url, token, backoff: [20], parting: 200 })
       ctx.use(RemoteFileSystem)
       ctx.use(RemoteLinkResolver)
     })
@@ -84,6 +84,41 @@ describe('host and client over a real WebSocket', () => {
     await client.use(plugin)
     await waitFor(() => settled.length > 0)
     expect(settled).toEqual(['failed'])
+  })
+
+  it('does not go on in a plugin that was unloaded before the answer came, good or bad', async () => {
+    await startClient()
+    const answers: (() => void)[] = []
+    const exposing = (ctx: Context) => {
+      const slow = {
+        good: () => new Promise((done) => answers.push(() => done('here'))),
+        bad: () => new Promise((_, fail) => answers.push(() => fail(new Error('broken')))),
+      }
+      ctx.rpc.expose('slow' as never, slow as never)
+    }
+    exposing.inject = ['rpc']
+    host.use(exposing)
+    const settled: string[] = []
+    const plugin = (ctx: Context) => {
+      const slow = ctx.remote.service('slow' as never) as unknown as Record<string, () => Promise<unknown>>
+      for (const method of ['good', 'bad'])
+        slow[method]!().then(
+          () => settled.push(`${method} answered`),
+          () => settled.push(`${method} failed`),
+        )
+    }
+    plugin.inject = ['remote']
+    // what is asked by a part of the plugin goes with the whole
+    const whole = client.use((ctx) => void ctx.use(plugin))
+    await whole
+    await waitFor(() => answers.length === 2)
+    await whole.dispose()
+    client.use(plugin)
+    await waitFor(() => answers.length === 4)
+    for (const answer of answers) answer()
+    await waitFor(() => settled.length >= 2)
+    await new Promise((done) => setTimeout(done, 50))
+    expect(settled.sort()).toEqual(['bad failed', 'good answered'])
   })
 
   it('passes typed errors through', async () => {

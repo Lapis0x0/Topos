@@ -10,8 +10,10 @@ export const settingsIn = (values: Readonly<Record<string, unknown>>): ChatSetti
 export const readSettings = (ctx: Context): ChatSettings => ctx.config.get(AGENT_CONFIG, DEFAULT_SETTINGS)
 
 export async function updateSettings(ctx: Context, updater: (current: ChatSettings) => ChatSettings): Promise<void> {
-  await ctx.config.ready(AGENT_CONFIG)
-  await ctx.config.update(AGENT_CONFIG, { ...updater(readSettings(ctx)) })
+  // at hand from the start: the change is still made when this plugin is unloaded meanwhile
+  const { config } = ctx
+  await config.ready(AGENT_CONFIG)
+  await config.update(AGENT_CONFIG, { ...updater(config.get(AGENT_CONFIG, DEFAULT_SETTINGS)) })
 }
 
 export const updateChatOptions = (ctx: Context, options: Partial<ChatOptions>): Promise<void> =>

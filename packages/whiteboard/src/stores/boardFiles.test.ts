@@ -69,6 +69,20 @@ describe('a board file open as a page', () => {
   beforeEach(() => void vi.useFakeTimers())
   afterEach(() => void vi.useRealTimers())
 
+  it('shows nothing in a page that was closed while the file was read', async () => {
+    const { boards, writes, files } = setup({ 'a.yoloboard': board([card('a')]) })
+    const closed = view()
+    closed.setViewData = vi.fn()
+    let open = true
+    const opening = boards.get('a.yoloboard').open(closed, () => open)
+    open = false
+    await opening
+    await boards.get('a.yoloboard').close(closed)
+    expect(closed.setViewData).not.toHaveBeenCalled()
+    expect(writes).toEqual([])
+    expect(texts(files.get('a.yoloboard')!)).toEqual(['a'])
+  })
+
   it('is written once, a moment after changes', async () => {
     const { boards, writes } = setup({ 'a.yoloboard': board([card('a')]) })
     const file = boards.get('a.yoloboard')

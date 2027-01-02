@@ -46,12 +46,18 @@ export class BoardFile {
     return this.dirty
   }
 
-  /** Show the file in `view`, now and as it changes. Rejects when it cannot be read. */
-  async open(view: BoardFileView): Promise<void> {
+  /**
+   * Show the file in `view`, now and as it changes, if it is still `wanted`
+   * once it has been read: a view closed by then would come back to life with
+   * it. Rejects when it cannot be read.
+   */
+  async open(view: BoardFileView, wanted: () => boolean = () => true): Promise<void> {
     // what another view has not written yet is part of the board too
     await this.flush()
     await this.run(async () => {
+      if (!wanted()) return
       const text = await this.host.vault.readText(this.path)
+      if (!wanted()) return
       const known = this.disk
       this.disk = text
       this.views.add(view)

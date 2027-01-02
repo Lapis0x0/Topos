@@ -306,6 +306,11 @@ export class BoardDocuments {
 
   dispose(): void {
     this.unsubscribe()
-    for (const document of this.documents.values()) void document.flush()
+    void this.flush()
+  }
+
+  /** Write now what is not written yet, of every board behind a portal. */
+  async flush(): Promise<void> {
+    await Promise.all([...this.documents.values()].map((document) => document.flush()))
   }
 }

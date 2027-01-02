@@ -146,7 +146,7 @@ export class EmbeddedChat implements EmbeddedConversation {
     this.inChat = true
     // the list has it once the agent took the message
     const ready = (this.submission ?? Promise.resolve()).catch(() => {})
-    void ready.then(() => openChat(this.ctx, this.ctx.agent.connection.conversation(this.id)?.id))
+    void ready.then(() => this.ctx.fiber.isRunning && openChat(this.ctx, this.ctx.agent.connection.conversation(this.id)?.id))
   }
 
   dispose(): void {

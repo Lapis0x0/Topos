@@ -236,6 +236,7 @@ export class GpuBoard implements ContentLayer {
    * for the group read. */
   private kept = new Map<string, KeptBytes>()
   private keptGroup: string | null = null
+  private destroyed = false
   private keptLoading = false
   private keepTimer: ReturnType<typeof setTimeout> | null = null
   /** Formulas as the host laid them out, by ../../typeset/math.ts's
@@ -766,6 +767,7 @@ export class GpuBoard implements ContentLayer {
   }
 
   destroy(): void {
+    this.destroyed = true
     // Not written now: a board closes as the module goes too, when nothing
     // can be written. What came in the last moments is typeset again.
     if (this.keepTimer !== null) clearTimeout(this.keepTimer)
@@ -910,6 +912,7 @@ export class GpuBoard implements ContentLayer {
     if (this.keptLoading) return false
     this.keptLoading = true
     const settle = (kept: Map<string, KeptBytes>) => {
+      if (this.destroyed) return
       this.kept = kept
       this.keptGroup = group
       this.keptLoading = false
@@ -923,7 +926,8 @@ export class GpuBoard implements ContentLayer {
       const kept = new Map<string, KeptBytes>()
       for (let i = 0; ; i++) {
         const data = await cache.store.read(group, TYPESET_GROUP_VERSION, packKey(i))
-        if (!data) return kept
+        // the board closed: the rest is read for nobody
+        if (!data || this.destroyed) return kept
         for (const [id, card] of decodePack(data)) kept.set(id, card)
       }
     }

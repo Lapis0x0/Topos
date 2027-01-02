@@ -104,7 +104,9 @@ export class Whiteboard extends Service {
   }
 
   *[Service.init]() {
-    this.ctx.on('client/saving', () => this.files.flush())
+    this.ctx.on('client/saving', async () => {
+      await Promise.all([this.files.flush(), this.documents.flush(), this.annotations.flush()])
+    })
     // the models are another plugin's, which may be switched on and off while boards are open
     this.ctx.inject(['models'], (ctx) => {
       const follow = () => this.open.all().forEach((canvas) => canvas.followWriter())

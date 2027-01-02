@@ -62,8 +62,7 @@ export class BoardView {
 
   /** Read the file and show it. Rejects with the read error. */
   async open(): Promise<void> {
-    await this.file.open(this.shown)
-    if (this.disposed) await this.file.close(this.shown)
+    await this.file.open(this.shown, () => !this.disposed)
   }
 
   /** Go to the card that line `line` of the board's text is on (domain/boardText.ts). */

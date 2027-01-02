@@ -33,7 +33,9 @@ export function assistantSettings(ctx: Context) {
 }
 
 export async function updateAssistantSettings(ctx: Context, updater: (current: AssistantSettings) => AssistantSettings): Promise<void> {
-  await ctx.config.ready(ASSISTANTS_CONFIG)
-  const current = completeSettings(ctx.config.values(ASSISTANTS_CONFIG).getSnapshot() as Partial<AssistantSettings>)
-  await ctx.config.update(ASSISTANTS_CONFIG, { ...updater(current) })
+  // as in `updateSettings`
+  const { config } = ctx
+  await config.ready(ASSISTANTS_CONFIG)
+  const current = completeSettings(config.values(ASSISTANTS_CONFIG).getSnapshot() as Partial<AssistantSettings>)
+  await config.update(ASSISTANTS_CONFIG, { ...updater(current) })
 }

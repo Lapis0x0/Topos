@@ -86,7 +86,8 @@ export function createVaultHost(ctx: Context): VaultHost {
   // told once the listing has the change, so whoever hears of it can look it up
   ctx.on('fs/changed', (changes) => {
     if (listeners.size === 0) return
-    void ctx.vault.settled().then(() => changes.forEach(tell))
+    // whoever listened may have gone by then, and the whiteboard with them
+    void ctx.vault.settled().then(() => listeners.size > 0 && changes.forEach(tell))
   })
 
   const freeAttachmentPath = async (fileName: string, sourcePath: string) => {

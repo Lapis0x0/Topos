@@ -1,13 +1,22 @@
 import type { Context } from '@topos/cordis'
-import { isModel, MODELS_CONFIG, type ChatModel, type EmbeddingModel, type ModelRef, type ModelsConfig } from '../shared/index.ts'
-import { modelsConfig } from './service.ts'
+import {
+  isModel,
+  MODELS_CONFIG,
+  type ChatModel,
+  type EmbeddingModel,
+  type ModelRef,
+  type ModelsConfig,
+  readModelsConfig,
+} from '../shared/index.ts'
 
 /** A change to the settings: what of them is new. */
 export type Edit = (config: ModelsConfig) => Partial<ModelsConfig>
 
 export async function editModels(ctx: Context, edit: Edit): Promise<void> {
-  await ctx.config.ready(MODELS_CONFIG)
-  await ctx.config.update(MODELS_CONFIG, { ...edit(modelsConfig(ctx)) })
+  // at hand from the start: the change is still made when this plugin is unloaded meanwhile
+  const { config } = ctx
+  await config.ready(MODELS_CONFIG)
+  await config.update(MODELS_CONFIG, { ...edit(readModelsConfig(config.values(MODELS_CONFIG).getSnapshot())) })
 }
 
 /** Whether the person chose this model for something. */

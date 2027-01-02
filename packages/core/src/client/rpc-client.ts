@@ -1,4 +1,4 @@
-import { Service, type Context } from '@topos/cordis'
+import { Service, type Context, type Fiber } from '@topos/cordis'
 import {
   CLOSE_UNAUTHORIZED,
   FILES_PATH,
@@ -42,10 +42,20 @@ export interface RemoteClientConfig {
   token: string
   /** Reconnect delays in milliseconds, used in order; the last one repeats. */
   backoff?: number[]
+  /** How long a window may need to unload a plugin after the host did, in milliseconds. */
+  parting?: number
 }
 
-/** By how much the host may be ahead of a window in unloading a plugin, in milliseconds. */
-const PARTING = 1000
+/** The default of `parting`: a busy window is well behind. */
+const PARTING = 5000
+/** How often is looked whether the window has followed, in milliseconds. */
+const LOOK = 100
+
+/** Whether what `fiber` belongs to is unloaded, or about to be with what it is a part of. */
+function isGone(fiber: Fiber): boolean {
+  for (let at = fiber; at.uid !== 0; at = at.parent.fiber) if (at.uid === null) return true
+  return false
+}
 
 interface PendingCall {
   resolve(value: unknown): void
@@ -103,19 +113,23 @@ export class RemoteClient extends Service {
   /**
    * A typed proxy for the host service `name`. A plugin that is switched off
    * goes from the host and from each window in no fixed order: what it asked
-   * on its way out has no answer, and nobody is told so.
+   * before has no answer any more, good or bad, since its code would go on
+   * with services it no longer has.
    */
   service<K extends keyof RemoteServices>(name: K): Remote<RemoteServices[K]> {
     const { fiber } = callerContext(this.ctx)
     const call = async (method: string, args: unknown[]) => {
-      try {
-        return await this.call(name, method, args)
-      } catch (error) {
-        if (!isToposError(error, 'UNKNOWN_METHOD')) throw error
-        if (fiber.uid !== null) await new Promise((done) => setTimeout(done, PARTING))
-        if (fiber.uid !== null) throw error
-        return new Promise(() => {})
+      const answer = await this.call(name, method, args).then(
+        (value) => ({ value }),
+        (error: unknown) => ({ error }),
+      )
+      if ('error' in answer && isToposError(answer.error, 'UNKNOWN_METHOD')) {
+        const { parting = PARTING } = this.config
+        for (let waited = 0; waited < parting && !isGone(fiber); waited += LOOK) await new Promise((done) => setTimeout(done, LOOK))
       }
+      if (isGone(fiber)) return new Promise(() => {})
+      if ('error' in answer) throw answer.error
+      return answer.value
     }
     return new Proxy({} as Remote<RemoteServices[K]>, {
       get: (_, method) => {
