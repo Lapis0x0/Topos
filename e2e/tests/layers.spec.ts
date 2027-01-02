@@ -144,7 +144,7 @@ test('keeps menus and tooltips inside the window at its right and bottom edges',
   expect(opened.y + opened.height).toBeLessThanOrEqual((await mode.boundingBox())!.y)
 })
 
-test('keeps a menu and a tooltip at what opened them while it scrolls', async ({ app }) => {
+test('keeps a menu at the row it was opened on while the list scrolls', async ({ app }) => {
   const { page } = app
   for (let i = 10; i < 60; i++) await app.write(`Note ${i}.md`, 'x')
   const files = page.locator('.topos-files')
