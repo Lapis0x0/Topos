@@ -6,7 +6,7 @@ import { scrapeWith, searchWeb } from './providers.ts'
 const MAX_PAGE = 100_000
 
 /** The web for the agent that comes with Topos. Searching needs a provider; a page can be read without one. */
-export function webTools(settings: WebSearchSettings): ToposTool[] {
+export function webTools(settings: WebSearchSettings, fetch: typeof globalThis.fetch): ToposTool[] {
   const provider = activeProvider(settings)
   const search: ToposTool = {
     name: 'web_search',
@@ -25,6 +25,7 @@ export function webTools(settings: WebSearchSettings): ToposTool[] {
       const { answer, items } = await searchWeb(provider!, settings, {
         query: String(input.query).trim(),
         signal,
+        fetch,
         ...(input.topic ? { topic: String(input.topic) } : {}),
       })
       const results = items.map(({ title, url, text }, index) => `${index + 1}. ${title}\n${url}${text ? `\n${text}` : ''}`)
@@ -44,7 +45,7 @@ export function webTools(settings: WebSearchSettings): ToposTool[] {
     async run(input, signal) {
       const address = String(input.url).trim()
       const limited = AbortSignal.any([signal, AbortSignal.timeout(settings.scrapeTimeoutMs)])
-      const { url, title, content } = (await scrapeWith(provider, address, limited)) ?? (await readPage(address, limited))
+      const { url, title, content } = (await scrapeWith(provider, address, limited, fetch)) ?? (await readPage(address, limited, fetch))
       if (!content.trim()) throw new Error('There is no text on this page. It may be made by scripts.')
       const cut = content.length > MAX_PAGE ? `${content.slice(0, MAX_PAGE)}\n\n[The rest of the page is left out.]` : content
       return textResult([title && `# ${title}`, url, cut].filter(Boolean).join('\n\n'))

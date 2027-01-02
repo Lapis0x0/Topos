@@ -50,7 +50,12 @@ export async function createAgentService(
     followRuntime: (runtime) => edits.follow(runtime),
   }
   const settings = new LocalSettings(data, vaultPath)
-  const mcp = new McpServers(settings, vaultPath, () => void mcp.states().then((states) => ctx.rpc.publish('agent/mcp', states)))
+  const mcp = new McpServers(
+    settings,
+    vaultPath,
+    ctx.net.fetch,
+    () => void mcp.states().then((states) => ctx.rpc.publish('agent/mcp', states)),
+  )
   const coordinator = await createCliRuntimeCoordinator({
     host,
     topos: createToposRuntimeFactory(toposServices(ctx, vaultPath, settings, mcp)),

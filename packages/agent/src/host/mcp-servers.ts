@@ -31,6 +31,7 @@ export class McpServers {
   constructor(
     private readonly settings: LocalSettings,
     private readonly vault: string,
+    private readonly fetch: typeof globalThis.fetch,
     private readonly changed: () => void,
   ) {}
 
@@ -132,7 +133,7 @@ export class McpServers {
     const { Client } = await import('@modelcontextprotocol/sdk/client/index.js')
     const client = new Client({ name: 'Topos', version: '1.0.0' })
     link.client = client
-    const { transport, said } = await openTransport(server.connection, this.vault)
+    const { transport, said } = await openTransport(server.connection, this.vault, this.fetch)
     try {
       await client.connect(transport, { timeout: CONNECT_TIMEOUT })
       // changed or taken away meanwhile
@@ -197,7 +198,11 @@ function toContent({ content, structuredContent }: CallToolResult) {
 }
 
 /** `said` is the end of what a program wrote about itself: why it did not start is there. */
-async function openTransport(connection: McpConnection, vault: string): Promise<{ transport: Transport; said: () => string }> {
+async function openTransport(
+  connection: McpConnection,
+  vault: string,
+  fetch: typeof globalThis.fetch,
+): Promise<{ transport: Transport; said: () => string }> {
   const silent = () => ''
   if (connection.transport === 'stdio') {
     const { StdioClientTransport } = await import('@modelcontextprotocol/sdk/client/stdio.js')
@@ -221,8 +226,8 @@ async function openTransport(connection: McpConnection, vault: string): Promise<
   const { transport, url, headers = {} } = connection
   if (transport === 'sse') {
     const { SSEClientTransport } = await import('@modelcontextprotocol/sdk/client/sse.js')
-    return { transport: new SSEClientTransport(new URL(url), { requestInit: { headers } }), said: silent }
+    return { transport: new SSEClientTransport(new URL(url), { fetch, requestInit: { headers } }), said: silent }
   }
   const { StreamableHTTPClientTransport } = await import('@modelcontextprotocol/sdk/client/streamableHttp.js')
-  return { transport: new StreamableHTTPClientTransport(new URL(url), { requestInit: { headers } }) as Transport, said: silent }
+  return { transport: new StreamableHTTPClientTransport(new URL(url), { fetch, requestInit: { headers } }) as Transport, said: silent }
 }

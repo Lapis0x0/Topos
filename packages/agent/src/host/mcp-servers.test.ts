@@ -33,7 +33,7 @@ const run = (name: string, input = {}) =>
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'topos-mcp-'))
   await mkdir(join(root, 'vault'))
-  servers = new McpServers(new LocalSettings(join(root, 'data'), join(root, 'vault')), join(root, 'vault'), changed)
+  servers = new McpServers(new LocalSettings(join(root, 'data'), join(root, 'vault')), join(root, 'vault'), fetch, changed)
 })
 afterEach(async () => {
   await servers.dispose()

@@ -1,8 +1,5 @@
-import { lookup } from 'node:dns'
-import { request as httpRequest, type IncomingMessage } from 'node:http'
-import { request as httpsRequest } from 'node:https'
-import { BlockList, isIP, type LookupFunction } from 'node:net'
-import { createBrotliDecompress, createUnzip } from 'node:zlib'
+import { lookup } from 'node:dns/promises'
+import { BlockList, isIP } from 'node:net'
 import { htmlToMarkdown } from '../../platform/html-to-markdown.ts'
 
 export interface WebPage {
@@ -42,78 +39,66 @@ export const isPrivate = (address: string): boolean => PRIVATE.check(address, is
 
 const refused = () => new Error('This address is on the local machine or network, which is not open to this tool.')
 
-/** Looks at the very address that is connected to: a name cannot answer with one address for the check and another for the request. */
-const publicLookup: LookupFunction = (host, options, done) =>
-  lookup(host, { ...options, all: true }, (error, addresses) => {
-    if (error) return done(error, '', 4)
-    if (addresses.some(({ address }) => isPrivate(address))) return done(refused(), '', 4)
-    if (options.all) done(null, addresses)
-    else done(null, addresses[0]!.address, addresses[0]!.family)
-  })
+/** Every address a name stands for. */
+const addressesOf = async (host: string): Promise<string[]> => (await lookup(host, { all: true })).map(({ address }) => address)
 
 /** A page of the web as Markdown, without what scripts would add to it. */
-export async function readPage(address: string, signal: AbortSignal, open = openPublic): Promise<WebPage> {
-  let url = parseAddress(address)
+export async function readPage(
+  address: string,
+  signal: AbortSignal,
+  fetch: typeof globalThis.fetch,
+  resolve = addressesOf,
+): Promise<WebPage> {
+  let url = new URL(address, 'about:blank')
   for (let redirects = 0; ; redirects++) {
-    const response = await open(url, signal)
-    const { statusCode = 0, headers } = response
-    if (statusCode >= 300 && statusCode < 400 && headers.location) {
-      response.destroy()
+    await checkPublic(url, resolve)
+    // followed here: each address on the way is looked at
+    const response = await fetch(url.href, {
+      signal,
+      redirect: 'manual',
+      headers: { 'user-agent': 'Mozilla/5.0 (compatible; Topos)', accept: 'text/html,text/*;q=0.9,*/*;q=0.5' },
+    })
+    const { status, headers } = response
+    const location = headers.get('location')
+    if (status >= 300 && status < 400 && location) {
+      await response.body?.cancel()
       if (redirects === MAX_REDIRECTS) throw new Error('The page redirects too many times.')
-      url = parseAddress(new URL(headers.location, url).href)
+      url = new URL(location, url)
       continue
     }
-    if (statusCode < 200 || statusCode >= 300) {
-      response.destroy()
-      throw new Error(`The page could not be read (HTTP ${statusCode}).`)
+    const type = headers.get('content-type') ?? 'text/html'
+    const problem = !response.ok
+      ? `The page could not be read (HTTP ${status}).`
+      : /^(text\/|application\/(json|xml|[\w.+-]*\+(json|xml)))/i.test(type)
+        ? null
+        : `There is no text at this address, but ${type}.`
+    if (problem) {
+      await response.body?.cancel()
+      throw new Error(problem)
     }
-    const type = headers['content-type'] ?? 'text/html'
-    if (!/^(text\/|application\/(json|xml|[\w.+-]*\+(json|xml)))/i.test(type)) {
-      response.destroy()
-      throw new Error(`There is no text at this address, but ${type}.`)
-    }
-    const bytes = await readAll(response)
-    const text = decode(bytes, type)
+    const text = decode(await readAll(response), type)
     if (!/html/i.test(type)) return { url: url.href, content: text }
     const title = /<title[^>]*>([^<]+)<\/title>/i.exec(text)?.[1]?.trim()
     return { url: url.href, ...(title ? { title: htmlToMarkdown(title) } : {}), content: htmlToMarkdown(withoutNoise(text)) }
   }
 }
 
-function parseAddress(address: string): URL {
-  const url = URL.canParse(address) ? new URL(address) : null
-  if (!url || !/^https?:$/.test(url.protocol)) throw new Error(`${address} is not an http or https address.`)
-  const host = url.hostname.replace(/^\[|\]$/g, '')
-  if (isIP(host) && isPrivate(host)) throw refused()
-  return url
+/** Fails for what is not on the web. */
+async function checkPublic({ href, protocol, hostname }: URL, resolve: (host: string) => Promise<string[]>): Promise<void> {
+  if (!/^https?:$/.test(protocol)) throw new Error(`${href} is not an http or https address.`)
+  const host = hostname.replace(/^\[|\]$/g, '')
+  // a name only a proxy can look up is asked of the proxy
+  const addresses = isIP(host) ? [host] : await resolve(host).catch(() => [])
+  if (/(^|\.)(localhost|local|lan|internal)\.?$/i.test(host) || addresses.some(isPrivate)) throw refused()
 }
 
-const openPublic = (url: URL, signal: AbortSignal): Promise<IncomingMessage> =>
-  new Promise((done, fail) => {
-    const request = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url, {
-      signal,
-      lookup: publicLookup,
-      headers: {
-        'user-agent': 'Mozilla/5.0 (compatible; Topos)',
-        accept: 'text/html,text/*;q=0.9,*/*;q=0.5',
-        'accept-encoding': 'gzip, br',
-      },
-    })
-    request.on('response', done).on('error', fail).end()
-  })
-
-async function readAll(response: IncomingMessage): Promise<Buffer> {
-  const encoding = response.headers['content-encoding']
-  const body = encoding === 'br' ? response.pipe(createBrotliDecompress()) : encoding ? response.pipe(createUnzip()) : response
-  response.on('error', (error) => body.destroy(error))
-  const parts: Buffer[] = []
+async function readAll({ body }: Response): Promise<Buffer> {
+  const parts: Uint8Array[] = []
   let size = 0
-  for await (const part of body as AsyncIterable<Buffer>) {
+  // leaving the loop ends the connection
+  for await (const part of (body ?? []) as AsyncIterable<Uint8Array>) {
     size += part.length
-    if (size > MAX_BYTES) {
-      response.destroy()
-      throw new Error('The page is too large.')
-    }
+    if (size > MAX_BYTES) throw new Error('The page is too large.')
     parts.push(part)
   }
   return Buffer.concat(parts)

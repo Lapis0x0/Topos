@@ -18,11 +18,14 @@ export interface WebQuery {
   topic?: string
   count: number
   signal: AbortSignal
+  fetch: Fetch
 }
+
+type Fetch = typeof globalThis.fetch
 
 interface Service<T extends WebSearchProviderType> {
   search(provider: ProviderOf<T>, query: WebQuery): Promise<WebAnswer>
-  scrape?(provider: ProviderOf<T>, url: string, signal: AbortSignal): Promise<WebPage>
+  scrape?(provider: ProviderOf<T>, url: string, signal: AbortSignal, fetch: Fetch): Promise<WebPage>
 }
 
 type Found = {
@@ -41,16 +44,17 @@ const item = ({ title, url = '' }: { title?: string | null; url?: string }, text
   text: text ?? '',
 })
 
-async function request(url: string, init: RequestInit, signal: AbortSignal): Promise<string> {
+async function request(fetch: Fetch, url: string, init: RequestInit, signal: AbortSignal): Promise<string> {
   const response = await fetch(url, { ...init, signal })
   const text = await response.text()
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${text.slice(0, 500)}`)
   return text
 }
 
-const post = async <T>(url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<T> =>
+const post = async <T>(fetch: Fetch, url: string, headers: Record<string, string>, body: unknown, signal: AbortSignal): Promise<T> =>
   JSON.parse(
     await request(
+      fetch,
       url,
       { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body), redirect: 'error' },
       signal,
@@ -68,9 +72,10 @@ function cited(pages: { url?: string; title?: string }[]): WebResult[] {
 
 const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   tavily: {
-    async search({ apiKey, depth }, { query, topic, count, signal }) {
+    async search({ apiKey, depth }, { query, topic, count, signal, fetch }) {
       const body = { query, max_results: Math.min(count, 20), search_depth: depth, include_answer: 'advanced' }
       const { answer, results = [] } = await post<{ answer?: string | null; results?: Found[] }>(
+        fetch,
         'https://api.tavily.com/search',
         bearer(apiKey),
         { ...body, ...(topic && topic !== 'general' ? { topic } : {}) },
@@ -78,43 +83,49 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
       )
       return { ...(answer ? { answer } : {}), items: results.map((found) => item(found, found.content)) }
     },
-    async scrape({ apiKey }, url, signal) {
+    async scrape({ apiKey }, url, signal, fetch) {
       type Extract = { results?: { url?: string; raw_content?: string; title?: string | null }[] }
-      const { results } = await post<Extract>('https://api.tavily.com/extract', bearer(apiKey), { urls: [url] }, signal)
+      const { results } = await post<Extract>(fetch, 'https://api.tavily.com/extract', bearer(apiKey), { urls: [url] }, signal)
       const page = results?.[0]
       return { url: page?.url ?? url, ...(page?.title ? { title: page.title } : {}), content: page?.raw_content ?? '' }
     },
   },
 
   jina: {
-    async search({ apiKey, searchUrl }, { query, signal }) {
+    async search({ apiKey, searchUrl }, { query, signal, fetch }) {
       const headers = { ...bearer(apiKey), accept: 'application/json', 'x-retain-images': 'none' }
-      const found = JSON.parse(await request(`${trimSlashes(searchUrl)}/${encodeURIComponent(query)}`, { headers }, signal)) as
+      const found = JSON.parse(await request(fetch, `${trimSlashes(searchUrl)}/${encodeURIComponent(query)}`, { headers }, signal)) as
         Found[] | { data?: Found[] }
       const items = Array.isArray(found) ? found : (found.data ?? [])
       return { items: items.map((one) => item(one, one.content ?? one.description)) }
     },
-    async scrape({ apiKey, scrapeUrl }, url, signal) {
+    async scrape({ apiKey, scrapeUrl }, url, signal, fetch) {
       const headers = { ...bearer(apiKey), 'x-return-format': 'markdown' }
-      return { url, content: await request(`${trimSlashes(scrapeUrl)}/${url}`, { headers }, signal) }
+      return { url, content: await request(fetch, `${trimSlashes(scrapeUrl)}/${url}`, { headers }, signal) }
     },
   },
 
   searxng: {
-    async search({ baseUrl, language, engines, username, password }, { query, signal }) {
+    async search({ baseUrl, language, engines, username, password }, { query, signal, fetch }) {
       const params = new URLSearchParams({ q: query, format: 'json' })
       if (language && language !== 'auto') params.set('language', language)
       if (engines.length) params.set('engines', engines.join(','))
       const auth = username ? { authorization: `Basic ${Buffer.from(`${username}:${password}`).toString('base64')}` } : undefined
-      const text = await request(`${trimSlashes(baseUrl)}/search?${params}`, { headers: { accept: 'application/json', ...auth } }, signal)
+      const text = await request(
+        fetch,
+        `${trimSlashes(baseUrl)}/search?${params}`,
+        { headers: { accept: 'application/json', ...auth } },
+        signal,
+      )
       const { results = [] } = JSON.parse(text) as { results?: Found[] }
       return { items: results.map((found) => item(found, found.content)) }
     },
   },
 
   bing: {
-    async search(_, { query, signal }) {
+    async search(_, { query, signal, fetch }) {
       const html = await request(
+        fetch,
         `https://www.bing.com/search?q=${encodeURIComponent(query)}`,
         {
           // it answers what is not a browser with an empty page
@@ -132,7 +143,7 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   'gemini-grounding': {
-    async search({ apiKey, model, baseUrl, systemPrompt }, { query, signal }) {
+    async search({ apiKey, model, baseUrl, systemPrompt }, { query, signal, fetch }) {
       type Answer = {
         candidates?: {
           content?: { parts?: { text?: string }[] }
@@ -140,6 +151,7 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
         }[]
       }
       const { candidates } = await post<Answer>(
+        fetch,
         `${trimSlashes(baseUrl)}/v1beta/models/${encodeURIComponent(model)}:generateContent`,
         { 'x-goog-api-key': apiKey },
         {
@@ -159,12 +171,13 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   grok: {
-    async search({ apiKey, model, baseUrl, systemPrompt, searchesX }, { query, signal }) {
+    async search({ apiKey, model, baseUrl, systemPrompt, searchesX }, { query, signal, fetch }) {
       type Content = { type?: string; text?: string; annotations?: { type?: string; url?: string; title?: string }[] }
       type Answer = { output?: { type?: string; role?: string; content?: Content[] }[] }
       // gateways refuse what only xAI itself has
       const xai = /(^|\.)x\.ai$/i.test(new URL(baseUrl).hostname)
       const { output } = await post<Answer>(
+        fetch,
         baseUrl,
         bearer(apiKey),
         {
@@ -186,10 +199,11 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   zhipu: {
-    async search({ apiKey, engine, contentSize, recency, domain }, { query, count, signal }) {
+    async search({ apiKey, engine, contentSize, recency, domain }, { query, count, signal, fetch }) {
       if ([...query].length > 70) throw new Error('This search takes 70 characters at most. Use a shorter query.')
       type Answer = { search_result?: Found[]; error?: { message?: string } }
       const { search_result: results = [], error } = await post<Answer>(
+        fetch,
         'https://open.bigmodel.cn/api/paas/v4/web_search',
         bearer(apiKey),
         {
@@ -210,8 +224,9 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   exa: {
-    async search({ apiKey }, { query, topic, count, signal }) {
+    async search({ apiKey }, { query, topic, count, signal, fetch }) {
       const { results = [] } = await post<{ results?: (Found & { text?: string })[] }>(
+        fetch,
         'https://api.exa.ai/search',
         { 'x-api-key': apiKey },
         {
@@ -228,10 +243,11 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   anysearch: {
-    async search({ apiKey }, { query, count, signal }) {
+    async search({ apiKey }, { query, count, signal, fetch }) {
       type Answer = { code?: number; message?: string; data?: { results?: Found[] } }
       // without a key it answers too, only less often
       const { code, message, data } = await post<Answer>(
+        fetch,
         'https://api.anysearch.com/v1/search',
         apiKey ? bearer(apiKey) : {},
         { query, max_results: Math.min(count, 20) },
@@ -243,8 +259,9 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
   },
 
   deepseek: {
-    async search({ apiKey }, { query, count, signal }) {
+    async search({ apiKey }, { query, count, signal, fetch }) {
       const { results = [] } = await post<{ results?: Found[] }>(
+        fetch,
         'https://api.deepseek.com/v1/tools/search',
         bearer(apiKey),
         { query, count },
@@ -252,8 +269,9 @@ const SERVICES: { [T in WebSearchProviderType]: Service<T> } = {
       )
       return { items: results.map((found) => item(found, found.summary || found.snippet)) }
     },
-    async scrape({ apiKey }, url, signal) {
+    async scrape({ apiKey }, url, signal, fetch) {
       const page = await post<{ title?: string; content?: string }>(
+        fetch,
         'https://api.deepseek.com/v1/tools/fetch',
         bearer(apiKey),
         { url },
@@ -294,7 +312,7 @@ const keepingKey = <T>(provider: WebSearchProvider, work: Promise<T>): Promise<T
 export async function searchWeb(
   provider: WebSearchProvider,
   settings: WebSearchSettings,
-  { query, topic, signal }: { query: string; topic?: string; signal: AbortSignal },
+  { query, topic, signal, fetch }: { query: string; topic?: string; signal: AbortSignal; fetch: Fetch },
 ): Promise<WebAnswer> {
   if ('apiKey' in provider && !provider.apiKey && !KEYLESS.includes(provider.type))
     throw new Error(`${provider.name}: there is no API key.`)
@@ -302,13 +320,18 @@ export async function searchWeb(
   const limited = AbortSignal.any([signal, AbortSignal.timeout(settings.searchTimeoutMs)])
   const { items, ...rest } = await keepingKey(
     provider,
-    serviceOf(provider).search(provider, { query, count, signal: limited, ...(topic ? { topic } : {}) }),
+    serviceOf(provider).search(provider, { query, count, signal: limited, fetch, ...(topic ? { topic } : {}) }),
   )
   return { ...rest, items: items.slice(0, count) }
 }
 
 /** The page as the provider reads it; `null` when it does not, or is not to. */
-export async function scrapeWith(provider: WebSearchProvider | undefined, url: string, signal: AbortSignal): Promise<WebPage | null> {
+export async function scrapeWith(
+  provider: WebSearchProvider | undefined,
+  url: string,
+  signal: AbortSignal,
+  fetch: Fetch,
+): Promise<WebPage | null> {
   if (!provider || !('scrapes' in provider) || !provider.scrapes || !provider.apiKey) return null
-  return keepingKey(provider, serviceOf(provider).scrape!(provider, url, signal))
+  return keepingKey(provider, serviceOf(provider).scrape!(provider, url, signal, fetch))
 }

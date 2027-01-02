@@ -27,7 +27,7 @@ export function toposServices(ctx: Context, vault: string, local: LocalSettings,
     fs: ctx.fs,
     models,
     settings: () => readAssistantSettings(ctx),
-    tools: async () => [...appTools(ctx, vault), ...webTools(await local.webSearch()), ...(await mcp.tools())],
+    tools: async () => [...appTools(ctx, vault), ...webTools(await local.webSearch(), ctx.net.fetch), ...(await mcp.tools())],
     mcp,
   }
 }
