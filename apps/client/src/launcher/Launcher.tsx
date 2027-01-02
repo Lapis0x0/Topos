@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent, type SyntheticEvent } from 'react'
 import type { DesktopBridge, DesktopVault, DesktopVaults } from '@topos/core/shared'
-import { Button, Icon, IconButton, Logo, LOGO_CARDS, Menu, useFlip, type MenuEntry } from '@topos/ui'
+import { Button, Icon, IconButton, Logo, LOGO_CARDS, Menu, useFlip, type Anchor, type MenuEntry } from '@topos/ui'
 import type { Text } from './text.ts'
 
 /**
@@ -58,7 +58,7 @@ function shortPath(path: string, home: string): string {
 /** The desk of cards, or the new-vault form in its place; every vault below either way. */
 function Vaults({ desktop, text, data, creating, onCreate }: Props & { creating: boolean; onCreate(creating: boolean): void }) {
   const [query, setQuery] = useState('')
-  const [menu, setMenu] = useState<{ vault: DesktopVault; at: { x: number; y: number } } | null>(null)
+  const [menu, setMenu] = useState<{ vault: DesktopVault; at: Anchor } | null>(null)
   const now = new Date()
   const cards = data.vaults.filter((vault) => !vault.missing).slice(0, 3)
   const shown = useMemo(() => {
@@ -75,7 +75,7 @@ function Vaults({ desktop, text, data, creating, onCreate }: Props & { creating:
   const openMenu = (vault: DesktopVault, event: MouseEvent) => {
     event.preventDefault()
     event.stopPropagation()
-    setMenu({ vault, at: { x: event.clientX, y: event.clientY } })
+    setMenu({ vault, at: event })
   }
 
   const desk = creating ? (

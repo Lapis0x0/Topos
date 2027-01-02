@@ -61,6 +61,10 @@
 
 /* --- the assistants --- */
 
+.topos-agents-grid {
+  isolation: isolate;
+}
+
 .topos-agents-card {
   position: relative;
   display: grid;
@@ -99,8 +103,8 @@
   pointer-events: none;
 }
 
-.topos-agents-card > .topos-icon-button {
-  z-index: 1;
+.topos-agents-card .topos-icon-button {
+  position: relative;
   pointer-events: auto;
 }
 

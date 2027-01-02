@@ -215,7 +215,7 @@ function AssistantCard({
   onRemove?: () => void
 }) {
   const t = useT(ctx)
-  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<Element | null>(null)
   const { setNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({ id: assistant.id })
   return (
     <article
@@ -246,10 +246,7 @@ function AssistantCard({
         label={t('agent.assistants.more', { name: assistant.name })}
         onPointerDown={(event) => event.stopPropagation()}
         onKeyDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          const { left, bottom } = event.currentTarget.getBoundingClientRect()
-          setMenu({ x: left, y: bottom + 4 })
-        }}
+        onClick={(event) => setMenu(event.currentTarget)}
       />
       <div className="topos-agents-card-facts">{facts.join(' · ')}</div>
       {menu && (

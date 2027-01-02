@@ -1,6 +1,10 @@
+import { readFile } from 'node:fs/promises'
+import { join, resolve } from 'node:path'
 import type { Page } from '@playwright/test'
 import { expect, test, type ToposApp } from '../fixtures.ts'
 import { startScriptedModel } from '../scripted-model.ts'
+
+const MCP_SERVER = resolve(import.meta.dirname, '../../packages/agent/src/host/testing/mcp-server.mjs')
 
 let model: Awaited<ReturnType<typeof startScriptedModel>>
 test.beforeEach(async () => void (model = await startScriptedModel()))
@@ -202,4 +206,72 @@ test('has assistants of its own making, each with its prompt and tools', async (
   const system = JSON.stringify(messages[0])
   for (const part of ['Find the weak claims.', 'How to weigh a claim.', 'Prefers short answers.']) expect(system).toContain(part)
   expect(tools!.map(({ function: { name } }) => name)).not.toContain('bash')
+})
+
+test('sets up assistants, MCP servers, web search and skills, and keeps secrets off the page', async ({ app }) => {
+  const { page } = app
+  await app.write('Topos/skills/claims/SKILL.md', '---\ndescription: How to weigh a claim.\n---\nAsk for the source.')
+  const received: (string | Buffer)[] = []
+  page.on('websocket', (socket) => socket.on('framereceived', ({ payload }) => void received.push(payload)))
+  await page.reload()
+  await page.locator('.topos-settings-button').click()
+  await page.locator('.topos-settings-nav [data-section="ai"]').click()
+  await page.locator('.topos-settings-tabs [data-value="ai/agent"]').click()
+  const agents = page.locator('.topos-agents')
+  const dialog = page.locator('dialog.topos-dialog[open]')
+  const confirm = dialog.last().locator('.topos-dialog-actions .topos-button').last()
+
+  // an assistant that does without commands and has the skill in every request
+  await agents.getByRole('button', { name: 'New assistant' }).click()
+  await dialog.getByRole('textbox', { name: 'Name' }).fill('Reviewer')
+  await dialog.getByRole('textbox', { name: 'System prompt' }).fill('Find the weak claims.')
+  await dialog.locator('[data-value="tools"]').click()
+  await dialog.getByRole('switch', { name: 'Run commands' }).click()
+  await dialog.locator('[data-value="skills"]').click()
+  await dialog.getByRole('combobox').selectOption('always')
+  await confirm.click()
+  await expect(dialog).toHaveCount(0)
+  await expect(agents.locator('.topos-agents-card')).toHaveCount(2)
+  const kept = async () => JSON.parse(await app.read('.topos/config/assistants.json')) as { assistants: unknown[] }
+  await expect
+    .poll(async () => (await kept()).assistants[1])
+    .toMatchObject({
+      name: 'Reviewer',
+      systemPrompt: 'Find the weak claims.',
+      disabledTools: ['bash'],
+      skills: { claims: { loadMode: 'always' } },
+    })
+
+  // the menu of an assistant
+  await agents.getByRole('button', { name: 'More for Reviewer' }).click()
+  await page.locator('.topos-menu [data-id="duplicate"]').click()
+  await expect(agents.locator('.topos-agents-card')).toHaveCount(3)
+
+  // an MCP server, from the JSON its documentation gives
+  await agents.getByRole('button', { name: 'Manage tools' }).click()
+  await dialog.getByRole('button', { name: 'Add server' }).click()
+  await dialog.last().locator('[data-value="json"]').click()
+  const server = { command: process.execPath, args: [MCP_SERVER], env: { GREETING: 'a-secret-greeting' } }
+  await dialog
+    .last()
+    .locator('textarea')
+    .fill(JSON.stringify({ mcpServers: { tester: server } }))
+  await confirm.click()
+  await expect(dialog).toHaveCount(1)
+  await expect(dialog.locator('.topos-agents-row', { hasText: 'tester' })).toContainText('2 of 2', { timeout: 15_000 })
+
+  await dialog.getByRole('button', { name: 'Web search settings' }).click()
+  await dialog.last().getByRole('button', { name: 'Add', exact: true }).click()
+  await page.locator('.topos-menu [data-id="tavily"]').click()
+  await expect(dialog).toHaveCount(3)
+  await dialog.last().getByRole('textbox', { name: 'API key' }).fill('a-secret-key')
+  await confirm.click()
+  await expect(dialog).toHaveCount(2)
+  await expect(dialog.last().getByRole('radio', { name: 'Use Tavily' })).toBeChecked()
+
+  const local = await readFile(join(app.data, 'agent.json'), 'utf8')
+  for (const secret of ['a-secret-greeting', 'a-secret-key']) {
+    expect(local).toContain(secret)
+    expect(received.filter((payload) => payload.includes(secret))).toEqual([])
+  }
 })

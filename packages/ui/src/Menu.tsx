@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { Icon, type IconSource } from './Icon.tsx'
+import { layerRoot, useLayer, type Anchor } from './layer.ts'
 import { useExitAnimation } from './motion.ts'
 
 export type MenuEntry =
@@ -35,8 +36,10 @@ export interface MenuProps {
   /** The accessible name, usually what the menu acts on. */
   label: string
   entries: readonly MenuEntry[]
-  /** Viewport point to open at; the menu shifts to stay on screen. */
-  at: { x: number; y: number }
+  /** The button it belongs to, or the event that asked for it, to open at the pointer. */
+  at: Anchor
+  /** Which edges of the button and the menu line up. Default `start`. */
+  align?: 'start' | 'end'
   onClose(): void
 }
 
@@ -46,24 +49,14 @@ export interface MenuProps {
  * and Tab close. Choosing an item closes the menu before running it; an item
  * with `confirm` asks once more in place first.
  */
-export function Menu({ label, entries, at, onClose }: MenuProps) {
+export function Menu({ label, entries, at, align = 'start', onClose }: MenuProps) {
   const surface = useRef<HTMLDivElement>(null)
   useExitAnimation(surface, { size: 'pop' })
-  const [position, setPosition] = useState(at)
+  useLayer(surface, at, `bottom-${align}`, at instanceof Element ? 4 : 0)
   // the item waiting for its second choice
   const [armed, setArmed] = useState<string | null>(null)
   const items = entries.filter(isItem)
   const enabled = items.filter((item) => !item.disabled)
-
-  useLayoutEffect(() => {
-    const box = surface.current?.getBoundingClientRect()
-    if (!box) return
-    const margin = 8
-    setPosition({
-      x: Math.max(margin, Math.min(at.x, window.innerWidth - box.width - margin)),
-      y: Math.max(margin, Math.min(at.y, window.innerHeight - box.height - margin)),
-    })
-  }, [at.x, at.y])
 
   // The latest onClose, so callers may pass a new function on every render.
   const close = useRef(onClose)
@@ -71,14 +64,27 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
     close.current = onClose
   })
 
-  useEffect(() => {
-    // Focus the first enabled item once, when the menu opens.
-    surface.current?.querySelector<HTMLElement>('.topos-menu-item:not([aria-disabled])')?.focus()
+  useLayoutEffect(() => {
+    const menu = surface.current!
+    const before = document.activeElement
+    const first = menu.querySelector<HTMLElement>('.topos-menu-item:not([aria-disabled])') ?? menu
+    first.focus({ preventScroll: true })
+    let pressed = false
     const outside = (event: PointerEvent) => {
-      if (!surface.current?.contains(event.target as Node)) close.current()
+      if (menu.contains(event.target as Node)) return
+      pressed = true
+      close.current()
     }
     document.addEventListener('pointerdown', outside, true)
-    return () => document.removeEventListener('pointerdown', outside, true)
+    return () => {
+      document.removeEventListener('pointerdown', outside, true)
+      // The focus goes back to where it was, unless the chosen item moved it or the press outside is about to.
+      if (pressed || !menu.contains(document.activeElement)) return
+      // Safari does not focus a button that is clicked
+      const back = before === document.body && at instanceof HTMLElement ? at : before
+      if (back instanceof HTMLElement) back.focus({ preventScroll: true })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening; a menu does not change what it belongs to
   }, [])
 
   const choose = (item: MenuItem) => {
@@ -133,7 +139,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
       role="menu"
       aria-label={label}
       className="topos-menu"
-      style={{ left: position.x, top: position.y }}
+      tabIndex={-1}
       onKeyDown={onKeyDown}
       onContextMenu={(event) => event.preventDefault()}
     >
@@ -170,7 +176,7 @@ export function Menu({ label, entries, at, onClose }: MenuProps) {
         ),
       )}
     </div>,
-    document.body,
+    layerRoot(at),
   )
 }
 

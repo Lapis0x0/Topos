@@ -3,6 +3,7 @@ import type { Context } from '@topos/cordis'
 import { SettingRow, useT } from '@topos/core/client'
 import { Button, TextField } from '@topos/ui'
 import { getCliRuntimeDescriptor } from '../core/cli-runtime/registry.ts'
+import { AgentsSettings } from './agents/AgentsSettings.tsx'
 import type { CliInstallation } from '../shared/remote.ts'
 
 /** The CLIs the chat can talk with. */
@@ -14,23 +15,26 @@ export function AgentSettings({ ctx }: { ctx: Context }) {
   const [looking, setLooking] = useState(false)
 
   return (
-    <div className="topos-agent-settings">
-      <SettingRow label={t('agent.settings.clis')} description={t('agent.settings.clisDescription')}>
-        <Button
-          size="sm"
-          disabled={looking}
-          onClick={() => {
-            setLooking(true)
-            void connection.lookForClis().finally(() => setLooking(false))
-          }}
-        >
-          {t('agent.settings.lookAgain')}
-        </Button>
-      </SettingRow>
-      {installations?.map((installation) => (
-        <CliRow key={installation.runtimeId} ctx={ctx} installation={installation} />
-      ))}
-    </div>
+    <>
+      <AgentsSettings ctx={ctx} />
+      <div className="topos-agent-settings">
+        <SettingRow label={t('agent.settings.clis')} description={t('agent.settings.clisDescription')}>
+          <Button
+            size="sm"
+            disabled={looking}
+            onClick={() => {
+              setLooking(true)
+              void connection.lookForClis().finally(() => setLooking(false))
+            }}
+          >
+            {t('agent.settings.lookAgain')}
+          </Button>
+        </SettingRow>
+        {installations?.map((installation) => (
+          <CliRow key={installation.runtimeId} ctx={ctx} installation={installation} />
+        ))}
+      </div>
+    </>
   )
 }
 

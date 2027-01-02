@@ -1,5 +1,5 @@
 import { Service, type Context } from '@topos/cordis'
-import type { IconSource, MenuEntry } from '@topos/ui'
+import type { Anchor, IconSource, MenuEntry } from '@topos/ui'
 import {
   bestScore,
   inspectRegistrations,
@@ -75,7 +75,7 @@ export interface Action {
  * entries a view wrote itself, for the things inside it that have no address
  * (the cards of a whiteboard).
  */
-export type ActionMenuState = { x: number; y: number } & (
+export type ActionMenuState = { at: Anchor; /** Another for each menu opened. */ id: number } & (
   { targets: readonly string[]; entries?: undefined } | { label: string; entries: readonly MenuEntry[]; targets?: undefined }
 )
 
@@ -129,6 +129,7 @@ export class Actions extends Service {
   /** The person's own hotkeys by action id; `null` removes an action's hotkey. */
   readonly overrides = new Observable<Readonly<Record<string, string | null>>>({})
   readonly menu = new Observable<ActionMenuState | null>(null)
+  private opened = 0
   private published = new WeakMap<Element, { level: 1 | 2; targets: () => readonly string[] }>()
 
   constructor(ctx: Context) {
@@ -290,18 +291,18 @@ export class Actions extends Service {
     return found
   }
 
-  /** Open the context menu of `targets` at a point. */
-  showMenu(targets: readonly string[], at: { x: number; y: number }): void {
-    this.menu.set({ targets, x: at.x, y: at.y })
+  /** Open the context menu of `targets` at a button, or at the pointer of the event that asked for it. */
+  showMenu(targets: readonly string[], at: Anchor): void {
+    this.menu.set({ targets, at, id: ++this.opened })
   }
 
   /**
-   * Open a menu of a view's own entries at a point. For what is inside a view
+   * Open a menu of a view's own entries. For what is inside a view
    * and has no address; anything with an address gets its actions from
    * `showMenu`.
    */
-  showEntries(label: string, entries: readonly MenuEntry[], at: { x: number; y: number }): void {
-    this.menu.set({ label, entries, x: at.x, y: at.y })
+  showEntries(label: string, entries: readonly MenuEntry[], at: Anchor): void {
+    this.menu.set({ label, entries, at, id: ++this.opened })
   }
 
   closeMenu(): void {

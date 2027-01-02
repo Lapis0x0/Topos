@@ -83,6 +83,7 @@ export function pressTab(ctx: Context, event: ReactPointerEvent<HTMLElement>, ta
       width: `${origin.width}px`,
       height: `${origin.height}px`,
     })
+    // eslint-disable-next-line no-restricted-syntax -- the tab in the hand, under the pointer and not to be used
     document.body.append(held)
     tabDrag.set({ tab })
   }

@@ -7,7 +7,7 @@ import { TOOLTIP_DELAY, TooltipBubble } from '@topos/ui'
  * is shown when the pointer rests on it or a key brings the focus to it.
  */
 export function BoardTooltips({ board }: { board: RefObject<HTMLElement | null> }) {
-  const [shown, setShown] = useState<{ label: string; at: { x: number; y: number } } | null>(null)
+  const [shown, setShown] = useState<{ label: string; button: Element } | null>(null)
 
   useEffect(() => {
     const root = board.current
@@ -18,8 +18,7 @@ export function BoardTooltips({ board }: { board: RefObject<HTMLElement | null> 
     const show = (button: Element) => {
       const label = button.getAttribute('aria-label')
       if (!label || !button.isConnected) return
-      const box = button.getBoundingClientRect()
-      setShown({ label, at: { x: box.left + box.width / 2, y: box.bottom + 6 } })
+      setShown({ label, button })
     }
     const hide = () => {
       clearTimeout(timer)
@@ -54,6 +53,5 @@ export function BoardTooltips({ board }: { board: RefObject<HTMLElement | null> 
     }
   }, [board])
 
-  // keyed: moving to another button shows another label, not this one sliding over
-  return shown && <TooltipBubble key={`${shown.at.x},${shown.at.y}`} label={shown.label} at={shown.at} />
+  return shown && <TooltipBubble label={shown.label} anchor={shown.button} />
 }

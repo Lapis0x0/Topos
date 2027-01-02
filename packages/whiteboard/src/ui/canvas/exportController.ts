@@ -107,15 +107,9 @@ export class ExportController {
       core.host.ui.notice(core.t('notice.exportNothing'))
       return
     }
-    const win = viewportEl.ownerDocument.defaultView
-    if (!win) return
     const box = viewportEl.getBoundingClientRect()
     const point = at === 'pointer' && this.lastPress ? this.lastPress : { x: box.right - 16, y: box.top + 8 }
-    const event = new win.MouseEvent('contextmenu', {
-      clientX: point.x,
-      clientY: point.y,
-    })
-    core.host.ui.showMenu(event, this.menuItems(scope, target))
+    core.host.ui.showMenu({ target: viewportEl, clientX: point.x, clientY: point.y }, this.menuItems(scope, target))
   }
 
   private menuItems(scope: ExportScope, target: Scope): MenuItem[] {

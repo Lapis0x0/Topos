@@ -131,10 +131,9 @@
   }
 
   .topos-models-options {
-    border: 0;
     position: fixed;
-    inset: auto;
-    margin: 0;
+    width: var(--topos-anchor-width, auto);
+    max-height: clamp(80px, var(--topos-available-height, 240px), 240px);
     padding: 5px;
     overflow-y: auto;
     border-radius: var(--topos-radius-lg);

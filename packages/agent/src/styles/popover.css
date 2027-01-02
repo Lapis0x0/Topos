@@ -400,7 +400,6 @@ button.topos-agent-model-select-default-action:hover {
 }
 
 .topos-agent-popover-surface li {
-  z-index: 1000;
   max-height: 300px;
   overflow-y: auto;
   background-color: var(--topos-bg);

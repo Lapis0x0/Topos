@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Switch, TextField } from '@topos/ui'
+import { Button, Dialog, IconButton, Menu, Switch, TextField } from '@topos/ui'
 import {
   activeProvider,
   newWebSearchProvider,
@@ -23,6 +23,7 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
   const [settings, setSettings] = useState<WebSearchSettings | null>(null)
   const [editing, setEditing] = useState<WebSearchProvider | null>(null)
   useEffect(() => void attempt(ctx, api.webSearch().then(setSettings)), [ctx, api])
+  const [menu, setMenu] = useState<Element | null>(null)
   const save = (next: WebSearchSettings) => attempt(ctx, api.saveWebSearch(next).then(setSettings))
   const typeName = (type: WebSearchProviderType) => (type === 'bing' ? t('agent.webSearch.bing') : newWebSearchProvider(type, '').name)
 
@@ -43,15 +44,9 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
           <section>
             <div className="topos-agents-heading-row">
               <h4 className="topos-agents-capability-title">{t('agent.webSearch.providers')}</h4>
-              <Select
-                label={t('agent.webSearch.add')}
-                value=""
-                options={[
-                  { value: '', label: t('agent.webSearch.add') },
-                  ...WEB_SEARCH_PROVIDER_TYPES.map((type) => ({ value: type, label: typeName(type) })),
-                ]}
-                onChange={(type) => setEditing(newWebSearchProvider(type as WebSearchProviderType, crypto.randomUUID()))}
-              />
+              <Button size="sm" icon="plus" onClick={(event) => setMenu(event.currentTarget)}>
+                {t('agent.webSearch.add')}
+              </Button>
             </div>
             <ul className="topos-agents-list">
               {settings.providers.map((provider) => {
@@ -111,6 +106,18 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
             </SettingRow>
           ))}
         </>
+      )}
+      {menu && (
+        <Menu
+          label={t('agent.webSearch.add')}
+          at={menu}
+          onClose={() => setMenu(null)}
+          entries={WEB_SEARCH_PROVIDER_TYPES.map((type) => ({
+            id: type,
+            label: typeName(type),
+            run: () => setEditing(newWebSearchProvider(type, crypto.randomUUID())),
+          }))}
+        />
       )}
       {editing && settings && (
         <ProviderDialog

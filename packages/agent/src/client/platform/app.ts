@@ -136,7 +136,7 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
         const path = icon && chatIconPath(icon)
         return { id: String(index), label: title, icon: path ? { path } : undefined, danger, checked, disabled, run: onClick }
       })
-      actions.showEntries(i18n.t('agent.menu'), entries, { x: at.clientX, y: at.clientY })
+      actions.showEntries(i18n.t('agent.menu'), entries, at)
     },
     confirm: ({ title, message, ctaText }) => dialogs.confirm({ title, message, confirmLabel: ctaText }),
     renderMarkdown: (element, markdown, sourcePath, onDraw) => {

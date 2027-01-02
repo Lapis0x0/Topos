@@ -64,6 +64,8 @@ function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: El
   node.removeAttribute('id')
   node.removeAttribute('data-flip')
   for (const child of node.querySelectorAll('[id]')) child.removeAttribute('id')
+  // a menu or a notice in a dialog is not part of it
+  for (const layer of node.querySelectorAll('[popover]')) layer.remove()
   Object.assign(node.style, {
     position: 'fixed',
     left: `${rect.left}px`,
@@ -80,6 +82,8 @@ function playExit(node: HTMLElement, rect: DOMRect, size: MotionSize, parent: El
   if (node instanceof HTMLDialogElement) node.setAttribute('open', '')
   // the old parent keeps the styles that depend on where it sat
   parent.append(node)
+  // what it stands in for was in the top layer
+  if (node.hasAttribute('popover')) node.showPopover()
   extra?.()
   const to = away
     ? { opacity: 0, transform: away }
@@ -97,6 +101,7 @@ function scrimOut(): void {
   const scrim = document.createElement('div')
   scrim.className = 'topos-scrim-ghost'
   scrim.setAttribute('aria-hidden', 'true')
+  // eslint-disable-next-line no-restricted-syntax -- stands in for the backdrop of a dialog that closed; nothing to use
   document.body.append(scrim)
   if (typeof scrim.animate !== 'function') return scrim.remove()
   const run = scrim.animate([{ opacity: 1 }, { opacity: 0 }], { duration: m.exit, easing: m.easeIn, fill: 'forwards' })
@@ -151,6 +156,7 @@ export function liftDragImage(event: { dataTransfer: DataTransfer; clientX: numb
   }
   copy.style.width = `${rect.width}px`
   frame.append(copy)
+  // eslint-disable-next-line no-restricted-syntax -- outside the window, only for the browser to take its picture
   document.body.append(frame)
   event.dataTransfer.setDragImage(frame, event.clientX - rect.left + DRAG_IMAGE_PAD, event.clientY - rect.top + DRAG_IMAGE_PAD)
   // the browser takes its picture now; the copy is not needed after this task

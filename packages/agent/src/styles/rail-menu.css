@@ -15,7 +15,6 @@
 .topos-agent-rail-menu-popover {
   position: absolute;
   pointer-events: none;
-  z-index: 5;
 }
 
 .topos-agent-rail-menu-panel {

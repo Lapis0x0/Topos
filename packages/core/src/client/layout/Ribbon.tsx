@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from 'react'
 import type { Context } from '@topos/cordis'
-import { IconButton, useFlip } from '@topos/ui'
+import { IconButton, useFlip, type Anchor } from '@topos/ui'
 import type { Action } from '../framework/actions.ts'
 import { useMarks } from '../framework/AddressViews.tsx'
 import { hotkeyLabel } from '../hotkeys.ts'
@@ -68,7 +68,7 @@ export function Ribbon({ ctx }: { ctx: Context }) {
     window.addEventListener('pointercancel', end)
   }
 
-  const showMenu = (at: { x: number; y: number }) =>
+  const showMenu = (at: Anchor) =>
     ctx.actions.showEntries(
       t('core.ribbon.title'),
       [
@@ -110,7 +110,7 @@ export function Ribbon({ ctx }: { ctx: Context }) {
       aria-label={t('core.ribbon.title')}
       onContextMenu={(event) => {
         event.preventDefault()
-        showMenu({ x: event.clientX, y: event.clientY })
+        showMenu(event)
       }}
     >
       <div ref={list} className="topos-ribbon-actions">
