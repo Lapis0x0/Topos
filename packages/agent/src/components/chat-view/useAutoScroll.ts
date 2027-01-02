@@ -2,12 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 
 import { getNodeWindow } from '../../utils/dom/window-context.ts'
 
+import { isPagingInputClaimedByNestedScroller } from './scroll/paging.ts'
+import { getEventElement, isScrollableElement } from './scroll/scrollable.ts'
 import { createScrollController } from './scroll/scrollController.ts'
 
 const AT_BOTTOM_THRESHOLD_PX = 24
 const SCROLL_POSITION_EPSILON_PX = 1
 const TOUCH_DIRECTION_THRESHOLD_PX = 4
 const SCROLL_SESSION_END_DELAY_MS = 160
+// Long enough for any engine to have begun what a wheel asked for, too short to notice.
+const LOST_WHEEL_DELAY_MS = 80
 // A follow session is opened by an explicit live-content update (streaming,
 // a new message, or an explicit jump to the live edge). Layout observers may
 // continue reporting asynchronous markdown/image/LaTeX growth during this
@@ -340,12 +344,28 @@ export function useAutoScroll({
       }
     }
 
+    // WebKit scrolls off the main thread, and a follow write made just before
+    // the wheel was heard of then puts the list back where the write had it: the
+    // reader's scroll is lost. What it came to is made up for if nothing moved.
+    let leaving: { from: number; by: number; timer: number } | null = null
+    const ownerWindow = getNodeWindow(scrollContainerElement)
+
     const handleWheel = (event: WheelEvent) => {
-      if (event.deltaY !== 0) {
-        markScrollIntent(event.deltaY < 0 ? 'up' : 'down')
-        // at once, as with a finger: an answer that grows would be back at its end before the scroll is told
-        if (event.deltaY < 0 && scrollContainerElement.scrollTop > 0) stopAutoFollow()
-      }
+      if (event.deltaY === 0) return
+      markScrollIntent(event.deltaY < 0 ? 'up' : 'down')
+      if (leaving) leaving.by += event.deltaY
+      if (event.deltaY > 0 || !autoFollowRef.current || scrollContainerElement.scrollTop <= 0) return
+      if (isPagingInputClaimedByNestedScroller(getEventElement(event), scrollContainerElement, 'earlier', isScrollableElement)) return
+      // at once, as with a finger: an answer that grows would be back at its end before the scroll is told
+      stopAutoFollow()
+      if (leaving) ownerWindow.clearTimeout(leaving.timer)
+      const timer = ownerWindow.setTimeout(() => {
+        const { from, by } = leaving!
+        leaving = null
+        const stayed = Math.abs(scrollContainerElement.scrollTop - from) <= SCROLL_POSITION_EPSILON_PX
+        if (stayed && by < 0 && !autoFollowRef.current) scrollController.snapNow(() => Math.max(0, from + by))
+      }, LOST_WHEEL_DELAY_MS)
+      leaving = { from: scrollContainerElement.scrollTop, by: event.deltaY, timer }
     }
 
     const handlePointerDown = (event: PointerEvent) => {
@@ -463,6 +483,7 @@ export function useAutoScroll({
     scrollContainerElement.addEventListener('scrollend', handleScrollEnd)
 
     return () => {
+      if (leaving) ownerWindow.clearTimeout(leaving.timer)
       scrollContainerElement.removeEventListener('wheel', handleWheel)
       scrollContainerElement.removeEventListener('pointerdown', handlePointerDown)
       scrollContainerElement.removeEventListener('touchstart', handleTouchStart)
@@ -483,6 +504,7 @@ export function useAutoScroll({
     scheduleFollow,
     scheduleScrollSessionEnd,
     scrollContainerElement,
+    scrollController,
     stopAutoFollow,
     updateAutoFollow,
   ])

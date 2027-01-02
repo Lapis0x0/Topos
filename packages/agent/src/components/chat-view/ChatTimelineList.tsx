@@ -5,6 +5,7 @@ import type { ChatTimelineItem } from '../../types/chat-timeline.ts'
 import { getNodeWindow } from '../../utils/dom/window-context.ts'
 
 import type { PagingDirection } from './scroll/paging.ts'
+import { getEventElement, isScrollableElement } from './scroll/scrollable.ts'
 import {
   getRetainedAnchorIndex,
   getScrollPagingDirection,
@@ -146,28 +147,6 @@ function TimelineBottomSentinel({ elementRef }: { elementRef?: (element: HTMLDiv
 
 function setScrollContainerRef(ref: RefObject<HTMLElement | null>, element: HTMLElement | null) {
   ;(ref as { current: HTMLElement | null }).current = element
-}
-
-/**
- * `Event.target` as an element, without `instanceof`: in an Obsidian popout
- * the node belongs to another document whose constructors are not this realm's.
- */
-const getEventElement = (event: Event): Element | null => {
-  const target = event.target
-  return target && 'tagName' in target ? (target as Element) : null
-}
-
-const SCROLLABLE_OVERFLOW_Y = new Set(['auto', 'scroll', 'overlay'])
-
-/**
- * Whether this element actually scrolls, as opposed to merely overflowing its
- * box. Resolved against the element's own view so it stays correct in a
- * popout, where the global `window` belongs to a different document.
- */
-const isScrollableElement = (element: Element): boolean => {
-  const view = element.ownerDocument.defaultView
-  const overflowY = view?.getComputedStyle(element).overflowY
-  return overflowY !== undefined && SCROLLABLE_OVERFLOW_Y.has(overflowY)
 }
 
 const getLoadMoreThreshold = (element: HTMLElement) =>
