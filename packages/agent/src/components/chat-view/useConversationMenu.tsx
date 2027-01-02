@@ -16,6 +16,7 @@ export type ConversationActions = {
   onMoveToProject: (conversationId: string, projectId: string | null) => unknown
   onDeleteConversation: (conversationId: string) => void | Promise<void>
   onUpdateTitle: (conversationId: string, newTitle: string) => void | Promise<void>
+  onExportConversation: (conversationId: string) => void | Promise<void>
 }
 
 export type ConversationMenuController = {
@@ -81,6 +82,7 @@ export function useConversationMenu({
           onStartSelection={onStartSelection ? () => onStartSelection(conversation.id) : undefined}
           onTogglePinned={onTogglePinned ? () => run(() => onTogglePinned(conversation.id), 'Failed to pin conversation') : undefined}
           onRename={() => (onRename ?? setEditingId)(conversation.id)}
+          onExport={() => run(() => actions.onExportConversation(conversation.id), 'Failed to export conversation')}
           projects={projects}
           onMoveToProject={(projectId) => run(() => actions.onMoveToProject(conversation.id, projectId), 'Failed to move conversation')}
           confirmingDelete={deletion.confirmingId === conversation.id}

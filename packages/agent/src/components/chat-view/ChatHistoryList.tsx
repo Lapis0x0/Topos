@@ -619,6 +619,7 @@ export function ChatHistoryList({
   onDelete,
   onUpdateTitle,
   onTogglePinned,
+  onExport,
   onIdleEscape,
   projects,
   onMoveToProject,
@@ -633,6 +634,7 @@ export function ChatHistoryList({
   onDelete: (conversationId: string) => void | Promise<void>
   onUpdateTitle: (conversationId: string, newTitle: string) => void | Promise<void>
   onTogglePinned: (conversationId: string) => void | Promise<void>
+  onExport: (conversationId: string) => void | Promise<void>
   /**
    * Esc 无事可做（没在改名、没开搜索）时的去处。抽屉里用来关抽屉；不传则
    * 列表交出焦点。
@@ -1134,6 +1136,7 @@ export function ChatHistoryList({
           }}
           onTogglePinned={() => itemHandlers.onTogglePinned(activeMenuChat.id)}
           onRename={() => itemHandlers.onStartEdit(activeMenuChat.id)}
+          onExport={() => void onExport(activeMenuChat.id)}
           projects={projects}
           onMoveToProject={onMoveToProject ? (projectId) => void onMoveToProject(activeMenuChat.id, projectId) : undefined}
           confirmingDelete={confirmingDeleteId === activeMenuChat.id}

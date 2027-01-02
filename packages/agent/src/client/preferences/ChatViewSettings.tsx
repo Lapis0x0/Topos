@@ -1,0 +1,57 @@
+import { useState } from 'react'
+import type { Context } from '@topos/cordis'
+import { SettingRow, useObservable, useT } from '@topos/core/client'
+import { Switch } from '@topos/ui'
+import { AGENT_CONFIG, settingsIn, updateChatOptions } from '../settings.ts'
+
+/** How large the chat is drawn, and what an exported conversation holds. */
+export function ChatViewSettings({ ctx }: { ctx: Context }) {
+  const t = useT(ctx)
+  const {
+    chatFontScale = 1,
+    chatExportIncludeThinking,
+    chatExportIncludeToolCalls,
+  } = settingsIn(useObservable(ctx.config.values(AGENT_CONFIG))).chatOptions
+  const toggle = (key: 'chatExportIncludeThinking' | 'chatExportIncludeToolCalls', name: string, checked = false) => (
+    <SettingRow label={t(`agent.settings.${name}`)} description={t(`agent.settings.${name}Description`)}>
+      <Switch label={t(`agent.settings.${name}`)} checked={checked} onChange={(value) => void updateChatOptions(ctx, { [key]: value })} />
+    </SettingRow>
+  )
+  return (
+    <>
+      <SettingRow label={t('agent.settings.scale')} description={t('agent.settings.scaleDescription')}>
+        <Scale
+          key={chatFontScale}
+          label={t('agent.settings.scale')}
+          value={chatFontScale}
+          onChange={(value) => void updateChatOptions(ctx, { chatFontScale: value === 1 ? undefined : value })}
+        />
+      </SettingRow>
+      {toggle('chatExportIncludeThinking', 'exportThinking', chatExportIncludeThinking)}
+      {toggle('chatExportIncludeToolCalls', 'exportToolCalls', chatExportIncludeToolCalls)}
+    </>
+  )
+}
+
+/** 70% to 150%, kept when the person lets go. */
+function Scale({ label, value, onChange }: { label: string; value: number; onChange(value: number): void }) {
+  const [draft, setDraft] = useState(value)
+  const save = () => draft !== value && onChange(draft)
+  return (
+    <div className="topos-agent-settings-scale">
+      <input
+        type="range"
+        aria-label={label}
+        min={0.7}
+        max={1.5}
+        step={0.05}
+        value={draft}
+        onChange={(event) => setDraft(Math.round(Number(event.target.value) * 100) / 100)}
+        onPointerUp={save}
+        onKeyUp={save}
+        onBlur={save}
+      />
+      <span>{Math.round(draft * 100)}%</span>
+    </div>
+  )
+}

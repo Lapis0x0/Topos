@@ -81,6 +81,7 @@ const createTree = (chatList: ConversationEntry[], onSelect = vi.fn()) =>
     onDelete: vi.fn(),
     onUpdateTitle: vi.fn(),
     onTogglePinned: vi.fn(),
+    onExport: vi.fn(),
     search: searchQuery
       ? {
           query: searchQuery,
@@ -128,6 +129,7 @@ const createInteractionTree = (chatList: ConversationEntry[]) => {
     onDelete: vi.fn(),
     onUpdateTitle: vi.fn(),
     onTogglePinned: vi.fn(),
+    onExport: vi.fn(),
   }
   const tree = ChatHistoryList({
     chatList,

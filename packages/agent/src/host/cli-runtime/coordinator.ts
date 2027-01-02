@@ -105,6 +105,7 @@ export type CliRuntimeCoordinator = {
    * rather than a scope because a run outlives the view that started it.
    */
   subscribeToRunSummaries(callback: CliConversationRunSummarySubscriber): () => void
+  getRunState(conversationId: string): CliRuntimeRunState | undefined
   dispose(): Promise<void>
 }
 
@@ -276,6 +277,14 @@ class HostCliRuntimeWorkspace {
       summaries.set(conversationId, { conversationId, runtimeId, runState })
     }
     return summaries
+  }
+
+  /** How the run of a conversation stands, also one that has just ended. */
+  getRunState(conversationId: string): CliRuntimeRunState | undefined {
+    for (const record of this.conversations) {
+      if (record.controller.getConversationId() === conversationId) return record.controller.getSnapshot().runState
+    }
+    return undefined
   }
 
   subscribeToRunSummaries(callback: CliConversationRunSummarySubscriber): () => void {
@@ -605,6 +614,10 @@ class HostCliRuntimeCoordinator implements CliRuntimeCoordinator {
 
   subscribeToRunSummaries(callback: CliConversationRunSummarySubscriber): () => void {
     return this.workspace.subscribeToRunSummaries(callback)
+  }
+
+  getRunState(conversationId: string): CliRuntimeRunState | undefined {
+    return this.workspace.getRunState(conversationId)
   }
 
   dispose(): Promise<void> {

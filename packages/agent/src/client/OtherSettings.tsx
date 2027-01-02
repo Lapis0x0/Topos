@@ -2,6 +2,7 @@ import type { Context } from '@topos/cordis'
 import { SettingRow, useObservable, useT } from '@topos/core/client'
 import { Button, SegmentedControl, Switch } from '@topos/ui'
 import { SNIPPETS_PATH, openSnippetsFile } from '../core/snippets/snippets.ts'
+import { ChatViewSettings } from './preferences/ChatViewSettings.tsx'
 import { AGENT_CONFIG, settingsIn, updateChatOptions } from './settings.ts'
 
 /** How the chat takes and shows messages. */
@@ -35,6 +36,7 @@ export function OtherSettings({ ctx }: { ctx: Context }) {
           onChange={(showResponseInfo) => void updateChatOptions(ctx, { showResponseInfo })}
         />
       </SettingRow>
+      <ChatViewSettings ctx={ctx} />
       <SettingRow label={t('agent.settings.snippets')} description={t('agent.settings.snippetsDescription', { path: SNIPPETS_PATH })}>
         <Button size="sm" onClick={() => void openSnippetsFile(ctx.agent.createApp())}>
           {t('agent.settings.snippetsOpen')}

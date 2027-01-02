@@ -323,3 +323,19 @@
 .topos-dialog .topos-setting-control > .topos-field {
   width: 280px;
 }
+
+.topos-agent-settings-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+}
+
+.topos-agent-settings-scale input {
+  accent-color: var(--topos-text);
+}
+
+.topos-agent-settings-scale span {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

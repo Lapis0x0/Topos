@@ -48,4 +48,13 @@ describe('the list of conversations', () => {
     await conversations.put(entry('a'))
     expect((await conversations.list()).map(({ id }) => id)).toEqual(['b', 'a'])
   })
+
+  it('names a conversation only while it still has the title it had', async () => {
+    const { conversations } = store()
+    await conversations.put(entry('a'))
+    expect(await conversations.retitle('a', 'a', 'Apples')).toBe(true)
+    await conversations.patch([{ id: 'a', patch: { title: 'Mine' } }])
+    expect(await conversations.retitle('a', 'Apples', 'Pears')).toBe(false)
+    expect((await conversations.get('a'))?.title).toBe('Mine')
+  })
 })

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { SettingRow, useObservable, useT } from '@topos/core/client'
 import { Card, editModels, modelFor, ModelSelect, ProvidersSection, refOf, useModelsConfig, type ModelSlot } from '@topos/models/client'
+import { TitleSettings } from './preferences/TitleSettings.tsx'
 import { AGENT_CONFIG, settingsIn, updateSettings } from './settings.ts'
 
 /** The models everything about AI takes its answers from, and what every conversation begins with. */
@@ -29,6 +30,7 @@ export function ModelSettings({ ctx }: { ctx: Context }) {
             onChange={choose('title')}
           />
         </SettingRow>
+        <TitleSettings ctx={ctx} />
         <SettingRow label={t('agent.settings.defaults.timeout')} description={t('agent.settings.defaults.timeoutDescription')}>
           <Timeout
             key={models.timeoutSeconds}

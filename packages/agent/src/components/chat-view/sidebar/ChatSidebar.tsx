@@ -365,6 +365,7 @@ export function ChatSidebar({
                 onSelect={selectFromList}
                 onDelete={animatedActions.onDeleteConversation}
                 onUpdateTitle={conversationActions.onUpdateTitle}
+                onExport={conversationActions.onExportConversation}
                 onTogglePinned={onTogglePinned}
                 onIdleEscape={isDrawer ? onCloseDrawer : undefined}
               />
@@ -403,6 +404,7 @@ export function ChatSidebar({
                 onSelect={selectFromList}
                 onDelete={animatedActions.onDeleteConversation}
                 onUpdateTitle={conversationActions.onUpdateTitle}
+                onExport={conversationActions.onExportConversation}
                 onTogglePinned={(conversationId) => animateListChange(scrollElement, conversationId, () => onTogglePinned(conversationId))}
                 onIdleEscape={isDrawer ? onCloseDrawer : undefined}
                 search={
