@@ -185,21 +185,41 @@ test('the mark of the chosen tab glides to the next one, and what it shows never
   })
   const seen = await tabs.evaluate(async (element) => {
     const mark = element.querySelector('.topos-glider')!
-    const left = (of: Element) => Math.round(of.getBoundingClientRect().left)
-    const from = left(mark)
-    const chosen = element.querySelector<HTMLElement>('[data-value="ai/writing"]')!
-    chosen.click()
-    const marks: number[] = []
+    const [first, chosen] = ['ai/models', 'ai/writing'].map((id) => element.querySelector<HTMLElement>(`[data-value="${id}"]`)!)
+    const left = (of: Element) => of.getBoundingClientRect().left
+    /** How far it is on its way, from 0 to 1, also while the dialog around it still comes in. */
+    const way = () => (left(mark) - left(first!)) / (left(chosen!) - left(first!))
     let empty = 0
-    for (const until = performance.now() + 900; performance.now() < until;) {
-      await new Promise(requestAnimationFrame)
-      marks.push(left(mark))
+    const observer = new MutationObserver(() => {
       if (!document.querySelector('.topos-settings-section')?.childElementCount) empty++
+    })
+    observer.observe(document.querySelector('.topos-settings-main')!, { childList: true, subtree: true })
+    const before = way()
+    chosen!.click()
+    const glide = () =>
+      mark.getAnimations().find((animation) => animation instanceof CSSTransition && animation.transitionProperty === 'transform')
+    const until = async (done: () => boolean) => {
+      for (const end = performance.now() + 3000; !done() && performance.now() < end;) await new Promise(requestAnimationFrame)
     }
-    return { from, to: left(chosen), marks, empty }
+    await until(() => glide() !== undefined)
+    const moving = glide()
+    let between: number | undefined
+    if (moving) {
+      // held at a moment of its way: where frames are slow, none may be drawn between its ends
+      moving.pause()
+      moving.currentTime = 60
+      between = way()
+      moving.play()
+      await moving.finished
+    }
+    await until(() => document.querySelector('.topos-settings-body')?.getAttribute('data-section') === 'ai/writing')
+    observer.disconnect()
+    return { before, between, after: way(), empty }
   })
   expect(seen.empty).toBe(0)
-  expect(seen.marks.some((at) => at > seen.from + 5 && at < seen.to - 5)).toBe(true)
-  expect(Math.abs(seen.marks.at(-1)! - seen.to)).toBeLessThanOrEqual(1)
+  expect(seen.before).toBeCloseTo(0, 1)
+  expect(seen.between).toBeGreaterThan(0.1)
+  expect(seen.between).toBeLessThan(0.9)
+  expect(seen.after).toBeCloseTo(1, 1)
   await expect(page.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/writing')
 })

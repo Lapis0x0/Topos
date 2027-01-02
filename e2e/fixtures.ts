@@ -41,6 +41,8 @@ export interface ToposApp {
   open(path: string, options?: { newTab?: boolean }): Promise<void>
   /** Open the settings with their button, at a section if asked. Gives the page they are in: a window of their own on the desktop. */
   settings(section?: string): Promise<Page>
+  /** Close the settings with Escape and wait until their window, or their dialog, is gone. */
+  closeSettings(): Promise<void>
   /** Close the app and start it again on the same vault (and, on the web, the same browser profile). */
   restart(): Promise<void>
 }
@@ -116,6 +118,14 @@ export const test = base.extend<{ app: ToposApp }>({
           await expect(settings.locator(`.topos-settings-body[data-section="${section}"]`)).toBeVisible()
         }
         return settings
+      },
+      closeSettings: async () => {
+        // a window may be gone before the key is up
+        await (desktop ? settingsWindow(electronApp!) : page)?.keyboard.press('Escape').catch((error: Error) => {
+          if (!/closed/.test(error.message)) throw error
+        })
+        if (desktop) await expect.poll(() => settingsWindow(electronApp!)).toBeUndefined()
+        else await expect(page.locator('.topos-modal-page')).toHaveCount(0)
       },
       restart: async () => {
         if (desktop) {
