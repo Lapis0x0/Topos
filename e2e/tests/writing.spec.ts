@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { startFakeModelServer, type FakeModelServer } from '../../packages/models/src/testing/index.ts'
 import { caretAfter, editor, expect, stagePane, test as base, type ToposApp } from '../fixtures.ts'
 
@@ -262,4 +263,69 @@ test('Quick Ask stays with its line while the note scrolls', async ({ app, model
   await scroller.evaluate((element) => (element.scrollTop += 80))
   await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(80)
   await expect.poll(gap).toBe(before)
+})
+
+/** The chat beside the note, with the CLI that plays recordings back. */
+async function chatOf(app: ToposApp) {
+  await app.write('.topos/cache/agent/cli-paths.json', JSON.stringify({ codex: resolve(import.meta.dirname, '../cli/codex.mjs') }))
+  await app.page.evaluate(() => window.topos!.root.config.update('agent', { chatOptions: { lastAgent: 'cli:codex' } }))
+  const view = app.page.locator('.topos-agent-chat-view')
+  return {
+    input: view.locator('.topos-agent-chat-footer [contenteditable="true"]'),
+    questions: view.locator('.topos-agent-chat-messages-user .topos-agent-user-message-card-content'),
+  }
+}
+
+// the input box drops a selection handed to `ctx.agent.compose`, unless it is sent at once
+test.fixme('"Add to chat" puts the selection in the input box, where it stays when the note is clicked', async ({ app }) => {
+  const { page } = app
+  const { input, questions } = await chatOf(app)
+  await app.open('Target.md')
+  await (await actionsOn(app, 'Target body.'))('add-to-chat').click()
+  await expect(input).toBeVisible({ timeout: 15_000 })
+  await stagePane(page).locator('.cm-line', { hasText: 'Target body.' }).click()
+  await expect(input).toContainText('Target.md')
+  await input.click()
+  await page.keyboard.press('ControlOrMeta+End')
+  await page.keyboard.type('list the files')
+  await page.keyboard.press('Enter')
+  await expect(questions).toContainText('Target.md')
+  await expect(questions).toContainText('list the files')
+})
+
+test('an action can send the selection to the chat at once, and leaves what is being written there', async ({ app }) => {
+  const { page } = app
+  await page.evaluate(() =>
+    window.topos!.root.config.update('writing', {
+      selectionActions: [{ id: 'list', label: 'List', instruction: 'list the files', mode: 'chat-send', enabled: true }],
+    }),
+  )
+  const { input, questions } = await chatOf(app)
+  await page.locator('[data-action="agent.open"]').click()
+  await expect(input).toBeVisible({ timeout: 15_000 })
+  await input.click()
+  await page.keyboard.type('My own words')
+  await app.open('Target.md')
+  await (await actionsOn(app, 'Target body.'))('list').click()
+  await expect(questions).toContainText('list the files')
+  await expect(questions).not.toContainText('My own words')
+  await expect(input).toContainText('My own words')
+})
+
+test('takes what was asked and answered along to the chat, after what is being written there', async ({ app, models }) => {
+  const { page } = app
+  const { input, questions } = await chatOf(app)
+  await page.locator('[data-action="agent.open"]').click()
+  await expect(input).toBeVisible({ timeout: 15_000 })
+  await input.click()
+  await page.keyboard.type('My own words')
+  await app.open('Target.md')
+  await (await actionsOn(app, 'Target body.'))('explain').click()
+  await expect(panel(app)).toContainText('Hello there')
+  const asked = models.requests.length
+  await panel(app).locator('[data-do="chat"]').click()
+  await expect(panel(app)).toHaveCount(0)
+  await expect(input).toContainText(/My own words[^]*Explain in depth[^]*Hello there/)
+  await expect(questions).toHaveCount(0)
+  expect(models.requests.length).toBe(asked)
 })
