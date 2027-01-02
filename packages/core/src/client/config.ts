@@ -111,15 +111,26 @@ export class Config extends Service {
 }
 
 export interface SettingsSection {
+  /** `<page>`, or `<page>/<tab>` for a tab of a page any plugin registered. */
   id: string
   title: () => string
-  component: ComponentType<{ ctx: Context }>
-  /** Lower comes first. Default 0. */
+  /** Left out by a page that is only its tabs. */
+  component?: ComponentType<{ ctx: Context }>
+  /** Lower comes first, among the pages or among the tabs of its page. Default 0. */
   order?: number
 }
 
 export interface RegisteredSection extends SettingsSection {
   ctx: Context
+}
+
+/** What a settings address leads to: its page, the tabs of that page, and the one of them that is shown. */
+export function settingsAt(sections: readonly RegisteredSection[], path: string) {
+  const pages = sections.filter(({ id }) => !id.includes('/'))
+  const pageId = path.split('/')[0] || pages[0]?.id
+  const page = pages.find(({ id }) => id === pageId)
+  const tabs = page ? sections.filter(({ id }) => id.startsWith(`${page.id}/`)) : []
+  return { pages, page, tabs, shown: tabs.find(({ id }) => id === path) ?? tabs[0] ?? page }
 }
 
 /** The sections of the settings dialog (`ctx.settings`), registered by any plugin. */

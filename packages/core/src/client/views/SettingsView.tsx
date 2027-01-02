@@ -4,45 +4,56 @@ import { Button, Kbd, Row, SegmentedControl, Switch } from '@topos/ui'
 import { toposAddress } from '../../shared/index.ts'
 import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
 import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
+import { settingsAt } from '../config.ts'
 import type { PageViewProps } from '../framework/views.ts'
 import { hotkeyLabel, keyOfCode } from '../hotkeys.ts'
 import type { Locale } from '../i18n.ts'
 import { PageStatus } from '../layout/PageShell.tsx'
 import { useObservable, useT } from '../ui/hooks.ts'
 
-/** The address of a settings section. */
+/** The address of a settings section: a page, or a tab of one. */
 export const settingsAddress = (section?: string) => toposAddress('settings', section ?? '')
 
 /**
  * `topos:settings/<section>`: every section any plugin registered, listed on
- * the left, the one the address names on the right. Each section has an
- * address of its own, so it can be linked, docked or reopened.
+ * the left, the one the address names on the right, under its tabs if it has
+ * any. Each section has an address of its own, so it can be linked, docked or reopened.
  */
 export function SettingsView({ ctx, target }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
-  const id = (target.scheme === 'topos' && target.path) || sections[0]?.id
-  const section = sections.find((candidate) => candidate.id === id)
+  const { pages, page, tabs, shown } = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
+  const open = (id: string) => ctx.workspace.open(settingsAddress(id))
   return (
     <div className="topos-settings-page">
       <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
-        {sections.map((candidate) => (
+        {pages.map((candidate) => (
           <Row
             key={candidate.id}
             title={candidate.title()}
-            current={candidate.id === id}
+            current={candidate === page}
             data-section={candidate.id}
             role="link"
             tabIndex={0}
-            onClick={() => ctx.workspace.open(settingsAddress(candidate.id))}
+            onClick={() => open(candidate.id)}
           />
         ))}
       </nav>
-      <div className="topos-settings-body" data-section={section?.id}>
-        {section ? (
+      <div className="topos-settings-body" data-section={shown?.id}>
+        {page && shown?.component ? (
           <>
-            <h2 className="topos-settings-title">{section.title()}</h2>
-            <section.component ctx={section.ctx} />
+            <h2 className="topos-settings-title">{page.title()}</h2>
+            {tabs.length > 0 && (
+              <div className="topos-settings-tabs">
+                <SegmentedControl
+                  label={page.title()}
+                  value={shown.id}
+                  options={tabs.map(({ id, title }) => ({ value: id, label: title() }))}
+                  onChange={open}
+                />
+              </div>
+            )}
+            <shown.component key={shown.id} ctx={shown.ctx} />
           </>
         ) : (
           <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />

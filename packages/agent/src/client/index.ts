@@ -4,8 +4,9 @@ import { buildRunSummary } from '../core/agent/run-summary.ts'
 import { agentMessages } from '../i18n/index.ts'
 import { chatIconPath } from '../platform/icon-paths.ts'
 import { AgentSettings } from './AgentSettings.tsx'
-import { AGENT_CONFIG } from './settings.ts'
 import { chatAddress, ChatPage, CHAT_TYPE } from './ChatPage.tsx'
+import { ModelSettings } from './ModelSettings.tsx'
+import { OtherSettings } from './OtherSettings.tsx'
 import { Agent } from './service.ts'
 
 export { Agent } from './service.ts'
@@ -65,7 +66,11 @@ export function agentView(ctx: Context) {
       return () => stops.forEach((stop) => stop())
     },
   })
-  ctx.settings.register({ id: AGENT_CONFIG, title: () => t('settings.title'), component: AgentSettings, order: 50 })
+  // one page for everything about AI; a feature of its own adds its tab as `ai/<name>`
+  ctx.settings.register({ id: 'ai', title: () => t('settings.title'), order: 50 })
+  ctx.settings.register({ id: 'ai/models', title: () => t('settings.tabs.models'), component: ModelSettings, order: 0 })
+  ctx.settings.register({ id: 'ai/agent', title: () => t('settings.tabs.agent'), component: AgentSettings, order: 10 })
+  ctx.settings.register({ id: 'ai/others', title: () => t('settings.tabs.others'), component: OtherSettings, order: 100 })
   ctx.actions.register({
     id: 'agent.open',
     title: () => t('command.open'),
