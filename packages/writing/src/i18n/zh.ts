@@ -92,6 +92,12 @@ export const zh: Record<string, string> = {
   'icon.settings': '设置',
 
   'settings.title': '写作',
+  'settings.model.writing': '写作模型',
+  'settings.model.writing.description': '用于 Quick Ask、续写和改写。',
+  'settings.model.writing.none': '跟随默认聊天模型',
+  'settings.model.completion': '补全模型',
+  'settings.model.completion.description': '用于 Tab 补全和拖动调整篇幅，宜选响应快的模型。',
+  'settings.model.completion.none': '跟随写作模型',
   'settings.configure': '配置',
   'settings.count': '共 {count} 项',
   'settings.quickAsk.about': '在空行输入触发字符，即可在光标旁提问或续写。回答可以复制、插入到光标处，或转到侧边栏继续。',

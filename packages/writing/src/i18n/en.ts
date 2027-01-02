@@ -92,6 +92,12 @@ export const en: Record<string, string> = {
   'icon.settings': 'Settings',
 
   'settings.title': 'Writing',
+  'settings.model.writing': 'Writing model',
+  'settings.model.writing.description': 'For Quick Ask, continuing and rewriting.',
+  'settings.model.writing.none': 'Same as the default chat model',
+  'settings.model.completion': 'Completion model',
+  'settings.model.completion.description': 'For tab completion and dragging a text to another length. A fast one is best.',
+  'settings.model.completion.none': 'Same as the writing model',
   'settings.configure': 'Configure',
   'settings.count': '{count} in all',
   'settings.quickAsk.about':

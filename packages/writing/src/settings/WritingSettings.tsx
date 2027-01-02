@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { hotkeyLabel, SettingRow, useObservable, useT } from '@topos/core/client'
-import type { Reasoning } from '@topos/models/client'
+import { editModels, ModelSelect, useModelsConfig, type Reasoning } from '@topos/models/client'
 import { Button, SegmentedControl, Switch, TextField } from '@topos/ui'
 import { COMPLETE } from '../completion/completion.ts'
 import { readConfig, updateConfig, WRITING_CONFIG, type CompletionLength, type Trigger, type WritingConfig } from '../config.ts'
@@ -22,6 +22,7 @@ export function WritingSettings({ ctx }: { ctx: Context }) {
   useObservable(ctx.actions.overrides)
   const config = readConfig(ctx)
   const set = (patch: Partial<WritingConfig>) => void updateConfig(ctx, patch)
+  const { defaults } = useModelsConfig(ctx)
   const [dialog, setDialog] = useState<'presets' | 'actions' | null>(null)
   const complete = ctx.actions.get(COMPLETE)
   const hotkey = complete && ctx.actions.hotkeyOf(complete)
@@ -40,9 +41,21 @@ export function WritingSettings({ ctx }: { ctx: Context }) {
       onChange={(value) => set({ [key]: value * unit })}
     />
   )
+  const model = (slot: 'writing' | 'completion') => (
+    <SettingRow label={t(`writing.settings.model.${slot}`)} description={t(`writing.settings.model.${slot}.description`)}>
+      <ModelSelect
+        ctx={ctx}
+        label={t(`writing.settings.model.${slot}`)}
+        value={defaults[slot]}
+        none={t(`writing.settings.model.${slot}.none`)}
+        onChange={(chosen) => void editModels(ctx, (current) => ({ defaults: { ...current.defaults, [slot]: chosen } }))}
+      />
+    </SettingRow>
+  )
 
   return (
     <div className="topos-writing-settings">
+      {model('writing')}
       <Group title={t('writing.quickAsk')} description={t('writing.settings.quickAsk.about')}>
         {toggle('quickAskEnabled', 'quickAsk')}
         {config.quickAskEnabled && (
@@ -86,6 +99,7 @@ export function WritingSettings({ ctx }: { ctx: Context }) {
         {toggle('completionEnabled', 'completion')}
         {config.completionEnabled && (
           <>
+            {model('completion')}
             <SettingRow label={t('writing.settings.reasoning')} description={t('writing.settings.reasoning.description')}>
               <Select
                 label={t('writing.settings.reasoning')}

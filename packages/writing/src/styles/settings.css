@@ -1,5 +1,5 @@
 @layer views {
-  .topos-writing-group + .topos-writing-group {
+  * + .topos-writing-group {
     margin-top: var(--topos-space-6);
   }
 
@@ -87,6 +87,11 @@
 
   .topos-writing-rules td {
     padding: 4px 8px 4px 0;
+    vertical-align: middle;
+  }
+
+  .topos-writing-rules [role='switch'] {
+    vertical-align: middle;
   }
 
   .topos-writing-rules .topos-input {

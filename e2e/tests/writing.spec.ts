@@ -206,3 +206,23 @@ base('an action added in the settings is a command of its own, also after a rest
   await openSettings('hotkeys')
   await expect(app.page.locator('.topos-hotkey', { hasText: 'Selected text: Make it rhyme' })).toBeVisible()
 })
+
+test('the completion can have a model of its own', async ({ app, models }) => {
+  const { page } = app
+  await page.evaluate(() =>
+    window.topos!.root.config.update('models', {
+      chatModels: ['fake-answer', 'fake-other'].map((model) => ({ providerId: 'fake', model })),
+    }),
+  )
+  await page.locator('.topos-settings-button').click()
+  await page.locator('.topos-settings-nav [data-section="ai"]').click()
+  await page.locator('.topos-settings-tabs [data-value="ai/writing"]').click()
+  await page.getByLabel('Completion model').selectOption({ label: 'fake-other' })
+  await expect.poll(() => app.read('.topos/config/models.json')).toMatch(/"completion": \{[^}]*fake-other/)
+  await page.keyboard.press('Escape')
+  await app.open('Target.md')
+  await caretAfter(page, 'Target body.')
+  await page.keyboard.press('Shift+Tab')
+  await expect(gray(app)).toContainText('Hello there')
+  expect(models.requests.at(-1)!.body).toMatchObject({ model: 'fake-other' })
+})
