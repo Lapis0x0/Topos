@@ -1,13 +1,5 @@
 import type { Context } from '@topos/cordis'
-import type { AgentEvents, AgentRemoteApi } from '../shared/remote.ts'
-
-declare module '@topos/core/host' {
-  interface RemoteServices {
-    agent: AgentRemoteApi
-  }
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
-  interface RemoteEvents extends AgentEvents {}
-}
+import type { AgentRemoteApi } from '../shared/remote.ts'
 
 export interface AgentHostConfig {
   /** The vault's folder, absolute: where the CLIs run. */

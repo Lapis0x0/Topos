@@ -128,6 +128,37 @@ test('is told in the settings where a CLI is', async ({ app }) => {
   expect(JSON.parse(await read('.topos/cache/agent/cli-paths.json'))).toEqual({ codex: '/nowhere/codex' })
 })
 
+test('opens the settings over the chat, and goes from tab to tab and into a form there', async ({ app }) => {
+  const { page } = app
+  await openChat(app)
+  await chat(page).view.locator('button:has(.topos-agent-agent-switcher-name)').click()
+  await page.locator('.topos-agent-agent-picker-footer button').click()
+  const modal = page.locator('.topos-modal-page')
+  await expect(modal.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/agent')
+  await modal.locator('.topos-settings-nav [data-section="general"]').click()
+  await modal.locator('.topos-settings-nav [data-section="ai"]').click()
+  await modal.locator('.topos-settings-tabs [data-value="ai/others"]').click()
+  await modal.locator('.topos-settings-tabs [data-value="ai/models"]').click()
+  await modal.locator('.topos-models-card-head button').click()
+  const dialog = page.locator('dialog.topos-dialog[open]')
+  await dialog.locator('[data-preset="custom"]').click()
+  await dialog.locator('input[inputmode="url"]').fill('http://127.0.0.1:9/v1')
+  await dialog.locator('button[type="submit"]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(modal.locator('.topos-models-provider')).toHaveCount(1)
+
+  // Escape closes what is in front, one at a time
+  await modal.locator('.topos-models-row-actions button').first().click()
+  await expect(dialog).toHaveCount(1)
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(modal).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  // what was behind it is still there
+  await expect(page.locator('.topos-stage .topos-welcome')).toBeVisible()
+})
+
 test('quotes a part of an answer with a remark', async ({ app }) => {
   await openChat(app)
   const { view, input, answers, stop } = chat(app.page)

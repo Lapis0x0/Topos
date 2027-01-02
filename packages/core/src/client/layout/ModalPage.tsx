@@ -34,6 +34,8 @@ function ModalFrame({ ctx }: { ctx: Context }) {
       className="topos-modal-page"
       aria-label={tab.address}
       onCancel={(event) => {
+        // React also passes on the Escape of a dialog opened in this one
+        if (event.target !== ref.current) return
         event.preventDefault()
         close()
       }}

@@ -66,9 +66,8 @@ export function agentView(ctx: Context) {
       return () => stops.forEach((stop) => stop())
     },
   })
-  // one page for everything about AI; a feature of its own adds its tab as `ai/<name>`
+  // one page for everything about AI; a feature of its own adds its tab as `ai/<name>`, as `modelSettings` does
   ctx.settings.register({ id: 'ai', title: () => t('settings.title'), order: 50 })
-  ctx.settings.register({ id: 'ai/models', title: () => t('settings.tabs.models'), component: ModelSettings, order: 0 })
   ctx.settings.register({ id: 'ai/agent', title: () => t('settings.tabs.agent'), component: AgentSettings, order: 10 })
   ctx.settings.register({ id: 'ai/others', title: () => t('settings.tabs.others'), component: OtherSettings, order: 100 })
   ctx.actions.register({
@@ -83,9 +82,16 @@ export function agentView(ctx: Context) {
 }
 agentView.inject = ['agent', 'actions', 'addresses', 'config', 'decorations', 'i18n', 'settings', 'views', 'workspace']
 
+/** The tab about models on the page about AI. */
+export function modelSettings(ctx: Context) {
+  ctx.settings.register({ id: 'ai/models', title: () => ctx.i18n.t('agent.settings.tabs.models'), component: ModelSettings, order: 0 })
+}
+modelSettings.inject = ['config', 'i18n', 'models', 'notifications', 'remote', 'settings']
+
 /** The agent package's client side: the `ctx.agent` service, the chat window and the way to it. */
 export function agentClient(ctx: Context) {
   ctx.inject(['i18n'], (inner) => void inner.i18n.define(agentMessages))
   ctx.use(Agent)
   ctx.use(agentView)
+  ctx.use(modelSettings)
 }

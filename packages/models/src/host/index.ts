@@ -1,20 +1,12 @@
 import type { Context } from '@topos/cordis'
 import type {} from '@topos/core/host'
-import { ModelError, type ModelsEvents, type ModelsRemoteApi, type Outcome } from '../shared/index.ts'
+import { ModelError, type Outcome } from '../shared/index.ts'
 import { catalogModels, describeModel } from './catalog.ts'
 import { listModels } from './http.ts'
 import { HostModels, type ModelsHostConfig } from './models.ts'
 
 export * from '../shared/index.ts'
 export { HostModels, type ModelsHostConfig } from './models.ts'
-
-declare module '@topos/core/host' {
-  interface RemoteServices {
-    models: ModelsRemoteApi
-  }
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
-  interface RemoteEvents extends ModelsEvents {}
-}
 
 /** `ctx.models` with what only the host has: pi's providers, and the addresses and keys behind them. */
 export const hostModels = (ctx: Context) => ctx.models as HostModels
