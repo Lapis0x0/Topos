@@ -37,7 +37,7 @@
   padding: var(--topos-space-1);
   border: 1px solid var(--topos-line);
   border-radius: var(--topos-radius-md);
-  background: var(--topos-bg-side);
+  background: var(--topos-fill);
   width: max-content;
 }
 
@@ -63,8 +63,8 @@
 
 .topos-agent-claude-plugins-tab.topos-agent-is-active {
   color: var(--topos-text);
-  border-color: var(--topos-ink);
-  background: color-mix(in srgb, var(--topos-ink) 12%, transparent);
+  background: var(--topos-bg);
+  box-shadow: var(--topos-shadow-raised);
 }
 
 .topos-agent-claude-plugins-tab-count {
@@ -270,29 +270,29 @@
   font-size: var(--topos-agent-font-meta);
   font-weight: normal;
   line-height: 1;
-  background-color: color-mix(in srgb, var(--topos-text-soft) 10%, transparent);
+  background-color: var(--topos-fill);
   color: var(--topos-text-soft);
 }
 
 .topos-agent-mcp-status-badge.topos-agent-is-connected {
-  background-color: color-mix(in srgb, var(--topos-success) 10%, transparent);
+  background-color: var(--topos-success-soft);
   color: var(--topos-success);
 }
 
 .topos-agent-mcp-status-badge.topos-agent-is-failed {
-  background-color: color-mix(in srgb, var(--topos-danger-text) 10%, transparent);
+  background-color: var(--topos-danger-soft);
   color: var(--topos-danger-text);
 }
 
 .topos-agent-mcp-status-badge.topos-agent-is-needs-auth {
-  background-color: color-mix(in srgb, var(--topos-warning) 10%, transparent);
+  background-color: var(--topos-warning-soft);
   color: var(--topos-warning);
 }
 
 .topos-agent-mcp-status-badge.topos-agent-is-pending,
 .topos-agent-mcp-status-badge.topos-agent-is-disabled,
 .topos-agent-mcp-status-badge.topos-agent-is-unknown {
-  background-color: color-mix(in srgb, var(--topos-text-soft) 10%, transparent);
+  background-color: var(--topos-fill);
   color: var(--topos-text-soft);
 }
 

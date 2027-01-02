@@ -25,19 +25,20 @@
 .om-doc.om-doc {
   --ome-bg: var(--topos-bg);
   --ome-fg: var(--topos-text);
-  --ome-muted: var(--topos-fill);
+  /* lies on pictures, so not the see-through --topos-fill */
+  --ome-muted: color-mix(in srgb, var(--topos-text) 6%, var(--topos-bg));
   --ome-muted-fg: var(--topos-text-faint);
   --ome-border: var(--topos-line);
   --ome-accent: var(--topos-ink);
   --ome-danger: var(--topos-danger);
   --ome-agent: var(--topos-brand);
   --ome-spelling: var(--topos-danger);
-  --ome-code-bg: color-mix(in srgb, var(--topos-text) 5%, transparent);
+  --ome-code-bg: var(--topos-fill);
   --ome-callout-note: var(--topos-dot-blue);
-  --ome-callout-tip: var(--topos-dot-green);
+  --ome-callout-tip: var(--topos-success);
   --ome-callout-important: var(--topos-dot-purple);
-  --ome-callout-warning: var(--topos-dot-orange);
-  --ome-callout-caution: var(--topos-dot-red);
+  --ome-callout-warning: var(--topos-warning);
+  --ome-callout-caution: var(--topos-danger);
   --ome-state-hover: var(--topos-hover);
   --ome-state-selected: var(--topos-active);
   --ome-radius: var(--topos-radius-sm);
@@ -56,8 +57,8 @@
   --ome-padding-y: calc(var(--topos-space-4) + var(--topos-note-title-height) + var(--topos-space-3));
 }
 
-/* on the stage the sheet behind the page is the paper */
-.topos-stage .topos-markdown-editor > .ome-root {
+/* the page it is in is the paper: the sheet on the stage, and a dock's own surface in a dock */
+.topos-pane .topos-markdown-editor > .ome-root {
   background-color: transparent;
 }
 

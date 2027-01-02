@@ -8,10 +8,16 @@
   :root {
     color-scheme: light;
 
-    /* Surfaces */
+    /*
+     * Surfaces. What is being read is one sheet of --topos-bg, whatever lies on
+     * it; --topos-bg-side is only what goes around it: the docks, the ribbon,
+     * the tab bar, a page's own sidebar. What is set into either (code, a quiet
+     * card, a track) is --topos-fill, laid over like the interaction states so
+     * that it shows on both; a field or a card that stands out is --topos-bg.
+     */
     --topos-bg: #ffffff;
     --topos-bg-side: #f4f2ee;
-    --topos-fill: #f1efeb;
+    --topos-fill: rgba(64, 42, 8, 0.073);
     --topos-scrim: rgba(30, 24, 16, 0.18);
 
     /* Lines */
@@ -29,13 +35,12 @@
     --topos-ink: #2b2a27;
     --topos-on-ink: #ffffff;
 
-    /* Interaction states, laid over any surface */
+    /* Interaction states, laid over any surface. Hover: under the pointer. Active: chosen, or where the keyboard is. */
     --topos-hover: rgba(40, 32, 24, 0.045);
     --topos-active: rgba(40, 32, 24, 0.075);
     --topos-pressed: rgba(40, 32, 24, 0.09);
-    --topos-selected: #efeeeb;
 
-    /* Brand and meaning */
+    /* Brand and meaning. How something went or stands is one of success, warning and danger; the tints and dots below only tell things apart. */
     --topos-brand: #5b3cc4;
     --topos-brand-accent: #ffd75e;
     --topos-highlight: #ffea8f;
@@ -45,10 +50,12 @@
     --topos-on-new-card: #2b2a27;
     /* the page of a printed document (a PDF), the same in both schemes */
     --topos-paper: #ffffff;
-    --topos-success: #1f8a4c;
-    --topos-warning: #b86e00;
+    --topos-success: #1b7d44;
+    --topos-warning: #a36000;
     --topos-danger: #d23f3f;
     --topos-danger-text: #c03535;
+    --topos-success-soft: #e3f3e6;
+    --topos-warning-soft: #fdebd9;
     --topos-danger-soft: #fde8e6;
 
     /* Card and tag tints, shared with whiteboards */
@@ -169,7 +176,7 @@
 
     --topos-bg: #1e1d1a;
     --topos-bg-side: #141312;
-    --topos-fill: #272523;
+    --topos-fill: rgba(255, 250, 244, 0.05);
     --topos-scrim: rgba(0, 0, 0, 0.5);
 
     --topos-line: #2d2b28;
@@ -187,7 +194,6 @@
     --topos-hover: rgba(255, 255, 255, 0.05);
     --topos-active: rgba(255, 255, 255, 0.08);
     --topos-pressed: rgba(255, 255, 255, 0.11);
-    --topos-selected: #2e2c29;
 
     --topos-brand: #8f72ff;
     --topos-highlight: #594d1c;
@@ -195,6 +201,8 @@
     --topos-warning: #f0b44c;
     --topos-danger: #f07171;
     --topos-danger-text: #f07171;
+    --topos-success-soft: #1f3326;
+    --topos-warning-soft: #3a2c1f;
     --topos-danger-soft: #3a2424;
 
     --topos-tint-gray: #272523;

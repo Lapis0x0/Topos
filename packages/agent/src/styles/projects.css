@@ -307,6 +307,10 @@ button.topos-agent-chat-sidebar-project-conversation:is(:hover, .topos-agent-is-
   color: var(--topos-text);
 }
 
+button.topos-agent-chat-sidebar-project-conversation.topos-agent-is-active {
+  background: var(--topos-active);
+}
+
 .topos-agent-chat-sidebar-project-conversation.topos-agent-is-retrying .topos-agent-chat-sidebar-project-conversation-title {
   opacity: 0.45;
 }
@@ -1022,7 +1026,7 @@ input[type='text'].topos-agent-project-home-conversation-input {
   padding: 14px 16px;
   border: 1px solid var(--topos-line);
   border-radius: 14px;
-  background: var(--topos-bg-side);
+  background: var(--topos-fill);
 }
 
 .topos-agent-project-home-card.topos-agent-is-memory {
@@ -1334,7 +1338,7 @@ label.topos-agent-project-color-custom:not(.topos-agent-is-selected) {
   overflow: hidden;
   border: 1px solid var(--topos-line);
   border-radius: 11px;
-  background: var(--topos-bg-side);
+  background: var(--topos-fill);
 }
 
 .topos-agent-project-card-row {
@@ -1417,7 +1421,7 @@ button.topos-agent-project-agent-trigger {
   padding: 0 12px 0 8px;
   border: 1px solid var(--topos-line);
   border-radius: 11px;
-  background: var(--topos-bg-side);
+  background: var(--topos-fill);
   box-shadow: none;
   color: var(--topos-text);
   cursor: pointer;

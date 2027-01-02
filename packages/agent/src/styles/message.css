@@ -490,7 +490,7 @@ button.topos-agent-toolcall-full-request:hover {
   padding: 8px 12px 6px;
   border: 1px solid var(--topos-line);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--topos-bg-side) 82%, var(--topos-bg));
+  background: var(--topos-fill);
 }
 
 .topos-agent-agent-edit-summary-header {
@@ -606,13 +606,13 @@ button.topos-agent-agent-edit-summary-actions-button:hover {
 
 .topos-agent-agent-edit-summary-badge--create {
   border-color: color-mix(in srgb, var(--topos-success) 24%, transparent);
-  background: color-mix(in srgb, var(--topos-success) 14%, transparent);
+  background: var(--topos-success-soft);
   color: color-mix(in srgb, var(--topos-success) 78%, var(--topos-text));
 }
 
 .topos-agent-agent-edit-summary-badge--delete {
   border-color: color-mix(in srgb, var(--topos-danger) 24%, transparent);
-  background: color-mix(in srgb, var(--topos-danger) 14%, transparent);
+  background: var(--topos-danger-soft);
   color: color-mix(in srgb, var(--topos-danger) 78%, var(--topos-text));
 }
 
@@ -664,7 +664,7 @@ button.topos-agent-agent-edit-summary-actions-button:hover {
   padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--topos-danger) 28%, var(--topos-line));
   border-radius: 12px;
-  background: color-mix(in srgb, var(--topos-bg-side) 88%, var(--topos-bg));
+  background: var(--topos-fill);
 }
 
 .topos-agent-assistant-error-card-header {

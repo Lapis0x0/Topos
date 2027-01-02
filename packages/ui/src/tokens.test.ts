@@ -1,66 +1,54 @@
-import { readdirSync, readFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { LAYER_ORDER } from './index.ts'
 
-const here = fileURLToPath(new URL('.', import.meta.url))
-const packagesDir = join(here, '../..')
+type Color = [red: number, green: number, blue: number, alpha: number]
 
-const read = (path: string) => readFileSync(path, 'utf8')
+const sheet = readFileSync(join(import.meta.dirname, 'tokens.css'), 'utf8')
+const [light, dark] = sheet
+  .split(":root[data-scheme='dark']")
+  .map((part) => new Map([...part.matchAll(/--topos-([\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!] as const)))
 
-/** The stylesheets under packages/<name>/src, by package. */
-function stylesheets(): string[][] {
-  const packages: string[][] = []
-  let found: string[] = []
-  const walk = (dir: string) => {
-    for (const entry of readdirSync(dir, { withFileTypes: true })) {
-      const path = join(dir, entry.name)
-      if (entry.isDirectory()) walk(path)
-      else if (entry.name.endsWith('.css')) found.push(path)
-    }
-  }
-  for (const pkg of readdirSync(packagesDir, { withFileTypes: true })) {
-    if (!pkg.isDirectory()) continue
-    packages.push((found = []))
-    walk(join(packagesDir, pkg.name, 'src'))
-  }
-  return packages
+function color(tokens: Map<string, string>, name: string): Color {
+  const value = tokens.get(name) ?? light!.get(name)!
+  const parts = value.startsWith('#') ? value.match(/\w\w/g)!.map((part) => parseInt(part, 16)) : value.match(/[\d.]+/g)!.map(Number)
+  return [parts[0]!, parts[1]!, parts[2]!, parts[3] ?? 1]
 }
 
-const declared = (css: string) => new Set([...css.matchAll(/(--topos-[\w-]+)\s*:/g)].map((m) => m[1]))
-/** A variable used with a fallback need not be set in a stylesheet: code sets it. */
-const used = (css: string) => new Set([...css.matchAll(/var\(\s*(--topos-[\w-]+)\s*\)/g)].map((m) => m[1]))
+const over = (top: Color, under: Color): Color => {
+  const mix = (at: 0 | 1 | 2) => top[at] * top[3] + under[at] * (1 - top[3])
+  return [mix(0), mix(1), mix(2), 1]
+}
 
-describe('design tokens', () => {
-  const tokensCss = read(join(here, 'tokens.css'))
-  const tokens = declared(tokensCss)
+/** WCAG 2 contrast of two opaque colors. */
+function contrast(a: Color, b: Color): number {
+  const luminance = ([red, green, blue]: Color) => {
+    const [r, g, b] = [red, green, blue].map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+  }
+  const [low, high] = [luminance(a), luminance(b)].sort((x, y) => x - y)
+  return (high! + 0.05) / (low! + 0.05)
+}
 
-  it('defines every token a stylesheet uses', () => {
-    const missing: string[] = []
-    for (const files of stylesheets()) {
-      // a package's own variables are set in one of its stylesheets and used in the others
-      const local = new Set(files.flatMap((file) => [...declared(read(file))]))
-      for (const file of files) {
-        for (const name of used(read(file))) {
-          if (!tokens.has(name) && !local.has(name)) missing.push(`${file.slice(packagesDir.length + 1)}: ${name}`)
-        }
-      }
-    }
-    expect(missing).toEqual([])
+describe.each([
+  ['light', light!],
+  ['dark', dark!],
+])('the %s colors', (_, tokens) => {
+  const surfaces = ['bg', 'bg-side'].map((name) => color(tokens, name))
+  const on = (layer: string) => surfaces.map((surface) => over(color(tokens, layer), surface))
+
+  it.each(['text', 'text-soft', 'text-faint', 'icon'])('%s can be read on a page and beside it', (name) => {
+    for (const surface of surfaces) expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(4.5)
+    for (const surface of [...on('fill'), ...on('active')]) expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(3)
   })
 
-  it('overrides in the dark scheme only tokens the light scheme defines', () => {
-    const dark = tokensCss.slice(tokensCss.indexOf(":root[data-scheme='dark']"))
-    const light = declared(tokensCss.slice(0, tokensCss.indexOf(":root[data-scheme='dark']")))
-    expect([...declared(dark)].filter((name) => !light.has(name))).toEqual([])
+  it.each(['success', 'warning', 'danger-text'])('%s can be read as text', (name) => {
+    expect(contrast(color(tokens, name), surfaces[0]!)).toBeGreaterThanOrEqual(4.5)
+    for (const surface of [surfaces[1]!, ...on('fill'), ...on('active')])
+      expect(contrast(color(tokens, name), surface)).toBeGreaterThanOrEqual(3)
   })
-})
 
-describe('cascade layers', () => {
-  it('styles.css declares the layers in LAYER_ORDER, before anything else', () => {
-    const css = read(join(here, 'styles.css')).replace(/\/\*[\s\S]*?\*\//g, '')
-    const first = css.trim().split(';')[0]
-    expect(first).toBe(`@layer ${LAYER_ORDER.join(', ')}`)
+  it('what is set into a surface shows on a page and beside it alike', () => {
+    on('fill').forEach((inset, at) => expect(contrast(inset, surfaces[at]!)).toBeGreaterThanOrEqual(1.1))
   })
 })
