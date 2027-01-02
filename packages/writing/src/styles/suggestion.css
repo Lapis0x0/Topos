@@ -68,7 +68,7 @@
   }
 
   .topos-writing-suggestion [data-status='complete'] {
-    background: var(--topos-brand);
+    background: var(--topos-ink);
     opacity: 0.9;
   }
 

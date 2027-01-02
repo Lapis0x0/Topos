@@ -3,10 +3,15 @@ import type { Context } from '@topos/cordis'
 import { settingsAddress } from '@topos/core/client'
 import { Completion, COMPLETE, COMPLETE_HOTKEY } from './completion/completion.ts'
 import { Suggestions } from './completion/suggestions.ts'
-import { WRITING_CONFIG } from './config.ts'
+import { readConfig, WRITING_CONFIG } from './config.ts'
 import { activeEditor } from './editors.ts'
 import { writingMessages } from './i18n/index.ts'
 import { OPEN_MODELS } from './notices.ts'
+import { continueWriting } from './quick-ask/continue.ts'
+import { QuickAsk } from './quick-ask/quick-ask.ts'
+import { Rewrites } from './rewrite/rewrites.ts'
+import { selectionCommands, selectionHandlers } from './selection/commands.ts'
+import { selectionToolbar } from './selection/toolbar.ts'
 
 /** Writing with a model inside the editor, of notes and of the cards of a whiteboard. */
 export function writingClient(ctx: Context) {
@@ -16,13 +21,18 @@ export function writingClient(ctx: Context) {
   const suggestions = new Suggestions(ctx)
   const completion = new Completion(ctx, suggestions)
   ctx.effect(() => () => completion.dispose(), 'writing.completion')
+  const rewrites = new Rewrites(ctx)
+  const quickAsk = new QuickAsk(ctx, suggestions, rewrites)
+  const handlers = selectionHandlers(ctx, quickAsk, rewrites)
+  selectionCommands(ctx, handlers)
 
+  const writable = () => activeEditor(ctx)?.state.readOnly === false
   ctx.actions.register({
     id: COMPLETE,
     title: () => ctx.i18n.t('writing.command.complete'),
     group: 'edit',
     hotkey: COMPLETE_HOTKEY,
-    available: () => activeEditor(ctx)?.state.readOnly === false,
+    available: () => readConfig(ctx).completionEnabled && writable(),
     run: () => {
       const view = activeEditor(ctx)
       if (!view) return
@@ -31,11 +41,40 @@ export function writingClient(ctx: Context) {
     },
   })
   ctx.actions.register({
+    id: 'writing.ask',
+    title: () => ctx.i18n.t('writing.command.ask'),
+    group: 'edit',
+    available: () => readConfig(ctx).quickAskEnabled && activeEditor(ctx) !== undefined,
+    run: () => {
+      const view = activeEditor(ctx)
+      if (view) quickAsk.show(view)
+    },
+  })
+  ctx.actions.register({
+    id: 'writing.continue',
+    title: () => ctx.i18n.t('writing.command.continue'),
+    group: 'edit',
+    available: writable,
+    run: () => {
+      const view = activeEditor(ctx)
+      if (view) void continueWriting(ctx, suggestions, view, '')
+    },
+  })
+  ctx.actions.register({
     id: OPEN_MODELS,
     title: () => ctx.i18n.t('writing.command.models'),
     group: 'open',
     run: () => void ctx.workspace.openModal(settingsAddress('models')),
   })
-  ctx.markdown.registerSyntax({ id: 'writing', extensions: [suggestions.extension(), completion.extension()] })
+  ctx.markdown.registerSyntax({
+    id: 'writing',
+    extensions: [
+      suggestions.extension(),
+      completion.extension(),
+      rewrites.extension(),
+      quickAsk.extension(),
+      selectionToolbar(ctx, handlers),
+    ],
+  })
 }
 writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'notifications', 'workspace']

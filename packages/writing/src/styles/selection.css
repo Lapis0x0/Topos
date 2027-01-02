@@ -1,0 +1,88 @@
+/* What floats over an editor, after YOLO's selection-chat.css */
+@layer views {
+  .topos-writing-layer {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: var(--topos-text);
+    font-family: var(--topos-font-sans);
+    font-size: var(--topos-text-md);
+    line-height: var(--topos-leading-ui);
+    pointer-events: none;
+  }
+
+  /* a popover keeps its own display until it is shown, and `hidden` must win over it */
+  .topos-writing-layer[hidden] {
+    display: none;
+  }
+
+  .topos-writing-layer > * {
+    position: absolute;
+    pointer-events: auto;
+  }
+
+  .topos-writing-selection-button {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 14px;
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-float);
+    color: var(--topos-ink);
+    cursor: pointer;
+    animation: topos-writing-pop var(--topos-duration-pop-in) var(--topos-ease-out);
+  }
+
+  .topos-writing-selection-button:hover,
+  .topos-writing-selection-button[aria-expanded='true'] {
+    background: color-mix(in srgb, var(--topos-text) 5%, var(--topos-bg));
+  }
+
+  .topos-writing-selection-menu {
+    min-width: 168px;
+    max-width: 280px;
+  }
+
+  .topos-writing-length-handle {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 16px;
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: ns-resize;
+    touch-action: none;
+  }
+
+  .topos-writing-length-handle::before {
+    content: '';
+    width: 64px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--topos-text-faint) 40%, transparent);
+    transition: background-color var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  .topos-writing-length-handle:hover::before,
+  .topos-writing-length-handle:focus-visible::before,
+  .topos-writing-length[data-phase='resizing'] > .topos-writing-length-handle::before {
+    background: color-mix(in srgb, var(--topos-text-faint) 75%, transparent);
+  }
+
+  @keyframes topos-writing-pop {
+    from {
+      opacity: 0;
+      transform: scale(var(--topos-motion-scale));
+    }
+  }
+}
