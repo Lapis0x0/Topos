@@ -5,6 +5,7 @@ import '@topos/markdown-obsidian/client/styles.css'
 import '@topos/whiteboard/client/styles.css'
 import '@topos/models/client/styles.css'
 import '@topos/agent/client/styles.css'
+import '@topos/writing/client/styles.css'
 import { agentClient } from '@topos/agent/client'
 import { Context } from '@topos/cordis'
 import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
@@ -12,6 +13,7 @@ import { markdownClient } from '@topos/markdown/client'
 import { obsidianMarks, wikilinks } from '@topos/markdown-obsidian/client'
 import { modelsClient } from '@topos/models/client'
 import { whiteboardClient } from '@topos/whiteboard/client'
+import { writingClient } from '@topos/writing/client'
 
 const TOKEN_KEY = 'topos.token'
 
@@ -139,6 +141,7 @@ function start(container: HTMLElement, token: string): void {
   root.use(whiteboardClient)
   root.use(modelsClient)
   root.use(agentClient)
+  root.use(writingClient)
   root.use(clientShell, { container })
 
   window.topos = {

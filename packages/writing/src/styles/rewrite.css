@@ -1,0 +1,198 @@
+/* A rewrite turns the selected text into one surface in the page, after YOLO's selection-rewrite.css */
+@layer views {
+  .topos-writing-surfaces,
+  .topos-writing-rewrite-actions {
+    pointer-events: none;
+  }
+
+  .topos-writing-surface > svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+
+  .topos-writing-surface [data-part='fill'] {
+    fill: color-mix(in srgb, var(--topos-ink) 9%, transparent);
+  }
+
+  .topos-writing-surface [data-part='sheen'] {
+    opacity: 0;
+  }
+
+  .topos-writing-surface stop {
+    stop-color: var(--topos-ink);
+  }
+
+  .topos-writing-surface[data-phase='waiting'] [data-part='sheen'] {
+    opacity: 1;
+  }
+
+  /* the text as it comes, laid over the original it will replace */
+  .topos-writing-surface > [data-part='incoming'] {
+    position: absolute;
+    color: var(--topos-text);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .topos-writing-surface [data-rewrite-incoming] > span {
+    animation: topos-writing-reveal 180ms var(--topos-ease-out) both;
+  }
+
+  @keyframes topos-writing-reveal {
+    from {
+      opacity: 0.2;
+    }
+  }
+
+  .topos-writing-rewrite-covered,
+  .topos-writing-candidate[data-covered] {
+    visibility: hidden;
+  }
+
+  .cm-editor[data-rewrite-caret] .cm-cursorLayer {
+    visibility: hidden;
+  }
+
+  .topos-writing-rewrite-spacer {
+    pointer-events: none;
+  }
+
+  .topos-writing-rewrite-after {
+    position: relative;
+    top: var(--topos-writing-reserve, 0);
+  }
+
+  .topos-writing-rewrite-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  /* a rail along the surface, which the buttons belong to */
+  .topos-writing-rewrite-controls::before {
+    content: '';
+    position: absolute;
+    top: var(--topos-writing-rail-top, 0);
+    left: -6px;
+    width: 2px;
+    height: var(--topos-writing-rail-height, 20px);
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--topos-ink) 55%, transparent);
+  }
+
+  .topos-writing-rewrite-controls[data-row] {
+    flex-direction: row;
+  }
+
+  .topos-writing-rewrite-controls[data-row]::before {
+    display: none;
+  }
+
+  .topos-writing-rewrite-controls > button {
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-raised);
+    color: var(--topos-text-soft);
+    cursor: pointer;
+    transition: background-color var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  .topos-writing-rewrite-controls > button:hover,
+  .topos-writing-rewrite-controls > button[aria-pressed='true'] {
+    background: color-mix(in srgb, var(--topos-text) 8%, var(--topos-bg));
+  }
+
+  .topos-writing-rewrite-controls svg {
+    fill: none;
+    stroke: currentcolor;
+    stroke-width: 2.25;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .topos-writing-rewrite-controls > [data-do='accept'] {
+    color: var(--topos-success);
+  }
+
+  .topos-writing-rewrite-controls > [data-do='reject'] {
+    color: var(--topos-danger-text);
+  }
+
+  .topos-writing-length {
+    width: 64px;
+    height: 16px;
+    transform: translateY(-50%);
+    pointer-events: auto;
+  }
+
+  .topos-writing-length:is([data-phase='waiting'], [data-phase='streaming'], [data-phase='settling']) {
+    display: none;
+  }
+
+  .topos-writing-length > [data-part='readout'] {
+    position: absolute;
+    bottom: 18px;
+    left: 50%;
+    padding: 4px 9px;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-tooltip-bg);
+    color: var(--topos-tooltip-text);
+    font-family: var(--topos-font-sans);
+    font-size: var(--topos-text-xs);
+    line-height: 16px;
+    white-space: nowrap;
+    opacity: 0;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+
+  .topos-writing-length:is([data-phase='resizing'], :hover, :focus-within) > [data-part='readout'] {
+    opacity: 1;
+  }
+
+  /* where a shorter text would end */
+  .topos-writing-length[data-shorter]::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 50%;
+    width: var(--topos-writing-guide, 0);
+    border-top: 1px dashed color-mix(in srgb, var(--topos-ink) 60%, transparent);
+    transform: translateX(-50%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-writing-surface [data-part='sheen'] {
+      display: none;
+    }
+  }
+}
+
+/* The new text in the place of the old, as the note around it reads. Not in a layer: what it undoes is the
+   stylesheet of rendered Markdown, which is in none. */
+.topos-writing-candidate.om-doc {
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+
+.topos-writing-candidate:not(.om-doc) {
+  white-space: pre-wrap;
+}
+
+.topos-writing-candidate[data-whole] > :last-child {
+  margin-bottom: 0;
+}
+
+.topos-writing-candidate[data-whole] > :first-child {
+  margin-top: 0;
+}

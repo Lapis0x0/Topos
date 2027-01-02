@@ -1,0 +1,381 @@
+/* The Quick Ask window, after YOLO's quick-ask.css */
+@layer views {
+  .topos-writing-panel-frame {
+    display: flex;
+    animation: topos-writing-pop var(--topos-duration-pop-in) var(--topos-ease-out);
+  }
+
+  /* to the corner once something is asked; not while it is dragged */
+  .topos-writing-panel-frame[data-docked] {
+    transition:
+      left var(--topos-duration-enter) var(--topos-ease-out),
+      top var(--topos-duration-enter) var(--topos-ease-out);
+  }
+
+  .topos-writing-panel {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-dialog);
+  }
+
+  .topos-writing-panel[data-filled] {
+    max-height: min(500px, 70vh);
+  }
+
+  [data-sized] > .topos-writing-panel[data-filled] {
+    max-height: none;
+  }
+
+  .topos-writing-panel-grip {
+    position: absolute;
+    top: 0;
+    right: 36px;
+    left: 36px;
+    display: grid;
+    justify-items: center;
+    height: 12px;
+    padding-top: 4px;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  .topos-writing-panel-grip::before {
+    content: '';
+    width: 48px;
+    height: 4px;
+    border-radius: 2px;
+    background: color-mix(in srgb, var(--topos-text-faint) 30%, transparent);
+  }
+
+  .topos-writing-panel-grip:hover::before {
+    background: color-mix(in srgb, var(--topos-text-faint) 60%, transparent);
+  }
+
+  .topos-writing-panel-button {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: none;
+    color: var(--topos-icon);
+    cursor: pointer;
+  }
+
+  .topos-writing-panel-button:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  .topos-writing-panel > .topos-tooltip-anchor {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .topos-writing-messages {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: var(--topos-space-3);
+    min-height: 0;
+    margin-top: 16px;
+    padding: var(--topos-space-3) var(--topos-space-4) var(--topos-space-2);
+    overflow-y: auto;
+    outline: none;
+    user-select: text;
+  }
+
+  .topos-writing-question {
+    align-self: flex-end;
+    max-width: 85%;
+    margin-right: 12px;
+    padding: 6px 12px;
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-fill);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .topos-writing-answer-actions {
+    display: flex;
+    gap: 2px;
+    margin: 4px 0 0 -5px;
+  }
+
+  .topos-writing-thinking {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    animation: topos-writing-waiting 1.6s ease-in-out infinite;
+  }
+
+  .topos-writing-failure {
+    color: var(--topos-danger-text);
+    font-size: var(--topos-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  .topos-writing-composer {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 10px 8px 14px;
+  }
+
+  .topos-writing-panel[data-filled] > .topos-writing-composer {
+    padding-top: 6px;
+  }
+
+  [data-sized] > .topos-writing-panel:not([data-filled]) > .topos-writing-composer {
+    flex: 1;
+  }
+
+  .topos-writing-composer > textarea {
+    flex: 1 0 auto;
+    max-height: 200px;
+    margin-right: 24px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    box-shadow: none;
+    color: var(--topos-text);
+    font: inherit;
+    line-height: 1.6;
+    resize: none;
+  }
+
+  .topos-writing-panel[data-filled] textarea {
+    margin-right: 0;
+  }
+
+  .topos-writing-composer > textarea::placeholder {
+    color: var(--topos-text-faint);
+    opacity: 0.85;
+  }
+
+  .topos-writing-about {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    align-self: flex-start;
+    max-width: calc(100% - 28px);
+    padding: 2px 4px 2px 8px;
+    border-radius: var(--topos-radius-sm);
+    background: var(--topos-fill);
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-xs);
+    line-height: 22px;
+  }
+
+  .topos-writing-about-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-writing-about-lines {
+    flex: none;
+    padding-right: 4px;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-writing-about .topos-writing-panel-button {
+    width: 18px;
+    height: 18px;
+  }
+
+  .topos-writing-no-model {
+    display: flex;
+    gap: var(--topos-space-2);
+    align-items: center;
+    justify-content: space-between;
+    color: var(--topos-text-soft);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-writing-toolbar {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+  }
+
+  .topos-writing-toolbar-space {
+    flex: 1;
+  }
+
+  .topos-writing-mode {
+    display: flex;
+    gap: 2px;
+    align-items: center;
+    margin-left: -6px;
+    padding: 0 6px;
+    border-radius: var(--topos-radius-sm);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-writing-mode:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-writing-mode > select {
+    height: 26px;
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    appearance: none;
+    cursor: pointer;
+  }
+
+  .topos-writing-mode:focus-within {
+    box-shadow: var(--topos-focus-ring);
+  }
+
+  .topos-writing-send {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    margin-left: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 13px;
+    background: var(--topos-ink);
+    color: var(--topos-on-ink);
+    cursor: pointer;
+  }
+
+  .topos-writing-send:disabled {
+    opacity: 0.3;
+    cursor: default;
+  }
+
+  /* The presets of continuing: under the window, and no part of its height */
+  .topos-writing-presets {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    min-width: 200px;
+    max-width: 320px;
+    max-height: 300px;
+    padding: 4px;
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-float);
+    overflow-y: auto;
+  }
+
+  .topos-writing-presets[data-above] {
+    top: auto;
+    bottom: calc(100% + 6px);
+  }
+
+  .topos-writing-presets > button {
+    display: flex;
+    flex: none;
+    gap: 8px;
+    align-items: center;
+    height: 28px;
+    padding: 0 8px;
+    border: 0;
+    border-radius: var(--topos-radius-sm);
+    background: none;
+    color: var(--topos-text);
+    font-size: var(--topos-text-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .topos-writing-presets > button:is(:hover, :focus-visible) {
+    background: var(--topos-hover);
+  }
+
+  .topos-writing-presets > button > svg {
+    color: var(--topos-icon);
+  }
+
+  .topos-writing-resize {
+    position: absolute;
+    touch-action: none;
+  }
+
+  .topos-writing-resize[data-edge='right'] {
+    top: 12px;
+    right: -2px;
+    bottom: 12px;
+    width: 6px;
+    cursor: ew-resize;
+  }
+
+  .topos-writing-resize[data-edge='bottom'] {
+    right: 12px;
+    bottom: -2px;
+    left: 0;
+    height: 6px;
+    cursor: ns-resize;
+  }
+
+  .topos-writing-resize[data-edge='corner'] {
+    right: -2px;
+    bottom: -2px;
+    width: 14px;
+    height: 14px;
+    cursor: nwse-resize;
+  }
+
+  /* What the question is about, while the focus is in the question */
+  .topos-writing-asked {
+    background: color-mix(in srgb, var(--topos-ink) 14%, transparent);
+  }
+
+  .topos-writing-asked[data-busy] {
+    animation: topos-writing-busy 1.6s ease-in-out infinite;
+  }
+
+  @keyframes topos-writing-busy {
+    50% {
+      background: color-mix(in srgb, var(--topos-ink) 6%, transparent);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-writing-asked[data-busy],
+    .topos-writing-thinking {
+      animation: none;
+    }
+  }
+}
+
+/* Not in a layer: what it undoes is the stylesheet of rendered Markdown, which is in none. */
+.topos-writing-rendered.om-doc {
+  background: none;
+  font-family: inherit;
+  font-size: var(--topos-text-md);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.topos-writing-rendered > :last-child {
+  margin-bottom: 0;
+}
+
+.topos-writing-rendered > :first-child {
+  margin-top: 0;
+}
