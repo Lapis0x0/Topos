@@ -1,4 +1,4 @@
-import type { SerializedEditorState } from 'lexical'
+import { plainTextToEditorState } from './chat-input/utils/plain-text-to-editor-state.ts'
 import { SquareTerminal } from '../../platform/icons.tsx'
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 
@@ -100,42 +100,6 @@ export const handleVisiblePresentedCliDraft = ({
   onHandled(presentedDraft)
   return true
 }
-
-const plainTextToEditorState = (text: string): SerializedEditorState =>
-  ({
-    root: {
-      children: [
-        {
-          children: text.split('\n').flatMap((line, index) => [
-            ...(index > 0 ? [{ type: 'linebreak', version: 1 }] : []),
-            ...(line
-              ? [
-                  {
-                    detail: 0,
-                    format: 0,
-                    mode: 'normal',
-                    style: '',
-                    text: line,
-                    type: 'text',
-                    version: 1,
-                  },
-                ]
-              : []),
-          ]),
-          direction: null,
-          format: '',
-          indent: 0,
-          type: 'paragraph',
-          version: 1,
-        },
-      ],
-      direction: null,
-      format: '',
-      indent: 0,
-      type: 'root',
-      version: 1,
-    },
-  }) as unknown as SerializedEditorState
 
 const getPromptContentText = (promptContent: ChatUserMessage['promptContent']): string => {
   if (!promptContent) return ''
