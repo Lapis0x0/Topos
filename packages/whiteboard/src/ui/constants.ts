@@ -307,6 +307,9 @@ export const TITLE_BLOCK_WORLD_PADDING = { x: 12, y: 8 } as const
  * the GPU scene and the overview canvas draw a card with too. */
 export const CARD_RADIUS = 10
 
+/** How a PDF page is shown in a dark theme: root.css's filter. */
+export const PDF_DARK_FILTER = 'invert(0.85) hue-rotate(180deg)'
+
 /** A spread's sheet's: square, a page of paper (styles/cards/spread.css). */
 export const SHEET_RADIUS = 0
 

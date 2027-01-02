@@ -1,6 +1,7 @@
 /* --- the board's own look ---------------------------------------------------
- * A card is a sheet on a desk: the desk is the darker of the two background
- * colours and the card the lighter one, in both schemes.
+ * The board is the same surface as the page header above it. In the light
+ * scheme a card is as white as the board, and its line alone sets it off; in
+ * the dark one, where a line shows less, a card is also a step lighter.
  *
  * Registered as colours so that what a canvas reads back from them
  * (ui/canvas/overviewLayer.ts's palette) is a resolved colour rather than the
@@ -23,6 +24,20 @@
   initial-value: transparent;
 }
 
+/* Written on the world layer as a zoom settles (ui/canvas/cameraController.ts). Not
+ * inherited, so that only the cards, which ask for it, take it. */
+@property --topos-whiteboard-card-stroke-width {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 1px;
+}
+
+@property --topos-whiteboard-card-stroke {
+  syntax: '<color>';
+  inherits: false;
+  initial-value: transparent;
+}
+
 .topos-whiteboard-root {
   position: relative;
   width: 100%;
@@ -31,9 +46,12 @@
   /* What marks the thing being worked on: selection rings, guides, handles. */
   --topos-whiteboard-accent: var(--topos-ink);
   --topos-whiteboard-marked: var(--topos-brand);
-  --topos-whiteboard-board-background: var(--topos-bg-side);
+  --topos-whiteboard-board-background: var(--topos-bg);
   --topos-whiteboard-card-background: var(--topos-bg);
-  --topos-whiteboard-card-border: color-mix(in srgb, var(--topos-text) 9%, transparent);
+  --topos-whiteboard-card-border: color-mix(in srgb, var(--topos-text) 18%, transparent);
+  /* A PDF page in the dark scheme: inverted to the card's background. The
+   * pictures of pages are made with the same (PDF_DARK_FILTER). */
+  --topos-whiteboard-pdf-dark-filter: invert(0.85) hue-rotate(180deg);
   /* A card's content inset and type size: the preview, the editor, and
    * every placeholder that stands where a card's first line goes share them,
    * so clicking into a card or watching it fill does not move its text. */
@@ -59,6 +77,11 @@
   --topos-whiteboard-color-5: var(--topos-dot-cyan);
   --topos-whiteboard-color-6: var(--topos-dot-purple);
   --topos-whiteboard-color: var(--topos-dot-gray);
+}
+
+[data-scheme='dark'] .topos-whiteboard-root {
+  --topos-whiteboard-card-background: color-mix(in srgb, var(--topos-text) 4%, var(--topos-bg));
+  --topos-whiteboard-card-border: color-mix(in srgb, var(--topos-text) 14%, transparent);
 }
 
 .topos-whiteboard-color-1 {

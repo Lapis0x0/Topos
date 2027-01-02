@@ -12,6 +12,7 @@
 
 import type { PdfDocument, PdfHost, PdfPage } from '../../platform/types.ts'
 import type { PictureStore } from '../../stores/pictureStore.ts'
+import { PDF_DARK_FILTER } from '../constants.ts'
 import type { PageFrame } from '../pdf/annotationGeometry.ts'
 import type { PdfDrawClient, PdfDrawQueue } from '../pdf/drawQueue.ts'
 
@@ -69,9 +70,7 @@ const frames = new WeakMap<object, PageFrame>()
 export class PdfPages implements PictureSource {
   readonly id = 'pdf' as const
   readonly label = 'pdf thumbnail'
-  /** The filter the stylesheet puts on a page in a dark theme
-   * (styles/pdf/card.css). */
-  readonly darkFilter = 'invert(0.88) hue-rotate(180deg)'
+  readonly darkFilter = PDF_DARK_FILTER
   readonly store: PictureStore
   readonly turn: PictureTurn
   private readonly documents = new Map<string, OpenDocument>()
