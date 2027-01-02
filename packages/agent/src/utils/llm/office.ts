@@ -1,6 +1,6 @@
 import { type MentionableOffice } from '../../types/mentionable.ts'
 import { uint8ArrayToBase64 } from '../base64.ts'
-import { type OfficeDocumentKind, parseOfficeDocument } from '../office/index.ts'
+import type { OfficeDocumentKind } from '../office/index.ts'
 
 export const OFFICE_UPLOAD_MAX_BYTES = 10 * 1024 * 1024
 
@@ -23,6 +23,8 @@ export async function fileToMentionableOffice(file: File): Promise<MentionableOf
 
   const buf = await file.arrayBuffer()
   const bytes = new Uint8Array(buf)
+  // what reads these files is large, and most conversations have none
+  const { parseOfficeDocument } = await import('../office/index.ts')
   const parsed = await parseOfficeDocument(bytes, kind)
 
   return {
