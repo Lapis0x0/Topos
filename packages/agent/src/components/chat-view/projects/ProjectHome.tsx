@@ -144,7 +144,7 @@ export function ProjectHomeHeader({
                   onClick: onOpenSettings,
                 },
               ],
-              event,
+              event.currentTarget,
             )
           }}
         >

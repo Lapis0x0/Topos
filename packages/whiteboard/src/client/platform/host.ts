@@ -53,7 +53,7 @@ export function createBoardHost(ctx: Context): BoardHost {
       createMarkdownRenderer: () => createRenderer(ctx, board),
       createMarkdownContentView: (options) => createContentView(ctx, options, board),
       createMarkdownEditor: (options) => createCardEditor(ctx, options),
-      showMenu: (event, items) => {
+      showMenu: (at, items) => {
         const entries = items.map((item, i): MenuEntry =>
           item.kind === 'separator'
             ? { kind: 'separator' }
@@ -65,7 +65,7 @@ export function createBoardHost(ctx: Context): BoardHost {
                 run: () => void item.onSelect(),
               },
         )
-        ctx.actions.showEntries(ctx.i18n.t('whiteboard.menu.label'), entries, { x: event.clientX, y: event.clientY })
+        ctx.actions.showEntries(ctx.i18n.t('whiteboard.menu.label'), entries, at)
       },
       resolveDropEntries: (event) => {
         const data = event.dataTransfer?.getData(ADDRESSES_MIME)

@@ -17,6 +17,7 @@ export {
   type TextFieldProps,
 } from './Field.tsx'
 export { Icon, iconNames, iconPath, type IconName, type IconProps, type IconSource } from './Icon.tsx'
+export { enterTopLayer, layerRoot, topModal, useLayer, useModal, useTopModal, type Anchor } from './layer.ts'
 export { Logo, LOGO_CARDS } from './Logo.tsx'
 export { Menu, type MenuEntry, type MenuProps } from './Menu.tsx'
 export {

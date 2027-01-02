@@ -1,19 +1,16 @@
 import { ChevronRight } from '../../platform/icons.tsx'
 import { Scope } from '../../platform/app.ts'
-import { type ReactNode, createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type ReactNode, type RefObject, createContext, useContext, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { layerRoot, useLayer, type Anchor } from '@topos/ui'
 
 import { useApp } from '../../contexts/app-context.tsx'
-import { getNodeBody, getNodeDocument, getNodeWindow } from '../../utils/dom/window-context.ts'
+import { getNodeDocument, getNodeWindow } from '../../utils/dom/window-context.ts'
 
-/** 菜单离视口边缘至少留这么多 */
-const VIEWPORT_INSET = 8
 /** 没有指针坐标时，菜单与锚点元素的间距 */
 const ANCHOR_GAP = 6
-/** 二级菜单与一级菜单边缘重叠一点，指针移过去不会落到缝里 */
-const SUBMENU_OVERLAP = 3
-/** 菜单的内边距加边框：二级菜单的第一项与触发它的那一项对齐 */
-const SUBMENU_TOP_OFFSET = 5
+/** 菜单的内边距加边框是 5px：二级菜单盖住一级菜单的边缘 3px，指针移过去不会落到缝里；它的第一项与触发它的那一项对齐 */
+const SUBMENU_OFFSET = { mainAxis: 2, crossAxis: -5 }
 const SUBMENU_OPEN_DELAY_MS = 80
 /** 指针斜着移向二级菜单时会划过别的项，等一会儿再收 */
 const SUBMENU_CLOSE_DELAY_MS = 250
@@ -82,52 +79,6 @@ export function navigateContextMenu(menu: HTMLElement, key: 'ArrowUp' | 'ArrowDo
   items[nextIndex]?.focus({ preventScroll: true })
 }
 
-/**
- * 越界钳制，基准是视口。anchorMode 'anchor'（没有指针坐标，锚点取元素底部）
- * 在下方放不下时整体翻到元素上方；'pointer'（右键）保持锚在点击处，只钳制
- * 不翻转。
- */
-export function clampContextMenuPosition(params: {
-  position: { top: number; left: number }
-  menuSize: { width: number; height: number }
-  viewport: { width: number; height: number }
-  anchorMode: 'pointer' | 'anchor'
-  cardTop: number | null
-}): { top: number; left: number } {
-  const { position, menuSize, viewport, anchorMode, cardTop } = params
-  const maxLeft = Math.max(VIEWPORT_INSET, viewport.width - menuSize.width - VIEWPORT_INSET)
-  const maxTop = Math.max(VIEWPORT_INSET, viewport.height - menuSize.height - VIEWPORT_INSET)
-  let nextTop = position.top
-  if (anchorMode === 'anchor' && cardTop !== null && position.top + menuSize.height > viewport.height) {
-    nextTop = Math.max(VIEWPORT_INSET, cardTop - menuSize.height - ANCHOR_GAP)
-  }
-  const nextLeft = Math.min(Math.max(VIEWPORT_INSET, position.left), maxLeft)
-  nextTop = Math.min(Math.max(VIEWPORT_INSET, nextTop), maxTop)
-  return { top: nextTop, left: nextLeft }
-}
-
-/**
- * 二级菜单放在一级菜单右侧、与触发项齐平；右边放不下翻到左侧。都放不下（窄屏）
- * 就钳进视口，盖住一级菜单的一部分。
- */
-export function placeSubmenu(params: {
-  menu: { left: number; right: number }
-  triggerTop: number
-  size: { width: number; height: number }
-  viewport: { width: number; height: number }
-}): { top: number; left: number } {
-  const { menu, triggerTop, size, viewport } = params
-  const maxLeft = viewport.width - size.width - VIEWPORT_INSET
-  const maxTop = viewport.height - size.height - VIEWPORT_INSET
-  const right = menu.right - SUBMENU_OVERLAP
-  const left = menu.left - size.width + SUBMENU_OVERLAP
-  const preferred = right <= maxLeft || left < VIEWPORT_INSET ? right : left
-  return {
-    top: Math.max(VIEWPORT_INSET, Math.min(triggerTop - SUBMENU_TOP_OFFSET, maxTop)),
-    left: Math.max(VIEWPORT_INSET, Math.min(preferred, maxLeft)),
-  }
-}
-
 type SubmenuController = {
   /** 菜单和二级菜单共同的容器，二级菜单 Portal 到这里 */
   layer: HTMLElement | null
@@ -143,15 +94,8 @@ const SubmenuContext = createContext<SubmenuController | null>(null)
 /** 二级菜单里的项不参与收起二级菜单 */
 const InSubmenuContext = createContext(false)
 
-const anchorPosition = ({ element, pointer }: ContextMenuAnchor) => {
-  if (pointer) return { top: pointer.y, left: pointer.x }
-  const rect = element.getBoundingClientRect()
-  return { top: rect.bottom + ANCHOR_GAP, left: rect.left }
-}
-
 /**
- * 侧边栏的右键 / ⋯ 菜单外壳：Portal 到锚点所在窗口的 <body>（侧边栏是滚动
- * 容器，留在里面会被裁剪），按视口坐标定位；打开期间压一层 keymap scope，
+ * 侧边栏的右键 / ⋯ 菜单外壳：打开期间压一层 keymap scope，
  * 点菜单外、滚动时关闭。
  */
 export function ContextMenu({
@@ -175,28 +119,15 @@ export function ContextMenu({
   const submenuTimerRef = useRef<(() => void) | null>(null)
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
-  // 宽高随内容自适应，挂载后才量得出来：先放在锚点处，量完在绘制前钳进视口
-  const [position, setPosition] = useState(() => anchorPosition(anchor))
+  const { element, pointer } = anchor
+  const at = useMemo<Anchor>(() => (pointer ? { target: element, clientX: pointer.x, clientY: pointer.y } : element), [element, pointer])
+  useLayer(menuRef, at, 'bottom-start', pointer ? 0 : ANCHOR_GAP)
 
-  useLayoutEffect(() => {
-    const menu = menuRef.current
-    if (!menu) return
-    const ownerWindow = getNodeWindow(menu)
-    const next = clampContextMenuPosition({
-      position: anchorPosition(anchor),
-      // offset 尺寸不含打开动画的缩放
-      menuSize: { width: menu.offsetWidth, height: menu.offsetHeight },
-      viewport: {
-        width: ownerWindow.innerWidth,
-        height: ownerWindow.innerHeight,
-      },
-      anchorMode: anchor.pointer ? 'pointer' : 'anchor',
-      cardTop: anchor.element.getBoundingClientRect().top,
-    })
-    setPosition((current) => (current.top === next.top && current.left === next.left ? current : next))
-  }, [anchor])
-
+  const returnFocusRef = useRef<HTMLElement | null>(null)
   useEffect(() => {
+    const before = document.activeElement
+    // Safari 点按钮不给焦点，这时还给锚点
+    if (!menuRef.current?.contains(before)) returnFocusRef.current = before === document.body ? anchor.element : (before as HTMLElement)
     menuRef.current?.focus({ preventScroll: true })
   }, [anchor])
 
@@ -230,7 +161,10 @@ export function ContextMenu({
   useEffect(() => {
     const scope = new Scope()
     registerContextMenuKeys(scope, {
-      onEscape: () => onCloseRef.current('escape'),
+      onEscape: () => {
+        returnFocusRef.current?.focus({ preventScroll: true })
+        onCloseRef.current('escape')
+      },
       // 焦点在二级菜单里就在二级菜单里移动
       onMove: (key) => {
         const active = layerRef.current?.ownerDocument.activeElement
@@ -299,7 +233,6 @@ export function ContextMenu({
       <div
         ref={menuRef}
         className="topos-agent-chat-list-ctx-menu topos-agent-is-open"
-        style={position}
         role="menu"
         tabIndex={-1}
         // 不用 aria-label：Obsidian 会把它显示成悬停提示
@@ -311,7 +244,7 @@ export function ContextMenu({
         <SubmenuContext.Provider value={submenus}>{children}</SubmenuContext.Provider>
       </div>
     </div>,
-    getNodeBody(anchor.element),
+    layerRoot(anchor.element),
   )
 }
 
@@ -360,40 +293,13 @@ export function ContextSubmenu({ icon, label, children }: { icon: ReactNode; lab
   const submenuRef = useRef<HTMLDivElement>(null)
   /** 键盘展开的才把焦点移进去 */
   const focusOnOpenRef = useRef(false)
-  const [position, setPosition] = useState<{
-    top: number
-    left: number
-  } | null>(null)
   const open = submenus?.openId === id
 
-  useLayoutEffect(() => {
-    const trigger = triggerRef.current
-    const submenu = submenuRef.current
-    const menu = trigger?.closest<HTMLElement>('[role="menu"]')
-    if (!open || !trigger || !submenu || !menu) {
-      setPosition(null)
-      return
-    }
-    const ownerWindow = getNodeWindow(submenu)
-    setPosition(
-      placeSubmenu({
-        menu: menu.getBoundingClientRect(),
-        triggerTop: trigger.getBoundingClientRect().top,
-        size: { width: submenu.offsetWidth, height: submenu.offsetHeight },
-        viewport: {
-          width: ownerWindow.innerWidth,
-          height: ownerWindow.innerHeight,
-        },
-      }),
-    )
-  }, [open])
-
-  // 量好位置、变为可见之后才能接住焦点
   useEffect(() => {
-    if (!position || !focusOnOpenRef.current || !submenuRef.current) return
+    if (!open || !focusOnOpenRef.current || !submenuRef.current) return
     focusOnOpenRef.current = false
     navigateContextMenu(submenuRef.current, 'Home')
-  }, [position])
+  }, [open])
 
   return (
     <>
@@ -424,19 +330,40 @@ export function ContextSubmenu({ icon, label, children }: { icon: ReactNode; lab
       </button>
       {open && submenus.layer
         ? createPortal(
-            <div
-              ref={submenuRef}
-              className="topos-agent-chat-list-ctx-menu topos-agent-is-open"
-              style={position ?? { top: 0, left: 0, visibility: 'hidden' }}
-              role="menu"
-              aria-labelledby={id}
-              onPointerEnter={submenus.cancelSchedule}
-            >
-              <InSubmenuContext.Provider value={true}>{children}</InSubmenuContext.Provider>
-            </div>,
+            <SubmenuSurface ref={submenuRef} trigger={triggerRef.current!} labelledBy={id} onPointerEnter={submenus.cancelSchedule}>
+              {children}
+            </SubmenuSurface>,
             submenus.layer,
           )
         : null}
     </>
+  )
+}
+
+/** 在触发项右侧，放不下翻到左侧；都放不下（窄屏）就钳进视口，盖住一级菜单的一部分 */
+function SubmenuSurface({
+  ref,
+  trigger,
+  labelledBy,
+  onPointerEnter,
+  children,
+}: {
+  ref: RefObject<HTMLDivElement | null>
+  trigger: HTMLElement
+  labelledBy: string
+  onPointerEnter: () => void
+  children: ReactNode
+}) {
+  useLayer(ref, trigger, 'right-start', SUBMENU_OFFSET)
+  return (
+    <div
+      ref={ref}
+      className="topos-agent-chat-list-ctx-menu topos-agent-is-open"
+      role="menu"
+      aria-labelledby={labelledBy}
+      onPointerEnter={onPointerEnter}
+    >
+      <InSubmenuContext.Provider value={true}>{children}</InSubmenuContext.Provider>
+    </div>
   )
 }

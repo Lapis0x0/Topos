@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
+import { useModal } from './layer.ts'
 import { useExitAnimation } from './motion.ts'
 
 export interface DialogProps {
@@ -21,28 +22,10 @@ export function Dialog({ title, children, actions, onClose, width = 'default' }:
   const ref = useRef<HTMLDialogElement>(null)
   const titleId = useId()
   useExitAnimation(ref, { size: 'panel', modal: true })
-
-  useEffect(() => {
-    const dialog = ref.current
-    if (dialog && !dialog.open) dialog.showModal()
-    return () => dialog?.close()
-  }, [])
+  const modal = useModal(ref, onClose)
 
   return (
-    <dialog
-      ref={ref}
-      className="topos-dialog"
-      data-width={width}
-      aria-labelledby={titleId}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-      onClick={(event) => {
-        // A click on the backdrop lands on the dialog element itself.
-        if (event.target === ref.current) onClose()
-      }}
-    >
+    <dialog ref={ref} className="topos-dialog" data-width={width} aria-labelledby={titleId} {...modal}>
       <h2 id={titleId} className="topos-dialog-title">
         {title}
       </h2>

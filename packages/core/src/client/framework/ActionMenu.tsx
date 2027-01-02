@@ -13,15 +13,15 @@ export function ActionMenuHost() {
   const state = useObservable(ctx.actions.menu)
   useObservable(ctx.actions.list)
   if (!state) return null
-  const at = { x: state.x, y: state.y }
+  const { at, id } = state
   // each menu is one of its own: a second one opened over the first starts afresh
   if (state.entries) {
-    return <Menu key={`${at.x},${at.y}`} label={state.label} entries={state.entries} at={at} onClose={() => ctx.actions.closeMenu()} />
+    return <Menu key={id} label={state.label} entries={state.entries} at={at} onClose={() => ctx.actions.closeMenu()} />
   }
   const entries = actionEntries(ctx, state.targets)
   if (entries.length === 0) return null
   if (state.targets.length > 1) entries.unshift({ kind: 'heading', label: t('core.actions.selected', { count: state.targets.length }) })
-  return <Menu label={t('core.actions.menu')} entries={entries} at={at} onClose={() => ctx.actions.closeMenu()} />
+  return <Menu key={id} label={t('core.actions.menu')} entries={entries} at={at} onClose={() => ctx.actions.closeMenu()} />
 }
 
 /** The actions that apply to `targets` as menu entries, their groups set apart. */
@@ -72,10 +72,7 @@ export function HeaderActions({ ctx, address, before }: { ctx: Context; address:
           icon="more"
           size="sm"
           label={t('core.actions.more')}
-          onClick={(event) => {
-            const box = event.currentTarget.getBoundingClientRect()
-            ctx.actions.showMenu([address], { x: box.left, y: box.bottom + 4 })
-          }}
+          onClick={(event) => ctx.actions.showMenu([address], event.currentTarget)}
         />
       )}
     </span>

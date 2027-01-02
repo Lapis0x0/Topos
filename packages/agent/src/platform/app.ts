@@ -1,3 +1,4 @@
+import { topModal, type Anchor } from '@topos/ui'
 import type { Modals } from './modals.ts'
 import type { CurrentFileViewState } from '../types/mentionable.ts'
 import { basename, dirname, extname, stem, type LocationTarget } from './paths.ts'
@@ -103,7 +104,7 @@ export interface App {
   workspace: AppWorkspace
   keymap: Keymap
   notice(message: string): void
-  showMenu(items: readonly MenuItem[], at: { clientX: number; clientY: number }): void
+  showMenu(items: readonly MenuItem[], at: Anchor): void
   /** Dialogs over the chat. */
   modals: Modals
   confirm(options: { title: string; message: string; ctaText?: string }): Promise<boolean>
@@ -152,22 +153,22 @@ export class Scope {
   }
 }
 
-/** The scopes in force, the last one pushed first. */
+/** The scopes in force, the last one pushed first. One behind a dialog opened since hears nothing. */
 export class Keymap {
-  private readonly scopes: Scope[] = []
+  private readonly scopes: { scope: Scope; modal: HTMLDialogElement | null }[] = []
 
   pushScope(scope: Scope): void {
-    this.scopes.push(scope)
+    this.scopes.push({ scope, modal: topModal() })
   }
 
   popScope(scope: Scope): void {
-    const index = this.scopes.lastIndexOf(scope)
+    const index = this.scopes.findLastIndex((pushed) => pushed.scope === scope)
     if (index >= 0) this.scopes.splice(index, 1)
   }
 
   handle(event: KeyboardEvent): void {
     if (event.isComposing) return
-    const scope = this.scopes.at(-1)
+    const scope = this.scopes.findLast(({ modal }) => modal === topModal())?.scope
     if (!scope?.handle(event)) return
     event.preventDefault()
     event.stopPropagation()

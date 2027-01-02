@@ -47,7 +47,7 @@ import {
   resolveChatListSearchKeyboardAction,
   splitTitleForMiddleTruncation,
 } from './ChatHistoryList.tsx'
-import { clampContextMenuPosition, navigateContextMenu, placeSubmenu, registerContextMenuKeys } from './ContextMenu.tsx'
+import { navigateContextMenu, registerContextMenuKeys } from './ContextMenu.tsx'
 import { handleSidebarSearchKeyDown } from './sidebar/SidebarSearch.tsx'
 import { resolveDeleteConfirmation } from './useDeleteConfirmation.ts'
 
@@ -391,69 +391,6 @@ describe('ChatHistoryList', () => {
   })
 })
 
-describe('clampContextMenuPosition', () => {
-  const viewport = { width: 1000, height: 800 }
-
-  it('leaves an in-bounds position untouched', () => {
-    const result = clampContextMenuPosition({
-      position: { top: 100, left: 100 },
-      menuSize: { width: 200, height: 150 },
-      viewport,
-      anchorMode: 'pointer',
-      cardTop: null,
-    })
-    expect(result).toEqual({ top: 100, left: 100 })
-  })
-
-  it('clamps the left edge against the viewport when the menu would overflow the right side (not the narrow parent popover)', () => {
-    // 母弹层本身可能只有几百 px 宽，但这里给的 viewport 明显更宽——断言钳制
-    // 只看 viewport，不会被一个更窄的母弹层提前夹住。
-    const result = clampContextMenuPosition({
-      position: { top: 100, left: 950 },
-      menuSize: { width: 200, height: 150 },
-      viewport,
-      anchorMode: 'pointer',
-      cardTop: null,
-    })
-    expect(result.left).toBe(viewport.width - 200 - 8)
-  })
-
-  it('clamps the top edge against the viewport bottom without flipping when triggered by a pointer (right-click)', () => {
-    const result = clampContextMenuPosition({
-      position: { top: 700, left: 100 },
-      menuSize: { width: 200, height: 150 },
-      viewport,
-      anchorMode: 'pointer',
-      cardTop: 650,
-    })
-    // 右键场景锚在点击处，只做越界钳制，不翻转到卡片上方
-    expect(result.top).toBe(viewport.height - 150 - 8)
-  })
-
-  it('flips above the card when triggered by long-press (no pointer) and the menu would overflow the bottom', () => {
-    const cardTop = 750
-    const result = clampContextMenuPosition({
-      position: { top: 760, left: 100 },
-      menuSize: { width: 200, height: 150 },
-      viewport,
-      anchorMode: 'anchor',
-      cardTop,
-    })
-    expect(result.top).toBe(cardTop - 150 - 6)
-  })
-
-  it('floors both axes at the 8px inset near the top-left corner', () => {
-    const result = clampContextMenuPosition({
-      position: { top: -20, left: -20 },
-      menuSize: { width: 200, height: 150 },
-      viewport,
-      anchorMode: 'pointer',
-      cardTop: null,
-    })
-    expect(result).toEqual({ top: 8, left: 8 })
-  })
-})
-
 // issue #567：弹层宽度不再钳在母容器（聊天侧边栏）宽度内，只受弹层所在
 // 窗口的视口宽度约束——窄侧边栏下弹层不该跟着变窄。这条走纯 CSS
 // （width: min(420px, calc(100vw - 24px))，见 popover.css
@@ -773,44 +710,6 @@ describe('registerContextMenuKeys', () => {
     expect(h.onEnterSubmenu).toHaveBeenCalledTimes(1)
     expect(scope.trigger([], 'ArrowLeft')).toBe(false)
     expect(h.onLeaveSubmenu).toHaveBeenCalledTimes(1)
-  })
-})
-
-describe('placeSubmenu', () => {
-  const size = { width: 180, height: 160 }
-  const viewport = { width: 1000, height: 700 }
-
-  it('opens to the right of the menu, level with the item that opens it', () => {
-    expect(
-      placeSubmenu({
-        menu: { left: 200, right: 350 },
-        triggerTop: 300,
-        size,
-        viewport,
-      }),
-    ).toEqual({ top: 295, left: 347 })
-  })
-
-  it('flips to the left when the right side has no room', () => {
-    expect(
-      placeSubmenu({
-        menu: { left: 800, right: 950 },
-        triggerTop: 300,
-        size,
-        viewport,
-      }),
-    ).toEqual({ top: 295, left: 623 })
-  })
-
-  it('stays inside a viewport too narrow for either side', () => {
-    expect(
-      placeSubmenu({
-        menu: { left: 100, right: 250 },
-        triggerTop: 690,
-        size,
-        viewport: { width: 360, height: 700 },
-      }),
-    ).toEqual({ top: 532, left: 172 })
   })
 })
 

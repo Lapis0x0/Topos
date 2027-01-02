@@ -378,13 +378,6 @@ button.topos-agent-toolcall-full-request:hover {
   animation: topos-agent-fade-in var(--topos-duration-feedback) ease;
 }
 
-/* Radix 渲染的 popper wrapper 默认 z-index: auto，在 Obsidian Settings Modal
-   （--layer-modal）里会被盖住。给含 topos-agent-tooltip-content 的 wrapper 显式抬到
-   menu 层级，保证 modal 内 hover 也能看到 tooltip。 */
-[data-radix-popper-content-wrapper]:has(.topos-agent-tooltip-content) {
-  z-index: 65;
-}
-
 @keyframes topos-agent-fade-in {
   from {
     opacity: 0;
@@ -843,7 +836,6 @@ pre.topos-agent-assistant-error-card-details {
  * same muted color family, only the numeric values tinted stronger. Cache
  * detail folds under Input as a tight sub-line. */
 .topos-agent-llm-inline-info-tooltip-content {
-  z-index: 1000;
   padding: var(--topos-space-3) var(--topos-space-4);
   min-width: 360px;
 }

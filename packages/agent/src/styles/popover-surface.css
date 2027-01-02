@@ -14,7 +14,7 @@
  * 2. 视觉 vs 尺寸：共用 class 只管视觉表面
  * ─────────────────────────────────────────────
  * 本文件里的 .topos-agent-popover-surface* class 只允许定义：
- *   background / border / box-shadow / animation / overflow / z-index
+ *   background / border / box-shadow / animation / overflow
  * 严禁出现：
  *   min-width / max-width / max-height / width / margin
  * 尺寸是 consumer 的责任 —— 通过 minWidth/maxWidth/maxHeight props 传入，
@@ -51,32 +51,11 @@
   overflow: hidden;
 }
 
-/*
- * Radix 会把 Content 的 computed z-index 抄写到外层
- * [data-radix-popper-content-wrapper] 的 inline style 上，我们的层叠设计
- * （如自绘右键菜单需要盖过 --default 弹层的 1000）依赖
- * 这个抄写值。但第三方插件可能用无作用域的
- * `[data-radix-popper-content-wrapper] { z-index: ... !important }`
- * 污染同 vault 里所有 Radix 弹层（已确认收敛案例：Copilot 插件强设 9999，
- * 导致我们的弹层容器压过自家 ctx-menu）。这里用更高优先级的作用域规则把
- * 自家 wrapper 钉回声明值。!important 为对抗上述已确认的外部 !important
- * 污染所必需；:has(> …) 限定只命中包含 yolo surface 的 wrapper，不影响
- * 其他插件的弹层。
- */
-[data-radix-popper-content-wrapper]:has(> .topos-agent-popover-surface--default) {
-  z-index: 1000;
-}
-
-[data-radix-popper-content-wrapper]:has(> .topos-agent-popover-surface--continuation) {
-  z-index: 10000;
-}
-
 /* Default variant — used by chat-input dropdowns and the agent picker. */
 .topos-agent-popover-surface--default {
   --topos-agent-popover-border: color-mix(in srgb, var(--topos-line) 75%, transparent);
   --topos-agent-popover-ring: color-mix(in srgb, var(--topos-line) 35%, transparent);
 
-  z-index: 1000;
   background: var(--topos-bg);
   border: 1px solid;
   border-color: var(--topos-agent-popover-border);
@@ -98,7 +77,6 @@
   --topos-agent-popover-border: color-mix(in srgb, var(--topos-line) 65%, transparent);
   --topos-agent-popover-ring: color-mix(in srgb, var(--topos-line) 20%, transparent);
 
-  z-index: 10000;
   background: var(--topos-bg);
   border: 1px solid;
   border-color: var(--topos-agent-popover-border);

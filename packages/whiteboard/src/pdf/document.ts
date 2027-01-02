@@ -55,6 +55,7 @@ export function renderDocument(): Document {
   renderFrame.hidden = true
   renderFrame.setAttribute('aria-hidden', 'true')
   renderFrame.tabIndex = -1
+  // eslint-disable-next-line no-restricted-syntax -- hidden; it is only drawn in
   host.body.append(renderFrame)
   // An iframe with no source keeps the empty document it is made with: no
   // navigation comes along later to replace it, and the fonts with it.

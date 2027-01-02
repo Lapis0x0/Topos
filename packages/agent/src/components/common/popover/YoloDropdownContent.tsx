@@ -1,4 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
+import { enterTopLayer, layerRoot } from '@topos/ui'
 import { type ComponentPropsWithoutRef, type RefObject, forwardRef } from 'react'
 
 import { type YoloPopoverProps, resolveYoloPopoverClassName, resolveYoloPopoverStyle } from './types.ts'
@@ -8,12 +9,10 @@ type RadixContentProps = ComponentPropsWithoutRef<typeof DropdownMenu.Content>
 export type YoloDropdownContentProps = Omit<RadixContentProps, 'className'> &
   YoloPopoverProps & {
     /**
-     * Trigger (or anchor) ref. Used to resolve the Portal container from the
-     * trigger's current `ownerDocument.body` — so the popover stays in the
-     * same document as its trigger, including after the panel is moved to an
-     * Obsidian popout window.
+     * Trigger (or anchor) ref. The popover is mounted in the dialog around it,
+     * if any: everything outside an open dialog is inert.
      */
-    anchorRef?: RefObject<Node | null>
+    anchorRef: RefObject<Element | null>
     /** Explicit Portal container override. Takes precedence over `anchorRef`. */
     container?: HTMLElement
     /** Extra class on the inner Content (escape hatch for consumer-specific tweaks). */
@@ -29,17 +28,21 @@ export const YoloDropdownContent = forwardRef<HTMLDivElement, YoloDropdownConten
   { variant, minWidth, maxWidth, maxHeight, anchorRef, container, className, style, children, ...rest },
   ref,
 ) {
-  const portalContainer = container ?? anchorRef?.current?.ownerDocument?.body ?? undefined
+  const portalContainer = container ?? (anchorRef.current ? layerRoot(anchorRef.current) : undefined)
   return (
     <DropdownMenu.Portal container={portalContainer}>
-      <DropdownMenu.Content
-        ref={ref}
-        className={resolveYoloPopoverClassName(variant, className)}
-        style={resolveYoloPopoverStyle({ minWidth, maxWidth, maxHeight }, style)}
-        {...rest}
-      >
-        {children}
-      </DropdownMenu.Content>
+      {/* Radix places the content itself; this only puts it in front */}
+      <div ref={enterTopLayer}>
+        <DropdownMenu.Content
+          collisionPadding={8}
+          ref={ref}
+          className={resolveYoloPopoverClassName(variant, className)}
+          style={resolveYoloPopoverStyle({ minWidth, maxWidth, maxHeight }, style)}
+          {...rest}
+        >
+          {children}
+        </DropdownMenu.Content>
+      </div>
     </DropdownMenu.Portal>
   )
 })

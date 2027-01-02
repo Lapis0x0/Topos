@@ -1,6 +1,6 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
 import { ChevronDown } from '../../platform/icons.tsx'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { YoloDropdownContent } from './popover/index.ts'
 
@@ -15,6 +15,7 @@ type SplitButtonProps = {
 
 export function SplitButton({ primaryText, menuOptions, onPrimaryClick }: SplitButtonProps) {
   const [isOpen, setIsOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
 
   return (
     <div className="topos-agent-split-button">
@@ -22,10 +23,10 @@ export function SplitButton({ primaryText, menuOptions, onPrimaryClick }: SplitB
         {primaryText}
       </button>
       <DropdownMenu.Root open={isOpen} onOpenChange={setIsOpen}>
-        <DropdownMenu.Trigger className="topos-agent-split-button-toggle" aria-label="Show more options">
+        <DropdownMenu.Trigger ref={triggerRef} className="topos-agent-split-button-toggle" aria-label="Show more options">
           <ChevronDown size={16} />
         </DropdownMenu.Trigger>
-        <YoloDropdownContent variant="default" minWidth={180} maxHeight={400}>
+        <YoloDropdownContent anchorRef={triggerRef} variant="default" minWidth={180} maxHeight={400}>
           <ul>
             {menuOptions.map((option) => (
               <DropdownMenu.Item key={option.label} onSelect={option.onClick} asChild>

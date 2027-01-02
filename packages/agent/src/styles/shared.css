@@ -253,7 +253,6 @@
   left: var(--topos-agent-left, 0);
   width: var(--topos-agent-width, auto);
   height: var(--topos-agent-height, auto);
-  z-index: 1000;
 }
 
 .topos-agent-split-button {
