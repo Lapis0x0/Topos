@@ -370,6 +370,9 @@ importers:
       '@topos/markdown-editor':
         specifier: workspace:*
         version: link:../../vendor/markdown-editor
+      '@topos/ui':
+        specifier: workspace:*
+        version: link:../ui
       react:
         specifier: ^19.3.1
         version: 19.3.1
