@@ -59,7 +59,9 @@ test('adds a provider of the person’s own with its models, tries them out, and
   await expect(dialog).toHaveCount(0)
 
   await embedding.locator('button').first().click()
-  await dialog.locator('.topos-input').nth(1).fill('fake-embedding')
+  // the whole list shows, though the dialog ends above its last entry
+  await dialog.getByRole('combobox').first().click()
+  await dialog.getByRole('option', { name: 'fake-embedding' }).click()
   await submit.click()
   await expect(embedding.locator('tbody tr')).toContainText('3')
   await expect(dialog).toHaveCount(0)
@@ -96,6 +98,7 @@ test('keeps the key on the host, for the person’s eyes only', async ({ app }) 
   const received: (string | Buffer)[] = []
   app.page.on('websocket', (socket) => socket.on('framereceived', ({ payload }) => void received.push(payload)))
   await app.page.reload()
+  await openSettings(app)
   const { dialog, provider } = settings(app.page)
   await provider.waitFor()
   await provider.locator('.topos-models-row-actions button').first().click()
@@ -145,8 +148,11 @@ test('sorts the models of a provider by dragging, and keeps the one in use', asy
   await expect.poll(names).toEqual([before[1], before[2], before[0], ...before.slice(3)])
 
   await defaultModel.selectOption({ label: before[4]! })
-  await rows.nth(4).getByRole('switch').click()
-  await expect(app.page.locator('.topos-notice')).toBeVisible()
+  // a click within moments of the drop is taken for its end
+  await expect(async () => {
+    await rows.nth(4).getByRole('switch').click()
+    await expect(app.page.locator('.topos-notice').first()).toBeVisible({ timeout: 500 })
+  }).toPass()
   await expect(rows.nth(4).getByRole('switch')).toBeChecked()
   await rows.nth(4).locator('button').last().click()
   await expect(rows).toHaveCount(5)
