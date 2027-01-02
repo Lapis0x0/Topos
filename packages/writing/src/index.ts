@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import type {} from '@topos/markdown/client'
 import type { Context } from '@topos/cordis'
 import { Completion, COMPLETE, COMPLETE_HOTKEY } from './completion/completion.ts'
@@ -11,7 +12,7 @@ import { Rewrites } from './rewrite/rewrites.ts'
 import { selectionCommands, selectionHandlers } from './selection/commands.ts'
 import { selectionToolbar } from './selection/toolbar.ts'
 
-import { WritingSettings } from './settings/WritingSettings.tsx'
+const WritingSettings = lazy(async () => ({ default: (await import('./settings/WritingSettings.tsx')).WritingSettings }))
 
 /** Writing with a model inside the editor, of notes and of the cards of a whiteboard. */
 export function writingClient(ctx: Context) {
@@ -72,4 +73,4 @@ export function writingClient(ctx: Context) {
     ],
   })
 }
-writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'models', 'notifications', 'settings']
+writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'models', 'notifications', 'settings', 'workspace']

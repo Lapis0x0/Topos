@@ -18,7 +18,7 @@ const settings = (page: Page) => {
     submit: dialog.locator('button[type="submit"]'),
     chat: provider.locator('.topos-models-list').first(),
     embedding: provider.locator('.topos-models-list').last(),
-    defaultModel: page.locator('.topos-models-card').last().locator('select').first(),
+    defaultModel: page.locator('.topos-setting-card').last().locator('select').first(),
   }
 }
 
@@ -30,7 +30,7 @@ async function openSettings({ page }: ToposApp) {
 async function addRelay(app: ToposApp) {
   const { dialog, submit, provider } = settings(app.page)
   await openSettings(app)
-  await app.page.locator('.topos-models-card-head button').click()
+  await app.page.locator('.topos-setting-card-head button').click()
   await dialog.locator('[data-preset="custom"]').click()
   await dialog.locator('input[type="password"]').fill(fake.key)
   await dialog.locator('input[inputmode="url"]').fill(`${fake.url}/v1`)
@@ -158,4 +158,14 @@ test('sorts the models of a provider by dragging, and keeps the one in use', asy
   await expect(rows).toHaveCount(5)
   await rows.first().locator('button').last().click()
   await expect(rows).toHaveCount(4)
+})
+
+test('without a model, a page that needs one leads to where to add it, in the dialog the settings are open in', async ({
+  app: { page },
+}) => {
+  await page.evaluate(() => void window.topos!.root.workspace.openModal('topos:settings/ai/writing'))
+  const modal = page.locator('dialog[open]')
+  await modal.locator('.topos-setting-card[data-tone="notice"] button').click()
+  await expect(modal.locator('.topos-settings-body')).toHaveAttribute('data-section', 'ai/models')
+  await expect(modal).toHaveCount(1)
 })

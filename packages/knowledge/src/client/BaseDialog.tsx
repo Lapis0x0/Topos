@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
-import { Button, Dialog, TextField } from '@topos/ui'
-import { SettingRow, useObservable } from '@topos/core/client'
+import { Button, Dialog, Field, SettingRow, TextArea, TextField } from '@topos/ui'
+import { useObservable } from '@topos/core/client'
 import { rulesFromScope, scopeFromRules } from '../domain/scopeRules.ts'
 import type { KnowledgeBase } from '../domain/types.ts'
 import { ScopeEditor, scopeText } from './ScopeEditor.tsx'
@@ -66,16 +66,15 @@ export function BaseDialog({ knowledge, base, onClose }: { knowledge: Knowledge;
             setError(undefined)
           }}
         />
-        <label className="topos-field">
-          <span className="topos-field-label">{t('fieldDescription')}</span>
-          <textarea
-            className="topos-input topos-knowledge-textarea"
+        <Field label={t('fieldDescription')} description={t('fieldDescriptionDesc')}>
+          <TextArea
+            label={t('fieldDescription')}
+            rows={3}
             value={description}
             placeholder={t('fieldDescriptionPlaceholder')}
-            onChange={(event) => setDescription(event.target.value)}
+            onChange={setDescription}
           />
-          <span className="topos-field-note">{t('fieldDescriptionDesc')}</span>
-        </label>
+        </Field>
         <SettingRow label={t('scopeTitle')} description={`${t('scopeDesc')} ${scopeText(t, rules)}`}>
           <Button size="sm" onClick={() => setEditing(true)}>
             {t('edit')}

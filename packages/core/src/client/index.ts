@@ -98,7 +98,7 @@ export {
   type AddressRefProps,
   type AddressRowProps,
 } from './framework/AddressViews.tsx'
-export { SettingRow, settingsAddress } from './views/SettingsView.tsx'
+export { settingsAddress, showSettings } from './views/SettingsView.tsx'
 export { openSearch } from './views/SearchView.tsx'
 export { Snippet } from './views/Snippet.tsx'
 export { coreMessages } from './messages.ts'

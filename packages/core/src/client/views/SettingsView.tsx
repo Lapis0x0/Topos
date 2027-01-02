@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { Button, Kbd, Row, SegmentedControl, Switch } from '@topos/ui'
+import { Button, Kbd, Row, SegmentedControl, SettingRow, Switch } from '@topos/ui'
 import { toposAddress } from '../../shared/index.ts'
 import { readRibbon, RIBBON_CONFIG } from '../ribbon.ts'
 import { APPEARANCE_CONFIG, NOTE_SIZES, NOTE_WIDTHS, readAppearance, SCHEMES, type Appearance } from '../appearance.ts'
@@ -14,21 +14,24 @@ import { useObservable, useT } from '../ui/hooks.ts'
 /** The address of a settings section: a page, or a tab of one. */
 export const settingsAddress = (section?: string) => toposAddress('settings', section ?? '')
 
+/** Go to a section, in the dialog the settings are open in, if they are: a page would leave it for the stage. */
+export function showSettings({ workspace }: Context, section: string): void {
+  const address = settingsAddress(section)
+  const modal = workspace.modal.getSnapshot()
+  if (modal) workspace.replaceAddress(modal.id, address)
+  else workspace.open(address)
+}
+
 /**
  * `topos:settings/<section>`: every section any plugin registered, listed on
  * the left, the one the address names on the right, under its tabs if it has
  * any. Each section has an address of its own, so it can be linked, docked or reopened.
  */
-export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
+export function SettingsView({ ctx, target }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
   const { pages, page, tabs, shown } = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
-  const open = (id: string) => {
-    const address = settingsAddress(id)
-    // in a dialog, opening a page would leave the dialog for the stage
-    if (ctx.workspace.modal.getSnapshot()) setAddress(address)
-    else ctx.workspace.open(address)
-  }
+  const open = (id: string) => showSettings(ctx, id)
   return (
     <div className="topos-settings-page">
       <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
@@ -58,25 +61,14 @@ export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
                 />
               </div>
             )}
-            <shown.component key={shown.id} ctx={shown.ctx} />
+            <Suspense>
+              <shown.component key={shown.id} ctx={shown.ctx} />
+            </Suspense>
           </>
         ) : (
           <PageStatus status="empty" icon="settings" title={t('core.settings.missing')} />
         )}
       </div>
-    </div>
-  )
-}
-
-/** One setting: its name and explanation on the left, its control on the right. */
-export function SettingRow({ label, description, children }: { label: string; description?: string; children: ReactNode }) {
-  return (
-    <div className="topos-setting">
-      <div className="topos-setting-text">
-        <div className="topos-setting-label">{label}</div>
-        {description && <div className="topos-setting-description">{description}</div>}
-      </div>
-      <div className="topos-setting-control">{children}</div>
     </div>
   )
 }

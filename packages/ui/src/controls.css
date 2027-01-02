@@ -421,6 +421,17 @@
     margin-top: 18px;
   }
 
+  /* a long dialog keeps its buttons in sight */
+  .topos-dialog[data-width='wide'] > .topos-dialog-actions {
+    position: sticky;
+    z-index: 1;
+    bottom: -20px;
+    margin: var(--topos-space-3) -20px -20px;
+    padding: var(--topos-space-3) 20px;
+    border-top: 1px solid var(--topos-line-soft);
+    background: var(--topos-bg);
+  }
+
   /* Rows */
   .topos-row {
     display: flex;
@@ -603,6 +614,16 @@
   .topos-badge[data-tone='danger'] {
     background: var(--topos-danger-soft);
     color: var(--topos-danger-text);
+  }
+
+  .topos-badge[data-tone='orange'] {
+    background: var(--topos-tint-orange);
+    color: color-mix(in srgb, var(--topos-dot-orange) 75%, var(--topos-text));
+  }
+
+  .topos-badge[data-tone='purple'] {
+    background: var(--topos-tint-purple);
+    color: color-mix(in srgb, var(--topos-dot-purple) 75%, var(--topos-text));
   }
 
   /* marks other plugins put on rows and references: a badge, a dot or a letter */

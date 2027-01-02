@@ -1,9 +1,8 @@
 import { useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, SegmentedControl, TextField } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, Dialog, FormError, IconButton, SegmentedControl, Select, SettingRow, TextArea, TextField } from '@topos/ui'
 import { McpConfigError, type McpConnection, type McpServer, readConnection, readMcpJson } from '../../core/mcp/servers.ts'
-import { Select, TextArea } from './parts.tsx'
 import { failure } from './state.ts'
 
 const TRANSPORTS = ['stdio', 'http', 'sse', 'ws'] as const
@@ -101,9 +100,7 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
       onClose={onClose}
       actions={
         <>
-          <Button variant="ghost" onClick={onClose}>
-            {t('agent.assistants.cancel')}
-          </Button>
+          <Button onClick={onClose}>{t('agent.assistants.cancel')}</Button>
           <Button variant="primary" disabled={saving} onClick={() => void save()}>
             {t('agent.assistants.save')}
           </Button>
@@ -123,17 +120,18 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
         <TextField label={t('agent.mcp.name')} showLabel={false} placeholder="github" value={name} onChange={setName} />
       </SettingRow>
       {mode === 'json' ? (
-        <TextArea
-          label={t('agent.mcp.json')}
-          description={t('agent.mcp.jsonDescription')}
-          mono
-          rows={12}
-          value={json}
-          onChange={(text) => {
-            setError(null)
-            setJson(text)
-          }}
-        />
+        <SettingRow stacked label={t('agent.mcp.json')} description={t('agent.mcp.jsonDescription')}>
+          <TextArea
+            label={t('agent.mcp.json')}
+            mono
+            rows={12}
+            value={json}
+            onChange={(text) => {
+              setError(null)
+              setJson(text)
+            }}
+          />
+        </SettingRow>
       ) : (
         <>
           <SettingRow label={t('agent.mcp.transport')}>
@@ -145,7 +143,7 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
                 label: t(`agent.mcp.transport.${value}`),
                 group: t(value === 'stdio' ? 'agent.mcp.local' : 'agent.mcp.remote'),
               }))}
-              onChange={(transport) => change({ transport: transport as Form['transport'] })}
+              onChange={(transport) => change({ transport })}
             />
           </SettingRow>
           {form.transport === 'stdio' ? (
@@ -160,15 +158,16 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
                   onChange={(command) => change({ command })}
                 />
               </SettingRow>
-              <TextArea
-                label={t('agent.mcp.args')}
-                description={t('agent.mcp.argsDescription')}
-                mono
-                rows={3}
-                placeholder={'-y\n@modelcontextprotocol/server-github'}
-                value={form.args}
-                onChange={(args) => change({ args })}
-              />
+              <SettingRow stacked label={t('agent.mcp.args')} description={t('agent.mcp.argsDescription')}>
+                <TextArea
+                  label={t('agent.mcp.args')}
+                  mono
+                  rows={3}
+                  placeholder={'-y\n@modelcontextprotocol/server-github'}
+                  value={form.args}
+                  onChange={(args) => change({ args })}
+                />
+              </SettingRow>
               <SettingRow label={t('agent.mcp.cwd')} description={t('agent.mcp.cwdDescription')}>
                 <TextField
                   label={t('agent.mcp.cwd')}
@@ -199,11 +198,7 @@ export function McpServerDialog({ ctx, server, onClose }: { ctx: Context; server
           )}
         </>
       )}
-      {error && (
-        <p className="topos-field-note" data-tone="danger" role="alert">
-          {error}
-        </p>
-      )}
+      <FormError>{error}</FormError>
     </Dialog>
   )
 }
@@ -230,7 +225,7 @@ function Pairs({
         </Button>
       </SettingRow>
       {pairs.map(([name, value], index) => (
-        <div key={index} className="topos-agents-pair">
+        <div key={index} className="topos-pair">
           <TextField
             label={t('agent.mcp.pairName')}
             showLabel={false}

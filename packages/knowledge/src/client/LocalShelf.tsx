@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, IconButton, SegmentedControl, TextField } from '@topos/ui'
+import { Button, IconButton, SegmentedControl, Select, TextField } from '@topos/ui'
 import {
   DEFAULT_LOCAL_EMBEDDING_ENDPOINT,
   HF_MIRROR_LOCAL_EMBEDDING_ENDPOINT,
@@ -167,23 +167,23 @@ function Endpoint({ knowledge }: { knowledge: Knowledge }) {
 
   return (
     <div className="topos-knowledge-endpoint">
-      <label>
+      <div className="topos-knowledge-model-name">
         {t('local.endpoint')}
-        <select
-          className="topos-input"
+        <Select
+          label={t('local.endpoint')}
           value={custom ? CUSTOM : localEndpoint}
-          onChange={(event) => {
-            const value = event.target.value
+          options={[
+            { value: DEFAULT_LOCAL_EMBEDDING_ENDPOINT, label: 'huggingface.co' },
+            { value: HF_MIRROR_LOCAL_EMBEDDING_ENDPOINT, label: 'hf-mirror.com' },
+            { value: CUSTOM, label: t('local.custom') },
+          ]}
+          onChange={(value) => {
             setCustom(value === CUSTOM)
             setError(undefined)
             if (value !== CUSTOM) void knowledge.update({ localEndpoint: value })
           }}
-        >
-          <option value={DEFAULT_LOCAL_EMBEDDING_ENDPOINT}>huggingface.co</option>
-          <option value={HF_MIRROR_LOCAL_EMBEDDING_ENDPOINT}>hf-mirror.com</option>
-          <option value={CUSTOM}>{t('local.custom')}</option>
-        </select>
-      </label>
+        />
+      </div>
       {custom && (
         <TextField
           label={t('local.custom')}

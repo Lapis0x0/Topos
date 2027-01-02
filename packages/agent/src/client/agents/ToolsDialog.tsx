@@ -1,11 +1,10 @@
 import { useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Switch } from '@topos/ui'
+import { Button, Dialog, IconButton, ListRow, Switch } from '@topos/ui'
 import type { McpServer, McpServerState } from '../../core/mcp/servers.ts'
 import { chatIconPath } from '../../platform/icon-paths.ts'
 import { McpServerDialog } from './McpServerDialog.tsx'
-import { ListRow } from './parts.tsx'
 import { attempt, toggled, useAssistantSettings, useMcpServers, useToolGroups } from './state.ts'
 import { WebSearchDialog } from './WebSearchDialog.tsx'
 
@@ -37,8 +36,8 @@ export function ToolsDialog({ ctx, onClose }: { ctx: Context; onClose(): void })
         .filter(({ key }) => !key.startsWith('mcp:'))
         .map(({ key, title, tools }) => (
           <section key={key}>
-            <h4 className="topos-agents-capability-title">{title}</h4>
-            <ul className="topos-agents-list">
+            <h4 className="topos-setting-label">{title}</h4>
+            <ul className="topos-list">
               {tools.map(({ id, label, description }) => (
                 <ListRow key={id} title={label} description={description}>
                   {id === 'web' && (
@@ -52,14 +51,14 @@ export function ToolsDialog({ ctx, onClose }: { ctx: Context; onClose(): void })
         ))}
 
       <section>
-        <div className="topos-agents-heading-row">
-          <h4 className="topos-agents-capability-title">{t('agent.mcp.title')}</h4>
+        <div className="topos-list-head">
+          <h4 className="topos-setting-label">{t('agent.mcp.title')}</h4>
           <Button size="sm" icon="plus" onClick={() => setOpen({ kind: 'server', server: null })}>
             {t('agent.mcp.add')}
           </Button>
         </div>
         <p className="topos-setting-description">{t('agent.mcp.description')}</p>
-        <ul className="topos-agents-list">
+        <ul className="topos-list">
           {servers?.map((state) => (
             <ServerRow
               key={state.server.name}
@@ -71,7 +70,7 @@ export function ToolsDialog({ ctx, onClose }: { ctx: Context; onClose(): void })
             />
           ))}
         </ul>
-        {servers?.length === 0 && <p className="topos-agents-empty">{t('agent.mcp.none')}</p>}
+        {servers?.length === 0 && <p className="topos-setting-empty">{t('agent.mcp.none')}</p>}
       </section>
 
       {open?.kind === 'web' && <WebSearchDialog ctx={ctx} onClose={() => setOpen(null)} />}

@@ -1,0 +1,363 @@
+/* The pages and dialogs of settings. Every plugin's look the same: a plugin styles only what no other has. */
+@layer controls {
+  /* Cards */
+  .topos-setting-card {
+    min-width: 0;
+    padding: var(--topos-space-4);
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-flat);
+  }
+
+  * + .topos-setting-card {
+    margin-top: var(--topos-space-4);
+  }
+
+  .topos-setting-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--topos-space-3);
+  }
+
+  .topos-setting-card-head + * {
+    margin-top: var(--topos-space-3);
+  }
+
+  .topos-setting-card-head + .topos-setting {
+    margin-top: var(--topos-space-1);
+  }
+
+  .topos-setting-card-title {
+    margin: 0;
+    color: var(--topos-text);
+    font-size: var(--topos-text-lg);
+    font-weight: 600;
+  }
+
+  .topos-setting-card > .topos-setting:last-child {
+    padding-bottom: 0;
+  }
+
+  /* One setting. In a narrow page the control goes below its name instead of squeezing it. */
+  .topos-setting {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--topos-space-2) var(--topos-space-3);
+    padding: var(--topos-space-3) 0;
+    border-bottom: 1px solid var(--topos-line-soft);
+    line-height: var(--topos-leading-ui);
+  }
+
+  .topos-setting:last-child {
+    border-bottom: 0;
+  }
+
+  .topos-setting-text {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .topos-setting > .topos-setting-text {
+    flex: 1 1 150px;
+  }
+
+  .topos-setting-label {
+    margin: 0;
+    color: var(--topos-text);
+    font-size: inherit;
+    font-weight: 500;
+  }
+
+  .topos-setting-description {
+    margin-top: 2px;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  p.topos-setting-description {
+    margin-bottom: 0;
+  }
+
+  .topos-setting-description[data-tone='danger'] {
+    color: var(--topos-danger-text);
+  }
+
+  .topos-setting-control {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+    max-width: 100%;
+  }
+
+  .topos-setting-control > .topos-input,
+  .topos-setting-control > .topos-field {
+    width: 260px;
+    max-width: 100%;
+  }
+
+  .topos-setting[data-stacked] > .topos-setting-control {
+    flex: 1 0 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .topos-setting[data-stacked] > .topos-setting-control > * {
+    width: 100%;
+  }
+
+  .topos-setting:has(:required) > .topos-setting-text > .topos-setting-label::after {
+    color: var(--topos-danger-text);
+    content: ' *';
+  }
+
+  /* Nothing to show yet, where a list would be */
+  .topos-setting-empty {
+    margin: 0;
+    padding: var(--topos-space-3);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    text-align: center;
+  }
+
+  .topos-form-error {
+    margin: var(--topos-space-3) 0 0;
+    color: var(--topos-danger-text);
+    font-size: var(--topos-text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* Controls, all of one height and one size of text */
+  .topos-setting .topos-input,
+  .topos-dialog .topos-input {
+    height: var(--topos-control-height);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-input.topos-textarea {
+    width: 100%;
+    height: auto;
+    padding: var(--topos-space-2) 10px;
+    line-height: var(--topos-leading-ui);
+    resize: vertical;
+  }
+
+  .topos-input.topos-mono,
+  .topos-mono {
+    font-family: var(--topos-font-mono);
+    font-size: var(--topos-text-xs);
+  }
+
+  .topos-select {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-width: 0;
+    max-width: 260px;
+  }
+
+  .topos-select > select {
+    width: 100%;
+    height: var(--topos-control-height);
+    padding: 0 28px 0 10px;
+    border: 1px solid var(--topos-line-strong);
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    color: var(--topos-text);
+    font: inherit;
+    font-size: var(--topos-text-sm);
+    text-overflow: ellipsis;
+    appearance: none;
+  }
+
+  .topos-select > select:focus-visible {
+    box-shadow: var(--topos-focus-ring);
+    outline: none;
+  }
+
+  .topos-select > select:disabled {
+    opacity: 0.5;
+  }
+
+  .topos-select > .topos-icon {
+    position: absolute;
+    right: 9px;
+    color: var(--topos-icon);
+    pointer-events: none;
+  }
+
+  .topos-field > .topos-select {
+    align-self: flex-start;
+  }
+
+  .topos-number {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+  }
+
+  .topos-number .topos-input {
+    width: 96px;
+  }
+
+  /* a name and its value, typed side by side */
+  .topos-pair {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+    padding-top: var(--topos-space-2);
+  }
+
+  .topos-pair > :is(.topos-input, .topos-field) {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* Lists */
+  .topos-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .topos-list-row {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-3);
+    min-height: 44px;
+    padding: var(--topos-space-2) 0;
+    border-bottom: 1px solid var(--topos-line-soft);
+    background: var(--topos-bg);
+  }
+
+  .topos-list-row:last-child {
+    border-bottom: 0;
+  }
+
+  .topos-list-row[data-dragging] {
+    position: relative;
+    z-index: 1;
+    box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-list-row > .topos-icon {
+    color: var(--topos-icon);
+  }
+
+  .topos-list-row-text {
+    flex: 1;
+    min-width: 0;
+    line-height: var(--topos-leading-ui);
+  }
+
+  .topos-list-row-title {
+    overflow: hidden;
+    color: var(--topos-text);
+    font-weight: 500;
+    text-overflow: ellipsis;
+  }
+
+  .topos-list-row-description {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-sm);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .topos-list-row-note {
+    color: var(--topos-text-faint);
+    font-size: var(--topos-text-xs);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .topos-list-row-note[data-tone='danger'] {
+    color: var(--topos-danger-text);
+  }
+
+  .topos-list-row-actions {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: var(--topos-space-2);
+  }
+
+  /* above a list: its name, and what adds to it */
+  .topos-list-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--topos-space-2);
+  }
+
+  .topos-grip {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--topos-radius-xs);
+    background: none;
+    color: var(--topos-icon);
+    cursor: grab;
+    touch-action: none;
+  }
+
+  /* Things each with a card of its own, such as assistants */
+  .topos-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(240px, 100%), 1fr));
+    gap: var(--topos-space-3);
+    /* what is lifted from it stays below the rest of the page */
+    isolation: isolate;
+  }
+
+  .topos-tile {
+    position: relative;
+    min-width: 0;
+    padding: var(--topos-space-3);
+    border: 0;
+    border-radius: var(--topos-radius-md);
+    background: var(--topos-bg);
+    box-shadow: var(--topos-shadow-flat);
+    color: var(--topos-text);
+    font: inherit;
+    text-align: start;
+  }
+
+  .topos-tile[data-dragging] {
+    z-index: 1;
+    box-shadow: var(--topos-shadow-lift);
+  }
+
+  .topos-tile-new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--topos-space-2);
+    min-height: 92px;
+    border: 1px dashed var(--topos-line-strong);
+    box-shadow: none;
+    color: var(--topos-text-faint);
+    cursor: pointer;
+  }
+
+  .topos-tile-new:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  .topos-tile-new:focus-visible {
+    box-shadow: var(--topos-focus-ring);
+  }
+}

@@ -141,7 +141,7 @@ test('opens the settings over the chat, and goes from tab to tab and into a form
   await modal.locator('.topos-settings-nav [data-section="ai"]').click()
   await modal.locator('.topos-settings-tabs [data-value="ai/others"]').click()
   await modal.locator('.topos-settings-tabs [data-value="ai/models"]').click()
-  await modal.locator('.topos-models-card-head button').click()
+  await modal.locator('.topos-setting-card-head button').first().click()
   const dialog = page.locator('dialog.topos-dialog[open]')
   await dialog.locator('[data-preset="custom"]').click()
   await dialog.locator('input[inputmode="url"]').fill('http://127.0.0.1:9/v1')

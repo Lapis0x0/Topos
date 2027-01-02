@@ -3,13 +3,13 @@ import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, us
 import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
 import { CSS } from '@dnd-kit/utilities'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, IconButton, Menu, Switch } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, IconButton, Menu, NewTile, NumberField, SettingCard, SettingRow, Switch } from '@topos/ui'
+import { NoModels } from '@topos/models/client'
 import { AssistantIcon } from '../../components/chat-view/agent-picker/AssistantIcon.tsx'
 import { type Assistant, DEFAULT_ASSISTANT_ID } from '../../core/assistants/types.ts'
 import { chatIconPath } from '../../platform/icon-paths.ts'
 import { AssistantEditor } from './AssistantEditor.tsx'
-import { NumberField } from './NumberField.tsx'
 import { SkillsDialog } from './SkillsDialog.tsx'
 import { useAssistantSettings, useMcpServers, useModelGroups, useSkills, useToolGroups } from './state.ts'
 import { ToolsDialog } from './ToolsDialog.tsx'
@@ -55,10 +55,9 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
 
   return (
     <div className="topos-agents">
-      <section>
-        <h3 className="topos-agents-heading">{t('agent.assistants.capabilities')}</h3>
-        <p className="topos-setting-description">{t('agent.assistants.capabilitiesDescription')}</p>
-        <div className="topos-agents-capabilities">
+      <NoModels ctx={ctx} />
+      <SettingCard title={t('agent.assistants.capabilities')} description={t('agent.assistants.capabilitiesDescription')}>
+        <div className="topos-tiles">
           <Capability
             title={t('agent.assistants.tools')}
             count={t('agent.assistants.usable', { count: usableTools.length, total: tools.length })}
@@ -78,16 +77,17 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
             onOpen={() => setOpen({ kind: 'skills' })}
           />
         </div>
-      </section>
+      </SettingCard>
 
-      <section>
-        <div className="topos-agents-heading-row">
-          <h3 className="topos-agents-heading">{t('agent.assistants.title')}</h3>
-          <Button size="sm" icon="plus" onClick={create}>
+      <SettingCard
+        title={t('agent.assistants.title')}
+        description={t('agent.assistants.description')}
+        action={
+          <Button size="sm" variant="primary" onClick={create}>
             {t('agent.assistants.new')}
           </Button>
-        </div>
-        <p className="topos-setting-description">{t('agent.assistants.description')}</p>
+        }
+      >
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
@@ -100,7 +100,7 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
           }}
         >
           <SortableContext items={assistants} strategy={rectSortingStrategy}>
-            <div className="topos-agents-grid">
+            <div className="topos-tiles">
               {assistants.map((assistant) => {
                 const off = new Set([...settings.disabledTools, ...(assistant.disabledTools ?? [])])
                 return (
@@ -121,13 +121,13 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
                   />
                 )
               })}
+              <NewTile label={t('agent.assistants.new')} onClick={create} />
             </div>
           </SortableContext>
         </DndContext>
-      </section>
+      </SettingCard>
 
-      <section>
-        <h3 className="topos-agents-heading">{t('agent.assistants.context')}</h3>
+      <SettingCard title={t('agent.assistants.context')}>
         <SettingRow label={t('agent.assistants.compaction')} description={t('agent.assistants.compactionDescription')}>
           <Switch
             label={t('agent.assistants.compaction')}
@@ -149,7 +149,7 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
             />
           </SettingRow>
         )}
-      </section>
+      </SettingCard>
 
       {open?.kind === 'tools' && <ToolsDialog ctx={ctx} onClose={() => setOpen(null)} />}
       {open?.kind === 'skills' && <SkillsDialog ctx={ctx} onClose={() => setOpen(null)} />}
@@ -176,9 +176,9 @@ function Capability({
   onOpen(): void
 }) {
   return (
-    <article className="topos-agents-capability">
-      <div className="topos-agents-heading-row">
-        <h4 className="topos-agents-capability-title">{title}</h4>
+    <article className="topos-tile">
+      <div className="topos-list-head">
+        <h4 className="topos-setting-label">{title}</h4>
         <Button size="sm" onClick={onOpen}>
           {action}
         </Button>
@@ -220,7 +220,7 @@ function AssistantCard({
   return (
     <article
       ref={setNodeRef}
-      className="topos-agents-card"
+      className="topos-tile topos-agents-card"
       data-dragging={isDragging || undefined}
       style={{ transform: CSS.Translate.toString(transform), transition }}
       {...listeners}
@@ -237,7 +237,7 @@ function AssistantCard({
         <AssistantIcon icon={assistant.icon} />
       </div>
       <div className="topos-agents-card-text">
-        <div className="topos-agents-row-title">{assistant.name}</div>
+        <div className="topos-list-row-title">{assistant.name}</div>
         {assistant.description && <div className="topos-agents-card-description">{assistant.description}</div>}
       </div>
       <IconButton

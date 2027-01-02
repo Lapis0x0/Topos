@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, SegmentedControl, Switch, TextField } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, Dialog, IconButton, ListRow, SegmentedControl, Select, SettingRow, Switch, TextArea, TextField } from '@topos/ui'
 import { AssistantIcon } from '../../components/chat-view/agent-picker/AssistantIcon.tsx'
 import type { Assistant, SkillLoadMode } from '../../core/assistants/types.ts'
 import { chatIconPath } from '../../platform/icon-paths.ts'
 import { IconPicker } from './IconPicker.tsx'
-import { ListRow, Select, TextArea } from './parts.tsx'
 import { matches, toggled, useAssistantSettings, useMcpServers, useModelGroups, useSkills, useToolGroups } from './state.ts'
 
 const TABS = ['profile', 'tools', 'skills'] as const
@@ -57,9 +56,7 @@ export function AssistantEditor({
       onClose={() => void leave()}
       actions={
         <>
-          <Button variant="ghost" onClick={() => void leave()}>
-            {t('agent.assistants.cancel')}
-          </Button>
+          <Button onClick={() => void leave()}>{t('agent.assistants.cancel')}</Button>
           <Button variant="primary" disabled={!draft.name.trim()} onClick={() => void save()}>
             {t('agent.assistants.save')}
           </Button>
@@ -94,7 +91,6 @@ function Profile({ ctx, draft, change }: PartProps) {
   const [large, setLarge] = useState(false)
   const prompt = {
     label: t('agent.assistants.systemPrompt'),
-    description: t('agent.assistants.systemPromptDescription'),
     placeholder: t('agent.assistants.systemPromptPlaceholder'),
     value: draft.systemPrompt,
     onChange: (systemPrompt: string) => change({ systemPrompt }),
@@ -142,10 +138,11 @@ function Profile({ ctx, draft, change }: PartProps) {
           onChange={(modelId) => change({ modelId: modelId || undefined })}
         />
       </SettingRow>
-      <TextArea
-        {...prompt}
-        rows={8}
-        actions={
+      <SettingRow
+        stacked
+        label={prompt.label}
+        description={t('agent.assistants.systemPromptDescription')}
+        aside={
           <IconButton
             icon={{ path: chatIconPath('maximize-2')! }}
             size="sm"
@@ -153,7 +150,9 @@ function Profile({ ctx, draft, change }: PartProps) {
             onClick={() => setLarge(true)}
           />
         }
-      />
+      >
+        <TextArea {...prompt} rows={8} />
+      </SettingRow>
       {switches.map(([key, checked]) => (
         <SettingRow key={key} label={t(`agent.assistants.${key}`)} description={t(`agent.assistants.${key}Description`)}>
           <Switch label={t(`agent.assistants.${key}`)} checked={checked} onChange={(on) => change({ [key]: on })} />
@@ -181,7 +180,7 @@ function Profile({ ctx, draft, change }: PartProps) {
             </Button>
           }
         >
-          <TextArea {...prompt} label={prompt.description} description={undefined} rows={22} />
+          <TextArea {...prompt} rows={22} />
         </Dialog>
       )}
     </>
@@ -217,8 +216,8 @@ function Tools({ ctx, draft, change }: PartProps) {
           change({ disabledTools: tools.reduce((list, { id }) => toggled(list, id, !enabled), off as string[]) })
         return (
           <section key={key}>
-            <div className="topos-agents-heading-row">
-              <h4 className="topos-agents-capability-title">
+            <div className="topos-list-head">
+              <h4 className="topos-setting-label">
                 {title}
                 <span className="topos-agents-count">
                   {on.length} / {tools.length}
@@ -228,7 +227,7 @@ function Tools({ ctx, draft, change }: PartProps) {
                 {on.length < tools.length ? t('agent.assistants.allOn') : t('agent.assistants.allOff')}
               </Button>
             </div>
-            <ul className="topos-agents-list">
+            <ul className="topos-list">
               {tools.map(({ id, label, description }) => (
                 <ListRow key={id} title={label} description={description}>
                   <Switch
@@ -242,7 +241,7 @@ function Tools({ ctx, draft, change }: PartProps) {
           </section>
         )
       })}
-      {groups.length === 0 && <p className="topos-agents-empty">{t('agent.assistants.nothingFound')}</p>}
+      {groups.length === 0 && <p className="topos-setting-empty">{t('agent.assistants.nothingFound')}</p>}
     </>
   )
 }
@@ -255,7 +254,7 @@ function Skills({ ctx, draft, change }: PartProps) {
   const shown = all.filter(({ name, description }) => matches(query, name, description))
   const set = (name: string, patch: { enabled?: boolean; loadMode?: SkillLoadMode }) =>
     change({ skills: { ...draft.skills, [name]: { ...draft.skills?.[name], ...patch } } })
-  if (all.length === 0) return <p className="topos-agents-empty">{t('agent.assistants.noSkillsUsable')}</p>
+  if (all.length === 0) return <p className="topos-setting-empty">{t('agent.assistants.noSkillsUsable')}</p>
   return (
     <>
       <p className="topos-setting-description">{t('agent.assistants.skillsHint')}</p>
@@ -266,7 +265,7 @@ function Skills({ ctx, draft, change }: PartProps) {
         value={query}
         onChange={setQuery}
       />
-      <ul className="topos-agents-list">
+      <ul className="topos-list">
         {shown.map(({ name, description }) => {
           const { enabled = true, loadMode = 'lazy' } = draft.skills?.[name] ?? {}
           return (
@@ -276,7 +275,7 @@ function Skills({ ctx, draft, change }: PartProps) {
                   label={t('agent.assistants.loadMode', { name })}
                   value={loadMode}
                   options={(['lazy', 'always'] as const).map((value) => ({ value, label: t(`agent.assistants.loadMode.${value}`) }))}
-                  onChange={(value) => set(name, { loadMode: value as SkillLoadMode })}
+                  onChange={(value) => set(name, { loadMode: value })}
                 />
               )}
               <Switch label={name} checked={enabled} onChange={(on) => set(name, { enabled: on })} />
@@ -284,7 +283,7 @@ function Skills({ ctx, draft, change }: PartProps) {
           )
         })}
       </ul>
-      {shown.length === 0 && <p className="topos-agents-empty">{t('agent.assistants.nothingFound')}</p>}
+      {shown.length === 0 && <p className="topos-setting-empty">{t('agent.assistants.nothingFound')}</p>}
     </>
   )
 }

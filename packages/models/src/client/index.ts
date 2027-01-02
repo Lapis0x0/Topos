@@ -2,14 +2,14 @@ import type { Context } from '@topos/cordis'
 import { settingsAddress } from '@topos/core/client'
 import { modelsMessages } from '../i18n/index.ts'
 import { RemoteModels } from './service.ts'
+import { MODELS_SECTION } from './settings/section.ts'
 
 export * from '../shared/index.ts'
 export { editModels } from './edits.ts'
+export { MODELS_SECTION } from './settings/section.ts'
 export { modelsConfig, modelsValues, RemoteModels } from './service.ts'
-export { Card, ModelSelect, useModelsConfig, type ModelSelectProps } from './settings/controls.tsx'
-export { ProvidersSection } from './settings/ProvidersSection.tsx'
+export { ModelSelect, NoModels, useModelsConfig, type ModelSelectProps } from './settings/controls.tsx'
 
-const SETTINGS_SECTION = 'ai/models'
 /** The action that opens where models are set up, for whoever finds that there is none to ask. */
 export const OPEN_MODEL_SETTINGS = 'models.settings'
 
@@ -19,8 +19,8 @@ function openSettings(ctx: Context) {
     title: () => ctx.i18n.t('models.open'),
     icon: 'settings',
     group: 'open',
-    available: () => ctx.settings.sections.getSnapshot().some(({ id }) => id === SETTINGS_SECTION),
-    run: () => void ctx.workspace.openModal(settingsAddress(SETTINGS_SECTION)),
+    available: () => ctx.settings.sections.getSnapshot().some(({ id }) => id === MODELS_SECTION),
+    run: () => void ctx.workspace.openModal(settingsAddress(MODELS_SECTION)),
   })
 }
 openSettings.inject = ['actions', 'i18n', 'settings', 'workspace']

@@ -1,7 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog, IconButton, Switch } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, Dialog, FormError, IconButton, Select, SettingRow, Switch } from '@topos/ui'
 import {
   CUSTOM_PRESET,
   originOf,
@@ -14,7 +14,7 @@ import {
   type SecretsInfo,
 } from '../../shared/index.ts'
 import { editModels } from '../edits.ts'
-import { Block, Problem, Select, useModelsConfig } from './controls.tsx'
+import { useModelsConfig } from './controls.tsx'
 
 /** Names of the protocols, the same in every language. */
 export const API_LABELS: Record<ApiType, string> = {
@@ -172,7 +172,8 @@ export function ProviderForm({
             onChange={(value) => change({ api: value as ApiType })}
           />
         </SettingRow>
-        <Block
+        <SettingRow
+          stacked
           label={t('models.form.key')}
           aside={
             preset.keyUrl && (
@@ -206,8 +207,8 @@ export function ProviderForm({
                 ? t('models.form.keyForgotten')
                 : t('models.form.keyDescription')}
           </span>
-        </Block>
-        <Block label={t('models.form.address')}>
+        </SettingRow>
+        <SettingRow stacked label={t('models.form.address')}>
           <input
             className="topos-input"
             aria-label={t('models.form.address')}
@@ -219,9 +220,9 @@ export function ProviderForm({
             onChange={(event) => change({ baseUrl: event.target.value })}
           />
           <span className="topos-field-note">
-            {t('models.form.preview')} <span className="topos-models-mono">{requestUrl(draft)}</span>
+            {t('models.form.preview')} <span className="topos-mono">{requestUrl(draft)}</span>
           </span>
-        </Block>
+        </SettingRow>
         {draft.api === 'anthropic' && (
           <SettingRow label={t('models.form.caching')} description={t('models.form.cachingDescription')}>
             <Switch
@@ -237,7 +238,7 @@ export function ProviderForm({
           </Button>
         </SettingRow>
         {headers.map((header, index) => (
-          <div key={index} className="topos-models-pair">
+          <div key={index} className="topos-pair">
             <input
               className="topos-input"
               aria-label={t('models.form.headerName')}
@@ -259,7 +260,7 @@ export function ProviderForm({
             <IconButton icon="trash" size="sm" label={t('models.remove')} onClick={() => changeHeader(index)} />
           </div>
         ))}
-        <Problem>{problem}</Problem>
+        <FormError>{problem}</FormError>
       </form>
     </Dialog>
   )

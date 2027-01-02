@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import type { Context } from '@topos/cordis'
-import { SettingRow, useT } from '@topos/core/client'
-import { Button, Dialog } from '@topos/ui'
+import { useT } from '@topos/core/client'
+import { Button, Dialog, FormError, SettingRow } from '@topos/ui'
 import { isModel, ModelError, refOf, type EmbeddingModel, type ModelProvider } from '../../shared/index.ts'
 import { editModels } from '../edits.ts'
 import { remoteModels } from '../service.ts'
 import { Available } from './ChatModelForm.tsx'
-import { Problem, useModelsConfig } from './controls.tsx'
+import { useModelsConfig } from './controls.tsx'
 import { useAvailable } from './useAvailable.ts'
 
 /** Add an embedding model to a provider, or change `model`. It is asked once, for how long its vectors are. */
@@ -119,7 +119,7 @@ export function EmbeddingModelForm({
             onChange={(event) => setName(event.target.value)}
           />
         </SettingRow>
-        <Problem>{problem}</Problem>
+        <FormError>{problem}</FormError>
       </form>
     </Dialog>
   )
