@@ -179,4 +179,44 @@ describe('downloadFileResumable', () => {
     expect(mockFetch).not.toHaveBeenCalled()
     expect(existsSync(destPath)).toBe(false)
   })
+
+  it('removes what fails the check, so that the next try starts anew', async () => {
+    const destPath = join(dir, 'engine.tgz')
+    const partialPath = `${destPath}.partial`
+    const options = {
+      url: 'https://example.test/engine.tgz',
+      fetch: mockFetch,
+      destPath,
+      partialPath,
+      checksum: { algorithm: 'sha512' as const, hex: createHash('sha512').update('good').digest('hex') },
+    }
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, statusText: 'OK', body: body('bad') }))
+    await expect(downloadFileResumable(options)).rejects.toBeInstanceOf(DownloadVerificationError)
+    expect(existsSync(partialPath)).toBe(false)
+
+    mockFetch.mockImplementation(async () => ({ ok: true, status: 200, statusText: 'OK', body: body('good') }))
+    await downloadFileResumable(options)
+    expect(mockFetch.mock.lastCall![1]).toMatchObject({ headers: {} })
+    expect(readFileSync(destPath, 'utf8')).toBe('good')
+  })
+
+  it('starts over when the server has nothing past the partial', async () => {
+    const destPath = join(dir, 'engine.tgz')
+    const partialPath = `${destPath}.partial`
+    writeFileSync(partialPath, 'a whole file that is wrong')
+    mockFetch.mockImplementation(async (_url: string, init: { headers: { Range?: string } }) =>
+      init.headers.Range
+        ? { ok: false, status: 416, statusText: 'Range Not Satisfiable', body: null }
+        : { ok: true, status: 200, statusText: 'OK', body: body('good') },
+    )
+    await downloadFileResumable({
+      url: 'https://example.test/engine.tgz',
+      fetch: mockFetch,
+      destPath,
+      partialPath,
+      checksum: { algorithm: 'sha256', hex: sha256('good') },
+    })
+    expect(mockFetch).toHaveBeenCalledTimes(2)
+    expect(readFileSync(destPath, 'utf8')).toBe('good')
+  })
 })

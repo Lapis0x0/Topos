@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createReadStream, createWriteStream } from 'node:fs'
-import { mkdir, rename, stat } from 'node:fs/promises'
+import { mkdir, rename, rm, stat } from 'node:fs/promises'
 import { dirname } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -46,7 +46,15 @@ export async function downloadFileResumable(options: DownloadFileOptions): Promi
   // a partial at or past the expected size is stale
   if (expectedByteSize !== undefined && startOffset >= expectedByteSize) startOffset = 0
 
-  const response = await options.fetch(url, { headers: startOffset > 0 ? { Range: `bytes=${startOffset}-` } : {}, signal })
+  const request = (offset: number) => options.fetch(url, { headers: offset > 0 ? { Range: `bytes=${offset}-` } : {}, signal })
+  let response = await request(startOffset)
+  // the partial holds at least as much as there is to get: nothing to resume
+  if (response.status === 416 && startOffset > 0) {
+    await response.body?.cancel()
+    await rm(partialPath, { force: true })
+    startOffset = 0
+    response = await request(0)
+  }
   if (!response.ok) throw new Error(`Download failed: HTTP ${response.status} ${response.statusText}`)
   if (!response.body) throw new Error('Download response had no body')
   const resumed = startOffset > 0 && response.status === 206
@@ -69,11 +77,15 @@ export async function downloadFileResumable(options: DownloadFileOptions): Promi
     { signal },
   )
 
+  // what fails the check is removed: resuming it would fail the same way every time
+  const reject = async (message: string) => {
+    await rm(partialPath, { force: true })
+    throw new DownloadVerificationError(message)
+  }
   if (expectedByteSize !== undefined && received !== expectedByteSize) {
-    throw new DownloadVerificationError(`Downloaded ${received} bytes, expected ${expectedByteSize}`)
+    await reject(`Downloaded ${received} bytes, expected ${expectedByteSize}`)
   }
   const digest = hash.digest('hex')
-  if (digest !== checksum.hex)
-    throw new DownloadVerificationError(`${checksum.algorithm} mismatch: expected ${checksum.hex}, got ${digest}`)
+  if (digest !== checksum.hex) await reject(`${checksum.algorithm} mismatch: expected ${checksum.hex}, got ${digest}`)
   await rename(partialPath, destPath)
 }
