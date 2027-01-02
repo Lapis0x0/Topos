@@ -1,5 +1,5 @@
 import { existsSync, type Dirent } from 'node:fs'
-import { mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises'
 import { basename, dirname, join } from 'node:path'
 
 /**
@@ -34,16 +34,33 @@ export interface VaultEntry extends VaultRecord {
 }
 
 export async function readSettings(file: string): Promise<DesktopSettings> {
+  const text = await readFile(file, 'utf8').catch(() => undefined)
+  if (text === undefined) return {}
   try {
-    return migrate(JSON.parse(await readFile(file, 'utf8')) as DesktopSettings)
+    return migrate(JSON.parse(text) as DesktopSettings)
   } catch {
+    // the next change would write over it: what can still be read in it is kept beside
+    await rename(file, `${file}.broken`).catch(() => {})
     return {}
   }
 }
 
 export async function writeSettings(file: string, settings: DesktopSettings): Promise<void> {
   await mkdir(dirname(file), { recursive: true })
-  await writeFile(file, JSON.stringify(settings, null, 2) + '\n')
+  // put in place whole: the app may quit at any moment
+  const draft = `${file}.tmp`
+  await writeFile(draft, JSON.stringify(settings, null, 2) + '\n')
+  await rename(draft, file)
+}
+
+/** Changes to the settings in `file`, one after another, so that each builds on the one before. */
+export function settingsUpdater(file: () => string) {
+  let last: Promise<unknown> = Promise.resolve()
+  return (change: (settings: DesktopSettings) => DesktopSettings): Promise<void> => {
+    const next = last.then(async () => writeSettings(file(), change(await readSettings(file()))))
+    last = next.catch(() => {})
+    return next
+  }
 }
 
 /** Settings from before the vault list kept only `vault`: it becomes the first entry. */

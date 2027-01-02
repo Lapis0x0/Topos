@@ -30,8 +30,8 @@ import {
   recordOpened,
   recordSummary,
   relocate,
+  settingsUpdater,
   summarize,
-  writeSettings,
   type DesktopSettings,
 } from './vaults.ts'
 
@@ -79,9 +79,11 @@ protocol.registerSchemesAsPrivileged([{ scheme: 'topos', privileges: { standard:
 
 const settingsFile = () => join(app.getPath('userData'), 'topos-desktop.json')
 
+const updateSettings = settingsUpdater(settingsFile)
+
 /** Change the vault list, save it, and tell the manager. */
 async function update(change: (settings: DesktopSettings) => DesktopSettings): Promise<void> {
-  await writeSettings(settingsFile(), change(await readSettings(settingsFile())))
+  await updateSettings(change)
   manager?.webContents.send('vaults:changed')
 }
 
@@ -90,6 +92,11 @@ async function remember(vault: string): Promise<void> {
   const summary = await summarize(vault)
   await update((settings) => recordSummary(settings, vault, summary))
 }
+
+/** Once set, no window opens: one that did would keep the app from ending. */
+let quitting = false
+/** Every host that runs, those still starting included. */
+const hosts = new Set<UtilityProcess>()
 
 interface Host {
   child: UtilityProcess
@@ -113,6 +120,8 @@ function startHost(vault: string, parts: ReturnType<typeof partsOf>): Promise<Ho
       serviceName: 'Topos host',
       stdio: 'inherit',
     })
+    hosts.add(child)
+    child.once('exit', () => hosts.delete(child))
     answerAboutProxies(child)
     const timer = setTimeout(() => fail(new Error('the Topos host did not start in time')), 15_000)
     child.on('message', (message: { type?: string; url?: string }) => {
@@ -192,7 +201,9 @@ async function openVault(vault: string): Promise<void> {
   // a window opened now needs no one to pick the moment for it
   if (waiting) parts = partsOf(join(buildsDir!, waiting.id))
   waiting = undefined
+  if (quitting) return
   const started = await startHost(vault, parts)
+  if (quitting) return void started.child.kill()
   dropPrepared()
   const window = openWindow(started)
   const previous = current
@@ -345,7 +356,7 @@ async function reporting(run: () => Promise<void>): Promise<void> {
   try {
     await run()
   } catch (error) {
-    dialog.showErrorBox('Topos', error instanceof Error ? error.message : String(error))
+    if (!quitting) dialog.showErrorBox('Topos', error instanceof Error ? error.message : String(error))
   }
 }
 
@@ -486,10 +497,8 @@ function setMenu(): void {
 }
 
 app.on('window-all-closed', () => app.quit())
-app.on('will-quit', () => {
-  current?.host.child.kill()
-  dropPrepared()
-})
+app.on('before-quit', () => (quitting = true))
+app.on('will-quit', () => hosts.forEach((host) => host.kill()))
 
 async function main(): Promise<void> {
   await app.whenReady()
@@ -509,6 +518,7 @@ async function main(): Promise<void> {
   try {
     await openVault(start)
   } catch (error) {
+    if (quitting) return
     dialog.showErrorBox('Topos', error instanceof Error ? error.message : String(error))
     if (asked) app.quit()
     else showManager()
