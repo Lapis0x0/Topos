@@ -1,0 +1,104 @@
+/* Gray text at the caret, after YOLO's tab-completion.css. */
+@layer views {
+  .topos-writing-suggestion {
+    pointer-events: none;
+  }
+
+  .topos-writing-suggestion > [data-part='text'] {
+    color: var(--topos-text-faint);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    opacity: 0.75;
+  }
+
+  .topos-writing-suggestion > [data-part='waiting'] {
+    color: var(--topos-text-faint);
+    font-family: var(--topos-font-sans);
+    font-size: var(--topos-text-sm);
+    animation: topos-writing-waiting 1.6s ease-in-out infinite;
+  }
+
+  .topos-writing-suggestion > [data-part='hint'] {
+    margin-left: 0.55em;
+    color: var(--topos-text-faint);
+    font-family: var(--topos-font-sans);
+    font-size: var(--topos-text-xs);
+    white-space: nowrap;
+    opacity: 0.7;
+  }
+
+  /* One dot for each alternative, in a column between the text and the gray text */
+  .topos-writing-suggestion > [data-part='status'] {
+    position: relative;
+    top: -1px;
+    display: inline-flex;
+    flex-direction: column;
+    gap: 3px;
+    align-items: center;
+    justify-content: center;
+    width: 9px;
+    height: 1em;
+    margin: 0 5px;
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  .topos-writing-suggestion [data-status] {
+    flex: none;
+    width: 3px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--topos-text-faint);
+    opacity: 0.45;
+    transition:
+      background-color var(--topos-duration-feedback) var(--topos-ease-feedback),
+      opacity var(--topos-duration-feedback) var(--topos-ease-feedback);
+  }
+
+  .topos-writing-suggestion :is([data-status='pending'], [data-status='generating']) {
+    animation: topos-writing-dot 1.2s ease-in-out infinite;
+  }
+
+  .topos-writing-suggestion [data-status]:nth-child(2) {
+    animation-delay: 200ms;
+  }
+
+  .topos-writing-suggestion [data-status]:nth-child(3) {
+    animation-delay: 400ms;
+  }
+
+  .topos-writing-suggestion [data-status='complete'] {
+    background: var(--topos-brand);
+    opacity: 0.9;
+  }
+
+  .topos-writing-suggestion [data-selected] {
+    width: 7px;
+  }
+
+  @keyframes topos-writing-dot {
+    0%,
+    80%,
+    100% {
+      opacity: 0.2;
+      transform: scale(0.85);
+    }
+
+    40% {
+      opacity: 0.62;
+      transform: scale(1);
+    }
+  }
+
+  @keyframes topos-writing-waiting {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-writing-suggestion :is([data-status], [data-part='waiting']) {
+      animation: none;
+    }
+  }
+}

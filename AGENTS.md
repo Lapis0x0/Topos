@@ -27,6 +27,7 @@ When you catch yourself writing a rule down, or a mistake happens twice, first t
 - `packages/markdown-obsidian` — Obsidian syntax, built only on that public extension point.
 - `packages/whiteboard` — `.yoloboard`: `domain` and `typeset` are pure logic, `ui` and `stores` know the app only as the `BoardHost` interface, `client/platform` implements it.
 - `packages/agent` — conversations with the agent CLIs installed on the machine, moved over from YOLO: `host` runs the CLIs, `components` is the chat, which knows the app only as the `App` interface (`platform/app.ts`), `client` implements it.
+- `packages/writing` — writing with a model inside the editor: tab completion, actions on a selection, Quick Ask. It reaches every editor as a syntax of `ctx.markdown`.
 - `packages/ui` — design tokens and shared controls. A library, not a plugin.
 - `apps/client`, `apps/server`, `apps/desktop` — entry points that compose the plugins.
 - `vendor/` — source copies of Cordis and the Markdown editor. Record every local change in the copy's README and keep its upstream tests passing.
