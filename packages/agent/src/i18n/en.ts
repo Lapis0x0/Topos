@@ -551,6 +551,7 @@ export const en: Record<string, string> = {
   'sidebar.chatList.groups.pinned': 'Pinned',
   'sidebar.chatList.hideArchived': 'Hide archived',
   'sidebar.chatList.moreActions': 'More actions',
+  'sidebar.chatList.rename': 'Rename',
   'sidebar.chatList.pinConversation': 'Pin',
   'sidebar.chatList.running': 'Running',
   'sidebar.chatList.unpinConversation': 'Unpin',
