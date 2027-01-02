@@ -1,0 +1,48 @@
+import type { Context } from '@topos/cordis'
+import { isModel, MODELS_CONFIG, type ChatModel, type EmbeddingModel, type ModelRef, type ModelsConfig } from '../shared/index.ts'
+import { modelsConfig } from './service.ts'
+
+/** A change to the settings: what of them is new. */
+export type Edit = (config: ModelsConfig) => Partial<ModelsConfig>
+
+export async function editModels(ctx: Context, edit: Edit): Promise<void> {
+  await ctx.config.ready(MODELS_CONFIG)
+  await ctx.config.update(MODELS_CONFIG, { ...edit(modelsConfig(ctx)) })
+}
+
+/** Whether the person chose this model for something. */
+export const isChosen = ({ defaults }: ModelsConfig, model: ChatModel): boolean =>
+  Object.values(defaults).some((ref) => isModel(ref)(model))
+
+/** The choices with every one of `from` turned into `to`, or taken back without it. */
+const choicesMoved = (defaults: ModelsConfig['defaults'], from: (ref: ModelRef) => boolean, to?: ModelRef): ModelsConfig['defaults'] =>
+  Object.fromEntries(Object.entries(defaults).flatMap(([slot, ref]) => (!from(ref) ? [[slot, ref]] : to ? [[slot, to]] : [])))
+
+/** Take a provider out, with its models and what they were chosen for. */
+export const providerRemoved =
+  (id: string): Edit =>
+  ({ providers, chatModels, embeddingModels, defaults }) => ({
+    providers: providers.filter((provider) => provider.id !== id),
+    chatModels: chatModels.filter(({ providerId }) => providerId !== id),
+    embeddingModels: embeddingModels.filter(({ providerId }) => providerId !== id),
+    defaults: choicesMoved(defaults, ({ provider }) => provider === id),
+  })
+
+/** Put `next` where the model `ref` is; what that one was chosen for goes on with it. */
+export const chatModelReplaced =
+  (ref: ModelRef, next: ChatModel): Edit =>
+  ({ chatModels, defaults }) => ({
+    chatModels: chatModels.map((model) => (isModel(ref)(model) ? next : model)),
+    defaults: choicesMoved(defaults, ({ provider, model }) => provider === ref.provider && model === ref.model, {
+      provider: next.providerId,
+      model: next.model,
+    }),
+  })
+
+/** Move the model at `from` to `to`, both counted among those of its provider. */
+export function movedWithin<T extends ChatModel | EmbeddingModel>(models: readonly T[], providerId: string, from: number, to: number): T[] {
+  const own = models.filter((model) => model.providerId === providerId)
+  own.splice(to, 0, ...own.splice(from, 1))
+  // those of other providers keep their places
+  return models.map((model) => (model.providerId === providerId ? own.shift()! : model))
+}

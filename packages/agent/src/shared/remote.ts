@@ -1,3 +1,4 @@
+import type {} from '@topos/core/shared'
 import type { ChatRuntimeActionResult } from '../core/cli-runtime/actions.ts'
 import type { ClaudePluginChange, ClaudePluginCliResult, ClaudePluginList } from '../core/cli-runtime/claude-plugins.ts'
 import type {
@@ -142,4 +143,12 @@ export interface AgentEvents {
   'agent/runs': CliConversationRunSummary[]
   'agent/mcp': McpServerState[]
   'agent/conversations': ConversationEntry[]
+}
+
+declare module '@topos/core/shared' {
+  interface RemoteServices {
+    agent: AgentRemoteApi
+  }
+  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
+  interface RemoteEvents extends AgentEvents {}
 }

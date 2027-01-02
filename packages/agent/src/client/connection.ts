@@ -9,14 +9,6 @@ import type { ChatSettings } from '../settings/settings.ts'
 import type { AgentEvents, AgentRemoteApi, CliInstallation } from '../shared/remote.ts'
 import type { SnapshotPatch } from '../shared/snapshot-patch.ts'
 
-declare module '@topos/core/client' {
-  interface RemoteServices {
-    agent: AgentRemoteApi
-  }
-  // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- merged into the interface core declares
-  interface RemoteEvents extends AgentEvents {}
-}
-
 /** A value of the host, kept up to date for React. */
 export class Followed<T> {
   private readonly listeners = new Set<() => void>()

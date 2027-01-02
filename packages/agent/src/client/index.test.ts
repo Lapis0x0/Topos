@@ -17,6 +17,7 @@ import {
 } from '@topos/core/client'
 import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
 import { MarkdownFiles, MarkdownService } from '@topos/markdown/client'
+import { modelsClient } from '@topos/models/client'
 import { agentClient } from './index.ts'
 
 class StubRemote extends Service {
@@ -55,6 +56,7 @@ async function app() {
     ctx.use(MarkdownService)
     ctx.use(MarkdownFiles)
     ctx.use(PendingEditsClient)
+    ctx.use(modelsClient)
   })
   for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 0))
   return root
