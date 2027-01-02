@@ -19,7 +19,7 @@
   }
 
   .topos-writing-suggestion > [data-part='hint'] {
-    margin-left: 0.55em;
+    margin: 0 0.55em;
     color: var(--topos-text-faint);
     font-family: var(--topos-font-sans);
     font-size: var(--topos-text-xs);
