@@ -195,7 +195,7 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
     },
     isDragged: (data) => data?.types.includes(ADDRESSES_MIME) ?? false,
     pathOfDropped: (file) => window.toposDesktop?.pathForFile(file) || null,
-    openSettings: () => void workspace.openModal(settingsAddress('agent')),
+    openSettings: () => void workspace.openModal(settingsAddress('ai/agent')),
   }
   return (modals = new Modals()) => ({ ...shared, modals })
 }

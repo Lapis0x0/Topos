@@ -6,9 +6,9 @@ describe('hostArguments', () => {
   it('passes values that begin with a dash', () => {
     const string = { type: 'string' } as const
     const { values } = parseArgs({
-      args: hostArguments('-vault', '-_token', '/client'),
-      options: { vault: string, port: string, token: string, static: string },
+      args: hostArguments('-vault', '-_token', '/client', '-data'),
+      options: { vault: string, port: string, token: string, static: string, data: string },
     })
-    expect({ ...values }).toEqual({ vault: '-vault', port: '0', token: '-_token', static: '/client' })
+    expect({ ...values }).toEqual({ vault: '-vault', port: '0', token: '-_token', static: '/client', data: '-data' })
   })
 })

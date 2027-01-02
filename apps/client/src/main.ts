@@ -10,6 +10,7 @@ import { Context } from '@topos/cordis'
 import { clientShell, coreClient, coreMessages, detectLocale, translate, type OptionalPlugin } from '@topos/core/client'
 import { markdownClient } from '@topos/markdown/client'
 import { obsidianMarks, wikilinks } from '@topos/markdown-obsidian/client'
+import { modelsClient } from '@topos/models/client'
 import { whiteboardClient } from '@topos/whiteboard/client'
 import { writingClient } from '@topos/writing/client'
 
@@ -137,6 +138,7 @@ function start(container: HTMLElement, token: string): void {
   root.inject(['i18n'], (ctx) => void ctx.i18n.define(messages))
   root.use(markdownClient)
   root.use(whiteboardClient)
+  root.use(modelsClient)
   root.use(agentClient)
   root.use(writingClient)
   root.use(clientShell, { container })

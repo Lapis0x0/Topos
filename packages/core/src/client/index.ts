@@ -14,7 +14,7 @@ import { coreActions } from './file-actions.ts'
 import { FileUndo } from './file-undo.ts'
 import { desktopUpdates } from './desktop-updates.ts'
 import { APPEARANCE_CONFIG, applyAppearance, readAppearance } from './appearance.ts'
-import { Config, Settings } from './config.ts'
+import { Config, Settings, settingsAt } from './config.ts'
 import { readRibbon, RIBBON_CONFIG } from './ribbon.ts'
 import { PluginManager, type OptionalPlugin } from './plugins.ts'
 import {
@@ -176,8 +176,9 @@ export function coreSettings(ctx: Context) {
     scheme: { type: 'settings' },
     describe: (address, emit) => {
       const update = () => {
-        const section = address.scheme === 'topos' ? ctx.settings.sections.getSnapshot().find((s) => s.id === address.path) : undefined
-        emit({ icon: 'settings', title: section ? section.title() : ctx.i18n.t('core.settings.title') })
+        const path = address.scheme === 'topos' ? address.path : ''
+        const page = path ? settingsAt(ctx.settings.sections.getSnapshot(), path).page : undefined
+        emit({ icon: 'settings', title: page ? page.title() : ctx.i18n.t('core.settings.title') })
       }
       update()
       const offSections = ctx.settings.sections.subscribe(update)
