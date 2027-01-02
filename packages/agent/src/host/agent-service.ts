@@ -10,6 +10,9 @@ import { createCliRuntimeCoordinator } from './cli-runtime/coordinator.ts'
 import { agentFiles } from './agent-files.ts'
 import { ConversationHandles } from './conversation-handles.ts'
 import { ConversationStore } from './conversation-store.ts'
+import { exportToNote } from './export.ts'
+import { runNotices } from './run-notices.ts'
+import { generateTitle } from './title.ts'
 import { UnreportedEdits } from './unreported-edits.ts'
 import { createToposRuntimeFactory } from './cli-runtime/topos/factory.ts'
 import { loadSkills } from './cli-runtime/topos/skills.ts'
@@ -67,12 +70,14 @@ export async function createAgentService(
 
   const claudePlugins = () => import('./cli-runtime/claude/plugin-cli.ts')
   let runs: CliConversationRunSummary[] = []
+  const notices = runNotices((id) => coordinator.getRunState(id))
   const models = () => [...scope.getModelCatalogSnapshot()]
   const watches = new Map<string, Promise<() => void>>()
   const stops = [
     coordinator.subscribeToRunSummaries((summaries) => {
       runs = [...summaries.values()]
       ctx.rpc.publish('agent/runs', runs)
+      for (const notice of notices(runs)) ctx.rpc.publish('agent/notice', notice)
     }),
     scope.subscribeToModelCatalog(() => ctx.rpc.publish('agent/models', models())),
     ctx.on('fs/changed', async (changes) => {
@@ -160,6 +165,35 @@ export async function createAgentService(
     putConversation: (entry) => conversations.put(entry),
     patchConversations: (patches) => conversations.patch(patches),
     removeConversations: (ids) => conversations.remove(ids),
+
+    async generateTitle(conversationId, { input, prompt, expected }) {
+      try {
+        const title = await generateTitle(ctx.models, input, prompt)
+        if (!title || !(await conversations.retitle(conversationId, expected, title))) return
+        const ref = (await conversations.get(conversationId))!.cliSession
+        await scope.resolveRuntime(ref.runtimeId).setSessionTitle?.(ref, title)
+      } catch (error) {
+        // the conversation keeps the name it has
+        ctx.logger('agent').warn(error)
+      }
+    },
+    async exportConversation(conversationId, options) {
+      const entry = await conversations.get(conversationId)
+      if (!entry) throw new Error('This conversation is no longer there.')
+      const reading = coordinator.createScope()
+      try {
+        const ref = entry.cliSession
+        const controller = reading.selectConversationSession(ref)
+        if (controller.getSnapshot().messages.length === 0) {
+          await controller.hydrateSession(ref, (messages) => reading.sessionService.restoreSessionOverlay(ref, messages))
+        }
+        const { messages, error } = controller.getSnapshot()
+        if (messages.length === 0) throw new Error(error ?? 'There is nothing in this conversation.')
+        return await exportToNote(ctx.fs, entry, messages, options)
+      } finally {
+        await reading.dispose()
+      }
+    },
   }
 
   return {

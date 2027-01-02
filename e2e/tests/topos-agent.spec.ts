@@ -348,3 +348,45 @@ for (const mode of ['inline', 'badge'] as const) {
     await expect(view.input).toContainText('Half a thought')
   })
 }
+
+test('names a conversation with a model, tells when it is done, exports it and draws the chat larger', async ({ app }) => {
+  await openChat(app)
+  const { page } = app
+  const view = chat(page)
+  // stands for the system's notifications, which a test cannot see
+  await page.evaluate(async () => {
+    const heard: { title: string; onclick?: () => void }[] = []
+    Object.assign(window, {
+      heard,
+      Notification: class {
+        static permission = 'granted'
+        onclick?: () => void
+        constructor(readonly title: string) {
+          heard.push(this)
+        }
+        close() {}
+      },
+    })
+    const { root } = (window as unknown as { topos: { root: { config: { update(n: string, v: object): Promise<void> } } } }).topos
+    await root.config.update('agent', {
+      notificationOptions: { enabled: true, channel: 'both', timing: 'always' },
+      chatOptions: { chatFontScale: 1.2 },
+    })
+  })
+  model.nameThem('"Apple orchard care"')
+  model.plan({ text: 'Prune in winter.' })
+  await view.say('How do I look after the apple trees behind the house?')
+  await view.answered('Prune in winter.')
+  await expect(page.locator('.topos-agent-chat-topbar-title')).toHaveText('Apple orchard care', { timeout: 15_000 })
+  expect(model.titling).toHaveLength(1)
+  await expect(view.view.locator('.topos-agent-chat-container')).toHaveCSS('zoom', '1.2')
+
+  const heard = () => page.evaluate(() => (window as unknown as { heard: { title: string }[] }).heard.map(({ title }) => title))
+  await expect.poll(heard).toHaveLength(1)
+
+  await page.locator('.topos-agent-chat-topbar-icon[aria-label="More"]').click()
+  await page.getByRole('menuitem', { name: /Export|导出/ }).click()
+  const exported = `Exports/Apple orchard care - ${new Date().toLocaleDateString('sv')}.md`
+  await expect.poll(() => app.read(exported).catch(() => '')).toContain('## Assistant\n\nPrune in winter.')
+  expect(await app.read(exported)).toContain('## User\n\nHow do I look after the apple trees')
+})

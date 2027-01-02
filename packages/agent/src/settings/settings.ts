@@ -33,6 +33,22 @@ export interface ChatOptions {
   lastAgent?: string
   quickAccessEntries?: ChatQuickAccessEntry[]
   showResponseInfo?: boolean
+  /** Have a model name each conversation; on unless it says otherwise. */
+  autoTitleEnabled?: boolean
+  /** What that model is told; empty for the prompt that comes with Topos. */
+  chatTitlePrompt?: string
+  chatExportIncludeThinking?: boolean
+  chatExportIncludeToolCalls?: boolean
+  /** How large the chat is drawn, 1 being as it comes. */
+  chatFontScale?: number
+}
+
+export interface NotificationOptions {
+  enabled?: boolean
+  channel?: 'sound' | 'system' | 'both'
+  timing?: 'always' | 'when-unfocused'
+  notifyOnApprovalRequired?: boolean
+  notifyOnTaskCompleted?: boolean
 }
 
 /** What the chat remembers for the vault, in `.topos/config/agent.json`. */
@@ -40,6 +56,7 @@ export interface ChatSettings {
   /** Said to the agent at the start of every conversation. */
   systemPrompt?: string
   projects?: ChatProject[]
+  notificationOptions?: NotificationOptions
   chatOptions: ChatOptions
 }
 

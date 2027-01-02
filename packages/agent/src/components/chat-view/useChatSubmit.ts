@@ -12,6 +12,8 @@ import {
   isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
 import { findAssistant } from '../../core/assistants/types.ts'
+import { DEFAULT_CHAT_TITLE_PROMPT } from '../../core/conversations/title-prompt.ts'
+import type { AgentRemoteApi } from '../../shared/remote.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
 import { type App, type TFile, notice } from '../../platform/app.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
@@ -62,6 +64,7 @@ export type UseChatSubmitParams = {
   createOrTouchCliConversation: (conversationId: string, session: CliSessionRef) => Promise<void>
   updateConversationTitle: (id: string, title: string) => Promise<void>
   syncCliConversationTitle: (ref: CliSessionRef, title: string) => void
+  nameConversation: AgentRemoteApi['generateTitle']
   /** 打开插件管理、MCP 状态这类面板。 */
   openPanel: (command: SlashCommand) => void
 }
@@ -87,21 +90,33 @@ export function useChatSubmit({
   createOrTouchCliConversation,
   updateConversationTitle,
   syncCliConversationTitle,
+  nameConversation,
   openPanel,
 }: UseChatSubmitParams) {
   const app = useApp()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
 
   const submit = async (message: ChatUserMessage) => {
     /** Puts the conversation in the list, named after its first message. */
-    const listConversation = async (sessionRef: CliSessionRef, { content, mentionables }: ChatUserMessage) => {
+    const listConversation = async (sessionRef: CliSessionRef, { content, mentionables, selectedSkills }: ChatUserMessage) => {
       await createOrTouchCliConversation(conversationId, sessionRef)
       if (!isUntitledConversationTitle(getConversation(conversationId)?.title)) return
-      const title =
-        titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
-      if (!title) return
-      await updateConversationTitle(conversationId, title)
-      syncCliConversationTitle(sessionRef, title)
+      const text = content ? editorStateToPlainText(content).trim() : ''
+      const title = titleFromMessage(text) || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
+      if (title) {
+        await updateConversationTitle(conversationId, title)
+        syncCliConversationTitle(sessionRef, title)
+      }
+      const input =
+        text || [...(selectedSkills ?? []).map((skill) => skill.name), ...mentionables.map((m) => getMentionableName(m))].join(', ')
+      const { autoTitleEnabled, chatTitlePrompt } = settings.chatOptions
+      if (autoTitleEnabled === false || !input) return
+      // a model's name for it takes the place of the first words when it comes
+      void nameConversation(conversationId, {
+        input,
+        prompt: chatTitlePrompt?.trim() || DEFAULT_CHAT_TITLE_PROMPT[language.startsWith('zh') ? 'zh' : 'en'],
+        expected: title,
+      }).catch((error: unknown) => console.warn(error))
     }
     const submission = coordinator.beginSubmission(inputDraftRevisionRef.current)
     if (!submission) return

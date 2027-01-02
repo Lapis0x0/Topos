@@ -5,6 +5,7 @@ import { Button, SettingCard, SettingRow, TextField, useDraft } from '@topos/ui'
 import { getCliRuntimeDescriptor } from '../core/cli-runtime/registry.ts'
 import { AgentsSettings } from './agents/AgentsSettings.tsx'
 import type { CliInstallation } from '../shared/remote.ts'
+import { NotificationSettings } from './preferences/NotificationSettings.tsx'
 
 /** Topos's own agent, and the CLIs the chat can talk with besides. */
 export function AgentSettings({ ctx }: { ctx: Context }) {
@@ -17,6 +18,7 @@ export function AgentSettings({ ctx }: { ctx: Context }) {
   return (
     <>
       <AgentsSettings ctx={ctx} />
+      <NotificationSettings ctx={ctx} />
       <SettingCard
         title={t('agent.settings.clis')}
         description={t('agent.settings.clisDescription')}
