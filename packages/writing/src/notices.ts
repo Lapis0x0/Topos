@@ -1,10 +1,7 @@
 import type { Context } from '@topos/cordis'
-import { ModelError, type Models, type ModelSlot } from '@topos/models/client'
+import { ModelError, OPEN_MODEL_SETTINGS, type Models, type ModelSlot } from '@topos/models/client'
 
-/** The action that opens where models are set up. */
-export const OPEN_MODELS = 'writing.models'
-
-const toSettings = (ctx: Context) => ({ action: { id: OPEN_MODELS, label: ctx.i18n.t('writing.noModel.action') }, timeout: 10_000 })
+const toSettings = (ctx: Context) => ({ action: { id: OPEN_MODEL_SETTINGS, label: ctx.i18n.t('writing.noModel.action') }, timeout: 10_000 })
 
 /** The model service, once there is a model to ask; otherwise the person is told where to choose one. */
 export function modelsFor(ctx: Context, slot: ModelSlot): Models | undefined {

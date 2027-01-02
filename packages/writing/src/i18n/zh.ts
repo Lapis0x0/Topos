@@ -11,7 +11,6 @@ export const zh: Record<string, string> = {
   save: '保存',
   cancel: '取消',
 
-  'command.models': '设置写作使用的模型',
   'command.complete': '补全光标处的内容',
   'command.ask': 'Quick Ask',
   'command.continue': '从光标处续写',

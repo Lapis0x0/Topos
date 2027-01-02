@@ -1,5 +1,6 @@
 /** The texts by key; `index.ts` puts `models.` before each. */
 export const zh: Record<string, string> = {
+  open: '设置模型',
   add: '添加',
   save: '保存',
   cancel: '取消',

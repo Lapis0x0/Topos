@@ -1,5 +1,6 @@
 /** The texts by key; `index.ts` puts `models.` before each. */
 export const en: Record<string, string> = {
+  open: 'Set up models',
   add: 'Add',
   save: 'Save',
   cancel: 'Cancel',

@@ -1,12 +1,10 @@
 import type {} from '@topos/markdown/client'
 import type { Context } from '@topos/cordis'
-import { settingsAddress } from '@topos/core/client'
 import { Completion, COMPLETE, COMPLETE_HOTKEY } from './completion/completion.ts'
 import { Suggestions } from './completion/suggestions.ts'
 import { readConfig, WRITING_CONFIG } from './config.ts'
 import { activeEditor } from './editors.ts'
 import { writingMessages } from './i18n/index.ts'
-import { OPEN_MODELS } from './notices.ts'
 import { continueWriting } from './quick-ask/continue.ts'
 import { QuickAsk } from './quick-ask/quick-ask.ts'
 import { Rewrites } from './rewrite/rewrites.ts'
@@ -62,12 +60,6 @@ export function writingClient(ctx: Context) {
       if (view) void continueWriting(ctx, suggestions, view, '')
     },
   })
-  ctx.actions.register({
-    id: OPEN_MODELS,
-    title: () => ctx.i18n.t('writing.command.models'),
-    group: 'open',
-    run: () => void ctx.workspace.openModal(settingsAddress('ai/models')),
-  })
   ctx.settings.register({ id: 'ai/writing', title: () => ctx.i18n.t('writing.settings.title'), component: WritingSettings, order: 20 })
   ctx.markdown.registerSyntax({
     id: 'writing',
@@ -80,4 +72,4 @@ export function writingClient(ctx: Context) {
     ],
   })
 }
-writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'models', 'notifications', 'settings', 'workspace']
+writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'models', 'notifications', 'settings']

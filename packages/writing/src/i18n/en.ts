@@ -11,7 +11,6 @@ export const en: Record<string, string> = {
   save: 'Save',
   cancel: 'Cancel',
 
-  'command.models': 'Set up models for writing',
   'command.complete': 'Complete at the cursor',
   'command.ask': 'Quick Ask',
   'command.continue': 'Continue writing from the cursor',
