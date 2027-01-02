@@ -46,16 +46,21 @@ export type BoardSummaryOptions = Readonly<{
   path: string
   /** Backing-file path -> that file's leading text. Missing = no preview. */
   previews?: FilePreviews
+  /** What the heading says of how to read a card in full; by default, the agent's tool for it. */
+  reading?: string
 }>
 
-export function summarizeBoard(board: Board, { path, previews = new Map() }: BoardSummaryOptions): string {
+export function summarizeBoard(
+  board: Board,
+  { path, previews = new Map(), reading = 'read one in full with read_board and its id as "card"' }: BoardSummaryOptions,
+): string {
   const groups = board.nodes.filter((node) => node.type === 'group')
   const cards = board.nodes.filter((node) => node.type !== 'group')
 
   const lines: string[] = [
     `board: ${path}`,
     countLine(cards.length, groups.length, board.edges.length),
-    `card text below is the first ${CARD_PREVIEW_CHARS} characters; read one in full with read_board and its id as "card"`,
+    `card text below is the first ${CARD_PREVIEW_CHARS} characters; ${reading}`,
   ]
 
   if (groups.length > 0) {

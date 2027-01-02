@@ -9,8 +9,8 @@
 // Which four depends on one fact only: whether anything is wired into this
 // card. With sources, every instruction has an object — the cards the arrow
 // came from. Without, only the two that can go looking for one survive, and
-// they say so in their own words ("read the cards around it"), because the
-// model reaches those through `read_card` rather than through the context.
+// they say so in their own words ("the cards around it"): what the context
+// gives in full is then the cards nearest this one.
 //
 // Prompts are model-facing and stay in English; the *labels* are keys into
 // the module's own i18n (`ui/canvas/cardGeneration.ts` resolves them at click
@@ -57,13 +57,13 @@ const WITHOUT_SOURCES: readonly CardInstruction[] = [
     key: 'ideas',
     labelKey: 'cardAi.instruction.ideas',
     prompt:
-      'Nothing is connected to this card, so decide for yourself what it is near: read the cards whose previews or coordinates suggest they belong to the same thought (`read_card`), then write ideas this board is missing — adjacent angles, connections nobody has drawn, what is worth exploring next.',
+      'Nothing is connected to this card, so decide for yourself what it is near: find, among the cards around it, those that belong to the same thought, then write ideas this board is missing — adjacent angles, connections nobody has drawn, what is worth exploring next.',
   },
   {
     key: 'summarize',
     labelKey: 'cardAi.instruction.summarize',
     prompt:
-      "Nothing is connected to this card, so read the cards around it (`read_card`, starting from the ones nearest this card's coordinates) and summarize what this board is about: its through-line, its main claims, where it is heading.",
+      'Nothing is connected to this card, so go by the cards around it, the nearest first, and summarize what this board is about: its through-line, its main claims, where it is heading.',
   },
 ]
 
@@ -74,11 +74,10 @@ export function cardInstructions(hasSources: boolean): readonly CardInstruction[
 
 /**
  * The whole system prompt for a card generation — it *replaces* the host's
- * default one, so the role, the output contract and the
- * tool's place in it all have to be stated here.
+ * default one, so the role and the output contract have to be stated here.
  */
 export function cardGenerationSystemPrompt(locale: string): string {
-  return `You are writing the contents of one card on a whiteboard in the user's Obsidian vault.
+  return `You are writing the contents of one card on a whiteboard in the user's vault of notes.
 
 A whiteboard is a spatial arrangement of cards — short notes, embedded vault notes, groups, and arrows between them. The user has clicked one instruction on a single empty card, and everything you output becomes that card's text. You are not chatting: there is nobody to answer, only a card to fill.
 
@@ -87,6 +86,6 @@ Rules:
 - Markdown, and short enough to read on a card: a few short paragraphs or a handful of bullets. A card is one thought, not an essay. Do not add a heading unless the content genuinely needs one.
 - Say something the board does not already say. Restating the card that points at this one is the one failure that matters here.
 - Write in the language the surrounding cards are written in. When that is unclear, write in the user's interface language (${locale}).
-- The context below gives the board's shape and the full text of every card connected to this one. Card previews in it are clipped to 50 characters — use \`read_card\` to read one in full when it looks relevant, and never for a card whose full text you were already given.
+- The context below gives the board's shape, and in full the cards this one is about: those connected to it or, when there are none, those nearest to it. Every other card is clipped to its first 50 characters: make nothing of what is cut off.
 - You cannot change the board: you write this one card, and nothing else moves.`
 }

@@ -77,6 +77,7 @@ export class BoardView {
     this.disposed = true
     for (const cleanup of this.cleanups.splice(0)) cleanup()
     const { file, boards } = this
+    this.canvas.finishGenerations()
     void file
       .close(this.shown)
       .catch((error: unknown) => boards.report('board write', error))

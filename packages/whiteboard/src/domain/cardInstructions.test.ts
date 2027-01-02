@@ -10,9 +10,9 @@ describe('cardInstructions', () => {
     expect(cardInstructions(false).map((one) => one.key)).toEqual(['ideas', 'summarize'])
   })
 
-  it('tells an isolated card to go looking for its own context', () => {
+  it('tells an isolated card to go by what is around it', () => {
     for (const instruction of cardInstructions(false)) {
-      expect(instruction.prompt).toContain('read_card')
+      expect(instruction.prompt).toContain('the cards around it')
     }
   })
 

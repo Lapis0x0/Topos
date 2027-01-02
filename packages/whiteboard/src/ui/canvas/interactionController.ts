@@ -264,6 +264,8 @@ export type InteractionControllerDeps = Readonly<{
   editing: Pick<EditingController, 'isEditing' | 'isRenaming' | 'beginRename' | 'editCard' | 'enterEditMode' | 'isEditableNode'>
   menus: Pick<DropImport, 'createTextAt' | 'canvasMenuItems' | 'selectionMenuItems' | 'viewportCenterWorld'>
   pdf: Pick<PdfIntegration, 'panelContains' | 'followPdfLinkAt' | 'grabAnnotationAt' | 'contentAffordanceAt' | 'hoverNoteAt'>
+  /** Whether a model is writing into the card (./cardGeneration.ts). */
+  isGenerating: (id: NodeId) => boolean
   /** Exempts a card from virtualization unmount while a gesture holds it. */
   pin: (id: NodeId) => void
   unpin: (id: NodeId) => void
@@ -356,7 +358,8 @@ export class InteractionController {
       followPdfLinkAt: (id, e) => deps.pdf.followPdfLinkAt(id, e),
       syncEdgesSvg: deps.syncEdgesSvg,
       openOnSecondClick: (id) => {
-        return deps.editing.editCard(id)
+        // A click on a card being written into is not asking to stop it.
+        return !deps.isGenerating(id) && deps.editing.editCard(id)
       },
       viewportCenterWorld: () => deps.menus.viewportCenterWorld(),
       begin,

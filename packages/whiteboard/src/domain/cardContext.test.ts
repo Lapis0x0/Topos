@@ -188,4 +188,25 @@ describe('a PDF spread in a card context', () => {
     })
     expect(context).not.toContain('pdf page')
   })
+
+  it('gives the cards around it, the nearest first, to a card nothing points at', () => {
+    const board = boardWith([
+      text('c-far', `far ${'y'.repeat(200)} end`, 5000, 0),
+      text('c-near', `near ${'x'.repeat(200)} end`, 200, 0),
+      text('c-0', ''),
+    ])
+    const context = buildCardContext({ board, nodeId: 'c-0', path: 'b.yoloboard' })
+    expect(context).not.toContain('sources')
+    expect(context.indexOf('--- c-near ---')).toBeGreaterThan(0)
+    expect(context.indexOf('--- c-far ---')).toBeGreaterThan(context.indexOf('--- c-near ---'))
+    expect(context).toContain(`${'x'.repeat(200)} end`)
+  })
+
+  it('bounds how much of them it gives', () => {
+    const board = boardWith([text('c-1', 'x'.repeat(50_000), 200, 0), text('c-2', 'never reached', 400, 0), text('c-0', '')])
+    const context = buildCardContext({ board, nodeId: 'c-0', path: 'b.yoloboard' })
+    expect(context.length).toBeLessThan(14_000)
+    expect(context).toContain('cut off here')
+    expect(context).not.toContain('--- c-2 ---')
+  })
 })

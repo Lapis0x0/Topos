@@ -14,16 +14,15 @@
 //      given without being asked for. A 50-character preview of the card
 //      someone just dragged an arrow from is a preview of the whole task.
 //
-// Everything else stays a preview and is read on demand (`read_card`). That
-// is what keeps the cost of this text bounded by the board's *shape* rather
-// than by everything ever written on it — the same rule `summarizeBoard`
-// states in its own output.
+// A card nothing is wired into is about what lies around it: the nearest cards
+// are given in its sources' place, up to a length.
+//
+// Everything else stays a preview. That is what keeps the cost of this text
+// bounded by the board's *shape* rather than by everything ever written on it.
 //
 // Pure and I/O-free (Module Boundaries): a note card's text lives in another
-// vault file, so the caller reads those and passes them in — `host/
-// cardContext.ts` is what does that reading. Keeping the assembly pure is
-// also what lets a caller that already holds the texts (a synchronous
-// `getContext`) build the same string without awaiting anything.
+// vault file, so the caller reads those and passes them in
+// (`ui/cardContextNotes.ts`).
 
 import type { Board, BoardNode, NodeId } from './fileFormat.ts'
 import { fileShape, unfoldAllGroups } from './groupFold.ts'
@@ -108,10 +107,10 @@ export function buildCardContext({ board, nodeId, path, noteTexts = new Map() }:
   const sections = [
     // Summarized the way the file has it: an open PDF spread is one PDF, not
     // a line per page (domain/spread.ts).
-    summarizeBoard(fileShape(board), { path, previews: noteTexts }),
+    summarizeBoard(fileShape(board), { path, previews: noteTexts, reading: 'those this card is about are in full below' }),
     thisCardSection(board, nodeId),
   ]
-  const sources = sourcesSection(board, nodeId, noteTexts)
+  const sources = sourcesSection(board, nodeId, noteTexts) ?? nearbySection(board, nodeId, noteTexts)
   if (sources) sections.push(sources)
   return sections.join('\n\n')
 }
@@ -147,16 +146,57 @@ function sourcesSection(board: Board, nodeId: NodeId, noteTexts: CardContextNote
   return lines.join('\n')
 }
 
+/** How many of the cards around a card are given in full, and how much text at most. */
+const NEARBY_CARDS = 12
+const NEARBY_CHARS = 12_000
+
+/** The cards with text nearest a card that nothing is wired into, nearest first. */
+function nearbyCards(board: Board, nodeId: NodeId): BoardNode[] {
+  const card = board.nodes.find((node) => node.id === nodeId)
+  if (!card || cardSourceIds(board, nodeId).length > 0) return []
+  const gap = (node: BoardNode) =>
+    Math.hypot(
+      Math.max(0, node.x - card.x - card.w, card.x - node.x - node.w),
+      Math.max(0, node.y - card.y - card.h, card.y - node.y - node.h),
+    )
+  return board.nodes
+    .filter(
+      (node) =>
+        node.id !== nodeId &&
+        (node.type === 'text' ? node.text.trim() !== '' : node.type === 'file' && fileNodeKind(node.file) === 'markdown'),
+    )
+    .map((node) => ({ node, gap: gap(node) }))
+    .sort((a, b) => a.gap - b.gap)
+    .slice(0, NEARBY_CARDS)
+    .map(({ node }) => node)
+}
+
+/** Vault paths of the notes among them. */
+export function nearbyNotePaths(board: Board, nodeId: NodeId): string[] {
+  return nearbyCards(board, nodeId).flatMap((node) => (node.type === 'file' ? [node.file] : []))
+}
+
+function nearbySection(board: Board, nodeId: NodeId, noteTexts: CardContextNoteTexts): string | null {
+  const lines: string[] = []
+  let left = NEARBY_CHARS
+  for (const card of nearbyCards(board, nodeId)) {
+    const [heading, text] = cardBlock(card, noteTexts)
+    lines.push('', heading!, text!.length > left ? `${text!.slice(0, left)}… (cut off here)` : text!)
+    left -= text!.length
+    if (left <= 0) break
+  }
+  return lines.length === 0
+    ? null
+    : ['the cards around it — nothing is connected into this card; these are the nearest, nearest first.', ...lines].join('\n')
+}
+
 /** One card as the model reads it: its id, then its text in full. */
-export function cardBlock(card: BoardNode, noteTexts: CardContextNoteTexts): string[] {
+function cardBlock(card: BoardNode, noteTexts: CardContextNoteTexts): string[] {
   return [`--- ${card.id} ---`, describeCardContent(card, noteTexts)]
 }
 
-/**
- * What a card says, in full — the text side of `read_card` as well as of a
- * source block, so the two can never describe the same card differently.
- */
-export function describeCardContent(card: BoardNode, noteTexts: CardContextNoteTexts): string {
+/** What a card says, in full. */
+function describeCardContent(card: BoardNode, noteTexts: CardContextNoteTexts): string {
   switch (card.type) {
     case 'text':
       return card.text.trim() === '' ? '(this card is empty)' : card.text
@@ -202,7 +242,7 @@ function expandedSources(board: Board, nodeId: NodeId): BoardNode[] {
 }
 
 /** The cards a group holds, at any depth, in board order. */
-export function cardsInsideGroup(board: Board, group: BoardNode): BoardNode[] {
+function cardsInsideGroup(board: Board, group: BoardNode): BoardNode[] {
   // What a collapsed group put away is still what it holds.
   const open = unfoldAllGroups(board)
   const opened = open.nodes.find((node) => node.id === group.id) ?? group

@@ -163,11 +163,16 @@ export const en = {
     },
     status: {
       preparing: 'Reading the board…',
-      reading: 'Reading {count} item(s)…',
       writing: 'Writing…',
     },
     stop: 'Stop',
-    failed: 'Could not write this card.',
+    failed: 'Could not write this card: {reason}',
+    noModel: 'There is no model to write cards with yet.',
+    chooseModel: 'Choose a model',
+    noKey: 'its provider has no key on this machine',
+    timeout: 'it took too long',
+    // what the model is told the interface is in
+    language: 'English',
   },
   pictureCache: {
     activity: 'Processing whiteboard cache',

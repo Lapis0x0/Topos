@@ -127,6 +127,7 @@ import { imageTargets, isRemoteImage } from '../typeset/images.ts'
 import { BoardSources } from './canvas/boardSources.ts'
 import { CameraController } from './canvas/cameraController.ts'
 import { nodeElementScale } from './canvas/cardContent.ts'
+import { CardGeneration } from './canvas/cardGeneration.ts'
 import { CardRenderer, type NodeExit, type NodeRuntime } from './canvas/cardRenderer.ts'
 import { ClipboardController } from './canvas/clipboardController.ts'
 import type { CanvasCore } from './canvas/core.ts'
@@ -585,6 +586,7 @@ export class WhiteboardCanvas {
   /** What is being typed: a card's editor, a label, live content
    * (./canvas/editingController.ts). Built in `ensureDom`. */
   private editing!: EditingController
+  private cardGeneration!: CardGeneration
   /** The board's keys and the layered Escape/Delete/undo chains
    * (./canvas/keymapController.ts). Built in `ensureDom`. */
   private keymap!: KeymapController
@@ -860,8 +862,16 @@ export class WhiteboardCanvas {
     }
   }
 
-  private commitMove(next: Board, ids: readonly NodeId[], point: ScreenPoint, historyKey?: string): void {
+  private commitMove(moved: Board, ids: readonly NodeId[], point: ScreenPoint, historyKey?: string): void {
     const composition = this.sources.composition
+    let next = moved
+    for (const id of ids) {
+      if (!this.cardGeneration.isGenerating(id)) continue
+      // A card that leaves the board takes along what has been written into it.
+      if (composition.portals.size === 0 && this.fitFrames(next).nodes.some((node) => node.id === id)) continue
+      next = updateNode(next, id, { text: this.cardGeneration.textOf(id) })
+      this.cardGeneration.drop(id)
+    }
     if (composition.portals.size === 0) {
       this.flyIntoBoxes(next, ids)
       this.applyBoardChange(next, historyKey)
@@ -2219,6 +2229,18 @@ export class WhiteboardCanvas {
       },
       t: this.core.t,
     })
+    this.cardGeneration = new CardGeneration(this.host, {
+      getBoard: this.core.getBoard,
+      getNode: this.core.getNode,
+      getSourcePath: this.core.getSourcePath,
+      getBody: (id) => this.cardRenderer.getRuntime(id)?.bodyEl ?? null,
+      isAvailable: () => this.canEdit && !this.overview,
+      isFocused: (id) => this.focusedNodeId === id,
+      editingText: (id) => this.editing.editingText(id),
+      beginGeneration: (id) => this.editing.beginCardGeneration(id),
+      endGeneration: (id, text, options) => this.editing.endCardGeneration(id, text, options),
+      reportError: this.core.reportError,
+    })
     this.cardRenderer = new CardRenderer(this.context, this.host, world, {
       getNode: this.core.getNode,
       portalNotice: (id) => this.portalNotice(id),
@@ -2239,10 +2261,12 @@ export class WhiteboardCanvas {
       isMarked: (id) => this.marked.nodes.has(id),
       isFocused: (id) => this.focusedNodeId === id,
       isEditing: (id) => this.editing.isEditing(id),
+      isGenerating: (id) => this.cardGeneration.isGenerating(id),
       isRenamingGroup: (id) => this.editing.isRenaming({ kind: 'group', id }),
       onGroupLabelKeyDown: (id, event) => this.editing.handleLabelKeyDown({ kind: 'group', id }, event),
       onGroupLabelBlur: (id) => this.editing.endRename(true, { kind: 'group', id }),
       onTextCardRendered: (id) => {
+        this.cardGeneration.syncCard(id)
         this.passagesRedrawn(id)
       },
       onTextMeasured: (id, size) => this.commitTextSize(id, size),
@@ -2328,6 +2352,12 @@ export class WhiteboardCanvas {
       zoomInToEdit: (id) => this.zoomInToEdit(id),
       editWhenBuilt: (id) => this.editWhenBuilt(id),
       readByGpu: (id) => this.gpuBoard?.drawable(id) ?? false,
+      syncCard: (id) => this.cardGeneration.syncCard(id),
+      editGenerated: (id) => {
+        if (!this.cardGeneration.isGenerating(id)) return false
+        this.cardGeneration.stop([id], { edit: true })
+        return true
+      },
       onEditingChange: () => {
         this.toolbarController.refreshToolbar()
         // A card opened for typing, or closed: its text is drawn by an editor
@@ -2526,6 +2556,7 @@ export class WhiteboardCanvas {
       editing: this.editing,
       menus: this.dropImport,
       pdf: this.pdf,
+      isGenerating: (id) => this.cardGeneration.isGenerating(id),
       pin: (id) => {
         this.pinnedIds.add(id)
         this.pinsRevision += 1
@@ -3133,6 +3164,7 @@ export class WhiteboardCanvas {
       camera: cameraFromView(this.cameraController.view),
     }
     this.syncBoardIndex()
+    this.cardGeneration.yieldCards()
     this.cardRenderer.syncPortals()
     this.markEntering(previous)
     for (const [id, card] of previous) {
@@ -3358,6 +3390,7 @@ export class WhiteboardCanvas {
     // so it answers to the same frame gate as every other build.
     if (previous !== null) this.contentSyncQueue.add(previous)
     if (next !== null) this.contentSyncQueue.add(next)
+    for (const id of [previous, next]) if (id !== null) this.cardGeneration.syncCard(id)
     // A focused PDF card is a reader Mod+F can search.
     this.pdf.syncReaderKeymap()
   }
@@ -3431,6 +3464,11 @@ export class WhiteboardCanvas {
     if (typedIn !== null && changes.nodes.get(typedIn)) this.editing.endEditForIncomingBoard()
     this.history.push(new Map([[this.sourcePathForBoard(), changes]]))
     this.refreshFromSources({ clearSelection: false })
+  }
+
+  /** The board is about to be closed: what a model has written into its cards so far is theirs. */
+  finishGenerations(): void {
+    if (this.domReady) this.cardGeneration.stop()
   }
 
   /** Clears both kinds of selection — what a click on empty canvas, or
@@ -3642,6 +3680,7 @@ export class WhiteboardCanvas {
     // Commit through the one blur path before the card stops existing,
     // rather than leaving an editor mounted on a deleted card.
     this.editing.blurEditor(ids)
+    this.cardGeneration.stop(ids)
     let board = this.board
     // A collapsed group deleted is its frame gone, as an open one's is: what
     // it put away comes back out first, and stays.
@@ -3761,6 +3800,7 @@ export class WhiteboardCanvas {
         this.applyBoardChange(releaseBounds(this.board, id))
         break
       case 'collapse':
+        this.cardGeneration.stop()
         // Gathered into the box first, and only then collapsed
         // (`foldGroupAway`), which brings the board up to date itself.
         void this.foldGroupAway(id)
@@ -3855,6 +3895,7 @@ export class WhiteboardCanvas {
    * puts the cards back and leaves the file.
    */
   private async moveSelectionToNewBoard(): Promise<void> {
+    this.cardGeneration.stop()
     if (!this.canEdit || this.selectedIds.size === 0) return
     const ids = nodesToDragWith(this.selectedIds, this.board.nodes)
     const single = this.selectedIds.size === 1 ? this.nodesById.get(this.selectedIds.values().next().value ?? '') : undefined
@@ -4624,7 +4665,9 @@ export class WhiteboardCanvas {
     // call from every caller but this one's point of view (`evictParkedCard`
     // reaches this same method back through the `purgeNode` callback).
     this.cardRenderer.destroyRuntime(id, options)
-    this.pinnedIds.delete(id)
+    // A card that only changed is built again, and goes on being written into.
+    if (!this.nodesById.has(id)) this.cardGeneration.drop(id)
+    if (!this.cardGeneration.isGenerating(id)) this.pinnedIds.delete(id)
     this.pinsRevision += 1
     this.contentSyncQueue.delete(id)
     this.engine.markUnmounted(id)
@@ -4953,6 +4996,7 @@ export class WhiteboardCanvas {
   private gpuDraws(id: NodeId): boolean {
     if (!this.gpuBoard?.drawable(id)) return false
     if (this.pinnedIds.has(id)) return false
+    if (this.cardGeneration.isGenerating(id) || this.cardGeneration.wantsChips(id)) return false
     return !this.editing.isEditing(id) && this.pendingEdit?.id !== id
   }
 
@@ -5000,7 +5044,7 @@ export class WhiteboardCanvas {
       // Not before the look it would be of is known, and never a card
       // being written in: what it shows is not on the board yet.
       if (look === null || boardPath === '') return
-      if (this.editing.isEditing(node.id)) return
+      if (this.editing.isEditing(node.id) || this.cardGeneration.isGenerating(node.id)) return
       // One the GPU scene draws itself, at every zoom, needs none.
       if (this.gpuBoard?.drawsItself(node.id)) return
       const signature = cardSignature(fileNodeOf(node), node.type === 'file' ? this.fileMtime(node.file) : null)
@@ -5346,6 +5390,8 @@ export class WhiteboardCanvas {
     if (toMount.length > 0 || toUnmount.length > 0) {
       this.overviewLayer?.markMountsChanged()
       this.pictures?.invalidate()
+      // over a card that is drawn the layer takes every press, over one with an element only its handles do
+      this.interaction.refreshInteractionLayer()
     }
     this.drainContentSync()
   }
@@ -5394,6 +5440,8 @@ export class WhiteboardCanvas {
 
   private syncEdgesSvg(): void {
     this.edgeLayer.syncEdges(this.board.edges)
+    // What an empty card offers depends on what points into it.
+    for (const id of this.engine.mounted) this.cardGeneration.syncCard(id)
     // A new edge starts visible; cull the off-screen ones now rather than
     // leaving them in the document until the next visibility tick.
     if (this.viewportEl) {
@@ -5421,6 +5469,7 @@ export class WhiteboardCanvas {
 
   private teardownAllCards(): void {
     this.editing.forceCommitActiveEdit()
+    this.cardGeneration.abandonAll()
     this.interaction.reset()
     this.keymap.popSelectionScope()
     this.selectedIds = new Set()

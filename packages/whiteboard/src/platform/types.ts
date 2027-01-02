@@ -476,10 +476,21 @@ export type MathShape =
       color: string | null
     }>
 
+/** A model that answers a request with text, without tools. */
+export interface WriterHost {
+  /** Whether there are models here at all; where there are none, nothing offers to write. */
+  isAvailable(): boolean
+  /** Whether one is set up. When not, the person is told where to choose one. */
+  isReady(): boolean
+  /** The answer, piece by piece. Fails with an `Error` whose message is for the person. */
+  write(request: { readonly system: string; readonly prompt: string; readonly signal: AbortSignal }): AsyncIterable<string>
+}
+
 export interface BoardHost {
   readonly vault: VaultHost
   readonly ui: UiHost
   readonly pdf: PdfHost
+  readonly writer: WriterHost
   readonly math: {
     /** Each formula laid out as shapes, in order; null for one that cannot be. */
     layout(requests: readonly MathRequest[]): Promise<readonly (MathLayout | null)[]>
