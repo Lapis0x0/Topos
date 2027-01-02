@@ -25,6 +25,8 @@ const program = (name: string, env: Record<string, string> = {}): McpServer => (
 let root: string
 let servers: McpServers
 const changed = vi.fn()
+/** A program takes its time to start on a busy machine. */
+const eventually = (check: () => void | Promise<void>) => vi.waitFor(check, 10_000)
 const run = (name: string, input = {}) =>
   servers.tools().then((tools) => tools.find((tool) => tool.name === name)!.run(input, new AbortController().signal, 'c'))
 
@@ -61,7 +63,7 @@ describe('MCP servers', () => {
   it('are started again after they ended', async () => {
     await servers.save(null, program('test', { GREETING: 'Hello' }))
     await expect(run('mcp__test__quit')).rejects.toThrow()
-    await vi.waitFor(async () =>
+    await eventually(async () =>
       expect(await run('mcp__test__say', { text: 'again' })).toMatchObject({ content: [{ text: 'Hello again' }] }),
     )
   })
@@ -83,9 +85,10 @@ describe('MCP servers', () => {
 
       await runtime.updatePermissionProfile({ mode: 'agent', yoloEnabled: false })
       await tell('Say it')
-      await vi.waitFor(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'pending_approval' } }))
+      await eventually(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'pending_approval' } }))
       controller.settleToolCard('c2', (await runtime.respondApproval({ requestId: 'c2', decision: 'approve_once' }))!)
-      await vi.waitFor(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'success', data: { text: 'Hello you' } } }))
+      await eventually(() => expect(calls().at(-1)).toMatchObject({ response: { status: 'success', data: { text: 'Hello you' } } }))
+      await eventually(() => expect(controller.getSnapshot().runState).toBe('completed'))
     } finally {
       await vault.close()
     }

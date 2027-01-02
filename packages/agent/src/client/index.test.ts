@@ -82,6 +82,14 @@ describe('the agent plugin', () => {
     expect(docks.right.size).toBe(360)
   })
 
+  it('brings the chat into sight with what another plugin wants said', async () => {
+    const root = await app()
+    await root.use(agentClient)
+    root.agent.compose({ text: 'Why?', newConversation: true })
+    expect(JSON.stringify(root.workspace.layout.getSnapshot().docks.right)).toContain('"address":"topos:chat"')
+    expect(root.agent.drafts.getSnapshot()).toEqual([{ text: 'Why?', newConversation: true }])
+  })
+
   it('marks the way to the chat while a conversation waits for the person', async () => {
     const root = await app()
     await root.use(agentClient)

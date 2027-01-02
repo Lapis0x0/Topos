@@ -1,0 +1,205 @@
+import type { Page } from '@playwright/test'
+import { expect, test, type ToposApp } from '../fixtures.ts'
+import { startScriptedModel } from '../scripted-model.ts'
+
+let model: Awaited<ReturnType<typeof startScriptedModel>>
+test.beforeEach(async () => void (model = await startScriptedModel()))
+test.afterEach(() => model.stop())
+
+/** Open the chat where no CLI was ever chosen, and set up one model. */
+async function openChat(app: ToposApp) {
+  const { page } = app
+  await page.locator('[data-action="agent.open"]').click()
+  await expect(chat(page).input).toBeVisible({ timeout: 15_000 })
+  await page.locator('.topos-settings-button').click()
+  await page.locator('.topos-settings-nav [data-section="ai"]').click()
+  const dialog = page.locator('dialog.topos-dialog[open]')
+  await page.locator('.topos-models-card-head button').click()
+  await dialog.locator('[data-preset="custom"]').click()
+  await dialog.locator('input[inputmode="url"]').fill(model.url)
+  await dialog.locator('button[type="submit"]').click()
+  await expect(dialog).toHaveCount(0)
+  await page.locator('.topos-models-provider .topos-models-list').first().locator('button').nth(1).click()
+  await dialog.getByRole('combobox').first().click()
+  await dialog.getByRole('option', { name: 'scripted' }).click()
+  await dialog.locator('button[type="submit"]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(chat(page).model).toContainText('scripted', { timeout: 15_000 })
+}
+
+function chat(page: Page) {
+  const view = page.locator('.topos-agent-chat-view')
+  return {
+    view,
+    input: view.locator('.topos-agent-chat-footer [contenteditable="true"]'),
+    questions: view.locator('.topos-agent-chat-messages-user .topos-agent-user-message-card-content'),
+    answers: view.locator('.topos-agent-assistant-answer-item'),
+    stop: view.locator('.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop'),
+    model: view.locator('.topos-agent-cli-runtime-controls'),
+    approval: view.locator('.topos-agent-toolcall-footer button'),
+    async say(text: string) {
+      await this.input.click()
+      await page.keyboard.type(text)
+      await page.keyboard.press('Enter')
+    },
+    async answered(text: string) {
+      await expect(this.answers.last()).toContainText(text, { timeout: 15_000 })
+      await expect(this.stop).toHaveCount(0)
+    },
+    async mode(mode: 'ask' | 'agent' | 'agent-yolo') {
+      await view.locator('.topos-agent-chat-mode-select').click()
+      await page.locator(`[role="menuitemradio"][data-mode="${mode}"]`).click()
+    },
+  }
+}
+
+const change = (path: string, oldText: string, newText: string) => ({
+  calls: [{ name: 'edit', input: { path, edits: [{ oldText, newText }] } }],
+})
+
+test('talks with the agent that comes with Topos, which asks before it changes a note, and goes on after a restart @smoke', async ({
+  app,
+}) => {
+  await app.write('plan.md', 'Every evening.\n\nThe end.')
+  await openChat(app)
+  await app.page.locator('.topos-files').getByText('plan', { exact: true }).click()
+  const { approval } = chat(app.page)
+  model.plan(
+    { text: 'I will look.', calls: [{ name: 'read', input: { path: 'plan.md' } }] },
+    change('plan.md', 'Every evening.', 'After 1, 3 and 8 days.'),
+    { text: 'The plan is better now.' },
+  )
+  await chat(app.page).say('Improve the plan')
+  await expect(approval.first()).toBeVisible({ timeout: 15_000 })
+  expect(await app.read('plan.md')).toBe('Every evening.\n\nThe end.')
+  await approval.first().click()
+  await chat(app.page).answered('The plan is better now.')
+  const note = app.page.locator('.topos-markdown-editor')
+  await expect(note.locator('.topos-markdown-pending-added')).toHaveText('After 1, 3 and 8 days.')
+  await note.locator('.topos-markdown-pending-choice button').nth(1).click()
+  await expect.poll(() => app.read('plan.md')).toBe('Every evening.\n\nThe end.')
+
+  // let the workspace write which conversation is open
+  await expect.poll(() => app.read(`.topos/workspace/${app.kind}.json`).catch(() => '')).toMatch(/chat\/[\w-]+/)
+  await app.page.waitForTimeout(800)
+  await app.restart()
+  const again = chat(app.page)
+  await expect(again.questions).toHaveText(['Improve the plan'], { timeout: 15_000 })
+  model.plan({ text: 'You asked for a better plan.' })
+  await again.say('What did I ask?')
+  await again.answered('You asked for a better plan.')
+  // it still knows the whole conversation
+  expect(JSON.stringify(model.asked.at(-1)!.messages)).toContain('Improve the plan')
+})
+
+test('keeps to the mode it is in', async ({ app }) => {
+  await app.write('plan.md', 'one')
+  await openChat(app)
+  const view = chat(app.page)
+
+  await view.mode('ask')
+  model.plan(
+    change('plan.md', 'one', 'two'),
+    { calls: [{ name: 'bash', input: { command: 'echo no > made.md' } }] },
+    { text: 'I may not.' },
+  )
+  await view.say('Change it')
+  await view.answered('I may not.')
+  await expect(view.approval).toHaveCount(0)
+  expect(await app.read('plan.md')).toBe('one')
+  await expect(app.read('made.md')).rejects.toThrow()
+  const offered = model.asked.at(-1)!.tools!.map(({ function: { name } }) => name)
+  expect(offered).toContain('read')
+  for (const name of ['edit', 'write', 'bash', 'edit_board']) expect(offered).not.toContain(name)
+
+  await view.mode('agent')
+  model.plan(change('plan.md', 'one', 'two'), { text: 'As you wish.' })
+  await view.say('Change it')
+  await expect(view.approval.first()).toBeVisible({ timeout: 15_000 })
+  await view.approval.last().click()
+  await view.answered('As you wish.')
+  expect(await app.read('plan.md')).toBe('one')
+
+  await view.mode('agent-yolo')
+  const sure = app.page.locator('.topos-agent-acknowledgement-modal')
+  await sure.locator('input[type="checkbox"]').check()
+  await sure.locator('.topos-agent-acknowledgement-modal-confirm').click()
+  model.plan(change('plan.md', 'one', 'two'), { text: 'Changed.' })
+  await view.say('Change it')
+  await view.answered('Changed.')
+  expect(await app.read('plan.md')).toBe('two')
+})
+
+test('changes a board with the tool for boards, never as text', async ({ app }) => {
+  const nodes = [{ id: 'c-1', type: 'text', x: 0, y: 0, w: 260, h: 156, text: 'Spacing' }]
+  await app.write('b.yoloboard', JSON.stringify({ version: 1, camera: { x: 0, y: 0, scale: 1 }, nodes, edges: [] }))
+  await openChat(app)
+  await app.page.locator('.topos-files').getByText('b', { exact: true }).click()
+  const view = chat(app.page)
+  model.plan(
+    change('b.yoloboard', 'Spacing', 'Broken"'),
+    { calls: [{ name: 'edit_board', input: { path: 'b.yoloboard', update: [{ id: 'c-1', text: 'Days' }] } }] },
+    { text: 'The card says it now.' },
+  )
+  await view.say('Change the card')
+  await expect(view.approval.first()).toBeVisible({ timeout: 15_000 })
+  await view.approval.first().click()
+  await view.answered('The card says it now.')
+  expect(JSON.stringify(model.asked[1]!.messages)).toContain('edit_board')
+  await expect(app.page.locator('.topos-whiteboard-pending')).toBeVisible()
+  const board = JSON.parse(await app.read('b.yoloboard')) as { nodes: { text: string }[] }
+  expect(board.nodes.map(({ text }) => text)).toEqual(['Days'])
+})
+
+test('stops, and answers a message again once it was changed', async ({ app }) => {
+  await openChat(app)
+  const view = chat(app.page)
+  model.plan({ text: 'This goes ', endless: true })
+  await view.say('Tell me evrything')
+  await expect(view.answers.last()).toContainText('on and on', { timeout: 15_000 })
+  await view.stop.click()
+  await expect(view.stop).toHaveCount(0)
+
+  model.plan({ text: 'Everything, then.' })
+  await view.questions.first().click()
+  const editor = view.view.locator('.topos-agent-chat-messages-user [contenteditable="true"]')
+  await editor.press('ControlOrMeta+a')
+  await app.page.keyboard.type('Tell me everything')
+  await app.page.keyboard.press('Enter')
+  await view.answered('Everything, then.')
+  await expect(view.questions).toHaveText(['Tell me everything'])
+  expect(JSON.stringify(model.asked.at(-1)!.messages)).not.toContain('evrything')
+})
+
+test('says how to go on when there is no model', async ({ app }) => {
+  await app.page.locator('[data-action="agent.open"]').click()
+  const view = chat(app.page)
+  await expect(view.input).toBeVisible({ timeout: 15_000 })
+  await view.say('Hello')
+  const card = view.view.locator('.topos-agent-assistant-error-card')
+  await expect(card).toBeVisible({ timeout: 15_000 })
+  await card.locator('button').click()
+  await expect(app.page.locator('.topos-settings-tabs [data-value="ai/models"]')).toHaveAttribute('aria-checked', 'true')
+})
+
+test('has assistants of its own making, each with its prompt and tools', async ({ app }) => {
+  const { page } = app
+  const assistants = [
+    { id: 'default', name: 'Topos', systemPrompt: '' },
+    { id: 'rev', name: 'Reviewer', systemPrompt: 'Find the weak claims.', disabledTools: ['bash'] },
+  ]
+  await app.write('.topos/config/assistants.json', JSON.stringify({ assistants }))
+  await app.write('Topos/skills/claims/SKILL.md', '---\ndescription: How to weigh a claim.\n---\nAsk for the source.')
+  await app.write('Topos/memory/global/MEMORY.md', 'Prefers short answers.')
+  await openChat(app)
+  await page.locator('.topos-agent-chat-view').getByRole('button', { name: 'Topos', exact: true }).first().click()
+  await page.locator('.topos-agent-agent-picker').getByText('Reviewer').click()
+  const view = chat(page)
+  model.plan({ text: 'Claim 2 is weak.' })
+  await view.say('Look at this')
+  await view.answered('Claim 2 is weak.')
+  const { messages, tools } = model.asked[0]!
+  const system = JSON.stringify(messages[0])
+  for (const part of ['Find the weak claims.', 'How to weigh a claim.', 'Prefers short answers.']) expect(system).toContain(part)
+  expect(tools!.map(({ function: { name } }) => name)).not.toContain('bash')
+})
