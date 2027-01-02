@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, utimes, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -10,6 +10,7 @@ import {
   recordOpened,
   recordSummary,
   relocate,
+  settingsUpdater,
   summarize,
   writeSettings,
   type DesktopSettings,
@@ -74,6 +75,30 @@ describe('settings on disk', () => {
     const settings = recordOpened({}, '/a', at('2026-12-01'))
     await writeSettings(file, settings)
     expect(await readSettings(file)).toEqual(settings)
+  })
+
+  it('sets a broken file aside and starts with an empty list', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'topos-desktop-'))
+    const file = join(dir, 'topos-desktop.json')
+    await writeFile(file, '{"vaults": [{"path": "/a"')
+    expect(await readSettings(file)).toEqual({})
+    await writeSettings(file, recordOpened({}, '/b', at('2026-12-01')))
+    expect((await readSettings(file)).vault).toBe('/b')
+    expect(await readFile(`${file}.broken`, 'utf8')).toContain('"/a"')
+  })
+
+  it('keeps every one of several changes made at once, and is whole whenever it is read', async () => {
+    dir = await mkdtemp(join(tmpdir(), 'topos-desktop-'))
+    const file = join(dir, 'topos-desktop.json')
+    const update = settingsUpdater(() => file)
+    await update((settings) => recordOpened(settings, '/0', at('2026-12-01')))
+    let changing = true
+    const changes = Promise.all(
+      Array.from({ length: 30 }, (_, index) => update((settings) => recordOpened(settings, `/${index}`, at('2026-12-01')))),
+    ).finally(() => (changing = false))
+    while (changing) JSON.parse(await readFile(file, 'utf8'))
+    await changes
+    expect((await readSettings(file)).vaults).toHaveLength(30)
   })
 
   it('counts the notes and finds the one edited last, skipping hidden folders', async () => {

@@ -155,3 +155,15 @@ test('makes a new vault and opens it @smoke', async () => {
   await vaultWindow()
   expect(existsSync(join(root, 'Fresh'))).toBe(true)
 })
+
+test('quits also while a vault is being opened, leaving nothing running @smoke', async () => {
+  const { second } = await seed()
+  const page = await launch()
+  await page.evaluate((path) => void window.toposDesktop!.open(path).catch(() => {}), second)
+  // its host has been started, and takes longer than this to be ready
+  await expect.poll(async () => (await settings()).vault).toBe(second)
+  const process = app!.process()
+  await app!.close()
+  app = undefined
+  expect(process.exitCode ?? process.signalCode).not.toBeNull()
+})
