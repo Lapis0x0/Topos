@@ -5,6 +5,8 @@ packages:
 allowBuilds:
   electron: true
   esbuild: true
+  # 只检查版本号写法，不影响使用
+  protobufjs: false
 minimumReleaseAgeExclude:
   - electron@45.6.2
 # 编辑器对 CodeMirror 内部行为敏感，全仓库只允许一份、且是上游验证过的版本
@@ -38,5 +40,11 @@ overrides:
   '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-linux-x64-musl': '-'
   '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-arm64': '-'
   '@anthropic-ai/claude-agent-sdk>@anthropic-ai/claude-agent-sdk-win32-x64': '-'
+  # pi-ai 里只有 Bedrock 的原生协议用到这些；Bedrock 走它的 OpenAI 兼容接口，不装
+  '@earendil-works/pi-ai>@aws-sdk/client-bedrock-runtime': '-'
+  '@earendil-works/pi-ai>@aws-sdk/credential-provider-node': '-'
+  '@earendil-works/pi-ai>@smithy/node-http-handler': '-'
+  '@earendil-works/pi-ai>http-proxy-agent': '-'
+  '@earendil-works/pi-ai>https-proxy-agent': '-'
   # 新版依赖的 @floating-ui/dom 尚未发布
   '@floating-ui/react-dom': 2.1.2
