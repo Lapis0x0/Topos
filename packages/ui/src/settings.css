@@ -238,12 +238,6 @@
     border-bottom: 0;
   }
 
-  .topos-list-row[data-dragging] {
-    position: relative;
-    z-index: 1;
-    box-shadow: var(--topos-shadow-lift);
-  }
-
   .topos-list-row > .topos-icon {
     color: var(--topos-icon);
   }
@@ -332,11 +326,10 @@
     color: var(--topos-text);
     font: inherit;
     text-align: start;
-  }
-
-  .topos-tile[data-dragging] {
-    z-index: 1;
-    box-shadow: var(--topos-shadow-lift);
+    transition:
+      background-color var(--topos-duration-card) ease,
+      color var(--topos-duration-card) ease,
+      box-shadow 180ms ease;
   }
 
   .topos-tile-new {
@@ -346,6 +339,7 @@
     justify-content: center;
     gap: var(--topos-space-2);
     min-height: 92px;
+    transition-property: border-color, background-color, color;
     border: 1px dashed var(--topos-line-strong);
     box-shadow: none;
     color: var(--topos-text-faint);
@@ -353,11 +347,162 @@
   }
 
   .topos-tile-new:hover {
+    border-color: var(--topos-icon);
     background: var(--topos-hover);
     color: var(--topos-text);
   }
 
   .topos-tile-new:focus-visible {
     box-shadow: var(--topos-focus-ring);
+  }
+
+  .topos-setting .topos-input {
+    transition:
+      border-color 140ms ease,
+      box-shadow 140ms ease;
+  }
+
+  .topos-chevron {
+    display: inline-flex;
+    flex: none;
+    color: var(--topos-icon);
+    transition: transform var(--topos-duration-slide) var(--topos-ease-out);
+  }
+
+  .topos-chevron[data-open] {
+    transform: rotate(90deg);
+  }
+
+  .topos-spinner {
+    display: inline-flex;
+    flex: none;
+    animation: topos-spin 0.7s linear infinite;
+  }
+
+  /*
+   * Sorting by hand (sortable.tsx). A row moves itself: it takes a tint and a
+   * shadow while it is held, and flashes where it lands. A card or a folded
+   * group leaves an empty place and a copy of it, `topos-lifted`, follows.
+   */
+  :is(.topos-list-row, .topos-sortable-row) {
+    transition:
+      background-color var(--topos-duration-feedback) ease,
+      box-shadow var(--topos-duration-feedback) ease;
+  }
+
+  :is(.topos-list-row, .topos-sortable-row)[data-dragging] {
+    position: relative;
+    z-index: 1;
+    /* not see-through: others pass below it */
+    background: color-mix(in srgb, var(--topos-text) 5%, var(--topos-bg));
+    box-shadow: var(--topos-shadow-lift);
+    cursor: grabbing;
+  }
+
+  :is(.topos-list-row, .topos-sortable-row, .topos-sortable-group)[data-dropped] {
+    animation: topos-drop-flash var(--topos-duration-flash) ease-out;
+  }
+
+  /* not before its copy is there: until then its place is empty */
+  .topos-sortable-group[data-dropped] {
+    animation-delay: var(--topos-duration-enter);
+  }
+
+  /* a press is felt at once */
+  .topos-sortable-card:active:not([data-dragging], :has(.topos-icon-button:active)) {
+    scale: var(--topos-motion-press);
+  }
+
+  :is(.topos-sortable-card, .topos-sortable-group)[data-dragging] {
+    outline: 1px dashed var(--topos-line-strong);
+    outline-offset: -1px;
+    background: var(--topos-fill);
+    box-shadow: none;
+  }
+
+  :is(.topos-sortable-card, .topos-sortable-group)[data-dragging] > * {
+    opacity: 0;
+  }
+
+  .topos-lifted {
+    position: relative;
+    overflow: visible;
+    cursor: grabbing;
+  }
+
+  .topos-lifted.topos-sortable-card {
+    animation: topos-lift var(--topos-duration-enter) var(--topos-ease-out) forwards;
+  }
+
+  .topos-lifted::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: var(--topos-shadow-lift);
+    content: '';
+    pointer-events: none;
+    animation: topos-fade-in var(--topos-duration-enter) var(--topos-ease-out) both;
+  }
+
+  .topos-landing .topos-lifted.topos-sortable-card {
+    animation: topos-land var(--topos-duration-enter) var(--topos-ease-out) forwards;
+  }
+
+  .topos-landing .topos-lifted::after {
+    animation: topos-fade-out var(--topos-duration-enter) var(--topos-ease-out) forwards;
+  }
+
+  @keyframes topos-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes topos-fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+
+  @keyframes topos-lift {
+    to {
+      transform: scale(var(--topos-motion-lift));
+    }
+  }
+
+  @keyframes topos-land {
+    from {
+      transform: scale(var(--topos-motion-lift));
+    }
+  }
+
+  @keyframes topos-drop-flash {
+    0% {
+      background-color: var(--topos-active);
+      transform: translateX(2px) scale(0.995);
+      opacity: 0.98;
+    }
+
+    40% {
+      background-color: var(--topos-active);
+      transform: scale(1.002);
+    }
+  }
+
+  @keyframes topos-drop-tint {
+    0%,
+    40% {
+      background-color: var(--topos-active);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-spinner {
+      animation: none;
+    }
+
+    :is(.topos-list-row, .topos-sortable-row, .topos-sortable-group)[data-dropped] {
+      animation-name: topos-drop-tint;
+    }
   }
 }

@@ -30,6 +30,7 @@
 
   .topos-knowledge-status[data-busy] .topos-knowledge-dot {
     background: var(--topos-ink);
+    animation: topos-knowledge-pulse 1.4s ease infinite;
   }
 
   .topos-knowledge-status[data-off] .topos-knowledge-dot {
@@ -183,6 +184,18 @@
 
   .topos-knowledge-progress {
     width: 120px;
+    height: 4px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--topos-fill);
+  }
+
+  .topos-knowledge-progress > span {
+    display: block;
+    height: 100%;
+    background: var(--topos-ink);
+    transform-origin: left;
+    transition: transform var(--topos-duration-slide) var(--topos-ease-out);
   }
 
   button.topos-knowledge-link {
@@ -241,6 +254,48 @@
     align-items: center;
     gap: var(--topos-space-1);
     min-height: 30px;
+  }
+
+  .topos-knowledge-scope-row > .topos-knowledge-mark {
+    transition: opacity var(--topos-duration-feedback);
+  }
+
+  @media (hover: hover) {
+    .topos-knowledge-scope-row:not(:hover, :focus-within, [data-own]) > .topos-knowledge-mark {
+      opacity: 0;
+    }
+  }
+
+  .topos-knowledge-scope-status[data-flipped] {
+    animation: topos-knowledge-flip var(--topos-duration-enter) var(--topos-ease-out);
+  }
+
+  .topos-knowledge-advanced-toggle > .topos-chevron {
+    transition-duration: 200ms;
+    transition-timing-function: ease;
+  }
+
+  @keyframes topos-knowledge-pulse {
+    50% {
+      opacity: 0.4;
+    }
+  }
+
+  @keyframes topos-knowledge-flip {
+    40% {
+      transform: scale(1.025);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-knowledge-status[data-busy] .topos-knowledge-dot,
+    .topos-knowledge-scope-status[data-flipped] {
+      animation: none;
+    }
+
+    .topos-knowledge-advanced-toggle > .topos-chevron {
+      transition-duration: 0.01ms;
+    }
   }
 
   .topos-knowledge-scope-row[data-state='exclude'] .topos-knowledge-scope-name {

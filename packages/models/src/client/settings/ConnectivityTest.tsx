@@ -1,6 +1,6 @@
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
-import { Button, Dialog, Icon, IconButton } from '@topos/ui'
+import { Button, Dialog, Icon, IconButton, Spinner } from '@topos/ui'
 import { isModel, modelName, refOf, type ChatModel, type EmbeddingModel, type ModelProvider } from '../../shared/index.ts'
 import { editModels, isChosen } from '../edits.ts'
 import { remoteModels } from '../service.ts'
@@ -57,8 +57,8 @@ export function ConnectivityTest({ ctx, provider, onClose }: { ctx: Context; pro
         disabled={running || !!kept}
         onClick={() => void remove()}
       />
-      <Button size="sm" disabled={running} onClick={() => void test(item)}>
-        {t('models.test.one')}
+      <Button size="sm" disabled={running} aria-label={t('models.test.one')} onClick={() => void test(item)}>
+        {results[item.id]?.status === 'testing' ? <Spinner /> : t('models.test.one')}
       </Button>
     </div>
   )
@@ -148,7 +148,13 @@ function Status({ ctx, result }: { ctx: Context; result?: Result }) {
   const icon = { ok: 'check', fail: 'close', 'no-key': 'close', timeout: 'history' } as const
   return (
     <span className="topos-models-status" data-status={status}>
-      {status in icon ? <Icon icon={icon[status as keyof typeof icon]} size={12} /> : <span className="topos-models-status-dot" />}
+      {status in icon ? (
+        <Icon icon={icon[status as keyof typeof icon]} size={12} />
+      ) : status === 'testing' ? (
+        <Spinner size={11} />
+      ) : (
+        <span className="topos-models-status-dot" />
+      )}
       {t(`models.test.status.${status}`)}
     </span>
   )

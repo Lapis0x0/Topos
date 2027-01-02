@@ -75,6 +75,10 @@ export function ScopeEditor({
   onClose(): void
 }) {
   const [rules, setRules] = useState(initial)
+  const only = rules.some(({ kind }) => kind === 'include')
+  const [flip, setFlip] = useState({ only, count: 0 })
+  if (flip.only !== only) setFlip({ only, count: flip.count + 1 })
+  const flips = flip.count
   const [query, setQuery] = useState('')
   const [onlyRules, setOnlyRules] = useState(false)
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set())
@@ -105,6 +109,7 @@ export function ScopeEditor({
             className="topos-knowledge-scope-row"
             data-state={effectiveState(node.path, rules).state}
             data-path={node.path}
+            data-own={own ?? undefined}
             style={{ paddingInlineStart: depth * 16 }}
           >
             <button
@@ -160,7 +165,8 @@ export function ScopeEditor({
       }
     >
       <p className="topos-setting-description">{t('editor.subtitle')}</p>
-      <p className="topos-knowledge-scope-status">
+      {/* between the whole vault and only parts of it, it is made anew to be noticed */}
+      <p key={flips} className="topos-knowledge-scope-status" data-flipped={flips > 0 || undefined}>
         {scopeText(t, rules)}
         {rules.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setRules([])}>

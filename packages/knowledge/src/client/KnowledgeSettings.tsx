@@ -4,6 +4,7 @@ import { showSettings } from '@topos/core/client'
 import { MODELS_SECTION } from '@topos/models/client'
 import {
   Button,
+  Chevron,
   Dialog,
   Icon,
   IconButton,
@@ -26,6 +27,7 @@ import { BaseDialog } from './BaseDialog.tsx'
 import { formatBytes, percentOf } from './format.ts'
 import { LocalShelf } from './LocalShelf.tsx'
 import { scopeText } from './ScopeEditor.tsx'
+import { RollingNumber } from './RollingNumber.tsx'
 import { useKnowledge, useService, useStats, type Knowledge } from './service.ts'
 
 /** The knowledge base page of the settings. Shows nothing while the plugin is not loaded. */
@@ -263,15 +265,21 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
                 {note && <div className="topos-knowledge-error">{note}</div>}
                 <div className="topos-knowledge-numbers">
                   <div>
-                    <strong>{count?.files ?? 0}</strong>
+                    <strong>
+                      <RollingNumber value={count?.files ?? 0} />
+                    </strong>
                     <span>{t('docs')}</span>
                   </div>
                   <div>
-                    <strong>{count?.chunks ?? 0}</strong>
+                    <strong>
+                      <RollingNumber value={count?.chunks ?? 0} />
+                    </strong>
                     <span>{t('chunks')}</span>
                   </div>
                   <div>
-                    <strong>{((count?.bytes ?? 0) / 1e6).toFixed(1)}</strong>
+                    <strong>
+                      <RollingNumber value={(count?.bytes ?? 0) / 1e6} digits={1} />
+                    </strong>
                     <span>MB</span>
                   </div>
                 </div>
@@ -350,7 +358,7 @@ function Advanced({ knowledge }: { knowledge: Knowledge }) {
   return (
     <section className="topos-setting-card topos-knowledge-advanced">
       <button type="button" className="topos-knowledge-advanced-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-        <Icon icon={open ? 'chevronDown' : 'chevronRight'} size={12} />
+        <Chevron open={open} size={12} />
         {t('advanced')}
       </button>
       {open && (

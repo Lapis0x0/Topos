@@ -18,6 +18,9 @@ export const isChosen = ({ defaults }: ModelsConfig, model: ChatModel): boolean 
 const choicesMoved = (defaults: ModelsConfig['defaults'], from: (ref: ModelRef) => boolean, to?: ModelRef): ModelsConfig['defaults'] =>
   Object.fromEntries(Object.entries(defaults).flatMap(([slot, ref]) => (!from(ref) ? [[slot, ref]] : to ? [[slot, to]] : [])))
 
+/** `items` with the one at `from` put at `to`. */
+export const movedItem = <T>(items: readonly T[], from: number, to: number): T[] => items.toSpliced(from, 1).toSpliced(to, 0, items[from]!)
+
 /** Take a provider out, with its models and what they were chosen for. */
 export const providerRemoved =
   (id: string): Edit =>

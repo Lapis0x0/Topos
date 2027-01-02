@@ -1,5 +1,6 @@
 import { useId, type ButtonHTMLAttributes, type InputHTMLAttributes, type KeyboardEvent, type ReactNode } from 'react'
 import { cx } from './Button.tsx'
+import { Glider } from './Glider.tsx'
 
 export interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'value'> {
   label: string
@@ -89,6 +90,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
   }
   return (
     <div role="radiogroup" aria-label={label} className="topos-segmented">
+      <Glider watch={[value, ...options.map(({ value, label }) => `${value}=${label}`)].join('\n')} />
       {options.map((option, index) => (
         <button
           key={option.value}

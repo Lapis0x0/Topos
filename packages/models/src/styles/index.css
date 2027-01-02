@@ -75,6 +75,10 @@
     color: var(--topos-text-soft);
     font-size: var(--topos-text-sm);
     cursor: pointer;
+    transition:
+      background-color 150ms ease,
+      box-shadow 150ms ease,
+      color 150ms ease;
   }
 
   .topos-models-chip:hover {
@@ -110,13 +114,22 @@
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-flat);
     container-type: inline-size;
+    transition:
+      background-color var(--topos-duration-card) ease,
+      box-shadow 180ms ease;
   }
 
-  .topos-models-provider[data-dragging],
-  .topos-models-table tr[data-dragging] {
-    z-index: 1;
-    background: var(--topos-bg);
-    box-shadow: var(--topos-shadow-lift);
+  .topos-models-provider:hover:not([data-dragging], .topos-lifted) {
+    box-shadow: var(--topos-shadow-flat), var(--topos-shadow-near);
+  }
+
+  /* the copy is only its head, and lets its shadow out */
+  .topos-models-provider.topos-lifted {
+    overflow: visible;
+  }
+
+  .topos-models-provider.topos-lifted > .topos-models-provider-head {
+    border-radius: inherit;
   }
 
   .topos-models-provider-head {
@@ -351,8 +364,18 @@
     margin: 0;
   }
 
+  .topos-models-parameters > summary > .topos-icon {
+    transition: transform 140ms ease;
+  }
+
   .topos-models-parameters[open] > summary > .topos-icon {
     transform: rotate(90deg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-models-parameters > summary > .topos-icon {
+      transition: none;
+    }
   }
 
   /* Many models at once */
@@ -468,6 +491,9 @@
     font: inherit;
     text-align: start;
     cursor: pointer;
+    transition:
+      background-color var(--topos-duration-feedback) ease,
+      box-shadow var(--topos-duration-feedback) ease;
   }
 
   .topos-models-tile:hover {
@@ -628,6 +654,16 @@
     overflow: hidden;
     border-radius: 3px;
     background: var(--topos-line-strong);
+  }
+
+  .topos-models-test-bar > span {
+    transition: width 400ms ease;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .topos-models-test-bar > span {
+      transition: none;
+    }
   }
 
   .topos-models-test-bar > [data-status='ok'] {

@@ -1,10 +1,8 @@
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors, type DragEndEvent } from '@dnd-kit/core'
-import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
 import { Fragment, useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
 import { Button, Dialog, Icon, IconButton, ListRow, type IconSource } from '@topos/ui'
+import { Sortable, useSortableItem } from '@topos/ui/sortable'
 
 const GRIP: IconSource = { path: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01' }
 const COPY: IconSource = {
@@ -68,15 +66,8 @@ export function ListEditor<T extends { id: string }>({
   const [editing, setEditing] = useState<T | null>(null)
   const [resetting, setResetting] = useState(false)
   const adding = editing !== null && !items.some(({ id }) => id === editing.id)
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
-  const drop = ({ active, over }: DragEndEvent) => {
-    const from = items.findIndex(({ id }) => id === active.id)
-    const to = items.findIndex(({ id }) => id === over?.id)
-    if (from < 0 || to < 0 || from === to) return
-    const next = arrayMove([...items], from, to)
+  const move = (from: number, to: number) => {
+    const next = items.toSpliced(from, 1).toSpliced(to, 0, items[from]!)
     next[to] = moved(items[from]!, items[to]!)
     save(next)
   }
@@ -133,8 +124,8 @@ export function ListEditor<T extends { id: string }>({
         </Button>
       </div>
       {adding && editor}
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-        <SortableContext items={items.map(({ id }) => id)} strategy={verticalListSortingStrategy}>
+      <Sortable items={items} idOf={({ id }) => id} keyboard onMove={move}>
+        {(items) => (
           <ul className="topos-list">
             {items.map((item, index) => {
               const shown = show(item)
@@ -175,22 +166,20 @@ export function ListEditor<T extends { id: string }>({
               )
             })}
           </ul>
-        </SortableContext>
-      </DndContext>
+        )}
+      </Sortable>
     </Dialog>
   )
 }
 
 function Row({ item, sortable, dragLabel, children }: { item: ListItem; sortable: boolean; dragLabel: string; children: ReactNode }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: item.id, disabled: !sortable })
+  const { item: placed, attributes, listeners } = useSortableItem(item.id, { disabled: !sortable })
   return (
     <ListRow
-      ref={setNodeRef}
+      {...placed}
       className="topos-writing-item"
       data-item={item.id}
-      data-dragging={isDragging || undefined}
       data-hidden={item.shown === false || undefined}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
       leading={
         <>
           <button type="button" className="topos-grip" {...attributes} {...listeners} aria-label={dragLabel}>

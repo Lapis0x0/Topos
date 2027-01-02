@@ -65,6 +65,7 @@ export function WebSearchDialog({ ctx, onClose }: { ctx: Context; onClose(): voi
                 return (
                   <ListRow
                     key={provider.id}
+                    className="topos-agents-service"
                     title={provider.name}
                     note={
                       'apiKey' in provider && !provider.apiKey && provider.type !== 'anysearch' ? t('agent.webSearch.noKey') : undefined

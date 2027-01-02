@@ -1,12 +1,10 @@
 import type { ReactNode } from 'react'
-import { closestCenter, DndContext, type DragEndEvent } from '@dnd-kit/core'
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
 import { Icon, IconButton } from '@topos/ui'
+import { Sortable, useSortableItem } from '@topos/ui/sortable'
 import { modelName, type ChatModel, type EmbeddingModel } from '../../shared/index.ts'
 import { GRIP } from './icons.ts'
-import { useRowSensors, useSortableRow } from './sortable.tsx'
 
 interface ModelTableProps<T> {
   ctx: Context
@@ -18,7 +16,7 @@ interface ModelTableProps<T> {
   /** The column that is only this kind's. */
   column: string
   cell(model: T): ReactNode
-  onMove(from: number, to: number): void
+  onMove(from: number, to: number): Promise<unknown>
   onEdit(model: T): void
   onRemove(model: T): void
 }
@@ -37,11 +35,6 @@ export function ModelTable<T extends ChatModel | EmbeddingModel>({
   onRemove,
 }: ModelTableProps<T>) {
   const t = useT(ctx)
-  const sensors = useRowSensors()
-  const ids = models.map(({ model }) => model)
-  const drop = ({ active, over }: DragEndEvent) => {
-    if (over && over.id !== active.id) onMove(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)))
-  }
   return (
     <div className="topos-models-list">
       <div className="topos-models-list-head">
@@ -51,8 +44,8 @@ export function ModelTable<T extends ChatModel | EmbeddingModel>({
       {models.length === 0 ? (
         <p className="topos-setting-empty">{empty}</p>
       ) : (
-        <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-          <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <Sortable items={models} idOf={({ model }) => model} onMove={onMove}>
+          {(models) => (
             <table className="topos-models-table" aria-label={title}>
               <thead>
                 <tr>
@@ -76,8 +69,8 @@ export function ModelTable<T extends ChatModel | EmbeddingModel>({
                 ))}
               </tbody>
             </table>
-          </SortableContext>
-        </DndContext>
+          )}
+        </Sortable>
       )}
     </div>
   )
@@ -93,9 +86,9 @@ interface ModelRowProps {
 
 function ModelRow({ ctx, model, cell, onEdit, onRemove }: ModelRowProps) {
   const t = useT(ctx)
-  const { row, listeners } = useSortableRow(model.model)
+  const { item, listeners } = useSortableItem(model.model)
   return (
-    <tr {...row} {...listeners} data-model={model.model}>
+    <tr {...item} {...listeners} className="topos-sortable-row" data-model={model.model}>
       <td className="topos-models-grip" title={t('models.drag')}>
         <Icon icon={GRIP} size={14} />
       </td>

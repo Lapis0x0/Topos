@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useDeferredValue, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Context } from '@topos/cordis'
 import { Button, Kbd, Row, SegmentedControl, SettingRow, Switch } from '@topos/ui'
 import { toposAddress } from '../../shared/index.ts'
@@ -14,12 +14,14 @@ import { useObservable, useT } from '../ui/hooks.ts'
 /** The address of a settings section: a page, or a tab of one. */
 export const settingsAddress = (section?: string) => toposAddress('settings', section ?? '')
 
-/** Go to a section, in the dialog the settings are open in, if they are: a page would leave it for the stage. */
+/** Go to a section: in the dialog the settings are open in, where the tabs of its page are open, or else as a page. */
 export function showSettings({ workspace }: Context, section: string): void {
   const address = settingsAddress(section)
-  const modal = workspace.modal.getSnapshot()
-  if (modal) workspace.replaceAddress(modal.id, address)
-  else workspace.open(address)
+  const page = settingsAddress(section.split('/')[0])
+  const open = workspace.modal.getSnapshot() ?? workspace.findTab((other) => other === page || other.startsWith(`${page}/`))
+  if (!open) return void workspace.open(address)
+  workspace.replaceAddress(open.id, address)
+  if (!workspace.modal.getSnapshot()) workspace.showTab(open.id)
 }
 
 /**
@@ -27,11 +29,27 @@ export function showSettings({ workspace }: Context, section: string): void {
  * the left, the one the address names on the right, under its tabs if it has
  * any. Each section has an address of its own, so it can be linked, docked or reopened.
  */
-export function SettingsView({ ctx, target }: PageViewProps) {
+export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
-  const { pages, page, tabs, shown } = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
-  const open = (id: string) => showSettings(ctx, id)
+  const asked = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
+  // a section loads when it is first opened: the one before stays until it is there, so that no empty page comes between
+  const { pages, page, tabs, shown } = settingsAt(sections, useDeferredValue(asked.shown?.id ?? ''))
+  const body = useRef<HTMLDivElement>(null)
+  const at = tabs.findIndex(({ id }) => id === shown?.id)
+  const [entered, setEntered] = useState<{ id?: string; page?: string; at: number; from?: 'left' | 'right' }>({
+    id: shown?.id,
+    page: page?.id,
+    at,
+  })
+  if (entered.id !== shown?.id) {
+    const from = entered.page !== page?.id ? undefined : at > entered.at ? 'right' : 'left'
+    setEntered({ id: shown?.id, page: page?.id, at, from })
+  }
+  useLayoutEffect(() => {
+    // another section starts at its top
+    body.current?.closest('.topos-pane-body')?.scrollTo?.({ top: 0 })
+  }, [shown?.id])
   return (
     <div className="topos-settings-page">
       <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
@@ -39,15 +57,15 @@ export function SettingsView({ ctx, target }: PageViewProps) {
           <Row
             key={candidate.id}
             title={candidate.title()}
-            current={candidate === page}
+            current={candidate === asked.page}
             data-section={candidate.id}
             role="link"
             tabIndex={0}
-            onClick={() => open(candidate.id)}
+            onClick={() => showSettings(ctx, candidate.id)}
           />
         ))}
       </nav>
-      <div className="topos-settings-body" data-section={shown?.id}>
+      <div ref={body} className="topos-settings-body" data-section={shown?.id}>
         {page && shown?.component ? (
           <>
             <h2 className="topos-settings-title">{page.title()}</h2>
@@ -55,14 +73,17 @@ export function SettingsView({ ctx, target }: PageViewProps) {
               <div className="topos-settings-tabs">
                 <SegmentedControl
                   label={page.title()}
-                  value={shown.id}
+                  value={asked.page === page ? asked.shown!.id : shown.id}
                   options={tabs.map(({ id, title }) => ({ value: id, label: title() }))}
-                  onChange={open}
+                  // not a step to go back to, and the page stays as it is around its tabs
+                  onChange={(id) => setAddress(settingsAddress(id))}
                 />
               </div>
             )}
             <Suspense>
-              <shown.component key={shown.id} ctx={shown.ctx} />
+              <div key={shown.id} className="topos-settings-section" data-from={entered.from}>
+                <shown.component ctx={shown.ctx} />
+              </div>
             </Suspense>
           </>
         ) : (

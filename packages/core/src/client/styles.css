@@ -1470,8 +1470,32 @@
   .topos-settings-body {
     flex: 1;
     min-width: 0;
+    /* what comes in from the side makes no scrollbar */
+    overflow-x: clip;
     max-width: 720px;
     padding: var(--topos-space-5) var(--topos-space-6);
+  }
+
+  /* The section before gives way at once: they differ too much in height to be shown over each other. */
+  .topos-settings-section {
+    --topos-section-from: 0px;
+
+    animation: topos-settings-enter var(--topos-duration-enter) var(--topos-ease-out) backwards;
+  }
+
+  .topos-settings-section[data-from='right'] {
+    --topos-section-from: var(--topos-motion-shift);
+  }
+
+  .topos-settings-section[data-from='left'] {
+    --topos-section-from: calc(-1 * var(--topos-motion-shift));
+  }
+
+  @keyframes topos-settings-enter {
+    from {
+      opacity: 0;
+      transform: translateX(var(--topos-section-from));
+    }
   }
 
   .topos-settings-title {

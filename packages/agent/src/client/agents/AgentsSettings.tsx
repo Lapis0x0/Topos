@@ -1,10 +1,8 @@
 import { useState, type ReactNode } from 'react'
-import { closestCenter, DndContext, KeyboardSensor, PointerSensor, useSensor, useSensors } from '@dnd-kit/core'
-import { arrayMove, rectSortingStrategy, SortableContext, sortableKeyboardCoordinates, useSortable } from '@dnd-kit/sortable'
-import { CSS } from '@dnd-kit/utilities'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
 import { Button, IconButton, Menu, NewTile, NumberField, SettingCard, SettingRow, Switch } from '@topos/ui'
+import { Sortable, useSortableItem } from '@topos/ui/sortable'
 import { NoModels } from '@topos/models/client'
 import { AssistantIcon } from '../../components/chat-view/agent-picker/AssistantIcon.tsx'
 import { type Assistant, DEFAULT_ASSISTANT_ID } from '../../core/assistants/types.ts'
@@ -29,17 +27,22 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
   const groups = useToolGroups(ctx, servers)
   const models = useModelGroups(ctx).flatMap((group) => group.models)
   const [open, setOpen] = useState<Open | null>(null)
-  const sensors = useSensors(
-    // a press that does not move opens the card
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  )
-
   const tools = groups.flatMap((group) => group.tools)
   const usableTools = tools.filter(({ id }) => !settings.disabledTools.includes(id))
   const usableSkills = skills.filter(({ name }) => !settings.disabledSkills.includes(name))
   const connecting = servers?.filter(({ status }) => status === 'connecting').length ?? 0
   const failed = servers?.filter(({ status }) => status === 'failed').length ?? 0
+
+  const factsOf = (assistant: Assistant) => {
+    const off = new Set([...settings.disabledTools, ...(assistant.disabledTools ?? [])])
+    return [
+      models.find(({ id }) => id === assistant.modelId)?.name ?? t('agent.assistants.defaultModel'),
+      t('agent.assistants.toolCount', { count: tools.filter(({ id }) => !off.has(id)).length }),
+      t('agent.assistants.skillCount', {
+        count: usableSkills.filter(({ name }) => assistant.skills?.[name]?.enabled !== false).length,
+      }),
+    ]
+  }
 
   const create = () => setOpen({ kind: 'assistant', assistant: { ...NEW, id: crypto.randomUUID() }, isNew: true })
   const duplicate = (assistant: Assistant) =>
@@ -88,43 +91,40 @@ export function AgentsSettings({ ctx }: { ctx: Context }) {
           </Button>
         }
       >
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCenter}
-          onDragEnd={({ active, over }) => {
-            if (!over || active.id === over.id) return
-            void update((current) => {
-              const at = (id: unknown) => current.assistants.findIndex((assistant) => assistant.id === id)
-              return { ...current, assistants: arrayMove(current.assistants, at(active.id), at(over.id)) }
-            })
-          }}
+        <Sortable
+          items={assistants}
+          idOf={({ id }) => id}
+          grid
+          keyboard
+          lifted={(assistant) => (
+            <article className="topos-tile topos-agents-card topos-sortable-card topos-lifted">
+              <CardContent assistant={assistant} facts={factsOf(assistant)} />
+            </article>
+          )}
+          onMove={(from, to) =>
+            update((current) => ({
+              ...current,
+              assistants: current.assistants.toSpliced(from, 1).toSpliced(to, 0, current.assistants[from]!),
+            }))
+          }
         >
-          <SortableContext items={assistants} strategy={rectSortingStrategy}>
+          {(assistants) => (
             <div className="topos-tiles">
-              {assistants.map((assistant) => {
-                const off = new Set([...settings.disabledTools, ...(assistant.disabledTools ?? [])])
-                return (
-                  <AssistantCard
-                    key={assistant.id}
-                    ctx={ctx}
-                    assistant={assistant}
-                    facts={[
-                      models.find(({ id }) => id === assistant.modelId)?.name ?? t('agent.assistants.defaultModel'),
-                      t('agent.assistants.toolCount', { count: tools.filter(({ id }) => !off.has(id)).length }),
-                      t('agent.assistants.skillCount', {
-                        count: usableSkills.filter(({ name }) => assistant.skills?.[name]?.enabled !== false).length,
-                      }),
-                    ]}
-                    onOpen={() => setOpen({ kind: 'assistant', assistant })}
-                    onDuplicate={() => duplicate(assistant)}
-                    onRemove={assistant.id === DEFAULT_ASSISTANT_ID ? undefined : () => remove(assistant)}
-                  />
-                )
-              })}
+              {assistants.map((assistant) => (
+                <AssistantCard
+                  key={assistant.id}
+                  ctx={ctx}
+                  assistant={assistant}
+                  facts={factsOf(assistant)}
+                  onOpen={() => setOpen({ kind: 'assistant', assistant })}
+                  onDuplicate={() => duplicate(assistant)}
+                  onRemove={assistant.id === DEFAULT_ASSISTANT_ID ? undefined : () => remove(assistant)}
+                />
+              ))}
               <NewTile label={t('agent.assistants.new')} onClick={create} />
             </div>
-          </SortableContext>
-        </DndContext>
+          )}
+        </Sortable>
       </SettingCard>
 
       <SettingCard title={t('agent.assistants.context')}>
@@ -216,39 +216,27 @@ function AssistantCard({
 }) {
   const t = useT(ctx)
   const [menu, setMenu] = useState<Element | null>(null)
-  const { setNodeRef, listeners, attributes, transform, transition, isDragging } = useSortable({ id: assistant.id })
+  const { item, listeners, attributes, justDropped } = useSortableItem(assistant.id)
   return (
-    <article
-      ref={setNodeRef}
-      className="topos-tile topos-agents-card"
-      data-dragging={isDragging || undefined}
-      style={{ transform: CSS.Translate.toString(transform), transition }}
-      {...listeners}
-    >
+    <article {...item} className="topos-tile topos-agents-card topos-sortable-card" data-menu={menu ? 'open' : undefined} {...listeners}>
       {/* the whole card opens it; its menu lies above this button */}
       <button
         type="button"
         className="topos-agents-card-open"
         {...attributes}
         aria-label={t('agent.assistants.edit', { name: assistant.name })}
-        onClick={onOpen}
+        onClick={() => !justDropped() && onOpen()}
       />
-      <div className="topos-agents-avatar">
-        <AssistantIcon icon={assistant.icon} />
-      </div>
-      <div className="topos-agents-card-text">
-        <div className="topos-list-row-title">{assistant.name}</div>
-        {assistant.description && <div className="topos-agents-card-description">{assistant.description}</div>}
-      </div>
-      <IconButton
-        icon="more"
-        size="sm"
-        label={t('agent.assistants.more', { name: assistant.name })}
-        onPointerDown={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-        onClick={(event) => setMenu(event.currentTarget)}
-      />
-      <div className="topos-agents-card-facts">{facts.join(' · ')}</div>
+      <CardContent assistant={assistant} facts={facts}>
+        <IconButton
+          icon="more"
+          size="sm"
+          label={t('agent.assistants.more', { name: assistant.name })}
+          onPointerDown={(event) => event.stopPropagation()}
+          onKeyDown={(event) => event.stopPropagation()}
+          onClick={(event) => setMenu(event.currentTarget)}
+        />
+      </CardContent>
       {menu && (
         <Menu
           label={assistant.name}
@@ -272,5 +260,23 @@ function AssistantCard({
         />
       )}
     </article>
+  )
+}
+
+/** What a card says, and all there is of the copy that is dragged. */
+function CardContent({ assistant, facts, children }: { assistant: Assistant; facts: ReactNode[]; children?: ReactNode }) {
+  return (
+    <>
+      <div className="topos-agents-avatar">
+        <AssistantIcon icon={assistant.icon} />
+      </div>
+      <div className="topos-agents-card-text">
+        <div className="topos-list-row-title">{assistant.name}</div>
+        {assistant.description && <div className="topos-agents-card-description">{assistant.description}</div>}
+      </div>
+      {/* what can be done with it, in its corner */}
+      {children}
+      <div className="topos-agents-card-facts">{facts.join(' · ')}</div>
+    </>
   )
 }

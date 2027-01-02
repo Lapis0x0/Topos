@@ -66,7 +66,16 @@ export function LocalShelf({ knowledge }: { knowledge: Knowledge }) {
               <div className="topos-knowledge-model-meta">
                 {model.status === 'downloading' ? (
                   <>
-                    <progress className="topos-knowledge-progress" value={model.receivedBytes} max={model.totalBytes} />
+                    <span
+                      role="progressbar"
+                      aria-label={entry.hfRepo}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={percentOf(model.receivedBytes, model.totalBytes)}
+                      className="topos-knowledge-progress"
+                    >
+                      <span style={{ transform: `scaleX(${percentOf(model.receivedBytes, model.totalBytes) / 100})` }} />
+                    </span>
                     {t(model.part === 'engine' ? 'local.downloadingEngine' : 'local.downloading', {
                       percent: percentOf(model.receivedBytes, model.totalBytes),
                       received: formatBytes(model.receivedBytes),
