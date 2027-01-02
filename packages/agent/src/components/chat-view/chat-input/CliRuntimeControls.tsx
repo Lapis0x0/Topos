@@ -1,3 +1,6 @@
+import { Button } from '@topos/ui'
+
+import { useApp } from '../../../contexts/app-context.tsx'
 import { useLanguage } from '../../../contexts/language-context.tsx'
 import {
   type CliRuntimeConfiguration,
@@ -50,6 +53,7 @@ export function CliRuntimeControls({
   onToggleDefaultModel,
 }: CliRuntimeControlsProps) {
   const { t } = useLanguage()
+  const app = useApp()
   const { models, selected: selectedModel } = resolveCliSelectedModel(configuration, cachedModels)
   const descriptor = getCliRuntimeDescriptor(runtimeId)
   const providerName = t(descriptor.labelKey, descriptor.defaultLabel)
@@ -66,6 +70,15 @@ export function CliRuntimeControls({
   const currentReasoningLevel = isReasoningLevelString(configuration?.reasoningEffort ?? '')
     ? (configuration?.reasoningEffort as ReasoningLevel)
     : 'auto'
+  if (runtimeId === 'topos' && configuration && models.length === 0) {
+    return (
+      <div className="topos-agent-cli-runtime-controls">
+        <Button size="sm" variant="ghost" onClick={() => app.openSettings('models')}>
+          {t('chat.cliControls.setUpModel')}
+        </Button>
+      </div>
+    )
+  }
   return (
     <div className="topos-agent-cli-runtime-controls">
       <ModelSelect
@@ -76,7 +89,7 @@ export function CliRuntimeControls({
             ? models.map((model) => ({
                 id: model.id,
                 label: model.label,
-                group: providerLabel,
+                group: model.group ?? providerLabel,
               }))
             : [
                 {

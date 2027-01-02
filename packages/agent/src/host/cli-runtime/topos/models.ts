@@ -1,8 +1,11 @@
+import type { ModelRef, ModelSlot } from '@topos/models/shared'
 import type { Models as PiModels } from '@earendil-works/pi-ai'
 
-/** What is used here of `ctx.models`. */
+/** What is used here of the host's `ctx.models`. */
 export interface HostModels {
   /** The providers the person set up, with their keys. */
   pi: PiModels
-  resolve(slot: 'chat' | 'title' | 'writing' | 'completion'): { provider: string; model: string } | null
+  resolve(slot: ModelSlot): ModelRef | null
+  /** The chat models that are switched on, in the order of the settings. */
+  chosen(): Promise<ModelRef[]>
 }

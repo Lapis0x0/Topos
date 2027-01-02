@@ -5,11 +5,15 @@ import { Context } from '@topos/cordis'
 import { coreHost } from '@topos/core/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
+import { modelsHost } from '@topos/models/host'
 import { whiteboardHost } from '@topos/whiteboard/host'
+import { defaultDataDir } from './data-dir.ts'
 
 export interface HostOptions {
   /** The vault directory. */
   vault: string
+  /** Where this machine keeps what does not belong in a vault, such as keys and the programs of MCP servers. Default: `defaultDataDir()`. */
+  data?: string
   /** Port to listen on; 0 picks a free one. Default 3080. */
   port?: number
   /** Interface to bind. Default `127.0.0.1`. */
@@ -50,7 +54,9 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)
     ctx.use(whiteboardHost)
-    ctx.use(agentHost, { vault: resolve(options.vault) })
+    const local = { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) }
+    ctx.use(modelsHost, local)
+    ctx.use(agentHost, local)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

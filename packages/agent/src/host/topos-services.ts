@@ -1,6 +1,6 @@
 import type { Context } from '@topos/cordis'
 import type {} from '@topos/core/host'
-import { createModels } from '@earendil-works/pi-ai'
+import { hostModels, isEnabled, MODELS_CONFIG, readModelsConfig, refOf } from '@topos/models/host'
 import { type AssistantSettings, ASSISTANTS_CONFIG, DEFAULT_ASSISTANT_SETTINGS } from '../core/assistants/types.ts'
 import { changesFiles } from '../core/cli-runtime/own-tools.ts'
 import type { HostModels } from './cli-runtime/topos/models.ts'
@@ -13,7 +13,14 @@ import { type ToposTool, textResult } from './cli-runtime/topos/tool.ts'
 
 /** What the agent that comes with Topos finds in the app. */
 export function toposServices(ctx: Context, vault: string, local: LocalSettings, mcp: McpServers): ToposServices {
-  const models: HostModels = (ctx.get('models' as never, false) as HostModels | undefined) ?? { pi: createModels(), resolve: () => null }
+  const models: HostModels = {
+    pi: hostModels(ctx).pi,
+    resolve: (slot) => ctx.models.resolve(slot),
+    chosen: async () =>
+      readModelsConfig(await readConfig(ctx, MODELS_CONFIG))
+        .chatModels.filter(isEnabled)
+        .map(refOf),
+  }
   return {
     fs: ctx.fs,
     models,
@@ -23,10 +30,15 @@ export function toposServices(ctx: Context, vault: string, local: LocalSettings,
   }
 }
 
-export async function readAssistantSettings({ fs }: Context): Promise<AssistantSettings> {
-  const path = `.topos/config/${ASSISTANTS_CONFIG}.json`
-  const kept = (await fs.stat(path)) ? (JSON.parse(new TextDecoder().decode(await fs.read(path))) as Partial<AssistantSettings>) : {}
-  return { ...DEFAULT_ASSISTANT_SETTINGS, ...kept }
+export const readAssistantSettings = async (ctx: Context): Promise<AssistantSettings> => ({
+  ...DEFAULT_ASSISTANT_SETTINGS,
+  ...(await readConfig(ctx, ASSISTANTS_CONFIG)),
+})
+
+/** What the vault keeps of a part of the settings. */
+async function readConfig({ fs }: Context, name: string): Promise<Record<string, unknown>> {
+  const path = `.topos/config/${name}.json`
+  return (await fs.stat(path)) ? (JSON.parse(new TextDecoder().decode(await fs.read(path))) as Record<string, unknown>) : {}
 }
 
 /** The tools of `ctx.agentTools`, those the CLIs get too. */

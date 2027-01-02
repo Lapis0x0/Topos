@@ -99,7 +99,7 @@ interface Host {
 function startHost(vault: string, parts: ReturnType<typeof partsOf>): Promise<Host> {
   const token = randomBytes(32).toString('base64url')
   return new Promise((done, fail) => {
-    const child = utilityProcess.fork(parts.server, hostArguments(vault, token, parts.client), {
+    const child = utilityProcess.fork(parts.server, hostArguments(vault, token, parts.client, app.getPath('userData')), {
       serviceName: 'Topos host',
       stdio: 'inherit',
     })

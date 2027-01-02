@@ -25,6 +25,8 @@ export const VAULT: Record<string, string | Uint8Array> = {
 export interface ToposApp {
   page: Page
   vault: string
+  /** The folder for what stays on the machine. */
+  data: string
   kind: 'web' | 'desktop'
   read(path: string): Promise<string>
   readBytes(path: string): Promise<Uint8Array>
@@ -47,7 +49,8 @@ export const test = base.extend<{ app: ToposApp }>({
     let page: Page
     let host: Server.RunningHost | undefined
     let electronApp: ElectronApplication | undefined
-    const userData = join(vault, '..', `${testInfo.testId}-electron-user`)
+    /** What stays on the machine; a test never touches the person's own. */
+    const data = join(vault, '..', `${testInfo.testId}-data`)
     const browser = desktop ? undefined : await playwright[browserName].launch()
     // still pages: on a slow machine a press meant for a row lands where it was before it slid. The desktop
     // runs keep the motion, and a test about motion asks for it (`page.emulateMedia`)
@@ -56,12 +59,12 @@ export const test = base.extend<{ app: ToposApp }>({
     const launch = async () => {
       if (desktop) {
         electronApp = await electron.launch({
-          args: [join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', userData],
+          args: [join(repo, 'apps/desktop'), '--vault', vault, '--user-data-dir', data],
           env: { ...process.env, TOPOS_HIDE_WINDOW: '1' },
         })
         page = await electronApp.firstWindow()
       } else {
-        host ??= await startHost({ vault, port: 0, token: 'e2e-token', staticDir: join(repo, 'apps/client/dist') })
+        host ??= await startHost({ vault, data, port: 0, token: 'e2e-token', staticDir: join(repo, 'apps/client/dist') })
         page = await context!.newPage()
         await page.goto(host.signInUrl)
       }
@@ -74,6 +77,7 @@ export const test = base.extend<{ app: ToposApp }>({
         return page
       },
       vault,
+      data,
       kind: desktop ? 'desktop' : 'web',
       read: (path) => readFile(join(vault, path), 'utf8'),
       readBytes: async (path) => new Uint8Array(await readFile(join(vault, path))),
@@ -108,7 +112,7 @@ export const test = base.extend<{ app: ToposApp }>({
     else await browser?.close()
     await host?.stop()
     await rm(vault, { recursive: true, force: true })
-    await rm(userData, { recursive: true, force: true })
+    await rm(data, { recursive: true, force: true })
   },
 })
 

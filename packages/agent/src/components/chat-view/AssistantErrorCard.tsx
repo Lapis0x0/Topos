@@ -1,6 +1,8 @@
 import { ChevronDown, CircleAlert } from '../../platform/icons.tsx'
 import { memo, useMemo, useState } from 'react'
+import { Button } from '@topos/ui'
 
+import { useApp } from '../../contexts/app-context.tsx'
 import { useLanguage } from '../../contexts/language-context.tsx'
 import { type ProviderErrorCategory, classifyProviderError } from '../../core/llm/providerErrorClassification.ts'
 import type { ChatErrorDetail } from '../../types/chat.ts'
@@ -26,6 +28,28 @@ const DIAGNOSIS_FALLBACK: Record<Exclude<ProviderErrorCategory, 'unknown'>, stri
   parse: 'The model returned a malformed response. Retry or switch to another model.',
 }
 
+/** What Topos's own agent answers with when the settings are the way on (see `ToposRuntime`). */
+const MISSING = ['NO_MODEL', 'NO_KEY'] as const
+
+function MissingModelCard({ code }: { code: (typeof MISSING)[number] }) {
+  const { t } = useLanguage()
+  const app = useApp()
+  return (
+    <div className="topos-agent-assistant-error-card" role="alert">
+      <div className="topos-agent-assistant-error-card-header">
+        <CircleAlert size={14} />
+        <span>{t(`chat.errorCard.${code}.title`)}</span>
+      </div>
+      <div className="topos-agent-assistant-error-card-body">{t(`chat.errorCard.${code}.body`)}</div>
+      <div className="topos-agent-assistant-error-card-footer">
+        <Button size="sm" onClick={() => app.openSettings('models')}>
+          {t('chat.errorCard.openModels')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
 const AssistantErrorCard = memo(function AssistantErrorCard({
   errorMessage,
   errorDetail,
@@ -36,6 +60,7 @@ const AssistantErrorCard = memo(function AssistantErrorCard({
   const { t } = useLanguage()
   const [showDetails, setShowDetails] = useState(false)
 
+  const missing = MISSING.find((code) => errorMessage.startsWith(code))
   const category = useMemo(
     () =>
       classifyProviderError({
@@ -51,6 +76,7 @@ const AssistantErrorCard = memo(function AssistantErrorCard({
       ? t('chat.errorCard.title', '本次回复生成失败')
       : t(`chat.errorCard.diagnosis.${category}`, DIAGNOSIS_FALLBACK[category])
 
+  if (missing) return <MissingModelCard code={missing} />
   return (
     <div className="topos-agent-assistant-error-card" role="alert">
       <div className="topos-agent-assistant-error-card-header">

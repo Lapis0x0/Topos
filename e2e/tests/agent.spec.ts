@@ -118,7 +118,8 @@ test('is told in the settings where a CLI is', async ({ app }) => {
   const { page, read } = app
   await openChat(app)
   await page.locator('.topos-settings-button').click()
-  await page.locator('.topos-settings-nav [data-section="agent"]').click()
+  await page.locator('.topos-settings-nav [data-section="ai"]').click()
+  await page.locator('.topos-settings-tabs [data-value="ai/agent"]').click()
   const codex = page.locator('.topos-setting', { hasText: 'Codex' })
   await expect(codex).toContainText(CODEX)
   await codex.locator('input').fill('/nowhere/codex')

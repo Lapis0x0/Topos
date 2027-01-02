@@ -41,7 +41,11 @@ export async function openTestVault({
   }
   const services = {
     fs: ctx.fs,
-    models: { pi, resolve: () => ({ provider: 'faux', model: 'small' }) },
+    models: {
+      pi,
+      resolve: () => ({ provider: 'faux', model: 'small' }),
+      chosen: async () => definitions.map(({ id }) => ({ provider: 'faux', model: id })),
+    },
     settings: async () => ({ ...DEFAULT_ASSISTANT_SETTINGS, ...settings }),
     tools: async () => tools,
     mcp: { status: async () => [], toggle: async () => {}, reconnect: async () => {} },

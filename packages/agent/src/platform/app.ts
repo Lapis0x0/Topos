@@ -126,8 +126,8 @@ export interface App {
   isDragged(data: DataTransfer | null): boolean
   /** Where a file dropped from outside is on this machine; only the desktop app is told. */
   pathOfDropped(file: File): string | null
-  /** The plugin's settings page. */
-  openSettings(): void
+  /** The settings of AI, at the agents or the models. */
+  openSettings(tab?: 'agent' | 'models'): void
   /** The assistants of Topos's own agent, as they are set up now. */
   assistants: { subscribe(listener: () => void): () => void; getSnapshot(): AssistantSettings }
 }

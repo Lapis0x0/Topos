@@ -1,3 +1,4 @@
+import { isBuiltinTool } from '../../core/assistants/tools.ts'
 import { clsx as cx } from 'clsx'
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { type ReactNode, memo, useCallback, useEffect, useMemo, useState } from 'react'
@@ -146,6 +147,11 @@ export const getToolDisplayInfo = (request: ToolRequestLike, labels: ToolLabels)
       const { path, query } = getToolCallArgumentsObject(request.arguments) ?? {}
       const about = path ?? query
       return { displayName: labels.ownTool(own.name), ...(typeof about === 'string' ? { summaryText: about } : {}) }
+    }
+    if (cliToolCall?.runtimeId === 'topos' && !cliToolCall.namespace && isBuiltinTool(cliToolCall.name)) {
+      const { path, query, url, pattern } = getToolCallArgumentsObject(request.arguments) ?? {}
+      const about = query ?? url ?? pattern ?? path
+      return { displayName: labels.ownTool(cliToolCall.name), ...(typeof about === 'string' ? { summaryText: about } : {}) }
     }
     return {
       displayName: cliToolCall ? getCliToolCallDisplayName(cliToolCall) : request.name,

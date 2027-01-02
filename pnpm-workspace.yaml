@@ -5,7 +5,7 @@ packages:
 allowBuilds:
   electron: true
   esbuild: true
-  # 只是提示版本不匹配，用不到
+  # 只检查版本号写法，不影响使用
   protobufjs: false
 minimumReleaseAgeExclude:
   - electron@45.6.2

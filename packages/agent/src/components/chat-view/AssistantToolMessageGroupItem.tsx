@@ -135,6 +135,8 @@ const CLI_TOOL_RUN_SUMMARY_BUCKET_BY_NAME: Record<string, ToolRunSummaryBucket> 
   web_search: 'web',
   fetch: 'web',
   scrape: 'web',
+  web_scrape: 'web',
+  ls: 'search',
 }
 
 type ToolCallRequestLike = ChatToolMessage['toolCalls'][number]['request']

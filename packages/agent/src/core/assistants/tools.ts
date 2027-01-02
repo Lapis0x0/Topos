@@ -11,6 +11,9 @@ export const BUILTIN_TOOLS = [
 export type BuiltinToolId = (typeof BUILTIN_TOOLS)[number]['id']
 export type BuiltinToolName = (typeof BUILTIN_TOOLS)[number]['tools'][number]
 
+export const isBuiltinTool = (name: string): name is BuiltinToolName =>
+  BUILTIN_TOOLS.some(({ tools }) => (tools as readonly string[]).includes(name))
+
 /** What a tool is switched on and off by: its group of `BUILTIN_TOOLS`, or its own name. */
 export const toolSwitch = (name: string): string =>
   BUILTIN_TOOLS.find(({ tools }) => (tools as readonly string[]).includes(name))?.id ?? name

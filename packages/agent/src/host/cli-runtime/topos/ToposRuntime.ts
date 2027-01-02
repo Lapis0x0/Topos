@@ -252,6 +252,7 @@ export class ToposRuntime implements CliRuntime {
     accepted()
 
     const model = this.modelFor(assistant)
+    if (!(await this.services.models.pi.checkAuth(model.provider))) throw new Error(NO_KEY)
     const { enabled, threshold } = settings.compaction
     const full = () => enabled && this.contextTokens > model.contextWindow * threshold
     if (full()) await this.compactNow(model, signal)
@@ -543,7 +544,8 @@ export class ToposRuntime implements CliRuntime {
   async listModels(): Promise<CliRuntimeModel[]> {
     const fallback = this.services.models.resolve('chat')
     const { pi } = this.services.models
-    return (await pi.getAvailable()).map((model) => ({
+    const models = (await this.services.models.chosen()).flatMap(({ provider, model }) => pi.getModel(provider, model) ?? [])
+    return models.map((model) => ({
       id: `${model.provider}/${model.id}`,
       label: model.name || model.id,
       group: pi.getProvider(model.provider)?.name ?? model.provider,
@@ -619,6 +621,7 @@ const withSkills = (skills: string, content: ReturnType<typeof toUserContent>): 
 
 /** The chat shows a way to set one up in place of this text. */
 export const NO_MODEL = 'NO_MODEL: No model is set up yet. Add a provider and a model in Settings.'
+const NO_KEY = 'NO_KEY: The provider of this model has no key on this machine. Add it in Settings.'
 
 /** How much of the context window an answer was given: everything before it, cached or not. */
 const promptTokens = ({ usage }: AssistantMessage) => usage.input + usage.cacheRead + usage.cacheWrite

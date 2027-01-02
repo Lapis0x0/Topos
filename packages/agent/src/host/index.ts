@@ -39,4 +39,4 @@ export function agentHost(ctx: Context, config: AgentHostConfig) {
     await (await service)?.dispose()
   })
 }
-agentHost.inject = ['rpc', 'fs', 'agentTools', 'agentEdits', 'metadata']
+agentHost.inject = ['rpc', 'fs', 'agentTools', 'agentEdits', 'metadata', 'models']
