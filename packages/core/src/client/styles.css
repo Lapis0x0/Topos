@@ -1474,6 +1474,12 @@
     font-weight: 600;
   }
 
+  .topos-settings-tabs {
+    margin-bottom: var(--topos-space-4);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
   .topos-setting,
   .topos-hotkey {
     display: flex;

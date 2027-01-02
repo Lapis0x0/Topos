@@ -23,6 +23,8 @@ For development, `pnpm dev` starts the host and Vite, then open `http://localhos
 
 `apps/server` serves one person's vault. Bind it to `127.0.0.1` (the default) and put it behind a reverse proxy with HTTPS, or pass `--host 0.0.0.0` on a trusted network. Set the access token with `--token` or `TOPOS_TOKEN`; without one, a random token is printed at start.
 
+The keys of model providers stay on the server, in files only its user may read: under `~/.config/topos` on Linux, or in the folder given with `--data` or `TOPOS_DATA`. In a container, mount that folder too, apart from the vault.
+
 ## How it is built
 
 - **Host and client.** A Node host owns the files; the browser client owns the UI and talks to the host over one WebSocket. The desktop app is the same host running locally with an Electron window on top.
