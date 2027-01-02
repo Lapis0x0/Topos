@@ -131,17 +131,16 @@
   }
 
   .topos-models-options {
-    position: absolute;
-    z-index: 1;
-    top: calc(100% + 4px);
-    right: 0;
-    left: 0;
-    max-height: 240px;
+    border: 0;
+    position: fixed;
+    inset: auto;
+    margin: 0;
     padding: 5px;
     overflow-y: auto;
     border-radius: var(--topos-radius-lg);
     background: var(--topos-bg);
     box-shadow: var(--topos-shadow-float);
+    color: var(--topos-text);
     font-size: var(--topos-text-sm);
   }
 

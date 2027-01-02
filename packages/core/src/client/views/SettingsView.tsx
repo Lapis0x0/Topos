@@ -19,11 +19,16 @@ export const settingsAddress = (section?: string) => toposAddress('settings', se
  * the left, the one the address names on the right, under its tabs if it has
  * any. Each section has an address of its own, so it can be linked, docked or reopened.
  */
-export function SettingsView({ ctx, target }: PageViewProps) {
+export function SettingsView({ ctx, target, setAddress }: PageViewProps) {
   const t = useT(ctx)
   const sections = useObservable(ctx.settings.sections)
   const { pages, page, tabs, shown } = settingsAt(sections, target.scheme === 'topos' ? target.path : '')
-  const open = (id: string) => ctx.workspace.open(settingsAddress(id))
+  const open = (id: string) => {
+    const address = settingsAddress(id)
+    // in a dialog, opening a page would leave the dialog for the stage
+    if (ctx.workspace.modal.getSnapshot()) setAddress(address)
+    else ctx.workspace.open(address)
+  }
   return (
     <div className="topos-settings-page">
       <nav className="topos-settings-nav" aria-label={t('core.settings.title')}>
