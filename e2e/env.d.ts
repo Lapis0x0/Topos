@@ -4,5 +4,15 @@ interface Window {
     enable(name: 'wikilinks'): Promise<void>
     disable(name: 'wikilinks'): Promise<void>
     enabled(name: 'wikilinks'): boolean
+    /** As much of the app's context as a test uses to set something up. */
+    root: {
+      workspace: { openModal(address: string): unknown }
+      config: { update(namespace: string, patch: Readonly<Record<string, unknown>>): Promise<void> }
+      remote: {
+        service(name: 'models'): {
+          setSecrets(providerId: string, change: { baseUrl: string; key: string; headers: [] }): Promise<void>
+        }
+      }
+    }
   }
 }

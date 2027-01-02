@@ -18,6 +18,7 @@
     "@topos/ui": "workspace:*",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "@topos/whiteboard": "workspace:*"
+    "@topos/whiteboard": "workspace:*",
+    "@topos/writing": "workspace:*"
   }
 }
