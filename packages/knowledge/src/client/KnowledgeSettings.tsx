@@ -40,6 +40,10 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
     embedding.provider !== LOCAL_EMBEDDING_PROVIDER &&
     !apiModels.some((model) => model.provider === embedding.provider && model.model === embedding.model)
 
+  // a local model that is not on this machine: nothing can be indexed until it is downloaded
+  const local = embedding?.provider === LOCAL_EMBEDDING_PROVIDER ? state?.localModels[embedding.model] : undefined
+  const absent = local && local.status !== 'ready' ? local : undefined
+
   const modelLabel = (choice: EmbeddingChoice | null) => {
     if (!choice) return t('noModel')
     if (choice.provider === LOCAL_EMBEDDING_PROVIDER) return getLocalEmbeddingCatalogEntry(choice.model)?.displayName ?? choice.model
@@ -77,11 +81,18 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   const busy = !!state?.activeKbId || (state?.queuedKbIds.length ?? 0) > 0
   const indexed = Object.values(stats).reduce((sum, base) => sum + base.files, 0)
   const pending = Object.values(stats).reduce((sum, base) => sum + (base.pending ?? 0), 0)
-  const attention = ids.filter((id) => runs[id]?.status === 'failed' || runs[id]?.status === 'retry_scheduled').length
+  const attention = absent ? 0 : ids.filter((id) => runs[id]?.status === 'failed' || runs[id]?.status === 'retry_scheduled').length
 
   const statusText = () => {
     if (gone) return [t('modelGone'), t('modelGoneSub', { model: embedding.model })]
     if (!enabled) return [t('disabled'), t('disabledSub')]
+    if (absent) {
+      if (absent.status === 'downloading') {
+        return [t('localDownloading', { percent: percentOf(absent.receivedBytes, absent.totalBytes) }), '']
+      }
+      if (absent.status === 'failed') return [t('localFailed'), absent.error]
+      return [t('localMissing'), t('localMissingSub', { model: modelLabel(embedding) })]
+    }
     if (bases.length === 0) return [t('emptyState'), '']
     if (busy && active) {
       const name = bases.find(({ id }) => id === state?.activeKbId)?.name ?? ''
@@ -97,7 +108,8 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   const [line, sub] = statusText()
 
   const problem = (run: IndexRun | undefined): string | undefined => {
-    if (!run) return undefined
+    // said once, above: not as each base's failure
+    if (!run || absent) return undefined
     const text = run.failureKind === 'interrupted' ? t('interrupted') : (run.failureMessage ?? '')
     if (run.status === 'retry_scheduled') return t('retryAt', { time: time(run.retryAt ?? 0), message: text })
     if (run.status === 'failed') return run.failureKind === 'interrupted' ? text : t('failed', { message: text })
@@ -109,7 +121,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
     const run = runs[base.id]
     if (state?.activeKbId === base.id) return 'indexing' as const
     if (state?.queuedKbIds.includes(base.id)) return 'queued' as const
-    if (run?.status === 'failed' || run?.status === 'retry_scheduled') return 'attention' as const
+    if (!absent && (run?.status === 'failed' || run?.status === 'retry_scheduled')) return 'attention' as const
     const count = stats[base.id]
     if (count && count.files === 0) return 'empty' as const
     return (count?.pending ?? 0) > 0 ? ('pending' as const) : ('ready' as const)
@@ -119,7 +131,12 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
     <div className="topos-knowledge-settings">
       <p className="topos-knowledge-hint">{t('settings.desc')}</p>
 
-      <div className="topos-knowledge-status" data-busy={busy || undefined} data-off={!enabled || undefined} data-warn={gone || undefined}>
+      <div
+        className="topos-knowledge-status"
+        data-busy={busy || undefined}
+        data-off={!enabled || undefined}
+        data-warn={gone || !!absent || undefined}
+      >
         <span className="topos-knowledge-dot" />
         <div className="topos-knowledge-status-text">
           <div className="topos-knowledge-status-line">
@@ -138,6 +155,12 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
             <Button size="sm" variant="primary" onClick={() => void enable()}>
               {t('enableAndIndex')}
             </Button>
+          ) : absent ? (
+            absent.status !== 'downloading' && (
+              <Button size="sm" variant="primary" onClick={() => void knowledge.api.download(embedding!.model)}>
+                {t('localDownload')}
+              </Button>
+            )
           ) : bases.length === 0 ? (
             <Button size="sm" variant="primary" onClick={() => setEditing({})}>
               {t('new')}

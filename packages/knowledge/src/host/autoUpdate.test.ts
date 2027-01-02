@@ -5,7 +5,7 @@ import { AutoUpdater } from './autoUpdate.ts'
 const MINUTE = 60_000
 const base = (id: string, include: string[] = []) => ({ id, name: id, description: '', include, exclude: [] })
 
-function create(patch: Partial<KnowledgeSettingsValues> = {}) {
+function create(patch: Partial<KnowledgeSettingsValues> = {}, ready = true) {
   const settings: KnowledgeSettingsValues = {
     ...DEFAULT_SETTINGS,
     enabled: true,
@@ -22,6 +22,7 @@ function create(patch: Partial<KnowledgeSettingsValues> = {}) {
   })
   const updater = new AutoUpdater({
     settings: () => settings,
+    ready: () => ready,
     runIndex,
     retryCount: () => retries,
     markRetryScheduled,
@@ -58,6 +59,13 @@ describe('AutoUpdater', () => {
 
   it.each([{ enabled: false }, { autoUpdate: false }, { embedding: null }])('does not run with %o', async (patch) => {
     const { updater, runIndex } = create(patch)
+    updater.changed('foo.md')
+    await vi.advanceTimersByTimeAsync(5 * MINUTE)
+    expect(runIndex).not.toHaveBeenCalled()
+  })
+
+  it('waits for a local model to be downloaded', async () => {
+    const { updater, runIndex } = create({}, false)
     updater.changed('foo.md')
     await vi.advanceTimersByTimeAsync(5 * MINUTE)
     expect(runIndex).not.toHaveBeenCalled()

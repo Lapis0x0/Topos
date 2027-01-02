@@ -76,8 +76,9 @@ export class KnowledgeEngine {
     const choice = this.choice()
     const store = await this.store(kbId)
     await this.deps.metadata.settled()
-    if (run.mode === 'rebuild') await store.clear()
+    // before anything is emptied: a model that cannot be used leaves the index as it was
     const embedder = this.deps.embedder(choice)
+    if (run.mode === 'rebuild') await store.clear()
     try {
       return await reconcile(store, embedder, {
         fs: this.deps.fs,

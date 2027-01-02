@@ -98,6 +98,7 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
 
   const auto = new AutoUpdater({
     settings: () => settings,
+    ready: () => !isLocalEmbedding(settings.embedding) || models.state(settings.embedding!.model).status === 'ready',
     runIndex: (kbId, paths) => service.request(kbId, { mode: 'sync', paths, trigger: 'auto', retryPolicy: 'transient' }),
     retryCount: (kbId) => service.run(kbId).retryCount,
     markRetryScheduled: (kbId, patch) => service.markRetryScheduled(kbId, patch),

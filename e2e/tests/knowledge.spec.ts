@@ -64,8 +64,6 @@ test('builds a knowledge base, updates what changed, keeps it over a restart and
   await app.open('notes/Orchard.md')
   await app.page.evaluate(() => (window as unknown as Handle).topos.root.actions.run('knowledge.similar'))
   const cards = similar(app).locator('.topos-knowledge-card')
-  await app.page.waitForTimeout(2500)
-  await app.page.screenshot({ path: '/private/tmp/claude-501/s/726599329913/scratchpad/similar.png' })
   await expect(cards.first()).toHaveAttribute('data-path', 'notes/Apples.md', { timeout: 15_000 })
   expect(embeddings.inputs).toHaveLength(first + 1)
 
@@ -82,4 +80,15 @@ test('builds a knowledge base, updates what changed, keeps it over a restart and
     .getByRole('button', { name: /Insert link|插入链接/ })
     .click()
   await expect.poll(() => app.read('notes/Orchard.md')).toContain('[[Apples]]')
+
+  // a local model that was never downloaded is said to be missing, not reported as a failed run
+  await app.page.evaluate(async () => {
+    const { root } = (window as unknown as Handle).topos
+    await root.config.update('knowledge', { embedding: { provider: 'local', model: 'bge-small-zh-v1.5' } })
+    root.workspace.open('topos:settings/ai/knowledge')
+  })
+  const status = app.page.locator('.topos-knowledge-status')
+  await expect(status.locator('.topos-knowledge-status-line')).toContainText(/not downloaded|尚未下载/)
+  await expect(status.getByRole('button', { name: /Download the model|下载模型/ })).toBeVisible()
+  await expect(app.page.locator('.topos-knowledge-base')).not.toHaveAttribute('data-state', 'attention')
 })

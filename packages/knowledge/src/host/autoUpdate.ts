@@ -9,6 +9,8 @@ const RETRY_SCHEDULE: AutomaticRetrySchedule = [5 * 60_000, 15 * 60_000, 30 * 60
 
 export interface AutoUpdateDeps {
   settings(): KnowledgeSettingsValues
+  /** Whether the chosen model can be used now: a local one has to be downloaded. */
+  ready(): boolean
   /** `paths` absent: the whole vault. */
   runIndex(kbId: string, paths: string[] | undefined): Promise<unknown>
   retryCount(kbId: string): number
@@ -55,7 +57,11 @@ class Worker {
   private enabled(): boolean {
     const settings = this.deps.settings()
     return (
-      settings.enabled && settings.autoUpdate && isEmbeddingReady(settings) && settings.knowledgeBases.some(({ id }) => id === this.kbId)
+      settings.enabled &&
+      settings.autoUpdate &&
+      isEmbeddingReady(settings) &&
+      this.deps.ready() &&
+      settings.knowledgeBases.some(({ id }) => id === this.kbId)
     )
   }
 
