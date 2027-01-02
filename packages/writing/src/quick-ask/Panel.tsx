@@ -9,7 +9,7 @@ import {
 import type { Context } from '@topos/cordis'
 import { Observable, useObservable, useT } from '@topos/core/client'
 import { editModels, useModelsConfig, type ModelRef } from '@topos/models/client'
-import { Button, Icon, Tooltip, type IconSource } from '@topos/ui'
+import { Button, Icon, Tooltip, useLayer, type IconSource } from '@topos/ui'
 import { readConfig, updateConfig, WRITING_CONFIG } from '../config.ts'
 import { reasonOf } from '../notices.ts'
 import { PRESET_ICONS, presets } from './presets.ts'
@@ -69,6 +69,7 @@ export function Panel({ host }: { host: PanelHost }) {
   const [draft, setDraft] = useState('')
   const [mode, setMode] = useState(host.mode)
   const [about, setAbout] = useState(host.selection)
+  const [panel, setPanel] = useState<HTMLElement | null>(null)
 
   const choose = (next: Mode) => {
     setMode(next)
@@ -96,7 +97,13 @@ export function Panel({ host }: { host: PanelHost }) {
 
   return (
     // a press between its parts keeps the focus in the window, and so a card's editor open
-    <section className="topos-writing-panel" tabIndex={-1} aria-label={t('writing.quickAsk')} data-filled={hasMessages || undefined}>
+    <section
+      ref={setPanel}
+      className="topos-writing-panel"
+      tabIndex={-1}
+      aria-label={t('writing.quickAsk')}
+      data-filled={hasMessages || undefined}
+    >
       <div className="topos-writing-panel-grip" onPointerDown={host.move.start} />
       <div className="topos-writing-panel-actions">
         {hasMessages && <PanelButton name="chat" label={t('writing.openInChat')} icon="sidebarRight" run={host.openInChat} />}
@@ -160,8 +167,8 @@ export function Panel({ host }: { host: PanelHost }) {
         )}
       </div>
 
-      {mode === 'continue' && !draft.trim() && model && (
-        <Presets ctx={ctx} label={t('writing.presets')} choose={(instruction) => host.write('continue', instruction)} />
+      {panel && mode === 'continue' && !draft.trim() && model && (
+        <Presets ctx={ctx} label={t('writing.presets')} panel={panel} choose={(instruction) => host.write('continue', instruction)} />
       )}
 
       {(['right', 'bottom', 'corner'] as const).map((edge) => (
@@ -212,14 +219,11 @@ function PlainField({ label, change, submit }: { label: string; change(text: str
 }
 
 /** The ready instructions, under the window, or over it where there is no room. */
-function Presets({ ctx, label, choose }: { ctx: Context; label: string; choose(instruction: string): void }) {
+function Presets({ ctx, label, panel, choose }: { ctx: Context; label: string; panel: HTMLElement; choose(instruction: string): void }) {
   const ref = useRef<HTMLDivElement>(null)
-  const [above, setAbove] = useState(false)
-  useLayoutEffect(() => {
-    if (ref.current!.getBoundingClientRect().bottom > innerHeight - 8) setAbove(true)
-  }, [])
+  useLayer(ref, panel, 'bottom-start', 6)
   return (
-    <div ref={ref} className="topos-writing-presets" role="group" aria-label={label} data-above={above || undefined}>
+    <div ref={ref} className="topos-writing-presets" role="group" aria-label={label}>
       {presets(ctx).map((preset) => (
         <button key={preset.id} type="button" onClick={() => choose(preset.instruction)}>
           <Icon icon={PRESET_ICONS[preset.icon] ?? 'agent'} size={13} />
