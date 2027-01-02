@@ -1081,7 +1081,6 @@
     position: fixed;
     right: 16px;
     bottom: 36px;
-    z-index: 30;
     display: flex;
     flex-direction: column;
     gap: 8px;

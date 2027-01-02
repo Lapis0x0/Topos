@@ -532,18 +532,7 @@ button.topos-agent-chat-list-dropdown-archive-toggle:focus-visible .topos-agent-
 }
 
 .topos-agent-chat-list-ctx-menu {
-  /*
-   * issue #567 Step 3（追加需求）：菜单 createPortal 到 <body>（见
-   * ContextMenu.tsx），不再是列表滚动容器的 DOM 后代——
-   * 逃开了 surface.css 那条 overflow:hidden 的物理裁剪，窄弹层里靠右侧会话
-   * 弹出的菜单不会再被削掉。position 从 absolute（相对弹层内容定位）换成
-   * fixed（相对视口），top/left 也随之变成视口坐标。z-index 必须盖过
-   * --default 变体的 1000（src/styles/popover/surface.css）——Portal 后两者
-   * 是 <body> 下的兄弟节点，层叠顺序只看 z-index，不再天然继承弹层内部的
-   * 绘制顺序。
-   */
   position: fixed;
-  z-index: 1010;
   /*
    * 宽度随内容自适应而不是固定死。width: max-content 让盒子撑到最长一行
    * 文案的自然宽度；min/max 兜住两端——短文案（如「置顶」）不再空荡，长文案

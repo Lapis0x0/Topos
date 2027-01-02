@@ -176,8 +176,11 @@ export interface UiHost {
   createMarkdownRenderer(options?: { readonly sections?: boolean }): MarkdownRenderer
   createMarkdownContentView(options: CardContentViewOptions): CardContentView
   createMarkdownEditor(options: CardEditorOptions): CardEditor
-  /** Open a menu where the event happened. */
-  showMenu(event: MouseEvent, items: readonly MenuItem[]): void
+  /** Open a menu where the event happened, or at a point of an element. */
+  showMenu(
+    at: { readonly target: EventTarget | null; readonly clientX: number; readonly clientY: number },
+    items: readonly MenuItem[],
+  ): void
   /** The vault files and folders a drag carries. */
   resolveDropEntries(event: DragEvent): readonly VaultEntry[]
   openFileAt(location: { readonly path: string; readonly newLeaf?: boolean }): Promise<boolean>

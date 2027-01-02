@@ -9,6 +9,7 @@
  */
 
 import { autoUpdate } from '@floating-ui/dom'
+import { enterTopLayer, layerRoot } from '@topos/ui'
 import { useLexicalComposerContext } from '@lexical/react/LexicalComposerContext'
 import { mergeRegister } from '@lexical/utils'
 import {
@@ -32,7 +33,7 @@ import { type MutableRefObject, type ReactPortal, useCallback, useEffect, useLay
 import type { JSX as ReactJSX } from 'react/jsx-runtime'
 
 import { clearDynamicStyleClass, updateDynamicStyleClass } from '../../../../../utils/dom/dynamicStyleManager.ts'
-import { getNodeBody, getNodeDocument, getNodeWindow } from '../../../../../utils/dom/window-context.ts'
+import { getNodeDocument, getNodeWindow } from '../../../../../utils/dom/window-context.ts'
 
 export type MenuTextMatch = {
   leadOffset: number
@@ -180,7 +181,7 @@ export function getScrollParent(element: HTMLElement, includeHidden: boolean): H
   const excludeStaticParent = style.position === 'absolute'
   const overflowRegex = includeHidden ? /(auto|scroll|hidden)/ : /(auto|scroll)/
   if (style.position === 'fixed') {
-    return getNodeBody(element)
+    return element.ownerDocument.body
   }
   for (let parent: HTMLElement | null = element; (parent = parent.parentElement);) {
     style = getComputedStyle(parent)
@@ -191,7 +192,7 @@ export function getScrollParent(element: HTMLElement, includeHidden: boolean): H
       return parent
     }
   }
-  return getNodeBody(element)
+  return element.ownerDocument.body
 }
 
 function isTriggerVisibleInNearestScrollContainer(targetElement: HTMLElement, containerElement: HTMLElement): boolean {
@@ -212,7 +213,7 @@ export function useDynamicPositioning(
     if (targetElement != null && resolution != null) {
       const ownerDocument = getNodeDocument(targetElement)
       const rootElement = editor.getRootElement()
-      const rootScrollParent = rootElement != null ? getScrollParent(rootElement, false) : getNodeBody(targetElement)
+      const rootScrollParent = rootElement != null ? getScrollParent(rootElement, false) : ownerDocument.body
 
       // Position tracking: 由 Floating UI 的 autoUpdate 统一处理 resize、
       // 祖先 scroll、ResizeObserver,以及 animationFrame 轮询
@@ -575,7 +576,7 @@ export function useMenuAnchorRef(
 
     const ownerDocument = getNodeDocument(rootElement)
     const ownerWindow = getNodeWindow(rootElement)
-    const portalParent = parent ?? getNodeBody(rootElement)
+    const portalParent = parent ?? layerRoot(rootElement)
     let containerDiv = anchorElementRef.current
 
     if (containerDiv.ownerDocument !== ownerDocument) {
@@ -611,9 +612,9 @@ export function useMenuAnchorRef(
       const containerEl = rootElement.closest('.topos-agent-chat-user-input-container, .topos-agent-quick-ask-input-row')
 
       if (containerEl) {
-        // Position the menu in the current window body to avoid clipping by container bounds
         if (containerDiv.parentElement !== portalParent) {
           portalParent.appendChild(containerDiv)
+          enterTopLayer(containerDiv)
         }
 
         const rect = containerEl.getBoundingClientRect()
@@ -678,7 +679,6 @@ export function useMenuAnchorRef(
             left: menuLeft,
             top: menuTop,
             width: menuWidth,
-            zIndex: '1000',
           })
         }
 
@@ -729,13 +729,13 @@ export function useMenuAnchorRef(
       const topPos = Math.max(margin, top - offsetTop - estimatedH)
       if (!containerDiv.isConnected) {
         portalParent.append(containerDiv)
+        enterTopLayer(containerDiv)
       }
       updateDynamicStyleClass(containerDiv, 'topos-agent-typeahead-menu-pos', {
         position: 'fixed',
         left: Math.round(leftPos),
         top: Math.round(topPos),
         width: 360,
-        zIndex: '1000',
       })
       // Avoid adding topos-agent-menu-above here; topPos is already computed above the caret
       if (menuEle) {
@@ -750,7 +750,6 @@ export function useMenuAnchorRef(
             left: Math.round(leftPos),
             top: Math.round(t2),
             width: 360,
-            zIndex: '1000',
           })
         })
       }

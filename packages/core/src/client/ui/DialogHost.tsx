@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, type KeyboardEvent } from 'react'
 import type { Context } from '@topos/cordis'
-import { Button, Dialog, Row, TextField } from '@topos/ui'
+import { Button, Dialog, Row, TextField, useModal } from '@topos/ui'
 import type { OpenDialog, PickerOptions } from '../dialogs.ts'
 import { useObservable, useT } from './hooks.ts'
 
@@ -78,11 +78,7 @@ function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptio
   // eslint-disable-next-line react-hooks/exhaustive-deps -- a refresh asks again for the same query
   const items = useMemo(() => dialog.options.items(query).slice(0, 50), [dialog, query, version])
   const ref = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
-    const element = ref.current!
-    if (!element.open) element.showModal()
-    return () => element.close()
-  }, [])
+  const modal = useModal(ref, () => ctx.dialogs.close())
   useEffect(() => {
     ref.current?.querySelector(`[data-index="${index}"]`)?.scrollIntoView({ block: 'nearest' })
   }, [index])
@@ -100,18 +96,7 @@ function Palette({ ctx, dialog }: { ctx: Context; dialog: { options: PickerOptio
     event.preventDefault()
   }
   return (
-    <dialog
-      ref={ref}
-      className="topos-palette"
-      aria-label={dialog.options.placeholder}
-      onCancel={(event) => {
-        event.preventDefault()
-        ctx.dialogs.close()
-      }}
-      onClick={(event) => {
-        if (event.target === ref.current) ctx.dialogs.close()
-      }}
-    >
+    <dialog ref={ref} className="topos-palette" aria-label={dialog.options.placeholder} {...modal}>
       <input
         className="topos-palette-input"
         placeholder={dialog.options.placeholder}

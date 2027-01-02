@@ -270,7 +270,7 @@ export function FilesView({ ctx, state, onStateChange }: PageViewProps<FilesStat
               event.preventDefault()
               if (!selected.has(line.address)) setSelected(new Set())
               setFocus(line.address)
-              ctx.actions.showMenu(targetsFor(line.address), { x: event.clientX, y: event.clientY })
+              ctx.actions.showMenu(targetsFor(line.address), event)
             }}
           />
         ))}

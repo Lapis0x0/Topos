@@ -131,10 +131,9 @@
   }
 
   .topos-models-options {
-    border: 0;
     position: fixed;
-    inset: auto;
-    margin: 0;
+    width: var(--topos-anchor-width, auto);
+    max-height: clamp(80px, var(--topos-available-height, 240px), 240px);
     padding: 5px;
     overflow-y: auto;
     border-radius: var(--topos-radius-lg);
@@ -416,6 +415,11 @@
   }
 
   /* Forms */
+  .topos-models-form :is(.topos-setting, .topos-models-block):has(:required) .topos-setting-label::after {
+    color: var(--topos-danger-text);
+    content: ' *';
+  }
+
   .topos-models-form .topos-setting-control {
     display: flex;
     align-items: center;
@@ -604,7 +608,7 @@
     display: grid;
     /* as tall for a few as for all: the dialog keeps its size from category to category */
     min-height: 420px;
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     align-content: start;
     gap: 10px;
   }

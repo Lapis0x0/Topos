@@ -385,7 +385,7 @@ function Breadcrumb({
             onContextMenu={(event) => {
               if (following || subject !== undefined || location === undefined) return
               event.preventDefault()
-              ctx.actions.showMenu([location], { x: event.clientX, y: event.clientY })
+              ctx.actions.showMenu([location], event)
             }}
           >
             <bdi>{lead}</bdi>

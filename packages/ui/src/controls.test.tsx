@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, type ReactElement } from 'react'
+import { act, useState, type ReactElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Menu, Row, Section, SegmentedControl, Switch, TextField, Tooltip, TOOLTIP_DELAY, type MenuEntry } from './index.ts'
@@ -47,7 +47,7 @@ describe('Menu', () => {
       { id: 'export', label: 'Export', disabled: true, run: run('export') },
       { id: 'delete', label: 'Delete', danger: true, run: run('delete') },
     ]
-    render(<Menu label="Note" entries={entries} at={{ x: 10, y: 10 }} onClose={onClose} />)
+    render(<Menu label="Note" entries={entries} at={{ target: null, clientX: 10, clientY: 10 }} onClose={onClose} />)
     const menu = document.querySelector('[role="menu"]')!
     return { ran, onClose, menu }
   }
@@ -99,6 +99,34 @@ describe('Menu', () => {
     })
     expect(onClose).toHaveBeenCalledTimes(2)
   })
+
+  it('gives the focus back when closed from the keyboard, and leaves it to a press outside', () => {
+    function Opener() {
+      const [at, setAt] = useState<Element | null>(null)
+      return (
+        <>
+          <button type="button" onClick={(event) => setAt(event.currentTarget)}>
+            More
+          </button>
+          {at && <Menu label="Note" entries={[{ id: 'open', label: 'Open', run() {} }]} at={at} onClose={() => setAt(null)} />}
+        </>
+      )
+    }
+    const button = render(<Opener />).querySelector('button')!
+    button.focus()
+    click(button)
+    expect(focused()).toBe('Open')
+    key(document.activeElement!, 'Escape')
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(button)
+    click(button)
+    act(() => {
+      document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    })
+    expect(document.querySelector('[role="menu"]')).toBeNull()
+    expect(document.activeElement).toBe(document.body)
+  })
+
   it('asks once more in place before running an item with a confirmation', () => {
     const ran: string[] = []
     let closed = 0
@@ -106,7 +134,7 @@ describe('Menu', () => {
       { id: 'reveal', label: 'Show in Finder', run: () => ran.push('reveal') },
       { id: 'delete', label: 'Delete vault', danger: true, confirm: 'Confirm delete', run: () => ran.push('delete') },
     ]
-    const host = render(<Menu label="Vault" entries={entries} at={{ x: 0, y: 0 }} onClose={() => closed++} />)
+    const host = render(<Menu label="Vault" entries={entries} at={{ target: null, clientX: 0, clientY: 0 }} onClose={() => closed++} />)
     const item = () => document.querySelector<HTMLElement>('[data-id="delete"]')!
     click(item())
     expect(ran).toEqual([])

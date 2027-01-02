@@ -24,6 +24,7 @@ import {
   Switch,
   TextField,
   iconNames,
+  type Anchor,
   type MenuEntry,
   type RowProps,
 } from '@topos/ui'
@@ -66,11 +67,11 @@ const rowStates: [string, string, Partial<RowProps>][] = [
 ]
 
 function MenuDemo() {
-  const anchor = useRef<HTMLDivElement>(null)
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const target = useRef<HTMLDivElement>(null)
+  const [at, setAt] = useState<Anchor | null>(null)
   useLayoutEffect(() => {
-    const box = anchor.current?.getBoundingClientRect()
-    if (box) setAt({ x: box.left, y: box.top })
+    const box = target.current!.getBoundingClientRect()
+    setAt({ target: target.current, clientX: box.left, clientY: box.top })
   }, [])
   const entries: MenuEntry[] = [
     { id: 'tab', label: '在新标签页打开', icon: 'tab', hint: '⌘↵', run: noop },
@@ -85,7 +86,7 @@ function MenuDemo() {
     { id: 'delete', label: '删除', icon: 'trash', hint: '⌫', danger: true, run: noop },
   ]
   return (
-    <div ref={anchor} className="topos-gallery-menu-anchor">
+    <div ref={target} className="topos-gallery-menu-anchor">
       {at && <Menu label="间隔重复" entries={entries} at={at} onClose={noop} />}
     </div>
   )

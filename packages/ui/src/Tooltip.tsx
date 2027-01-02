@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
+import { useEffect, useRef, useState, type ReactElement } from 'react'
 import { createPortal } from 'react-dom'
+import { layerRoot, useLayer } from './layer.ts'
 import { useExitAnimation } from './motion.ts'
 
 /** How long the pointer rests before a tooltip shows. Keyboard focus shows it at once. */
@@ -27,18 +28,14 @@ export interface TooltipProps {
 export function Tooltip({ label, hint, side = 'bottom', children }: TooltipProps) {
   const anchor = useRef<HTMLSpanElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const [shown, setShown] = useState<Element | null>(null)
 
   useEffect(() => () => clearTimeout(timer.current), [])
 
-  const show = () => {
-    const box = anchor.current?.getBoundingClientRect()
-    if (!box) return
-    setAt(side === 'right' ? { x: box.right + 8, y: box.top + box.height / 2 } : { x: box.left + box.width / 2, y: box.bottom + 6 })
-  }
+  const show = () => setShown(anchor.current)
   const hide = () => {
     clearTimeout(timer.current)
-    setAt(null)
+    setShown(null)
   }
 
   return (
@@ -57,36 +54,31 @@ export function Tooltip({ label, hint, side = 'bottom', children }: TooltipProps
       onBlur={hide}
     >
       {children}
-      {at && <TooltipBubble label={label} hint={hint} at={at} side={side} />}
+      {shown && <TooltipBubble label={label} hint={hint} anchor={shown} side={side} />}
     </span>
   )
 }
 
-/** The label itself, at a point. For controls React did not make, whose view decides when it shows; anything else uses `Tooltip`. */
+/** The label itself, at `anchor`. For controls React did not make, whose view decides when it shows; anything else uses `Tooltip`. */
 export function TooltipBubble({
   label,
   hint,
-  at,
+  anchor,
   side = 'bottom',
 }: {
   label: string
   hint?: string
-  at: { x: number; y: number }
+  anchor: Element
   side?: TooltipSide
 }) {
   const ref = useRef<HTMLSpanElement>(null)
   useExitAnimation(ref, { size: 'pop' })
-  const [left, setLeft] = useState(at.x)
-  // centered under its control, but never past the window's sides
-  useLayoutEffect(() => {
-    const half = (ref.current?.offsetWidth ?? 0) / 2 + 8
-    setLeft(Math.max(half, Math.min(at.x, window.innerWidth - half)))
-  }, [at.x, label, hint])
+  useLayer(ref, anchor, side, side === 'right' ? 8 : 6)
   return createPortal(
-    <span ref={ref} role="tooltip" className="topos-tooltip" data-side={side} style={{ left: side === 'right' ? at.x : left, top: at.y }}>
+    <span ref={ref} role="tooltip" className="topos-tooltip">
       {label}
       {hint && <span className="topos-tooltip-hint">{hint}</span>}
     </span>,
-    document.body,
+    layerRoot(anchor),
   )
 }

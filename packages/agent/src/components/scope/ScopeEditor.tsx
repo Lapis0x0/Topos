@@ -1,3 +1,4 @@
+import type { Anchor } from '@topos/ui'
 import {
   Ban,
   Check,
@@ -204,7 +205,7 @@ function ScopeEditor({ rules: initialRules, onSave, onClose }: ScopeEditorProps 
   )
 
   const openRowMenu = useCallback(
-    (path: string, at: { clientX: number; clientY: number }) => {
+    (path: string, at: Anchor) => {
       const own = findRuleKind(rulesRef.current, path)
       const items = (['include', 'exclude'] as const).map((kind) => {
         const reason = describeReason(path, kind)
@@ -304,11 +305,7 @@ function ScopeEditor({ rules: initialRules, onSave, onClose }: ScopeEditorProps 
               onKeyDown={(event) => {
                 if (event.key === 'Enter' || event.key === ' ') {
                   event.preventDefault()
-                  const rect = event.currentTarget.getBoundingClientRect()
-                  openRowMenu(node.path, {
-                    clientX: rect.left,
-                    clientY: rect.bottom,
-                  })
+                  openRowMenu(node.path, event.currentTarget)
                   return
                 }
                 if (event.key === 'ArrowRight' && hasChildren) {

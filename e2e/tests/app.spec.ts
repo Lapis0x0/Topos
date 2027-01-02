@@ -345,7 +345,9 @@ test('offers the same action in the page’s menu, a context menu, the palette a
   await expect(page.locator('.topos-menu:not([data-exiting]) .topos-menu-item', { hasText: 'Move to…' })).toBeVisible()
   await page.keyboard.press('Escape')
 
-  // from the palette it acts on the current note
+  // the closed menu gave the focus back to the row; in the note, the palette acts on the note
+  await expect(page.locator('.topos-files .topos-row[data-path="Welcome.md"]')).toBeFocused()
+  await editor(page).click()
   await page.keyboard.press('ControlOrMeta+p')
   await page.locator('.topos-palette-input').fill('move to')
   await page.keyboard.press('Enter')

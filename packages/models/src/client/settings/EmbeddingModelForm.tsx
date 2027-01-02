@@ -81,6 +81,7 @@ export function EmbeddingModelForm({
         id={form}
         className="topos-models-form"
         autoComplete="off"
+        noValidate
         onSubmit={(event) => {
           event.preventDefault()
           void save()
@@ -100,6 +101,7 @@ export function EmbeddingModelForm({
           <input
             className="topos-input"
             aria-label={t('models.chat.id')}
+            required
             placeholder="text-embedding-3-small"
             spellCheck={false}
             disabled={asking}

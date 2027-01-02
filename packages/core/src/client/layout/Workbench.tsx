@@ -10,7 +10,7 @@ import {
   type ReactNode,
 } from 'react'
 import type { Context } from '@topos/cordis'
-import { Icon, IconButton, Menu, Tooltip, useExitAnimation, useFlip } from '@topos/ui'
+import { Icon, IconButton, Menu, Tooltip, useExitAnimation, useFlip, type Anchor } from '@topos/ui'
 import { useObservable, useSelector, useT } from '../ui/hooks.ts'
 import { titleOf, useDescriptor } from '../framework/AddressViews.tsx'
 import { expandInto } from '../framework/expand.ts'
@@ -485,8 +485,8 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
     if (start - 8 < bar.scrollLeft) bar.scrollLeft = start - 18
     else if (end + room > bar.scrollLeft + bar.clientWidth) bar.scrollLeft = end + room - bar.clientWidth
   }, [stack.active, stack.tabs.length, area])
-  const [menu, setMenu] = useState<{ tab: string; x: number; y: number } | null>(null)
-  const [list, setList] = useState<{ titles: string[]; x: number; y: number } | null>(null)
+  const [menu, setMenu] = useState<{ tab: string; at: Anchor } | null>(null)
+  const [list, setList] = useState<{ titles: string[]; at: Anchor } | null>(null)
   // a tab's view is mounted the first time the tab is shown, then kept, so it keeps its editor state
   const [shown, setShown] = useState<ReadonlySet<string>>(() => new Set(stack.active ? [stack.active] : []))
   if (stack.active && !shown.has(stack.active)) setShown(new Set(shown).add(stack.active))
@@ -524,7 +524,7 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
             index={index}
             selected={tab.id === stack.active}
             only={stack.tabs.length === 1}
-            onMenu={(at) => setMenu({ tab: tab.id, ...at })}
+            onMenu={(at) => setMenu({ tab: tab.id, at })}
             // 2 px: the gap between two tabs
             onClosing={(width) =>
               // after the last one none comes under the pointer: they may as well grow
@@ -554,10 +554,9 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
               size="sm"
               label={t('core.tabs.all')}
               onClick={(event) => {
-                const box = event.currentTarget.getBoundingClientRect()
                 // by the names their handles show
                 const titles = [...tabbar.current!.querySelectorAll('.topos-tab-title')].map((title) => title.textContent ?? '')
-                setList({ titles, x: box.right - 240, y: box.bottom + 4 })
+                setList({ titles, at: event.currentTarget })
               }}
             />
           </span>
@@ -579,8 +578,8 @@ const StackView = memo(function StackView({ ctx, area, corners = 'none', top = t
         )}
         {zone && <div className="topos-drop-indicator" data-zone={zone} />}
       </div>
-      {menu && <TabMenu ctx={ctx} area={area} stack={stack} tab={menu.tab} at={menu} onClose={() => setMenu(null)} />}
-      {list && <TabList ctx={ctx} stack={stack} titles={list.titles} at={list} onClose={() => setList(null)} />}
+      {menu && <TabMenu ctx={ctx} area={area} stack={stack} tab={menu.tab} at={menu.at} onClose={() => setMenu(null)} />}
+      {list && <TabList ctx={ctx} stack={stack} titles={list.titles} at={list.at} onClose={() => setList(null)} />}
     </div>
   )
 })
@@ -596,7 +595,7 @@ function TabList({
   ctx: Context
   stack: StackNode
   titles: readonly string[]
-  at: { x: number; y: number }
+  at: Anchor
   onClose: () => void
 }) {
   const t = useT(ctx)
@@ -604,6 +603,7 @@ function TabList({
     <Menu
       label={t('core.tabs.all')}
       at={at}
+      align="end"
       onClose={onClose}
       entries={[
         ...stack.tabs.map((tab, index) => ({
@@ -637,7 +637,7 @@ function TabMenu({
   area: Area
   stack: StackNode
   tab: string
-  at: { x: number; y: number }
+  at: Anchor
   onClose: () => void
 }) {
   const t = useT(ctx)
@@ -700,7 +700,7 @@ function TabHandle({
   index: number
   selected: boolean
   only: boolean
-  onMenu: (at: { x: number; y: number }) => void
+  onMenu: (at: Anchor) => void
   /** It is being closed with the pointer; `width` is what it takes in the bar. */
   onClosing: (width: number) => void
 }) {
@@ -726,7 +726,7 @@ function TabHandle({
     },
     onContextMenu: (event: ReactMouseEvent<HTMLElement>) => {
       event.preventDefault()
-      onMenu({ x: event.clientX, y: event.clientY })
+      onMenu(event)
     },
   }
   if (area !== 'stage') {

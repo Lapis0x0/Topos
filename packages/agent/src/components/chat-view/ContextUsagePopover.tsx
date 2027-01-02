@@ -1,5 +1,5 @@
 import * as Popover from '@radix-ui/react-popover'
-import { useCallback, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 
 import { useLanguage } from '../../contexts/language-context.tsx'
 import type { CliContextUsageCategory } from '../../core/cli-runtime/types.ts'
@@ -39,6 +39,7 @@ export default function ContextUsagePopover({ promptTokens, maxContextTokens, ca
   const [open, setOpen] = useState(false)
   const showRemoteBreakdown = categories.length > 0
 
+  const triggerRef = useRef<HTMLButtonElement>(null)
   const handleOpenChange = useCallback((next: boolean) => {
     setOpen(next)
   }, [])
@@ -56,9 +57,10 @@ export default function ContextUsagePopover({ promptTokens, maxContextTokens, ca
   return (
     <Popover.Root open={open} onOpenChange={handleOpenChange}>
       <Popover.Trigger asChild>
-        <ContextUsageRing promptTokens={promptTokens} maxContextTokens={maxContextTokens} label={label} />
+        <ContextUsageRing ref={triggerRef} promptTokens={promptTokens} maxContextTokens={maxContextTokens} label={label} />
       </Popover.Trigger>
       <YoloPopoverContent
+        anchorRef={triggerRef}
         variant="default"
         side="bottom"
         align="end"

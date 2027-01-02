@@ -1,7 +1,7 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type ComponentProps, type KeyboardEvent, type ReactNode, type RefObject } from 'react'
 import type { Context } from '@topos/cordis'
 import { useObservable, useT } from '@topos/core/client'
-import { cx, Icon } from '@topos/ui'
+import { cx, Icon, useLayer } from '@topos/ui'
 import { isEnabled, modelName, readModelsConfig, refOf, type ModelRef, type ModelsConfig } from '../../shared/index.ts'
 import { modelsValues } from '../service.ts'
 
@@ -93,39 +93,18 @@ export interface SearchSelectProps {
   onChange(value: string): void
 }
 
-/**
- * Show the list in `ref` under the field before it, in the browser's top
- * layer: nothing clips it there, and no dialog is above it.
- */
-function useListLayer(ref: RefObject<HTMLElement | null>, open: boolean) {
-  useLayoutEffect(() => {
-    const list = ref.current
-    if (!open || !list) return
-    const place = () => {
-      const { left, bottom, width } = list.previousElementSibling!.getBoundingClientRect()
-      list.style.left = `${left}px`
-      list.style.top = `${bottom + 4}px`
-      list.style.width = `${width}px`
-      list.style.maxHeight = `${Math.max(80, Math.min(240, window.innerHeight - bottom - 12))}px`
-    }
-    list.popover = 'manual'
-    list.showPopover()
-    place()
-    window.addEventListener('scroll', place, true)
-    window.addEventListener('resize', place)
-    return () => {
-      window.removeEventListener('scroll', place, true)
-      window.removeEventListener('resize', place)
-    }
-  }, [ref, open])
+/** The list under the field, in front of the dialog it is in. */
+function OptionList({ field, ...props }: ComponentProps<'div'> & { field: HTMLElement; ref: RefObject<HTMLDivElement | null> }) {
+  useLayer(props.ref, field, 'bottom-start', 4)
+  return <div {...props} />
 }
 
 /** One choice among more than fit a list: what is typed narrows it. */
 export function SearchSelect({ label, value, options, placeholder, empty, disabled, onChange }: SearchSelectProps) {
   const id = useId()
   const list = useRef<HTMLDivElement>(null)
+  const [field, setField] = useState<HTMLElement | null>(null)
   const [open, setOpen] = useState(false)
-  useListLayer(list, open)
   const [query, setQuery] = useState('')
   const [at, setAt] = useState(-1)
   const found = useMemo(() => options.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase())), [options, query])
@@ -158,6 +137,7 @@ export function SearchSelect({ label, value, options, placeholder, empty, disabl
   return (
     <div className="topos-models-search-select" onBlur={() => setOpen(false)}>
       <input
+        ref={setField}
         className="topos-input"
         role="combobox"
         aria-label={label}
@@ -177,10 +157,11 @@ export function SearchSelect({ label, value, options, placeholder, empty, disabl
         }}
         onKeyDown={onKeyDown}
       />
-      {open && (
+      {open && field && (
         // a press on the list must not take the focus from the field, which would close it first
-        <div
+        <OptionList
           ref={list}
+          field={field}
           id={id}
           role="listbox"
           aria-label={label}
@@ -202,7 +183,7 @@ export function SearchSelect({ label, value, options, placeholder, empty, disabl
             </div>
           ))}
           {found.length === 0 && <div className="topos-models-options-empty">{empty}</div>}
-        </div>
+        </OptionList>
       )}
     </div>
   )

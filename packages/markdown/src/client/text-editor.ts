@@ -2,6 +2,7 @@ import { closeCompletion, completionStatus } from '@codemirror/autocomplete'
 import type { Context } from '@topos/cordis'
 import { createEditorState, mountEditor, type MarkdownEditor } from '@topos/markdown-editor'
 import { configureEnvironment, ownEnvironment, vaultHost } from './editor-host.ts'
+import { tooltipsInFront } from './tooltips.ts'
 
 export interface TextEditorOptions {
   parent: HTMLElement
@@ -35,6 +36,7 @@ export function createTextEditor(ctx: Context, options: TextEditorOptions): Text
     docPath: '/' + path(),
     syntax: ctx.markdown.syntaxes.getSnapshot(),
     environment: ownEnvironment(ctx),
+    extensions: tooltipsInFront(),
     host: {
       onChange: (doc, isUserEdit) => {
         if (!isUserEdit) return

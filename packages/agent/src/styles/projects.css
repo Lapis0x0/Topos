@@ -916,7 +916,7 @@ button.topos-agent-project-home-conversation-check:focus-visible {
 /* 框选的框，挂在 body 上，见 marqueeSelection.ts */
 .topos-agent-marquee {
   position: fixed;
-  z-index: 1000;
+  z-index: 40;
   border: 1px solid color-mix(in srgb, var(--topos-ink) 60%, transparent);
   border-radius: 2px;
   background: color-mix(in srgb, var(--topos-ink) 10%, transparent);

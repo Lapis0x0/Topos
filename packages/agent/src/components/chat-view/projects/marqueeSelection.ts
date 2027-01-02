@@ -108,6 +108,7 @@ export function attachMarqueeSelection({
   const beginDrag = () => {
     const box = doc.createElement('div')
     box.className = 'topos-agent-marquee'
+    // eslint-disable-next-line no-restricted-syntax -- 拖动时画的框，跟着指针走，点不到
     doc.body.append(box)
     const bounds = visibleBounds()
     drag = {

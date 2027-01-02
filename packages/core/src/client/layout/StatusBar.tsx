@@ -74,7 +74,7 @@ function BacklinkCount({ ctx, path }: { ctx: Context; path: string }) {
 /** How the current page is shown; pressing it offers the other ways. */
 function ModeChoice({ ctx, tab, offer, current }: { ctx: Context; tab: string; offer: PageModes; current: string }) {
   const t = useT(ctx)
-  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const [at, setAt] = useState<Element | null>(null)
   const mode = offer.choices.find((choice) => choice.id === current)
   if (!mode) return null
   const label = t('core.status.mode', { mode: mode.label })
@@ -86,11 +86,7 @@ function ModeChoice({ ctx, tab, offer, current }: { ctx: Context; tab: string; o
         data-item="mode"
         aria-label={label}
         title={label}
-        onClick={(event) => {
-          const box = event.currentTarget.getBoundingClientRect()
-          // above the bar: a menu is its entries of 30 px and 5 px around them
-          setAt({ x: box.left, y: box.top - offer.choices.length * 30 - 18 })
-        }}
+        onClick={(event) => setAt(event.currentTarget)}
       >
         <Icon icon={mode.icon} size={14} />
       </button>
