@@ -10,6 +10,7 @@
 // reaches the app. It is signed for this Mac only and cannot be given to others.
 import { execFileSync, spawn } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { once } from 'node:events'
 import { existsSync, readFileSync } from 'node:fs'
 import { cp, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -66,7 +67,10 @@ async function tryHost(dir) {
     const page = await (await fetch(url)).text()
     if (!page.includes('id="app"')) throw new Error('the host of this build does not serve the page')
   } finally {
+    // it writes to the vault until it is gone
+    const gone = child.exitCode === null && child.signalCode === null && once(child, 'exit')
     child.kill()
+    await gone
     await rm(vault, { recursive: true, force: true })
   }
 }
