@@ -238,6 +238,16 @@
     --topos-shadow-dialog: 0 18px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.08);
   }
 
+  /* Shadows hardly show in the dark, so what floats is a step lighter: whatever is in the top layer, and a link's preview. */
+  :root[data-scheme='dark'] :is(dialog, [popover], .topos-float) {
+    --topos-bg: #292724;
+    --topos-line: #3b3834;
+    --topos-line-soft: #33302c;
+    --topos-line-strong: #494640;
+    /* it is made of a line, and inherited as it was on the page */
+    --topos-shadow-flat: 0 0 0 1px var(--topos-line);
+  }
+
   /* Reduced motion keeps fades and drops movement: nothing rises, scales or
      slides. Durations go to 0.01ms, not 0, so transitionend still fires. */
   @media (prefers-reduced-motion: reduce) {
