@@ -6,11 +6,15 @@ import { coreHost } from '@topos/core/host'
 import { knowledgeHost } from '@topos/knowledge/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
+import { modelsHost } from '@topos/models/host'
 import { whiteboardHost } from '@topos/whiteboard/host'
+import { defaultDataDir } from './data-dir.ts'
 
 export interface HostOptions {
   /** The vault directory. */
   vault: string
+  /** Where this machine keeps what does not belong in a vault, such as the keys of model providers. Default: `defaultDataDir()`. */
+  data?: string
   /** Port to listen on; 0 picks a free one. Default 3080. */
   port?: number
   /** Interface to bind. Default `127.0.0.1`. */
@@ -51,6 +55,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)
     ctx.use(whiteboardHost)
+    ctx.use(modelsHost, { vault: resolve(options.vault), data: resolve(options.data ?? defaultDataDir()) })
     ctx.use(agentHost, { vault: resolve(options.vault) })
     ctx.use(knowledgeHost)
   })

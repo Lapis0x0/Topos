@@ -4,7 +4,7 @@
  * client in Chromium, run some actions, save a screenshot and print what the
  * page logged. Run `pnpm build` first.
  *
- *   node scripts/inspect.mjs [--vault <dir>] [--out <png>] [--size 1200x760] [--scheme light|dark] [--page app|gallery] [action ...]
+ *   node scripts/inspect.mjs [--vault <dir>] [--data <dir>] [--out <png>] [--size 1200x760] [--scheme light|dark] [--page app|gallery] [action ...]
  *
  * `--page gallery` opens the control gallery (apps/client/gallery.html) instead
  * of the app and screenshots the whole page.
@@ -18,6 +18,7 @@
  *   eval=<js>           evaluate an expression in the page and print the result
  *   shot=<png>          save a screenshot now (the final one goes to --out)
  *
+ * The keys of model providers are kept in --data, test-results/data by default.
  * The vault defaults to ./dev-vault. Files are edited for real: point it at a
  * scratch copy when the actions change things.
  */
@@ -31,6 +32,7 @@ const { values, positionals } = parseArgs({
   allowPositionals: true,
   options: {
     vault: { type: 'string', default: join(repo, 'dev-vault') },
+    data: { type: 'string', default: join(repo, 'test-results/data') },
     out: { type: 'string', default: join(repo, 'test-results/inspect.png') },
     size: { type: 'string', default: '1200x760' },
     scheme: { type: 'string', default: 'light' },
@@ -39,7 +41,13 @@ const { values, positionals } = parseArgs({
 })
 
 const { startHost } = await import(join(repo, 'apps/server/dist/index.mjs'))
-const host = await startHost({ vault: resolve(values.vault), port: 0, token: 'inspect', staticDir: join(repo, 'apps/client/dist') })
+const host = await startHost({
+  vault: resolve(values.vault),
+  data: resolve(values.data),
+  port: 0,
+  token: 'inspect',
+  staticDir: join(repo, 'apps/client/dist'),
+})
 const [width, height] = values.size.split('x').map(Number)
 const browser = await chromium.launch()
 if (values.scheme !== 'light' && values.scheme !== 'dark') throw new Error(`--scheme must be light or dark, not "${values.scheme}"`)

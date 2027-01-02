@@ -24,6 +24,7 @@
     "ws": "^8.23.1",
     "@topos/markdown": "workspace:*",
     "@topos/markdown-obsidian": "workspace:*",
+    "@topos/models": "workspace:*",
     "@topos/whiteboard": "workspace:*"
   },
   "devDependencies": {
