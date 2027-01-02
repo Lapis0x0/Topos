@@ -11,6 +11,7 @@ export interface LocalModelsOptions {
   /** The machine's data folder: weights do not belong in a vault. */
   dataDir: string
   endpoint(): string
+  fetch: typeof fetch
   onChange(): void
   catalog?: readonly LocalEmbeddingCatalogEntry[]
 }
@@ -105,6 +106,7 @@ export class LocalModels {
       if (!(await isRuntimeInstalled(dataDir))) {
         await installRuntime(dataDir, {
           endpoint,
+          fetch: this.options.fetch,
           signal,
           onProgress: (receivedBytes) =>
             this.set(entry.id, { status: 'downloading', receivedBytes, totalBytes: RUNTIME_DOWNLOAD_BYTES, part: 'engine' }),
@@ -120,6 +122,7 @@ export class LocalModels {
         )
         if (!done) {
           await downloadFileResumable({
+            fetch: this.options.fetch,
             url: `${endpoint}/${entry.hfRepo}/resolve/${entry.revision}/${file.path}`,
             destPath,
             partialPath: `${destPath}.partial`,

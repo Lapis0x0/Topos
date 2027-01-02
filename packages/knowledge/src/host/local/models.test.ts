@@ -55,7 +55,14 @@ afterEach(async () => {
   await rm(dataDir, { recursive: true, force: true })
 })
 
-const create = () => new LocalModels({ dataDir, endpoint: () => 'https://hub.test', onChange: () => {}, catalog: [entry('a'), entry('b')] })
+const create = () =>
+  new LocalModels({
+    dataDir,
+    endpoint: () => 'https://hub.test',
+    fetch: (input, init) => fetch(input, init),
+    onChange: () => {},
+    catalog: [entry('a'), entry('b')],
+  })
 
 describe('LocalModels', () => {
   it('starts every entry as not installed', () => {

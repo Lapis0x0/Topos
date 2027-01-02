@@ -8,6 +8,8 @@ import type { ReadableStream } from 'node:stream/web'
 
 export interface DownloadFileOptions {
   url: string
+  /** `ctx.net.fetch`: by way of the person's proxy. */
+  fetch: typeof fetch
   /** Absolute path of the finished, verified file. */
   destPath: string
   /** Absolute path of the file while it downloads; what is there is resumed. */
@@ -44,7 +46,7 @@ export async function downloadFileResumable(options: DownloadFileOptions): Promi
   // a partial at or past the expected size is stale
   if (expectedByteSize !== undefined && startOffset >= expectedByteSize) startOffset = 0
 
-  const response = await fetch(url, { headers: startOffset > 0 ? { Range: `bytes=${startOffset}-` } : {}, signal })
+  const response = await options.fetch(url, { headers: startOffset > 0 ? { Range: `bytes=${startOffset}-` } : {}, signal })
   if (!response.ok) throw new Error(`Download failed: HTTP ${response.status} ${response.statusText}`)
   if (!response.body) throw new Error('Download response had no body')
   const resumed = startOffset > 0 && response.status === 206

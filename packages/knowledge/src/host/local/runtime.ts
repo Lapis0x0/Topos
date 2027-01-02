@@ -78,7 +78,7 @@ const keepFor = (name: string) => (path: string) =>
 
 export async function installRuntime(
   dataDir: string,
-  options: { endpoint: string; signal?: AbortSignal; onProgress?: (receivedBytes: number) => void },
+  options: { endpoint: string; fetch: typeof fetch; signal?: AbortSignal; onProgress?: (receivedBytes: number) => void },
 ): Promise<void> {
   if (await isRuntimeInstalled(dataDir)) return
   const target = runtimeDir(dataDir)
@@ -90,6 +90,7 @@ export async function installRuntime(
     const file = join(downloads, `${name.replace('/', '+')}-${version}.tgz`)
     let size = 0
     await downloadFileResumable({
+      fetch: options.fetch,
       url: `${registryFor(options.endpoint)}/${name}/-/${name.slice(name.indexOf('/') + 1)}-${version}.tgz`,
       destPath: file,
       partialPath: `${file}.partial`,

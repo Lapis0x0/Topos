@@ -2,22 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Service, type Context } from '@topos/cordis'
 import { Observable, useObservable, useT } from '@topos/core/client'
 import { MODELS_CONFIG, modelName, readModelsConfig } from '@topos/models/shared'
-import type { KnowledgeBaseStats, KnowledgeRemoteApi, KnowledgeState } from '../shared/remote.ts'
+import type { KnowledgeBaseStats, KnowledgeState } from '../shared/remote.ts'
 import { KNOWLEDGE_CONFIG, readSettings, type KnowledgeSettingsValues } from '../shared/settings.ts'
 import type { MessageKey } from './messages.ts'
 
 declare module '@topos/cordis' {
   interface Context {
     knowledge: Knowledge
-  }
-}
-
-declare module '@topos/core/client' {
-  interface RemoteServices {
-    knowledge: KnowledgeRemoteApi
-  }
-  interface RemoteEvents {
-    'knowledge/state': KnowledgeState
   }
 }
 

@@ -1,7 +1,7 @@
 import type { Context } from '@topos/cordis'
 import type { HostModels } from '@topos/models/host'
 import { isHiddenPath, type FsChange } from '@topos/core/host'
-import type { KnowledgeRemoteApi, KnowledgeState } from '../shared/remote.ts'
+import type { KnowledgeState } from '../shared/remote.ts'
 import {
   DEFAULT_SETTINGS,
   embeddingKey,
@@ -19,15 +19,6 @@ import { LocalModels } from './local/models.ts'
 import { transformersEntry } from './local/runtime.ts'
 import { LocalSession } from './local/session.ts'
 import { describeKnowledgeBases, searchTool } from './tool.ts'
-
-declare module '@topos/core/host' {
-  interface RemoteServices {
-    knowledge: KnowledgeRemoteApi
-  }
-  interface RemoteEvents {
-    'knowledge/state': KnowledgeState
-  }
-}
 
 const RUNS_PATH = `${CACHE_DIR}/runs.json`
 /** Progress comes per chunk; the page hears of it this often at most. */
@@ -53,12 +44,13 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
   const models = new LocalModels({
     dataDir: data,
     endpoint: () => settings.localEndpoint,
+    fetch: ctx.net.fetch,
     onChange: () => publish(),
   })
 
   const createEmbedder = (choice: EmbeddingChoice): Embedder & { dispose?(): Promise<void> } => {
     if (!isLocalEmbedding(choice)) {
-      return apiEmbedder(() => ctx.get('models', false) as HostModels | undefined, choice)
+      return apiEmbedder(() => ctx.get('models', false) as HostModels | undefined, ctx.net.fetch, choice)
     }
     const entry = models.entry(choice.model)
     if (models.state(entry.id).status !== 'ready') {
@@ -266,4 +258,4 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig) {
     await chain
   })
 }
-knowledgeHost.inject = ['fs', 'metadata', 'rpc', 'agentTools']
+knowledgeHost.inject = ['fs', 'metadata', 'rpc', 'agentTools', 'net']

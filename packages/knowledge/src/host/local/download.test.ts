@@ -24,12 +24,10 @@ let dir: string
 
 beforeEach(() => {
   mockFetch.mockReset()
-  vi.stubGlobal('fetch', mockFetch)
   dir = mkdtempSync(join(tmpdir(), 'yolo-local-embedding-download-test-'))
 })
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   rmSync(dir, { recursive: true, force: true })
 })
 
@@ -47,6 +45,7 @@ describe('downloadFileResumable', () => {
 
     await downloadFileResumable({
       url: 'https://example.test/model.bin',
+      fetch: mockFetch,
       destPath,
       partialPath,
       expectedByteSize: 'hello world'.length,
@@ -72,6 +71,7 @@ describe('downloadFileResumable', () => {
 
     await downloadFileResumable({
       url: 'https://example.test/model.bin',
+      fetch: mockFetch,
       destPath,
       partialPath,
       expectedByteSize: 'full-content'.length,
@@ -94,6 +94,7 @@ describe('downloadFileResumable', () => {
     await expect(
       downloadFileResumable({
         url: 'https://example.test/model.bin',
+        fetch: mockFetch,
         destPath,
         partialPath,
         expectedByteSize: 999,
@@ -116,6 +117,7 @@ describe('downloadFileResumable', () => {
     await expect(
       downloadFileResumable({
         url: 'https://example.test/model.bin',
+        fetch: mockFetch,
         destPath,
         partialPath,
         expectedByteSize: 'actual-content'.length,
@@ -143,6 +145,7 @@ describe('downloadFileResumable', () => {
     await expect(
       downloadFileResumable({
         url: 'https://example.test/model.bin',
+        fetch: mockFetch,
         destPath,
         partialPath,
         expectedByteSize: originalPartialContent.length + 100,
@@ -165,6 +168,7 @@ describe('downloadFileResumable', () => {
     await expect(
       downloadFileResumable({
         url: 'https://example.test/model.bin',
+        fetch: mockFetch,
         destPath,
         partialPath,
         expectedByteSize: 10,

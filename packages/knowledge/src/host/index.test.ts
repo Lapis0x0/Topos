@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { Context } from '@topos/cordis'
-import { AgentTools, MetadataIndex, NodeFileSystem, RpcServer } from '@topos/core/host'
+import { AgentTools, MetadataIndex, Net, NodeFileSystem, RpcServer } from '@topos/core/host'
 import { loadAndUnload } from '@topos/core/testing'
 import { markdownHost } from '@topos/markdown/host'
 import { fakeEmbeddings, type FakeEmbeddings } from '../testing/fake-embeddings.ts'
@@ -50,6 +50,7 @@ const models = { endpoint: async () => ({ baseUrl: embeddings.url, apiKey: 'test
 
 const base = (ctx: Context) => {
   ctx.use(NodeFileSystem, { root: vault })
+  ctx.use(Net, {})
   ctx.use(RpcServer)
   ctx.use(MetadataIndex, { cache: false })
   ctx.use(AgentTools)

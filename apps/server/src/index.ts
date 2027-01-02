@@ -2,7 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { resolve } from 'node:path'
 import { agentHost } from '@topos/agent/host'
 import { Context } from '@topos/cordis'
-import { coreHost } from '@topos/core/host'
+import { coreHost, type NetConfig } from '@topos/core/host'
 import { knowledgeHost } from '@topos/knowledge/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
@@ -23,6 +23,8 @@ export interface HostOptions {
   token?: string
   /** Directory of the built web client. */
   staticDir?: string
+  /** The way to other machines. Default: by the proxy the environment names, if any. */
+  net?: NetConfig
 }
 
 export interface RunningHost {
@@ -51,6 +53,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
       host: options.host ?? '127.0.0.1',
       token,
       staticDir: options.staticDir,
+      net: options.net,
     })
     ctx.use(markdownHost)
     ctx.use(obsidianSyntaxHost)

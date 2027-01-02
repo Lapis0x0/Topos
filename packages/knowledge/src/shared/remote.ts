@@ -48,3 +48,12 @@ export interface KnowledgeRemoteApi {
   indexData(): Promise<IndexData[]>
   removeIndex(kbId: string, key: string): Promise<void>
 }
+
+declare module '@topos/core/shared' {
+  interface RemoteServices {
+    knowledge: KnowledgeRemoteApi
+  }
+  interface RemoteEvents {
+    'knowledge/state': KnowledgeState
+  }
+}

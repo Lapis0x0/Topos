@@ -40,6 +40,10 @@
     background: var(--topos-dot-gray);
   }
 
+  .topos-knowledge-status[data-warn] .topos-knowledge-dot {
+    background: var(--topos-warning);
+  }
+
   .topos-knowledge-status-text {
     flex: 1 1 220px;
     min-width: 0;

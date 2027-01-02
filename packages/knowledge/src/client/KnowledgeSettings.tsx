@@ -34,6 +34,12 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   const { knowledgeBases: bases, enabled, embedding } = settings
   const ids = bases.map(({ id }) => id)
 
+  // the Models tab does not know which model is in use here: it may be gone
+  const gone =
+    !!embedding &&
+    embedding.provider !== LOCAL_EMBEDDING_PROVIDER &&
+    !apiModels.some((model) => model.provider === embedding.provider && model.model === embedding.model)
+
   const modelLabel = (choice: EmbeddingChoice | null) => {
     if (!choice) return t('noModel')
     if (choice.provider === LOCAL_EMBEDDING_PROVIDER) return getLocalEmbeddingCatalogEntry(choice.model)?.displayName ?? choice.model
@@ -57,7 +63,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   }
 
   const enable = async () => {
-    if (!embedding) return void ctx.notifications.show({ message: t('selectModelFirst') })
+    if (!embedding || gone) return void ctx.notifications.show({ message: t(gone ? 'modelGone' : 'selectModelFirst') })
     await knowledge.update({ enabled: true })
     await knowledge.api.index(ids, 'sync')
   }
@@ -75,6 +81,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
   const attention = ids.filter((id) => runs[id]?.status === 'failed' || runs[id]?.status === 'retry_scheduled').length
 
   const statusText = () => {
+    if (gone) return [t('modelGone'), t('modelGoneSub', { model: embedding.model })]
     if (!enabled) return [t('disabled'), t('disabledSub')]
     if (bases.length === 0) return [t('emptyState'), '']
     if (busy && active) {
@@ -113,7 +120,7 @@ function Page({ knowledge }: { knowledge: Knowledge }) {
     <div className="topos-knowledge-settings">
       <p className="topos-knowledge-hint">{t('settings.desc')}</p>
 
-      <div className="topos-knowledge-status" data-busy={busy || undefined} data-off={!enabled || undefined}>
+      <div className="topos-knowledge-status" data-busy={busy || undefined} data-off={!enabled || undefined} data-warn={gone || undefined}>
         <span className="topos-knowledge-dot" />
         <div className="topos-knowledge-status-text">
           <div className="topos-knowledge-status-line">

@@ -19,12 +19,16 @@ export class EmbeddingError extends Error {
 }
 
 /** An OpenAI-compatible `/embeddings` request per text. */
-export function apiEmbedder(models: () => Pick<HostModels, 'endpoint'> | undefined, choice: EmbeddingChoice): Embedder {
+export function apiEmbedder(
+  models: () => Pick<HostModels, 'endpoint'> | undefined,
+  request: typeof fetch,
+  choice: EmbeddingChoice,
+): Embedder {
   return {
     async embed(text, _kind, signal) {
       const endpoint = await models()?.endpoint(choice.provider)
       if (!endpoint) throw new EmbeddingError(`The provider "${choice.provider}" is not set up.`, 401)
-      const response = await fetch(`${endpoint.baseUrl.replace(/\/+$/, '')}/embeddings`, {
+      const response = await request(`${endpoint.baseUrl.replace(/\/+$/, '')}/embeddings`, {
         method: 'POST',
         signal,
         headers: {
