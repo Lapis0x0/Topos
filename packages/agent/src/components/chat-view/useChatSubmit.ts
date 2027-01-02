@@ -9,6 +9,7 @@ import {
   type CliRuntimeScope,
   type CliSessionRef,
 } from '../../core/cli-runtime/index.ts'
+import type { AgentRemoteApi } from '../../shared/remote.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
 import { type TFile, notice } from '../../platform/app.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
@@ -48,6 +49,7 @@ export type UseChatSubmitParams = {
   getConversation: (conversationId: string) => ConversationEntry | undefined
   createOrTouchCliConversation: (conversationId: string, session: CliSessionRef) => Promise<void>
   updateConversationTitle: (id: string, title: string) => Promise<void>
+  nameConversation: AgentRemoteApi['generateTitle']
   /** 打开插件管理、MCP 状态这类面板。 */
   openPanel: (command: SlashCommand) => void
 }
@@ -72,10 +74,11 @@ export function useChatSubmit({
   getConversation,
   createOrTouchCliConversation,
   updateConversationTitle,
+  nameConversation,
   openPanel,
 }: UseChatSubmitParams) {
   const app = useApp()
-  const { t } = useLanguage()
+  const { t, language } = useLanguage()
 
   const submit = async (message: ChatUserMessage) => {
     try {
@@ -89,7 +92,8 @@ export function useChatSubmit({
         settings,
         permissionProfile: { mode: chatMode, yoloEnabled: chatMode === 'plan' ? false : yoloEnabled },
         conversationId,
-        conversations: { getConversation, createOrTouchCliConversation, updateConversationTitle },
+        conversations: { getConversation, createOrTouchCliConversation, updateConversationTitle, nameConversation },
+        language,
         activeFile,
         project: conversationProjectRef.current,
         draftRevision: inputDraftRevisionRef.current,

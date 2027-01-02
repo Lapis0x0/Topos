@@ -40,6 +40,7 @@ import { newInputMessage, useChatInput } from './useChatInput.ts'
 import { useChatNavigation } from './useChatNavigation.ts'
 import { useMentionableName } from './chat-input/useMentionableName.ts'
 import { useComposedDrafts } from './useComposedDrafts.ts'
+import { notice } from '../../platform/app.ts'
 import { useChatSubmit } from './useChatSubmit.ts'
 import { useCliRuntimeOrchestration } from './useCliRuntimeOrchestration.ts'
 import { useContentEnterFade } from './useContentEnterFade.ts'
@@ -308,6 +309,7 @@ export function Chat({
     getConversation,
     createOrTouchCliConversation,
     updateConversationTitle,
+    nameConversation: connection.api.generateTitle,
     openPanel,
   })
 
@@ -349,6 +351,23 @@ export function Chat({
       if (conversationId === cliConversationId) handleNewChat()
     },
     [cliConversationId, deleteConversation, handleNewChat],
+  )
+
+  const exportConversation = useCallback(
+    async (conversationId: string) => {
+      const { chatExportIncludeThinking, chatExportIncludeToolCalls } = settings.chatOptions
+      try {
+        const path = await connection.api.exportConversation(conversationId, {
+          includeThinking: chatExportIncludeThinking ?? false,
+          includeToolCalls: chatExportIncludeToolCalls ?? false,
+        })
+        notice(t('sidebar.chat.exportSuccess', 'Exported chat to {path}').replace('{path}', path))
+      } catch (error) {
+        console.error('Failed to export conversation', error)
+        notice(t('sidebar.chat.exportError', 'Could not export conversation'))
+      }
+    },
+    [connection, settings.chatOptions, t],
   )
 
   // === 项目 ===
@@ -425,6 +444,7 @@ export function Chat({
     onMoveToProject: setConversationProject,
     onDeleteConversation: deleteConversationWithCleanup,
     onUpdateTitle: renameConversation,
+    onExportConversation: exportConversation,
   }
   const sidebar = (
     <ChatSidebar
@@ -696,6 +716,7 @@ export function Chat({
         }${isEmpty ? ' topos-agent-chat-container--empty-state' : ''}${
           isWideProjectHome ? ' topos-agent-chat-container--project-home topos-agent-scrollbar-autohide' : ''
         }`}
+        style={{ zoom: settings.chatOptions.chatFontScale }}
       >
         {header}
         {activeCliConversationSnapshot ? (

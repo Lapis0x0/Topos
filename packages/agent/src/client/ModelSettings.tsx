@@ -3,6 +3,7 @@ import { NumberField, SettingCard, SettingRow, TextArea, useDraft } from '@topos
 import { useObservable, useT } from '@topos/core/client'
 import { editModels, modelFor, ModelSelect, refOf, useModelsConfig, type ModelSlot } from '@topos/models/client'
 import { ProvidersSection } from '@topos/models/client/settings'
+import { TitleSettings } from './preferences/TitleSettings.tsx'
 import { AGENT_CONFIG, settingsIn, updateSettings } from './settings.ts'
 
 const MAX_TIMEOUT = 600
@@ -33,6 +34,7 @@ export function ModelSettings({ ctx }: { ctx: Context }) {
             onChange={choose('title')}
           />
         </SettingRow>
+        <TitleSettings ctx={ctx} />
         <SettingRow label={t('agent.settings.defaults.timeout')} description={t('agent.settings.defaults.timeoutDescription')}>
           <NumberField
             label={t('agent.settings.defaults.timeout')}

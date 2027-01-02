@@ -153,3 +153,19 @@
 .topos-agents-icons > button[aria-pressed='true'] {
   box-shadow: inset 0 0 0 1.5px var(--topos-ink);
 }
+
+.topos-agent-settings-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--topos-space-2);
+}
+
+.topos-agent-settings-scale input {
+  accent-color: var(--topos-text);
+}
+
+.topos-agent-settings-scale span {
+  min-width: 4ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

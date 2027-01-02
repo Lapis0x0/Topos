@@ -1,4 +1,4 @@
-import { Check, CheckSquare, FolderInput, FolderOutput, Pencil, Pin, Trash2 } from '../../platform/icons.tsx'
+import { Check, CheckSquare, Download, FolderInput, FolderOutput, Pencil, Pin, Trash2 } from '../../platform/icons.tsx'
 
 import { useLanguage } from '../../contexts/language-context.tsx'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
@@ -55,6 +55,7 @@ export function ConversationMenu({
   onTogglePinned,
   onStartSelection,
   onRename,
+  onExport,
   projects,
   onMoveToProject,
   confirmingDelete,
@@ -68,6 +69,7 @@ export function ConversationMenu({
   /** 不传则没有「选择」这一项（列表不支持多选） */
   onStartSelection?: () => void
   onRename: () => void
+  onExport: () => void
   projects?: readonly ChatProject[]
   /** 不传，或没有任何项目时，没有「移到项目」 */
   onMoveToProject?: (projectId: string | null) => void
@@ -108,6 +110,7 @@ export function ConversationMenu({
           />
         </ContextSubmenu>
       ) : null}
+      <ContextMenuItem icon={<Download />} label={t('sidebar.chatList.exportShort', 'Export')} onClick={pick(onExport)} />
       <hr />
       {/* 第一下只改文案、菜单不关，第二下才删 */}
       <ContextMenuItem

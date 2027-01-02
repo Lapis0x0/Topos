@@ -41,6 +41,10 @@ export class ConversationStore {
     return [...(await this.load()).values()]
   }
 
+  async get(id: string): Promise<ConversationEntry | undefined> {
+    return (await this.load()).get(id)
+  }
+
   put(entry: ConversationEntry): Promise<void> {
     return this.change((entries) => entries.set(entry.id, entry))
   }
@@ -52,6 +56,18 @@ export class ConversationStore {
         if (entry) entries.set(id, patchEntry(entry, patch))
       }
     })
+  }
+
+  /** Name the conversation, unless its title is no longer `expected`. */
+  async retitle(id: string, expected: string, title: string): Promise<boolean> {
+    let named = false
+    await this.change((entries) => {
+      const entry = entries.get(id)
+      if (entry?.title !== expected) return
+      entries.set(id, { ...entry, title })
+      named = true
+    })
+    return named
   }
 
   remove(ids: readonly string[]): Promise<void> {
