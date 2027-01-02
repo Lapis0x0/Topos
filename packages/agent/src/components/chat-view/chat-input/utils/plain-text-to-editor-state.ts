@@ -1,4 +1,4 @@
-import type { SerializedEditorState, SerializedElementNode, SerializedLexicalNode } from 'lexical'
+import type { SerializedEditorState, SerializedLexicalNode } from 'lexical'
 
 const toNodes = (text: string): SerializedLexicalNode[] =>
   text
@@ -19,11 +19,3 @@ export const plainTextToEditorState = (text: string): SerializedEditorState =>
       version: 1,
     },
   }) as unknown as SerializedEditorState
-
-/** The draft with `text` on a new line after it; mentions in the draft stay what they are. */
-export function appendPlainText(state: SerializedEditorState | null, text: string): SerializedEditorState {
-  const last = state?.root.children.at(-1) as SerializedElementNode | undefined
-  if (!state || !last?.children) return plainTextToEditorState(text)
-  const children = [...last.children, ...toNodes(last.children.length ? `\n${text}` : text)]
-  return { root: { ...state.root, children: [...state.root.children.slice(0, -1), { ...last, children } as SerializedElementNode] } }
-}

@@ -4,12 +4,21 @@ import type { Followed } from '../../client/connection.ts'
 import { fileAt } from '../../platform/app.ts'
 import type { ComposeDraft } from '../../shared/compose.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
-import { addOrUpdateMentionable, createSelectionBlockMentionable } from '../../utils/chat/selection-mentionables.ts'
-import { appendPlainText } from './chat-input/utils/plain-text-to-editor-state.ts'
+import type { Mentionable } from '../../types/mentionable.ts'
+import { createSelectionBlockMentionable, pinMentionable } from '../../utils/chat/selection-mentionables.ts'
+import { appendToEditorState } from './chat-input/utils/append-to-editor-state.ts'
 import { newInputMessage } from './useChatInput.ts'
 
-/** `message` with what `draft` says after it. */
-export function withDraft(message: ChatUserMessage, { text, selection }: ComposeDraft): ChatUserMessage {
+/**
+ * `message` with what `draft` says after it. `nameOf` names the passage in the
+ * text, where the input box and the sent message show it; without it they
+ * show it as a badge, for which being in `mentionables` is enough.
+ */
+export function withDraft(
+  message: ChatUserMessage,
+  { text, selection }: ComposeDraft,
+  nameOf: ((mentionable: Mentionable) => string) | null,
+): ChatUserMessage {
   const block =
     selection &&
     createSelectionBlockMentionable({
@@ -19,17 +28,19 @@ export function withDraft(message: ChatUserMessage, { text, selection }: Compose
       endLine: selection.endLine,
       source: 'selection-pinned',
     })
+  const mention = block && nameOf ? { mentionable: block, name: nameOf(block) } : undefined
   return {
     ...message,
     promptContent: null,
-    content: text ? appendPlainText(message.content, text) : message.content,
-    mentionables: block ? addOrUpdateMentionable(message.mentionables, block) : message.mentionables,
+    content: text || mention ? appendToEditorState(message.content, { mention, text }) : message.content,
+    mentionables: block ? pinMentionable(message.mentionables, block) : message.mentionables,
   }
 }
 
 /** Takes what `ctx.agent.compose` hands over, once the conversation it is for is there. */
 export function useComposedDrafts({
   drafts,
+  nameOf,
   hasMessages,
   isRunning,
   isBusy,
@@ -40,6 +51,8 @@ export function useComposedDrafts({
   submit,
 }: {
   drafts: Followed<readonly ComposeDraft[]>
+  /** See `withDraft`. */
+  nameOf: ((mentionable: Mentionable) => string) | null
   /** The conversation shown has begun. */
   hasMessages: boolean
   /** The agent is answering: what comes now waits in the input box. */
@@ -63,9 +76,9 @@ export function useComposedDrafts({
       return
     }
     drafts.set(drafts.getSnapshot().filter((other) => other !== draft))
-    if (draft.send && !isRunning) void submit(withDraft(newInputMessage(), draft))
+    if (draft.send && !isRunning) void submit(withDraft(newInputMessage(), draft, nameOf))
     else {
-      replaceInputMessage(withDraft(getLatestInputMessage(), draft))
+      replaceInputMessage(withDraft(getLatestInputMessage(), draft, nameOf))
       window.requestAnimationFrame(focusMainInput)
     }
   })

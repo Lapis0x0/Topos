@@ -38,6 +38,7 @@ import { ChatSidebar, type ChatSidebarHandle } from './sidebar/ChatSidebar.tsx'
 import { useChatSidebarLayout } from './sidebar/useChatSidebarLayout.ts'
 import { newInputMessage, useChatInput } from './useChatInput.ts'
 import { useChatNavigation } from './useChatNavigation.ts'
+import { useMentionableName } from './chat-input/useMentionableName.ts'
 import { useComposedDrafts } from './useComposedDrafts.ts'
 import { useChatSubmit } from './useChatSubmit.ts'
 import { useCliRuntimeOrchestration } from './useCliRuntimeOrchestration.ts'
@@ -311,8 +312,10 @@ export function Chat({
     openPanel,
   })
 
+  const { nameOf } = useMentionableName()
   useComposedDrafts({
     drafts,
+    nameOf: (settings.chatOptions.mentionDisplayMode ?? 'inline') === 'inline' ? nameOf : null,
     hasMessages: isPersisted || !!activeCliConversationSnapshot?.messages.length,
     isRunning: isCliRunActive,
     isBusy: cliTransitioning || cliSubmissionPending,

@@ -13,16 +13,16 @@ const textOf = (message: ReturnType<typeof newInputMessage>) => editorStateToPla
 
 describe('a draft another plugin hands over', () => {
   it('goes after what the person was writing', () => {
-    const first = withDraft(newInputMessage(), { text: 'one\ntwo' })
+    const first = withDraft(newInputMessage(), { text: 'one\ntwo' }, null)
     expect(textOf(first)).toBe('one\ntwo')
-    const second = withDraft(first, { text: 'three' })
+    const second = withDraft(first, { text: 'three' }, null)
     expect(textOf(second)).toBe('one\ntwo\nthree')
     expect(second.id).toBe(first.id)
   })
 
   it('quotes the passage, once', () => {
     const selection = { path: 'Folder/Note.md', content: 'a passage', startLine: 3, endLine: 4 }
-    const quoted = withDraft(withDraft(newInputMessage(), { selection }), { selection, text: 'Why?' })
+    const quoted = withDraft(withDraft(newInputMessage(), { selection }, null), { selection, text: 'Why?' }, null)
     expect(quoted.mentionables).toMatchObject([
       { type: 'block', file: { path: 'Folder/Note.md' }, content: 'a passage', startLine: 3, endLine: 4, source: 'selection-pinned' },
     ])
@@ -30,17 +30,36 @@ describe('a draft another plugin hands over', () => {
   })
 })
 
+describe('a passage named in the text', () => {
+  const selection = { path: 'Folder/Note.md', content: 'a passage', startLine: 3, endLine: 4 }
+  const nameOf = () => 'Note.md (2 words)'
+
+  it('stands before the text, once', () => {
+    const message = withDraft(newInputMessage(), { selection, text: 'Why?' }, nameOf)
+    expect(textOf(message)).toBe('Note.md (2 words) Why?')
+    expect(textOf(withDraft(message, { selection, text: 'And how?' }, nameOf))).toBe('Note.md (2 words) Why?\nAnd how?')
+  })
+
+  it('stays when it was only there as the selection that is followed', () => {
+    const followed = withDraft(newInputMessage(), { selection }, null)
+    const [block] = followed.mentionables
+    const message = { ...followed, mentionables: [{ ...block!, source: 'selection-sync' } as typeof block & object] }
+    expect(withDraft(message, { selection }, nameOf).mentionables).toMatchObject([{ source: 'selection-pinned' }])
+  })
+})
+
 describe('a chat window that is handed a draft', () => {
   const window = async (state = { hasMessages: false, isRunning: false, isBusy: false }) => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     const drafts = new Followed<readonly ComposeDraft[]>([])
-    let box = withDraft(newInputMessage(), { text: 'half a thought' })
+    let box = withDraft(newInputMessage(), { text: 'half a thought' }, null)
     const sent: string[] = []
     const startNewChat = vi.fn()
     function Window(props: typeof state) {
       useComposedDrafts({
         ...props,
         drafts,
+        nameOf: null,
         startNewChat,
         getLatestInputMessage: () => box,
         replaceInputMessage: (message: ChatUserMessage) => void (box = message),

@@ -88,6 +88,12 @@ export const addOrUpdateMentionable = (mentionables: Mentionable[], mentionable:
   return next
 }
 
+/** Keep `mentionable` until the person takes it away, also when it was there as the selection that is followed. */
+export const pinMentionable = (mentionables: readonly Mentionable[], mentionable: Mentionable): Mentionable[] => {
+  const key = getMentionableKey(serializeMentionable(mentionable))
+  return [...mentionables.filter((item) => getMentionableKey(serializeMentionable(item)) !== key), mentionable]
+}
+
 export const isSyncSelectionSource = (source: MentionableBlock['source']): boolean => {
   return source === 'selection' || source === 'selection-sync'
 }

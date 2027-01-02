@@ -146,7 +146,9 @@ export function useChatInput(app: App, activeRuntimeId: CliRuntimeId) {
         }
         const next = createSelectionBlockMentionable(selection)
         if (current && keyOf(current) === keyOf(next)) return mentionables
-        return [...mentionables.filter((mentionable) => mentionable !== current), next]
+        const others = mentionables.filter((mentionable) => mentionable !== current)
+        // the same passage may be there to stay already
+        return others.some((mentionable) => keyOf(mentionable) === keyOf(next)) ? others : [...others, next]
       }),
     [setMentionables],
   )

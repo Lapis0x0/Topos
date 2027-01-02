@@ -294,3 +294,57 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
     expect(received.filter((payload) => payload.includes(secret))).toEqual([])
   }
 })
+
+for (const mode of ['inline', 'badge'] as const) {
+  test(`takes a passage another plugin hands over, shown ${mode === 'inline' ? 'in the text' : 'above it'}`, async ({ app }) => {
+    const { page } = app
+    await app.write('plan.md', 'A passage to quote.\n\nMore.')
+    await openChat(app)
+    await page.evaluate((mentionDisplayMode) => window.topos!.root.config.update('agent', { chatOptions: { mentionDisplayMode } }), mode)
+    await app.open('plan.md')
+    const view = chat(page)
+    const box = view.view.locator('.topos-agent-chat-footer')
+    const question = view.view.locator('.topos-agent-chat-messages-user')
+    const compose = (draft: object) =>
+      page.evaluate(
+        (draft) =>
+          window.topos!.root.agent.compose({
+            selection: { path: 'plan.md', content: 'A passage to quote.', startLine: 1, endLine: 1 },
+            ...draft,
+          }),
+        draft,
+      )
+    const line = page.locator('.topos-markdown-editor .cm-line', { hasText: 'A passage to quote.' })
+    // the input box follows what is selected, and this is the very same passage
+    await line.click()
+    await page.keyboard.press('Home')
+    await page.keyboard.press('Shift+End')
+    await expect(box).toContainText('plan.md')
+
+    await view.input.click()
+    await page.keyboard.type('My words')
+    await compose({})
+    await line.click()
+    await page.waitForTimeout(400)
+    await expect(box).toContainText('plan.md')
+    model.plan({ text: 'It is fine.' })
+    await view.input.click()
+    await page.keyboard.press('ControlOrMeta+End')
+    await page.keyboard.type(' and more')
+    await page.keyboard.press('Enter')
+    await view.answered('It is fine.')
+    expect(JSON.stringify(model.asked.at(-1)!.messages)).toContain('A passage to quote.')
+    await expect(question.last()).toContainText('My words')
+    await expect(question.last().getByText(/plan\.md/)).toHaveCount(1)
+    await expect(box).not.toContainText('plan.md')
+
+    await view.input.click()
+    await page.keyboard.type('Half a thought')
+    model.plan({ text: 'Still fine.' })
+    await compose({ text: 'Why?', send: true })
+    await view.answered('Still fine.')
+    await expect(question.last()).toContainText('Why?')
+    await expect(question.last().getByText(/plan\.md/)).toHaveCount(1)
+    await expect(view.input).toContainText('Half a thought')
+  })
+}

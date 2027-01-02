@@ -52,6 +52,7 @@ import { setLexicalStateFromExternalState, updateLexicalFromExternalState } from
 import { $createMentionNode, $isMentionNode, MentionNode } from './plugins/mention/MentionNode.ts'
 import { $createSkillNode, $isSkillNode, SkillNode } from './plugins/mention/SkillNode.ts'
 import type { SlashCommand } from './plugins/mention/SkillSlashPlugin.tsx'
+import { useMentionableName } from './useMentionableName.ts'
 import { type NodeMutations } from './plugins/on-mutation/OnMutationPlugin.tsx'
 import { classifyUploadFiles } from './utils/file-upload.ts'
 
@@ -156,16 +157,7 @@ const MessageInputCore = forwardRef<MessageInputCoreRef, MessageInputCoreProps>(
     const app = useApp()
     const { t } = useLanguage()
     const { settings } = useSettings()
-    const mentionableUnitLabels = useMemo(
-      () => ({
-        characters: t('common.characters', 'chars'),
-        words: t('common.words', 'words'),
-        wordsCharacters: t('common.wordsCharacters', 'words/chars'),
-        rows: t('common.rows', 'rows'),
-        columns: t('common.columns', 'columns'),
-      }),
-      [t],
-    )
+    const { unitLabels: mentionableUnitLabels } = useMentionableName()
     const getInlineMentionName = useCallback(
       (mentionable: Mentionable, assistantQuoteNumber?: number) => {
         if (
