@@ -186,8 +186,12 @@
   .topos-search-input > .topos-input {
     width: 100%;
     height: var(--topos-control-height);
-    padding-inline: 32px;
+    padding-inline: 32px 10px;
     font-size: var(--topos-text-sm);
+  }
+
+  .topos-search-input > .topos-input:not(:last-child) {
+    padding-inline-end: 32px;
   }
 
   /* the button in its tooltip's wrapper */
@@ -288,6 +292,7 @@
     background: transparent;
     color: var(--topos-text-soft);
     font-size: var(--topos-text-sm);
+    white-space: nowrap;
     transition: color 200ms var(--topos-ease-feedback);
     cursor: pointer;
   }

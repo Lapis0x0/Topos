@@ -1497,8 +1497,9 @@
 
   /*
    * Settings: a search and the sections on the left, the chosen one on the
-   * right, on one sheet without a line between. Both columns begin with a strip
-   * of the same height: on macOS the window's buttons and its title bar.
+   * right, on one sheet with a faint line between. Both columns begin with a
+   * strip of the same height: on macOS the window's buttons and its title bar,
+   * which the line starts below.
    */
   .topos-settings-page {
     --topos-settings-top: 52px;
@@ -1520,6 +1521,7 @@
   }
 
   .topos-settings-side {
+    position: relative;
     display: flex;
     flex: none;
     flex-direction: column;
@@ -1527,8 +1529,20 @@
     padding-top: 10px;
   }
 
+  .topos-settings-side::after {
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: 1px;
+    background: var(--topos-line);
+    content: '';
+  }
+
   [data-platform='darwin'] .topos-settings-side {
     padding-top: 0;
+  }
+
+  [data-platform='darwin'] .topos-settings-side::after {
+    top: var(--topos-settings-top);
   }
 
   /* under the window's buttons; the page moves the window by it */
@@ -1654,6 +1668,11 @@
     height: var(--topos-settings-top);
   }
 
+  /* the dialog's button is at the end of it */
+  .topos-modal-page .topos-settings-header {
+    padding-inline-end: max(52px, calc((100% - 720px) / 2));
+  }
+
   [data-platform='darwin'] .topos-settings-header {
     -webkit-app-region: drag;
   }
@@ -1716,7 +1735,7 @@
     }
   }
 
-  @container topos-settings (max-width: 620px) {
+  @container topos-settings (max-width: 740px) {
     .topos-settings-side {
       width: 176px;
     }
@@ -1725,7 +1744,7 @@
   /* on a phone the sections are their icons */
   @container topos-settings (max-width: 480px) {
     .topos-settings-side {
-      width: 52px;
+      width: 56px;
     }
 
     .topos-settings-side > .topos-search-input,
@@ -1735,12 +1754,12 @@
     }
 
     .topos-settings-nav {
-      padding-inline: 8px 0;
+      padding-inline: 8px;
     }
 
     .topos-settings-header,
     .topos-settings-body {
-      padding-inline: 14px;
+      padding-inline: 10px 14px;
     }
   }
 
