@@ -51,6 +51,10 @@
     visibility: hidden;
   }
 
+  .cm-editor[data-rewrite-caret] .cm-cursorLayer {
+    visibility: hidden;
+  }
+
   .topos-writing-rewrite-spacer {
     pointer-events: none;
   }
@@ -77,6 +81,14 @@
     height: var(--topos-writing-rail-height, 20px);
     border-radius: 1px;
     background: color-mix(in srgb, var(--topos-ink) 55%, transparent);
+  }
+
+  .topos-writing-rewrite-controls[data-row] {
+    flex-direction: row;
+  }
+
+  .topos-writing-rewrite-controls[data-row]::before {
+    display: none;
   }
 
   .topos-writing-rewrite-controls > button {

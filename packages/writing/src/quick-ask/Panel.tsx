@@ -11,7 +11,7 @@ import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
 import { mountRendered } from '@topos/markdown/client'
 import { Button, Icon, type IconSource } from '@topos/ui'
-import { modelsOf } from '../models.ts'
+import { reasonOf } from '../notices.ts'
 import { PRESET_ICONS, presets } from './presets.ts'
 
 export type Mode = 'ask' | 'continue' | 'rewrite'
@@ -69,7 +69,7 @@ export function Panel({ host }: { host: PanelHost }) {
   const [about, setAbout] = useState(host.selection)
   const input = useRef<HTMLTextAreaElement>(null)
   const running = useRef<AbortController | null>(null)
-  const ready = modelsOf(ctx)?.resolve('writing') != null
+  const ready = ctx.models.resolve('writing') !== null
 
   const ask = async (question: string) => {
     if (!question || answering) return
@@ -90,7 +90,7 @@ export function Panel({ host }: { host: PanelHost }) {
         setMessages([...asked, { role: 'assistant', content: answer }])
       }
     } catch (error) {
-      if (!request.signal.aborted) setFailure(error instanceof Error ? error.message : String(error))
+      if (!request.signal.aborted) setFailure(reasonOf(ctx, error))
     }
     host.busy(null)
     setAnswering(false)

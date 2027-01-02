@@ -11,9 +11,6 @@ export const pathOf = (view: EditorView) => editorConfigOf(view.state).docPath?.
 /** Its name, as the person knows it. */
 export const titleOf = (view: EditorView) => basename(pathOf(view)).replace(/\.[^.]+$/, '')
 
-/** Whether the whole of `view` is the note at its path, so that lines in it are lines of the file. */
-export const showsNote = (view: EditorView) => pathOf(view).endsWith('.md')
-
 /** Whether the place is code, where text is taken as it is. */
 export function inCode(view: EditorView, at: number): boolean {
   for (let node = syntaxTree(view.state).resolveInner(at, -1); node.parent; node = node.parent)

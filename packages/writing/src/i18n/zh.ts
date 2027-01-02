@@ -1,6 +1,8 @@
 export const zh: Record<string, string> = {
   noModel: '写作还没有可用的模型。',
   'noModel.action': '设置模型',
+  'failed.noKey': '这台设备上没有该提供商的密钥',
+  'failed.timeout': '等待超时',
   failed: '模型没有返回结果：{reason}',
   thinking: '思考中…',
   stop: '停止生成',
@@ -17,7 +19,6 @@ export const zh: Record<string, string> = {
 
   'completion.switch': '↑↓ 切换建议 · {index}/{count}',
   'completion.empty': '模型没有给出内容。',
-  'completion.timeout': '等待超时',
 
   selection: '选中文字',
   'selection.action.custom-rewrite': '自定义改写',

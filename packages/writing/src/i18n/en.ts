@@ -1,6 +1,8 @@
 export const en: Record<string, string> = {
   noModel: 'Writing has no model to ask yet.',
   'noModel.action': 'Choose a model',
+  'failed.noKey': 'its provider has no key on this machine',
+  'failed.timeout': 'it took too long',
   failed: 'The model did not answer: {reason}',
   thinking: 'Thinking…',
   stop: 'Stop generating',
@@ -17,7 +19,6 @@ export const en: Record<string, string> = {
 
   'completion.switch': '↑↓ Switch suggestion · {index}/{count}',
   'completion.empty': 'The model had nothing to add.',
-  'completion.timeout': 'it took too long',
 
   selection: 'Selected text',
   'selection.action.custom-rewrite': 'Custom rewrite',

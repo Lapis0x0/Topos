@@ -67,6 +67,7 @@ export const ownChange = Annotation.define<string>()
 const HANDLE_EXTENSION = 5
 const HANDLE_WIDTH = 64
 const ACTION = 26
+const ACTION_GAP = 10
 
 /** Whether the rewrite takes whole lines, and can be drawn as blocks of their own. */
 export function takesWholeLines(state: EditorState, { from, to }: { from: number; to: number }): boolean {
@@ -181,6 +182,11 @@ function decorate(controls: RewriteControls, rewrites: readonly RewriteVisual[],
       replaced.push(range)
     } else if (covered) ranges.push(Decoration.mark({ class: 'topos-writing-rewrite-covered' }).range(from, to))
     const line = state.doc.lineAt(to)
+    // what the editor draws for a marker, such as a bullet, is no part of the text a mark is around
+    for (let at = state.doc.lineAt(from).number; covered && at <= line.number; at++) {
+      const each = state.doc.line(at)
+      if (each.from >= from && each.to <= to) ranges.push(Decoration.line({ class: 'topos-writing-rewrite-covered' }).range(each.from))
+    }
     if (covered && to < line.to) ranges.push(Decoration.mark({ class: 'topos-writing-rewrite-covered' }).range(to, line.to))
     if (reserve <= 0.5) continue
     ranges.push(Decoration.widget({ widget: new SpacerWidget(reserve, phase), block: true, side: 1 }).range(line.to))
@@ -215,6 +221,12 @@ export function columnOf(view: EditorView): { left: number; right: number } {
   }
 }
 
+/** Whether a rendered text is more than one paragraph or heading. */
+function hasBlocks(element: HTMLElement): boolean {
+  const blocks = [...element.children].filter(({ tagName }) => /^(P|H\d|UL|OL|TABLE|BLOCKQUOTE|PRE|DIV)$/.test(tagName))
+  return blocks.length > 1 || (blocks.length === 1 && !/^(P|H\d)$/.test(blocks[0]!.tagName))
+}
+
 /** The lines of what shows in place of a rewrite now, in layer coordinates. */
 export function linesOf(view: EditorView, rewrite: Pick<RewriteVisual, 'id' | 'from' | 'to' | 'phase' | 'shown' | 'incoming'>): Rect[] {
   const base = layerBase(view)
@@ -224,7 +236,13 @@ export function linesOf(view: EditorView, rewrite: Pick<RewriteVisual, 'id' | 'f
       : rewrite.shown === null
         ? null
         : view.dom.querySelector<HTMLElement>(`[data-rewrite="${rewrite.id}"]`)
-  if (element) return mergeLines(textRects(element, base))
+  if (element) {
+    const lines = mergeLines(textRects(element, base))
+    if (!hasBlocks(element)) return lines
+    // the text of several blocks begins and ends anywhere: the surface takes the column, list markers and all
+    const { left, right } = columnOf(view)
+    return lines.map((line) => ({ ...line, left: left - base.left, width: right - left }))
+  }
   return mergeLines(
     RectangleMarker.forRange(view, '', EditorSelection.range(rewrite.from, rewrite.to)).map(({ left, top, width, height }) => ({
       left,
@@ -388,7 +406,8 @@ class ControlsMarker implements LayerMarker {
     readonly id: string,
     readonly left: number,
     readonly top: number,
-    readonly rail: { top: number; height: number },
+    /** Beside the surface; none where there is no room, as in a card, and the buttons go in a row below it. */
+    readonly rail: { top: number; height: number } | null,
     readonly buttons: readonly Button[],
   ) {}
 
@@ -436,6 +455,8 @@ class ControlsMarker implements LayerMarker {
   private place(element: HTMLElement): void {
     element.style.left = `${this.left}px`
     element.style.top = `${this.top}px`
+    element.toggleAttribute('data-row', this.rail === null)
+    if (!this.rail) return
     element.style.setProperty('--topos-writing-rail-top', `${this.rail.top}px`)
     element.style.setProperty('--topos-writing-rail-height', `${this.rail.height}px`)
   }
@@ -616,13 +637,15 @@ export function rewriteView(controls: RewriteControls): { extension: Extension; 
             ]
           : [{ name: 'stop', icon: STOP, label: controls.words.stop(), run: () => controls.stop(id) }]
       // level with the first line, whatever the height: showing the original must not move the button that does it
+      const beside = column.right + 12 + ACTION <= shown.right
+      const row = buttons.length * (ACTION + ACTION_GAP) - ACTION_GAP
       const top = Math.max(6, outline.top + (view.defaultLineHeight * view.scaleY * 0.7 - ACTION) / 2)
       markers.push(
         new ControlsMarker(
           id,
-          Math.max(6, Math.min(column.right + 12, shown.right - ACTION - 6) - base.left),
-          top,
-          { top: outline.top - top, height: outline.height },
+          beside ? column.right + 12 - base.left : Math.max(6, column.right - row - base.left),
+          beside ? top : outline.top + outline.height + 6,
+          beside ? { top: outline.top - top, height: outline.height } : null,
           buttons,
         ),
       )
@@ -634,6 +657,12 @@ export function rewriteView(controls: RewriteControls): { extension: Extension; 
     of,
     extension: [
       Prec.highest(field),
+      // beside a new text of several lines the caret would be as tall as all of it
+      EditorView.editorAttributes.compute([field, 'selection'], (state): Record<string, string> => {
+        const { head } = state.selection.main
+        const beside = state.field(field).rewrites.some(({ from, to, shown }) => shown !== null && head >= from && head <= to)
+        return beside ? { 'data-rewrite-caret': '' } : {}
+      }),
       layer({ above: false, class: 'topos-writing-surfaces', update: redraw, markers: surfaces }),
       layer({
         above: true,

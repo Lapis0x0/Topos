@@ -6,7 +6,7 @@ import { matchesHotkey } from '@topos/core/client'
 import type { Context } from '@topos/cordis'
 import { readConfig, type WritingConfig } from '../config.ts'
 import { titleOf } from '../editors.ts'
-import { modelsOf, type TextRequest } from '../models.ts'
+import { ModelError, type TextRequest } from '@topos/models/client'
 import { modelsFor, tellFailure } from '../notices.ts'
 import { outdentsAt } from './outdent.ts'
 import { CANDIDATES, completionSystemPrompt, completionUserMessage, splitCandidates, splitContext } from './prompt.ts'
@@ -23,7 +23,11 @@ const MIN_CONTEXT = 5
 const TRIGGER_WINDOW = 2000
 
 /** The model took too long and had shown nothing yet. */
-class TimedOut extends Error {}
+class TimedOut extends ModelError {
+  constructor() {
+    super('timeout', 'nothing came in time')
+  }
+}
 
 /** Tab completion: asks the model what comes next at the caret, when the person presses the key, and by rules or after a pause if those are on. */
 export class Completion {
@@ -113,7 +117,7 @@ export class Completion {
     const at = selection.main.head
     const reach = splitContext(config.completionContext)
     const before = doc.sliceString(Math.max(0, at - reach.before), at)
-    if (!asked && (before.trim().length < MIN_CONTEXT || !modelsOf(this.ctx)?.resolve('completion'))) return
+    if (!asked && (before.trim().length < MIN_CONTEXT || !this.ctx.models.resolve('completion'))) return
     const models = modelsFor(this.ctx, 'completion')
     if (!models) return
     replaceLength ??= matchTrigger(config.triggers, before.slice(-TRIGGER_WINDOW))?.replaceLength ?? null
@@ -149,7 +153,7 @@ export class Completion {
     } catch (error) {
       if (suggestion.request.signal.aborted) return
       this.suggestions.finish(suggestion, true)
-      if (asked) tellFailure(this.ctx, error instanceof TimedOut ? new Error(this.ctx.i18n.t('writing.completion.timeout')) : error)
+      if (asked) tellFailure(this.ctx, error)
       else this.ctx.logger('writing').warn(error)
     }
   }

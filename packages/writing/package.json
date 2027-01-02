@@ -18,6 +18,7 @@
     "@topos/cordis": "workspace:*",
     "@topos/core": "workspace:*",
     "@topos/markdown": "workspace:*",
+    "@topos/models": "workspace:*",
     "@topos/markdown-editor": "workspace:*",
     "@topos/ui": "workspace:*",
     "react": "^19.3.1",

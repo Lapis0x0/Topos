@@ -13,7 +13,7 @@ import { Rewrites } from './rewrite/rewrites.ts'
 import { selectionCommands, selectionHandlers } from './selection/commands.ts'
 import { selectionToolbar } from './selection/toolbar.ts'
 
-export { WritingSettings } from './settings/WritingSettings.tsx'
+import { WritingSettings } from './settings/WritingSettings.tsx'
 
 /** Writing with a model inside the editor, of notes and of the cards of a whiteboard. */
 export function writingClient(ctx: Context) {
@@ -66,8 +66,9 @@ export function writingClient(ctx: Context) {
     id: OPEN_MODELS,
     title: () => ctx.i18n.t('writing.command.models'),
     group: 'open',
-    run: () => void ctx.workspace.openModal(settingsAddress('models')),
+    run: () => void ctx.workspace.openModal(settingsAddress('ai/models')),
   })
+  ctx.settings.register({ id: 'ai/writing', title: () => ctx.i18n.t('writing.settings.title'), component: WritingSettings, order: 20 })
   ctx.markdown.registerSyntax({
     id: 'writing',
     extensions: [
@@ -79,4 +80,4 @@ export function writingClient(ctx: Context) {
     ],
   })
 }
-writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'notifications', 'workspace']
+writingClient.inject = ['actions', 'config', 'i18n', 'markdown', 'models', 'notifications', 'settings', 'workspace']

@@ -8,7 +8,6 @@ import type { Suggestions } from '../completion/suggestions.ts'
 import { readConfig, updateConfig } from '../config.ts'
 import { pathOf, titleOf } from '../editors.ts'
 import { openLayer } from '../layer.ts'
-import { modelsOf } from '../models.ts'
 import { OPEN_MODELS } from '../notices.ts'
 import type { Rewrites } from '../rewrite/rewrites.ts'
 import { columnOf } from '../rewrite/view.ts'
@@ -140,17 +139,18 @@ export class QuickAsk {
     this.open = undefined
     open.stop?.()
     open.dispose()
+    const { view, range } = open
+    // before the field that has it goes: a card of a whiteboard whose editor loses the focus is closed
+    if (!gone && (focus || open.layer.element.contains(view.dom.ownerDocument.activeElement))) view.focus()
     open.layer.close()
     setTimeout(() => open.root.unmount())
     if (gone) return
-    const { view, range } = open
     if (range) {
       // closed with nothing done: the selection is there again
       const { doc, selection } = view.state
       const back = selection.main.empty && selection.main.head === range.to && range.to <= doc.length
       view.dispatch({ effects: setAsked.of(null), selection: back ? { anchor: range.from, head: range.to } : undefined })
     }
-    if (focus) view.focus()
   }
 
   private listen(view: EditorView): () => void {
@@ -177,7 +177,7 @@ export class QuickAsk {
     const { doc, selection } = view.state
     const from = picked ? Math.min(picked.from, doc.length) : selection.main.head
     const to = picked ? Math.min(picked.to, doc.length) : from
-    return modelsOf(this.ctx)!.stream({
+    return this.ctx.models.stream({
       model: 'writing',
       system: askSystemPrompt({
         title: titleOf(view),

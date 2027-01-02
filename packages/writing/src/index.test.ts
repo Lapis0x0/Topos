@@ -1,99 +1,13 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { Context, Service } from '@topos/cordis'
-import { Actions, Addresses, Config, Dialogs, I18n, Notifications, PendingEditsClient, Vault, Views, Workspace } from '@topos/core/client'
-import { MemoryFileSystem, loadAndUnload } from '@topos/core/testing'
-import { createTextEditor, MarkdownFiles, MarkdownService } from '@topos/markdown/client'
-import { updateConfig, type WritingConfig } from './config.ts'
+import { loadAndUnload } from '@topos/core/testing'
 import { writingClient } from './index.ts'
-import { FakeModels } from './testing.ts'
+import { app, closeEditors, editor, settle } from './testing.ts'
 
-class StubRemote extends Service {
-  constructor(ctx: Context) {
-    super(ctx, 'remote')
-  }
-
-  service() {
-    return { all: async () => ({}) }
-  }
-
-  subscribe() {
-    return () => {}
-  }
-
-  fileUrl(path: string) {
-    return path
-  }
-}
-
-const settle = async () => {
-  for (let i = 0; i < 5; i++) await new Promise((done) => setTimeout(done, 0))
-}
-
-async function app() {
-  const root = new Context()
-  await root.use((ctx: Context) => {
-    ctx.use(MemoryFileSystem, {})
-    ctx.use(I18n, { locale: 'en' })
-    ctx.use(StubRemote)
-    ctx.use(Views)
-    ctx.use(Addresses)
-    ctx.use(Vault)
-    ctx.use(Config)
-    ctx.use(Workspace, { clientKind: 'test' })
-    ctx.use(Dialogs)
-    ctx.use(Notifications)
-    ctx.use(Actions)
-    ctx.use(MarkdownService)
-    ctx.use(MarkdownFiles)
-    ctx.use(PendingEditsClient)
-    ctx.use(FakeModels)
-  })
-  await settle()
-  return root
-}
-
-const open: { dispose(): void }[] = []
 afterEach(() => {
-  for (const editor of open.splice(0)) editor.dispose()
-  document.body.replaceChildren()
+  closeEditors()
   vi.useRealTimers()
 })
-
-/** An editor with the writing plugin, the caret where `|` is in `text`. */
-async function editor(text: string, config: Partial<WritingConfig> = {}) {
-  const root = await app()
-  await root.use(writingClient)
-  await updateConfig(root, config)
-  const parent = document.body.appendChild(document.createElement('div'))
-  const mounted = createTextEditor(root, { parent, text: text.replace('|', ''), sourcePath: 'notes/质能方程.md' })
-  open.push(mounted)
-  const { view } = mounted.editor
-  view.dispatch({ selection: { anchor: text.includes('|') ? text.indexOf('|') : text.length } })
-  view.focus()
-  const press = (key: string, init: KeyboardEventInit = {}) => {
-    const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...init })
-    view.contentDOM.dispatchEvent(event)
-    return event.defaultPrevented
-  }
-  return {
-    root,
-    view,
-    press,
-    models: root.get('models') as unknown as FakeModels,
-    complete: () => press('Tab', { shiftKey: true }),
-    gray: () => view.dom.querySelector('.topos-writing-suggestion [data-part="text"]')?.textContent ?? null,
-    text: () => {
-      const { doc, selection } = view.state
-      return `${doc.sliceString(0, selection.main.head)}|${doc.sliceString(selection.main.head)}`
-    },
-    type: (insert: string) => {
-      const { head } = view.state.selection.main
-      view.dispatch({ changes: { from: head, insert }, selection: { anchor: head + insert.length }, userEvent: 'input.type' })
-    },
-    notices: () => root.notifications.list.getSnapshot(),
-  }
-}
 
 describe('the writing plugin', () => {
   it('leaves no trace when unloaded', async () => {

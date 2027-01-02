@@ -1,5 +1,5 @@
 import type { Context } from '@topos/cordis'
-import type { Reasoning } from './models.ts'
+import type { Reasoning } from '@topos/models/client'
 import type { SelectionAction } from './selection/actions.ts'
 import type { Preset } from './quick-ask/presets.ts'
 

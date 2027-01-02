@@ -1,4 +1,4 @@
-import type { TextRequest } from '../models.ts'
+import type { TextRequest } from '@topos/models/client'
 
 type Prompt = Pick<TextRequest, 'system' | 'messages'>
 
