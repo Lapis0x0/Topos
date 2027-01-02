@@ -130,7 +130,14 @@ export function createApp(ctx: Context, connection: AgentConnection): (modals?: 
         ctx.pendingEdits.set(path, null)
       },
     },
-    notice: (message) => void notifications.show({ message }),
+    notice: (message, file) =>
+      void notifications.show({
+        message,
+        ...(file !== undefined && {
+          action: { id: 'file.openNewTab', targets: [file], label: i18n.t('agent.common.open') },
+          timeout: 10_000,
+        }),
+      }),
     showMenu: (items, at) => {
       const entries = items.map(({ title, icon, danger, checked, disabled, onClick }, index): MenuEntry => {
         const path = icon && chatIconPath(icon)

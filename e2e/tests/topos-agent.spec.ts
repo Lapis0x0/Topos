@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import type { Page } from '@playwright/test'
-import { expect, test, type ToposApp } from '../fixtures.ts'
+import { expect, stagePane, test, type ToposApp } from '../fixtures.ts'
 import { startScriptedModel } from '../scripted-model.ts'
 
 const MCP_SERVER = resolve(import.meta.dirname, '../../packages/agent/src/host/testing/mcp-server.mjs')
@@ -446,6 +446,11 @@ test('names a conversation with a model, tells when it is done, exports it and d
   await page.locator('.topos-agent-chat-topbar-icon[aria-label="More"]').click()
   await page.getByRole('menuitem', { name: /Export|导出/ }).click()
   const exported = `Exports/Apple orchard care - ${new Date().toLocaleDateString('sv')}.md`
+  await page
+    .locator('.topos-notice')
+    .getByRole('button', { name: /^(Open|打开)$/ })
+    .click()
+  await expect(stagePane(page, exported)).toBeVisible()
   await expect.poll(() => app.read(exported).catch(() => '')).toContain('## Assistant\n\nPrune in winter.')
   expect(await app.read(exported)).toContain('## User\n\nHow do I look after the apple trees')
 })

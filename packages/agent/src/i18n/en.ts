@@ -426,6 +426,7 @@ export const en: Record<string, string> = {
   'common.columns': 'columns',
   'common.copy': 'Copy',
   'common.delete': 'Delete',
+  'common.open': 'Open',
   'common.edit': 'Edit',
   'common.noResults': 'No matches found',
   'common.rows': 'rows',

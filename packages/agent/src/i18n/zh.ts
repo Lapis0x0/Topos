@@ -417,6 +417,7 @@ export const zh: Record<string, string> = {
   'common.columns': '列',
   'common.copy': '复制',
   'common.delete': '删除',
+  'common.open': '打开',
   'common.edit': '编辑',
   'common.noResults': '未找到匹配项',
   'common.rows': '行',
