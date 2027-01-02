@@ -112,6 +112,51 @@ describe('tab completion', () => {
     expect(list.text()).toBe('- 一\n\t- 二|')
   })
 
+  const CODE = '```py\ndef f():\n    |\n```'
+
+  it('completes a line of code that has only its indentation, after it, as one step to undo', async () => {
+    const it = await editor(CODE)
+    it.complete()
+    await settle()
+    expect(it.text()).toBe(CODE)
+    // the model may begin with the indentation that is there
+    await it.models.last.say('    x = 1\n    return x')
+    it.press('Tab')
+    expect(it.text()).toBe('```py\ndef f():\n    x = 1\n    return x|\n```')
+    it.press('z', { ctrlKey: true })
+    expect(it.text()).toBe(CODE)
+  })
+
+  it('puts it after all of the indentation, wherever in it the caret is', async () => {
+    const it = await editor('> ```\n>   |  \n> ```')
+    it.complete()
+    await settle()
+    await it.models.last.say('a')
+    it.press('Tab')
+    expect(it.text()).toBe('> ```\n>     a|\n> ```')
+  })
+
+  it('takes such a line out a level when there is nothing to complete it with', async () => {
+    const off = await editor(CODE, { completionEnabled: false })
+    expect(off.complete()).toBe(true)
+    expect(off.text()).toBe('```py\ndef f():\n  |\n```')
+    const none = await editor(CODE)
+    none.models.configured = false
+    expect(none.complete()).toBe(true)
+    expect(none.text()).toBe('```py\ndef f():\n  |\n```')
+    expect(none.notices()).toHaveLength(0)
+  })
+
+  it.each([
+    ['before the text of a line of code', '```\n    |x\n```', '```\n  |x\n```'],
+    ['outside of code', '- a\n\n    |', '- a\n\n  |'],
+  ])('still takes a line out a level %s', async (_, before, after) => {
+    const it = await editor(before)
+    it.complete()
+    expect(it.text()).toBe(after)
+    expect(it.models.requests).toHaveLength(0)
+  })
+
   it('leaves the keys alone while several lines are selected or a word is composed', async () => {
     const { view, complete, press, models } = await editor('- 一\n  - 二|')
     press('Tab', { shiftKey: true, isComposing: true })

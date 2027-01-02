@@ -115,7 +115,7 @@ export const zh: Record<string, string> = {
   'settings.actions.description': '选中文字后显示的指令。每条指令也是一条命令，可以在快捷键设置里单独绑定按键。',
   'settings.completion.title': 'Tab 补全',
   'settings.completion.about':
-    '按 {key} 请求补全，以灰字显示：Tab 接受，↑↓ 切换，Esc 拒绝。光标前只有缩进或列表标记时，Shift+Tab 仍然用来减少缩进。',
+    '按 {key} 请求补全，以灰字显示：Tab 接受，↑↓ 切换，Esc 拒绝。光标前只有缩进或列表标记时，Shift+Tab 仍然用来减少缩进；在代码块里只有缩进的空行上，则请求补全。',
   'settings.completion.noKey': '补全命令还没有快捷键，可以在快捷键设置里绑定。',
   'settings.completion': '启用 Tab 补全',
   'settings.completion.description': '以灰字给出光标处的后续内容。',

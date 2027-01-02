@@ -8,7 +8,7 @@ import { readConfig, type WritingConfig } from '../config.ts'
 import { titleOf } from '../editors.ts'
 import { ModelError, type TextRequest } from '@topos/models/client'
 import { modelsFor, tellFailure } from '../notices.ts'
-import { outdentsAt } from './outdent.ts'
+import { onBareIndentOfCode, outdentsAt } from './outdent.ts'
 import { CANDIDATES, completionSystemPrompt, completionUserMessage, splitCandidates, splitContext } from './prompt.ts'
 import type { Suggestion, Suggestions } from './suggestions.ts'
 import { matchTrigger } from './triggers.ts'
@@ -77,9 +77,27 @@ export class Completion {
     const action = this.ctx.actions.get(COMPLETE)
     const hotkey = action && this.ctx.actions.hotkeyOf(action)
     if (!hotkey || !matchesHotkey(event, hotkey)) return false
-    // the keys that indent go on doing so where they do something
-    if (event.key === 'Tab' && this.indents(view)) return false
+    if (event.key === 'Tab') {
+      if (this.ready(view) && onBareIndentOfCode(view.state)) {
+        // what comes goes after all of the indentation
+        const { head } = view.state.selection.main
+        const { to } = view.state.doc.lineAt(head)
+        if (head !== to) view.dispatch({ selection: { anchor: to } })
+      }
+      // the keys that indent go on doing so where they do something
+      else if (this.indents(view)) return false
+    }
     return this.request(view)
+  }
+
+  /** Whether a completion can be had here, rather than only asked for. */
+  private ready({ state }: EditorView): boolean {
+    return (
+      this.config().completionEnabled &&
+      !state.readOnly &&
+      completionStatus(state) !== 'active' &&
+      this.ctx.models.resolve('completion') !== null
+    )
   }
 
   private indents({ state }: EditorView): boolean {

@@ -116,7 +116,7 @@ export const en: Record<string, string> = {
   'settings.actions.description': 'What is offered for selected text. Each is a command too, and can have a key in the hotkey settings.',
   'settings.completion.title': 'Tab completion',
   'settings.completion.about':
-    '{key} asks for a completion, shown in gray: Tab accepts, ↑↓ switch, Esc rejects. With only indentation or a list marker before the cursor, Shift+Tab still moves the line out a level.',
+    '{key} asks for a completion, shown in gray: Tab accepts, ↑↓ switch, Esc rejects. With only indentation or a list marker before the cursor, Shift+Tab still moves the line out a level, except on a line of a code block that has only indentation, where it asks for a completion.',
   'settings.completion.noKey': 'The completion command has no key. Give it one in the hotkey settings.',
   'settings.completion': 'Enable tab completion',
   'settings.completion.description': 'Show in gray what could come next at the cursor.',
