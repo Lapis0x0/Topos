@@ -348,3 +348,42 @@ for (const mode of ['inline', 'badge'] as const) {
     await expect(view.input).toContainText('Half a thought')
   })
 }
+
+test('works in a window of another plugin, asks there before it changes a note, and goes on in the chat', async ({ app }) => {
+  const { page } = app
+  await app.write('plan.md', 'one')
+  await openChat(app)
+  const view = chat(page)
+  await view.mode('ask')
+  const held = await page.evaluateHandle(() => window.topos!.root.agent.embed())
+  const running = () => held.evaluate((conversation) => conversation.state.getSnapshot().running)
+  const send = (message: object) => held.evaluate((conversation, message) => conversation.send(message), message)
+
+  model.plan(change('plan.md', 'one', 'two'), { text: 'Changed.' })
+  await send({ text: 'Change it', mode: 'agent', context: 'The caret is after "one".' })
+  await expect.poll(() => model.asked.length).toBe(1)
+  expect(JSON.stringify(model.asked[0]!.messages)).toContain('The caret is after')
+  expect(await running()).toBe(true)
+  const refused = await send({ text: 'And more', mode: 'agent' }).catch((error: Error) => error.message)
+  expect(refused).toContain('Wait for the current answer')
+  expect(await app.read('plan.md')).toBe('one')
+
+  // the chat takes over what is under way, and its owner may go
+  await held.evaluate((conversation) => {
+    conversation.openInChat()
+    conversation.dispose()
+  })
+  await expect(view.questions).toHaveText(['Change it'])
+  await expect(view.approval.first()).toBeVisible({ timeout: 15_000 })
+  await view.approval.first().click()
+  await view.answered('Changed.')
+  expect(await app.read('plan.md')).toBe('two')
+
+  // one that was not taken over stops with its owner; the mode of the chat's next conversations is as it was
+  const other = await page.evaluateHandle(() => window.topos!.root.agent.embed())
+  model.plan({ text: 'On', endless: true })
+  await other.evaluate((conversation) => conversation.send({ text: 'Go on for ever', mode: 'ask' }))
+  await expect(page.locator('.topos-agent-chat-view')).toBeVisible()
+  await other.evaluate((conversation) => conversation.dispose())
+  await expect.poll(() => page.evaluate(() => window.topos!.root.agent.connection.runs.getSnapshot().length)).toBe(0)
+})

@@ -16,23 +16,8 @@ export function useConversationList(connection: AgentConnection) {
   const getConversation = useCallback((conversationId: string) => connection.conversation(conversationId), [connection])
 
   const createOrTouchCliConversation = useCallback(
-    async (conversationId: string, cliSession: CliSessionRef) => {
-      const now = Date.now()
-      if (getConversation(conversationId)) {
-        await connection.patchConversations([{ id: conversationId, patch: { cliSession, updatedAt: now } }])
-        return
-      }
-      await connection.putConversation({
-        ...connection.preferences.get(conversationId),
-        id: conversationId,
-        title: '',
-        createdAt: now,
-        updatedAt: now,
-        sortKey: now,
-        cliSession,
-      })
-    },
-    [connection, getConversation],
+    (conversationId: string, cliSession: CliSessionRef) => connection.touchConversation(conversationId, cliSession),
+    [connection],
   )
 
   const updateConversationTitle = useCallback(

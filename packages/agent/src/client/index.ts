@@ -13,6 +13,9 @@ const ModelSettings = lazy(async () => ({ default: (await import('./ModelSetting
 const OtherSettings = lazy(async () => ({ default: (await import('./OtherSettings.tsx')).OtherSettings }))
 
 export type { ComposeDraft } from '../shared/compose.ts'
+export type { AgentMode, EmbeddedConversation, EmbeddedMessage } from './embedded.ts'
+export { type ComposerExtraMode, ConversationComposer, type ConversationComposerProps } from './ConversationComposer.tsx'
+export { ConversationTimeline } from './ConversationTimeline.tsx'
 export { openChat } from './open-chat.ts'
 export { Agent } from './service.ts'
 

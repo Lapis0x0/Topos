@@ -157,6 +157,7 @@ export const zh: Record<string, string> = {
   'chat.editSummary.review': '逐处看',
   'chat.editSummary.undo': '撤回',
   'chat.editSummary.outsideVault': '这个文件不在库里。',
+  'chat.embedded.busy': '请等待当前回答结束后再发送。',
   'chat.emptyState.toposDescription': '提问、修改笔记、编辑白板，或运行命令',
   'chat.emptyState.toposTitle': '开始对话',
   'chat.emptyState.workspaceTitle': '今天想在 {vaultName} 中做点什么？',

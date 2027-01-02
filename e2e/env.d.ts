@@ -13,7 +13,17 @@ interface Window {
           setSecrets(providerId: string, change: { baseUrl: string; key: string; headers: [] }): Promise<void>
         }
       }
-      agent: { compose(draft: object): void }
+      agent: {
+        compose(draft: object): void
+        /** The conversations at work. */
+        connection: { runs: { getSnapshot(): readonly unknown[] } }
+        embed(): {
+          state: { getSnapshot(): { hasMessages: boolean; running: boolean } }
+          send(message: object): Promise<void>
+          openInChat(): void
+          dispose(): void
+        }
+      }
     }
   }
 }

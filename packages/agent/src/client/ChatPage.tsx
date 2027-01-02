@@ -1,52 +1,17 @@
-import type { Context } from '@topos/cordis'
-import { useObservable, usePageHeader, type PageViewProps } from '@topos/core/client'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { usePageHeader, type PageViewProps } from '@topos/core/client'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import { Chat } from '../components/chat-view/Chat.tsx'
-import { ModalHost } from '../components/common/ModalHost.tsx'
-import { AppProvider } from '../contexts/app-context.tsx'
-import { LanguageProvider, type LanguageContextType } from '../contexts/language-context.tsx'
-import { SettingsProvider } from '../contexts/settings-context.tsx'
-import type { ChatSettings } from '../settings/settings.ts'
-import { AGENT_CONFIG, readSettings, updateSettings } from './settings.ts'
+import { ChatProviders, useChatSettings } from './ChatProviders.tsx'
+import { AGENT_CONFIG } from './settings.ts'
 import { Modals } from '../platform/modals.ts'
 import { chatAddress } from './open-chat.ts'
 import { RemoteScope } from './remote-scope.ts'
-
-/** The chat's words, as its components ask for them: by key, with what to say when there is none. */
-function useWords(ctx: Context): LanguageContextType {
-  const version = useObservable(ctx.i18n.version)
-  return useMemo(
-    () => ({
-      language: ctx.i18n.locale.getSnapshot(),
-      t: (key, fallback) => {
-        const full = `agent.${key}`
-        const text = ctx.i18n.t(full)
-        return text === full ? (fallback ?? key) : text
-      },
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the version stands for the words
-    [ctx, version],
-  )
-}
-
-function useChatSettings(ctx: Context) {
-  const values = useObservable(ctx.config.values(AGENT_CONFIG))
-  return useMemo(
-    () => ({
-      settings: readSettings(ctx),
-      updateSettings: (updater: (current: ChatSettings) => ChatSettings) => updateSettings(ctx, updater),
-    }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- the values are what `readSettings` reads
-    [ctx, values],
-  )
-}
 
 /** `topos:chat/<conversation>`: a chat window. Without a conversation it starts a new one. */
 export function ChatPage({ ctx, target, setAddress }: PageViewProps) {
   const pageHeader = usePageHeader()
   const { connection } = ctx.agent
   const [app] = useState(() => ctx.agent.createApp(new Modals()))
-  const words = useWords(ctx)
   const settings = useChatSettings(ctx)
   const requested = (target.scheme === 'topos' && target.path) || undefined
 
@@ -74,22 +39,17 @@ export function ChatPage({ ctx, target, setAddress }: PageViewProps) {
   return (
     <div className={pageHeader ? 'topos-agent-chat-view topos-agent-chat-view--with-header' : 'topos-agent-chat-view'}>
       {scope && ready && (
-        <AppProvider value={app}>
-          <LanguageProvider value={words}>
-            <SettingsProvider value={settings}>
-              <Chat
-                connection={connection}
-                drafts={ctx.agent.drafts}
-                scope={scope}
-                initialConversation={initial}
-                requestedConversationId={requested}
-                pageHeader={pageHeader}
-                onConversationChange={onConversationChange}
-              />
-              <ModalHost />
-            </SettingsProvider>
-          </LanguageProvider>
-        </AppProvider>
+        <ChatProviders ctx={ctx} app={app}>
+          <Chat
+            connection={connection}
+            drafts={ctx.agent.drafts}
+            scope={scope}
+            initialConversation={initial}
+            requestedConversationId={requested}
+            pageHeader={pageHeader}
+            onConversationChange={onConversationChange}
+          />
+        </ChatProviders>
       )}
     </div>
   )

@@ -38,6 +38,7 @@ import MessageInputCore, { type MessageInputCoreRef } from './MessageInputCore.t
 import { canAcceptDrop } from './plugins/drop/resolveDrop.ts'
 import type { SlashCommand } from './plugins/mention/SkillSlashPlugin.tsx'
 import { SubmitButton } from './SubmitButton.tsx'
+import { plainTextToEditorState } from './utils/plain-text-to-editor-state.ts'
 import { editorStateToPlainText } from './utils/editor-state-to-plain-text.ts'
 import { setCssProps } from '../../../utils/dom/css-props.ts'
 
@@ -100,6 +101,15 @@ export type ChatUserInputProps = {
   skillEntries?: LiteSkillEntry[]
   quickAccessSnippetEntries?: SnippetEntry[]
   allowImageAttachments?: boolean
+  /** Files can be added to the message. Default true. */
+  enableAttachments?: boolean
+  /** Instead of what the chat window says while the box is empty. */
+  placeholder?: string
+  /** An empty message may be sent too. */
+  allowEmpty?: boolean
+  onTextChange?: (text: string) => void
+  /** Instead of the choice of a mode. */
+  modeControl?: ReactNode
 }
 
 const NO_SKILLS: LiteSkillEntry[] = []
@@ -149,6 +159,11 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
       skillEntries,
       quickAccessSnippetEntries,
       allowImageAttachments = true,
+      enableAttachments = true,
+      placeholder,
+      allowEmpty = false,
+      onTextChange,
+      modeControl,
     },
     ref,
   ) => {
@@ -249,19 +264,24 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
       [onChange],
     )
 
-    const handleTextContentChange = useCallback((text: string) => {
-      const nextIsEmpty = text.trim().length === 0
-      setIsTextEmpty((current) => (current === nextIsEmpty ? current : nextIsEmpty))
-    }, [])
+    const handleTextContentChange = useCallback(
+      (text: string) => {
+        const nextIsEmpty = text.trim().length === 0
+        setIsTextEmpty((current) => (current === nextIsEmpty ? current : nextIsEmpty))
+        onTextChange?.(text)
+      },
+      [onTextChange],
+    )
 
-    const submitDisabled = isChatInputEmpty(isTextEmpty ? '' : 'content', mentionables.length, selectedSkills.length)
+    const isBlank = showPlaceholder && !compact && isTextEmpty && effectiveMentionables.length === 0 && effectiveSelectedSkills.length === 0
+    const submitDisabled = !allowEmpty && isChatInputEmpty(isTextEmpty ? '' : 'content', mentionables.length, selectedSkills.length)
 
     const handleEnter = useCallback(() => {
-      const content = latestContentRef.current
+      const content = latestContentRef.current ?? (allowEmpty ? plainTextToEditorState('') : null)
       if (content) {
         onSubmit(content)
       }
-    }, [onSubmit])
+    }, [allowEmpty, onSubmit])
 
     useImperativeHandle(
       ref,
@@ -592,7 +612,8 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
             {isTextEmpty && effectiveMentionables.length === 0 && effectiveSelectedSkills.length === 0 && compact && (
               <div className="topos-agent-chat-user-input-placeholder">{t('chat.placeholderCompact', '点击展开编辑...')}</div>
             )}
-            {showPlaceholder && !compact && isTextEmpty && effectiveMentionables.length === 0 && effectiveSelectedSkills.length === 0 && (
+            {placeholder !== undefined && isBlank && <div className="topos-agent-chat-user-input-placeholder">{placeholder}</div>}
+            {placeholder === undefined && isBlank && (
               <div className="topos-agent-chat-user-input-placeholder">
                 {t('chat.placeholderPrefix', '输入消息...')}{' '}
                 <span
@@ -636,7 +657,7 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
               onDeleteFromAll={onDeleteFromAll}
               displayMentionablesForDelete={effectiveMentionables}
               enableSkills={enableSkills}
-              enableAttachments
+              enableAttachments={enableAttachments}
               allowImageAttachments={allowImageAttachments}
               selectedSkills={effectiveSelectedSkills}
               setSelectedSkills={enableSkills ? setSelectedSkills : undefined}
@@ -655,7 +676,9 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
           {!compact && controlLayout === 'inline' && (
             <div className="topos-agent-chat-user-input-controls">
               <div className="topos-agent-chat-user-input-controls-left">
-                <FileUploadButton allowImages={allowImageAttachments} onUpload={(files) => coreRef.current?.uploadFiles(files)} />
+                {enableAttachments && (
+                  <FileUploadButton allowImages={allowImageAttachments} onUpload={(files) => coreRef.current?.uploadFiles(files)} />
+                )}
                 {runtimeControls}
               </div>
               <div className="topos-agent-chat-user-input-controls-right">{renderSubmitControl()}</div>
@@ -664,14 +687,16 @@ const ChatUserInput = forwardRef<ChatUserInputRef, ChatUserInputProps>(
 
           {!compact && controlLayout === 'composer-toolbar' && (
             <div className="topos-agent-chat-user-input-send-row">
-              <FileUploadButton allowImages={allowImageAttachments} onUpload={(files) => coreRef.current?.uploadFiles(files)} />
+              {enableAttachments && (
+                <FileUploadButton allowImages={allowImageAttachments} onUpload={(files) => coreRef.current?.uploadFiles(files)} />
+              )}
               <div className="topos-agent-chat-user-input-send-row-right">{renderSubmitControl()}</div>
             </div>
           )}
         </div>
         {!compact && controlLayout === 'composer-toolbar' && (
           <div className="topos-agent-chat-user-input-toolbar">
-            <div className="topos-agent-chat-user-input-toolbar-left">{renderChatModeControl()}</div>
+            <div className="topos-agent-chat-user-input-toolbar-left">{modeControl ?? renderChatModeControl()}</div>
             <div className="topos-agent-chat-user-input-toolbar-right">{runtimeControls}</div>
           </div>
         )}

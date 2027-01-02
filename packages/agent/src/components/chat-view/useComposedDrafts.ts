@@ -6,8 +6,11 @@ import type { ComposeDraft } from '../../shared/compose.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { Mentionable } from '../../types/mentionable.ts'
 import { createSelectionBlockMentionable, pinMentionable } from '../../utils/chat/selection-mentionables.ts'
-import { appendToEditorState } from './chat-input/utils/append-to-editor-state.ts'
+import { appendToEditorState, leadWithMention } from './chat-input/utils/append-to-editor-state.ts'
 import { newInputMessage } from './useChatInput.ts'
+
+const blockOf = ({ path, content, startLine, endLine }: NonNullable<ComposeDraft['selection']>) =>
+  createSelectionBlockMentionable({ file: fileAt(path), content, startLine, endLine, source: 'selection-pinned' })
 
 /**
  * `message` with what `draft` says after it. `nameOf` names the passage in the
@@ -19,21 +22,28 @@ export function withDraft(
   { text, selection }: ComposeDraft,
   nameOf: ((mentionable: Mentionable) => string) | null,
 ): ChatUserMessage {
-  const block =
-    selection &&
-    createSelectionBlockMentionable({
-      file: fileAt(selection.path),
-      content: selection.content,
-      startLine: selection.startLine,
-      endLine: selection.endLine,
-      source: 'selection-pinned',
-    })
+  const block = selection && blockOf(selection)
   const mention = block && nameOf ? { mentionable: block, name: nameOf(block) } : undefined
   return {
     ...message,
     promptContent: null,
     content: text || mention ? appendToEditorState(message.content, { mention, text }) : message.content,
     mentionables: block ? pinMentionable(message.mentionables, block) : message.mentionables,
+  }
+}
+
+/** `message` about a passage of a note: as `withDraft`, but the passage comes first. */
+export function aboutSelection(
+  message: ChatUserMessage,
+  selection: NonNullable<ComposeDraft['selection']>,
+  nameOf: ((mentionable: Mentionable) => string) | null,
+): ChatUserMessage {
+  const block = blockOf(selection)
+  return {
+    ...message,
+    promptContent: null,
+    content: message.content && nameOf ? leadWithMention(message.content, { mentionable: block, name: nameOf(block) }) : message.content,
+    mentionables: pinMentionable(message.mentionables, block),
   }
 }
 

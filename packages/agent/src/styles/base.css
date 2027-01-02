@@ -35,6 +35,16 @@
   overflow: hidden;
 }
 
+/* In another plugin's window, which has its own padding. */
+.topos-agent-embedded {
+  outline: none;
+}
+
+.topos-agent-embedded-timeline {
+  height: 100%;
+  overflow: hidden;
+}
+
 /* the outermost element of the chat, in its page or put straight into the body */
 :where([class*='topos-agent-']:not([class*='topos-agent-'] *)) {
   font-size: 15px;

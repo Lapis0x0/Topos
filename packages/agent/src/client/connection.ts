@@ -2,7 +2,7 @@ import { setOwnTools } from '../core/cli-runtime/own-tools.ts'
 import type { Context } from '@topos/cordis'
 import type {} from '@topos/core/client'
 import type { CliConversationRunSummary, CliModelCatalogSnapshot } from '../core/cli-runtime/conversation.ts'
-import type { CliRuntimeId } from '../core/cli-runtime/types.ts'
+import type { CliRuntimeId, CliSessionRef } from '../core/cli-runtime/types.ts'
 import { ConversationPreferencesStore } from '../core/conversations/preferences-store.ts'
 import { patchEntry, type ConversationEntry, type ConversationPatch } from '../core/conversations/types.ts'
 import type { ChatSettings } from '../settings/settings.ts'
@@ -81,6 +81,21 @@ export class AgentConnection {
       }),
     )
     return this.api.patchConversations(patches)
+  }
+
+  /** Put a conversation in the list under the session it is, or note that it was at work again. */
+  async touchConversation(id: string, cliSession: CliSessionRef): Promise<void> {
+    const now = Date.now()
+    if (this.conversation(id)) return this.patchConversations([{ id, patch: { cliSession, updatedAt: now } }])
+    await this.putConversation({
+      ...this.preferences.get(id),
+      id,
+      title: '',
+      createdAt: now,
+      updatedAt: now,
+      sortKey: now,
+      cliSession,
+    })
   }
 
   removeConversations(ids: string[]): Promise<void> {

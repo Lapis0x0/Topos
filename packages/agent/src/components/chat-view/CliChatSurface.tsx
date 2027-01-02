@@ -29,7 +29,7 @@ import AssistantMessageReasoning from './AssistantMessageReasoning.tsx'
 import { CliRuntimeControls } from './chat-input/CliRuntimeControls.tsx'
 import { editorStateToPlainText } from './chat-input/utils/editor-state-to-plain-text.ts'
 import { ChatRuntimeActionsProvider } from './chat-runtime-actions-context.tsx'
-import { chatActionPreset } from './chat-surface-presets.ts'
+import { type AssistantActionSurfacePreset, chatActionPreset } from './chat-surface-presets.ts'
 import type { ChatConversationPaneProps } from './ChatConversationPane.tsx'
 import { CliSubagentProvider } from './cli-subagent-context.tsx'
 import type { AcceptedCliDraft } from './cliChatIntegration.ts'
@@ -61,12 +61,15 @@ export type CliChatSurfaceProps = {
   emptyStateTitle: ReactNode
   /** See `ChatConversationPaneProps['emptyStateOverride']`. */
   emptyStateOverride?: ChatConversationPaneProps['emptyStateOverride']
-  onRewriteUserMessage: (
+  /** Without it messages that were sent stay as they are, and no answer is asked for again. */
+  onRewriteUserMessage?: (
     sourceMessage: ChatUserMessage,
     editedMessage: ChatUserMessage,
     configuration?: CliTurnConfiguration,
   ) => Promise<void>
   onPresentedDraftHandled: (draft: AcceptedCliDraft) => void
+  /** What the end of an answer offers, where it is not all of it. */
+  offers?: Partial<AssistantActionSurfacePreset>
   cachedModels?: readonly CliRuntimeModel[]
   assistantQuotes?: readonly MentionableAssistantQuote[]
   onQuoteAssistantSelection?: (payload: {
@@ -312,6 +315,7 @@ export function CliChatSurface({
   emptyStateOverride,
   onRewriteUserMessage,
   onPresentedDraftHandled,
+  offers,
   cachedModels,
   assistantQuotes = [],
   onQuoteAssistantSelection = noop,
@@ -345,7 +349,7 @@ export function CliChatSurface({
     }
   }, [cliRuntimeScope, hasSessionFallback])
   const isConversationBusy = snapshot.isCompacting === true || ACTIVE_RUN_STATES.has(snapshot.runState)
-  const canRewriteUserMessage = RUNTIME_CAPABILITIES[snapshot.runtimeId].supportsMessageRewrite
+  const canRewriteUserMessage = onRewriteUserMessage !== undefined && RUNTIME_CAPABILITIES[snapshot.runtimeId].supportsMessageRewrite
   const cliSubagentReadModel = useMemo(
     () => buildCliSubagentReadModel(snapshot.messages, snapshot.runtimeId),
     [snapshot.messages, snapshot.runtimeId],
@@ -525,7 +529,7 @@ export function CliChatSurface({
   }, [handleForceScrollToBottom, onPresentedDraftHandled, presentedDraft, snapshot.messages])
 
   const showResponseInfo = useSettings().settings.chatOptions.showResponseInfo ?? false
-  const surfacePreset = useMemo(() => chatActionPreset({ showResponseInfo }), [showResponseInfo])
+  const surfacePreset = useMemo(() => ({ ...chatActionPreset({ showResponseInfo }), ...offers }), [offers, showResponseInfo])
   const timelineRendererContract = useMemo<ConversationTimelineRendererContract>(
     () => ({
       messagesById: readModel.messagesById,
@@ -549,7 +553,7 @@ export function CliChatSurface({
               return
             }
             setFocusedUserMessageId(null)
-            void onRewriteUserMessage(message, editedMessage, configuration).catch(() => {
+            void onRewriteUserMessage?.(message, editedMessage, configuration).catch(() => {
               setFocusedUserMessageId(message.id)
             })
           }}
@@ -573,7 +577,7 @@ export function CliChatSurface({
           turn: sliceTurns.get(timelineItem.renderKey),
           onRetryGroup: () => {
             if (!sourceUserMessage) return
-            void onRewriteUserMessage(
+            void onRewriteUserMessage?.(
               sourceUserMessage,
               toEditableUserMessage(sourceUserMessage),
               snapshot.turnConfigurationByUserMessageId?.[sourceUserMessage.id],
@@ -587,7 +591,10 @@ export function CliChatSurface({
         }
       },
       getAssistantActionOverrides: (_messageGroup, timelineItem) => ({
-        showRetryAction: canRewriteUserMessage && getSourceUserMessageForGroup(snapshot.messages, timelineItem.messageIds) !== null,
+        showRetryAction:
+          surfacePreset.showRetryAction &&
+          canRewriteUserMessage &&
+          getSourceUserMessageForGroup(snapshot.messages, timelineItem.messageIds) !== null,
       }),
       wrapAssistantGroup: (content) => {
         if (!snapshot.sessionRef) return content

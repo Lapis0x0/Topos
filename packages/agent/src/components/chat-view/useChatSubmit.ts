@@ -8,17 +8,12 @@ import {
   type CliRuntimeId,
   type CliRuntimeScope,
   type CliSessionRef,
-  buildCliEnvironmentContext,
-  isFirstCliTurn,
 } from '../../core/cli-runtime/index.ts'
-import { findAssistant } from '../../core/assistants/types.ts'
 import type { ConversationEntry } from '../../core/conversations/types.ts'
-import { type App, type TFile, notice } from '../../platform/app.ts'
+import { type TFile, notice } from '../../platform/app.ts'
 import type { ChatSettings } from '../../settings/settings.ts'
 import type { ChatUserMessage } from '../../types/chat.ts'
 import type { ChatProject } from '../../types/project.types.ts'
-import { isUntitledConversationTitle, titleFromMessage } from '../../utils/chat/conversationTitle.ts'
-import { getMentionableName } from '../../utils/chat/mentionable.ts'
 
 import type { ChatUserInputProps } from './chat-input/ChatUserInput.tsx'
 import type { SlashCommand } from './chat-input/plugins/mention/SkillSlashPlugin.tsx'
@@ -28,16 +23,8 @@ import {
   type CliChatOperationSnapshot,
   isCliConversationActive,
   prepareCliConversation,
-  submitCliComposerTurn,
 } from './cliChatIntegration.ts'
-
-/** 是否告诉 Agent 正在看哪个文件：自带 Agent 由助手的设置决定，各家 CLI 一直带上。 */
-export const seesCurrentFile = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
-  runtimeId !== 'topos' || findAssistant(app.assistants.getSnapshot(), assistantId).includeCurrentFile !== false
-
-/** 是否告诉 Agent 当前时间，同上。 */
-export const knowsTime = (app: App, runtimeId: CliRuntimeId, assistantId: string | undefined): boolean =>
-  runtimeId !== 'topos' || findAssistant(app.assistants.getSnapshot(), assistantId).includeTime !== false
+import { submitMessage } from './submit-message.ts'
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error))
 
@@ -61,7 +48,6 @@ export type UseChatSubmitParams = {
   getConversation: (conversationId: string) => ConversationEntry | undefined
   createOrTouchCliConversation: (conversationId: string, session: CliSessionRef) => Promise<void>
   updateConversationTitle: (id: string, title: string) => Promise<void>
-  syncCliConversationTitle: (ref: CliSessionRef, title: string) => void
   /** 打开插件管理、MCP 状态这类面板。 */
   openPanel: (command: SlashCommand) => void
 }
@@ -86,73 +72,34 @@ export function useChatSubmit({
   getConversation,
   createOrTouchCliConversation,
   updateConversationTitle,
-  syncCliConversationTitle,
   openPanel,
 }: UseChatSubmitParams) {
   const app = useApp()
   const { t } = useLanguage()
 
   const submit = async (message: ChatUserMessage) => {
-    /** Puts the conversation in the list, named after its first message. */
-    const listConversation = async (sessionRef: CliSessionRef, { content, mentionables }: ChatUserMessage) => {
-      await createOrTouchCliConversation(conversationId, sessionRef)
-      if (!isUntitledConversationTitle(getConversation(conversationId)?.title)) return
-      const title =
-        titleFromMessage(content ? editorStateToPlainText(content) : '') || (mentionables[0] ? getMentionableName(mentionables[0]) : '')
-      if (!title) return
-      await updateConversationTitle(conversationId, title)
-      syncCliConversationTitle(sessionRef, title)
-    }
-    const submission = coordinator.beginSubmission(inputDraftRevisionRef.current)
-    if (!submission) return
     try {
-      const environmentContext = await buildCliEnvironmentContext({
+      await submitMessage(message, {
         app,
         runtimeId,
-        currentFile: seesCurrentFile(app, runtimeId, profileId) ? activeFile : null,
-        currentFileViewState: app.workspace.getActiveViewState(),
-        firstTurn: isFirstCliTurn(controller.getSnapshot().messages),
-        project: conversationProjectRef.current,
-        systemPrompt: settings.systemPrompt,
-      })
-      const result = await submitCliComposerTurn({
-        settings,
-        scope,
+        profileId,
         controller,
-        runtimeId,
-        userMessage: message,
-        environmentContext,
-        tellsTime: knowsTime(app, runtimeId, profileId),
-        permissionProfile: {
-          mode: chatMode,
-          yoloEnabled: chatMode === 'plan' ? false : yoloEnabled,
-        },
-        signal: submission.signal,
-        onSendStarted: () => {
-          if (!coordinator.markSending(submission.token)) return false
-          // an ACP agent takes the message only by ending its turn: until then the conversation would be nowhere to be found
-          const { sessionRef } = controller.getSnapshot()
-          if (sessionRef) void listConversation(sessionRef, message).catch((error: unknown) => console.warn(error))
-          return true
-        },
-        onPresented: (presented) => coordinator.markPresented(submission.token, presented),
-        onAccepted: (accepted) => {
-          if (!coordinator.markAccepted(submission.token, accepted) || !chatMountedRef.current) {
-            return
-          }
+        coordinator,
+        scope,
+        settings,
+        permissionProfile: { mode: chatMode, yoloEnabled: chatMode === 'plan' ? false : yoloEnabled },
+        conversationId,
+        conversations: { getConversation, createOrTouchCliConversation, updateConversationTitle },
+        activeFile,
+        project: conversationProjectRef.current,
+        draftRevision: inputDraftRevisionRef.current,
+        onAccepted: () => {
           const { acceptedDraft } = coordinator.getSnapshot()
-          if (acceptedDraft) consumeAcceptedCliDraft(acceptedDraft)
+          if (acceptedDraft && chatMountedRef.current) consumeAcceptedCliDraft(acceptedDraft)
         },
       })
-      await listConversation(result.sessionRef, result.userMessage)
-      if (result.overlayError) {
-        console.warn('Failed to save CLI display metadata', result.overlayError)
-      }
     } catch (error) {
-      if (error instanceof DOMException && error.name === 'AbortError') return
       notice(t('chat.cliSurface.submitError', 'Could not send the CLI message: {message}').replace('{message}', messageOf(error)))
-    } finally {
-      coordinator.finishSubmission(submission.token)
     }
   }
 

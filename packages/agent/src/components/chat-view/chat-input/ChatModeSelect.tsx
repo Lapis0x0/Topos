@@ -1,5 +1,5 @@
 import * as DropdownMenu from '@radix-ui/react-dropdown-menu'
-import { Bot, ChevronDown, ChevronUp, InfinityIcon, ListTodo, MessageSquare } from '../../../platform/icons.tsx'
+import { Bot, ChevronDown, ChevronUp, InfinityIcon, ListTodo, MessageSquare, Pencil } from '../../../platform/icons.tsx'
 import { forwardRef, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { useLanguage } from '../../../contexts/language-context.tsx'
@@ -89,14 +89,25 @@ const MODE_OPTIONS: ModeOption[] = [
  * Arrow-key navigation addresses every focusable row: the mode cards plus one
  * key per tool mode's YOLO switch, so the two switches never collide.
  */
-type NavKey = ChatModeSelectValue | `yolo:${ToolChatMode}`
+type NavKey = string
 const yoloNavKey = (mode: ToolChatMode): NavKey => `yolo:${mode}`
+
+/** A way to use the input box that is not the agent's. */
+export interface ExtraMode {
+  id: string
+  label: string
+  description?: string
+}
 
 export const ChatModeSelect = forwardRef<
   HTMLButtonElement,
   {
-    mode: ChatModeSelectValue
+    /** One of the modes, or the id of an extra one. */
+    mode: string
     onChange: (mode: ChatModeSelectValue) => void
+    /** What the owner of the input box does itself, after the modes of the agent. */
+    extraModes?: readonly ExtraMode[]
+    onExtraModeChange?: (id: string) => void
     availableModes?: readonly ChatModeSelectValue[]
     yoloByMode: YoloByMode
     onYoloChange: (mode: ToolChatMode, enabled: boolean) => void
@@ -117,6 +128,8 @@ export const ChatModeSelect = forwardRef<
     {
       mode,
       onChange,
+      extraModes,
+      onExtraModeChange,
       availableModes = CLAUDE_CODE_CHAT_MODES,
       yoloByMode,
       onYoloChange,
@@ -138,7 +151,7 @@ export const ChatModeSelect = forwardRef<
     const [isOpen, setIsOpen] = useState(false)
     const triggerRef = useRef<HTMLButtonElement | null>(null)
     const visibleOptions = useMemo(() => MODE_OPTIONS.filter((option) => availableModes.includes(option.value)), [availableModes])
-    const showYoloControl = showYoloToggle && shouldShowYoloToggle(mode)
+    const showYoloControl = showYoloToggle && shouldShowYoloToggle(mode as ChatModeSelectValue)
     // Each tool-mode card owns a switch, so the switch follows its own card in
     // the arrow-key order instead of sitting at the end of the list.
     const navOrder = useMemo(() => {
@@ -149,8 +162,9 @@ export const ChatModeSelect = forwardRef<
           keys.push(yoloNavKey(option.value))
         }
       }
+      for (const { id } of extraModes ?? []) keys.push(id)
       return keys
-    }, [showYoloControl, visibleOptions])
+    }, [extraModes, showYoloControl, visibleOptions])
     const itemRefs = useRef<Partial<Record<NavKey, HTMLElement | null>>>({})
 
     const setTriggerRef = useCallback(
@@ -166,6 +180,7 @@ export const ChatModeSelect = forwardRef<
     )
 
     const currentOption = visibleOptions.find((opt) => opt.value === mode) ?? visibleOptions[0]
+    const currentExtra = extraModes?.find(({ id }) => id === mode)
 
     const focusSelectedItem = useCallback(() => {
       const target = itemRefs.current[mode]
@@ -268,7 +283,7 @@ export const ChatModeSelect = forwardRef<
     }
     // The trigger's ∞ badge reflects the selected mode only — the other
     // card's switch is a stored preference, not something in effect now.
-    const isYoloActive = isYoloModeActive(showYoloControl, mode, isToolChatMode(mode) ? (yoloByMode[mode] ?? false) : false)
+    const isYoloActive = isYoloModeActive(showYoloControl, mode as ChatModeSelectValue, mode === 'agent' && (yoloByMode.agent ?? false))
 
     return (
       <DropdownMenu.Root open={isOpen} onOpenChange={handleOpenChange}>
@@ -280,7 +295,7 @@ export const ChatModeSelect = forwardRef<
           onKeyDown={handleTriggerKeyDown}
         >
           <div className="topos-agent-chat-input-model-select-model-name">
-            {triggerLabel ?? t(currentOption?.labelKey ?? 'chatMode.agent', currentOption?.labelFallback ?? 'Agent')}
+            {triggerLabel ?? currentExtra?.label ?? t(currentOption?.labelKey ?? 'chatMode.agent', currentOption?.labelFallback ?? 'Agent')}
           </div>
           {isYoloActive ? (
             <div className="topos-agent-chat-mode-select-yolo-badge" title={t('chatMode.yolo', 'YOLO')}>
@@ -396,6 +411,32 @@ export const ChatModeSelect = forwardRef<
                 </button>
               )
             })}
+            {extraModes?.map(({ id, label, description }) => (
+              <button
+                key={id}
+                type="button"
+                role="menuitemradio"
+                aria-checked={id === mode}
+                data-mode={id}
+                data-state={id === mode ? 'checked' : 'unchecked'}
+                ref={(element) => {
+                  itemRefs.current[id] = element
+                }}
+                className="topos-agent-popover-item topos-agent-chat-mode-select-item"
+                onClick={() => {
+                  onExtraModeChange?.(id)
+                  handleOpenChange(false)
+                }}
+              >
+                <span className="topos-agent-chat-mode-select-item-icon">
+                  <Pencil size={16} />
+                </span>
+                <span className="topos-agent-chat-mode-select-item-content">
+                  <span className="topos-agent-chat-mode-select-item-label">{label}</span>
+                  {description && <span className="topos-agent-chat-mode-select-item-desc">{description}</span>}
+                </span>
+              </button>
+            ))}
           </div>
         </YoloDropdownContent>
       </DropdownMenu.Root>
