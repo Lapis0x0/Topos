@@ -72,7 +72,7 @@ export class MarkdownDocument {
       syntax: ctx.markdown.syntaxes.getSnapshot(),
       environment: ownEnvironment(ctx),
       extensions: [
-        tooltipsInFront,
+        tooltipsInFront(),
         pendingMarks({
           labels: () => ({
             keep: ctx.i18n.t('markdown.pending.keep'),

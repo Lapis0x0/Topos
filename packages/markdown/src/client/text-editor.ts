@@ -36,7 +36,7 @@ export function createTextEditor(ctx: Context, options: TextEditorOptions): Text
     docPath: '/' + path(),
     syntax: ctx.markdown.syntaxes.getSnapshot(),
     environment: ownEnvironment(ctx),
-    extensions: tooltipsInFront,
+    extensions: tooltipsInFront(),
     host: {
       onChange: (doc, isUserEdit) => {
         if (!isUserEdit) return
