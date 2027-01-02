@@ -58,21 +58,21 @@ export class Whiteboard extends Service {
     super(ctx, 'whiteboard')
     const report = this.report
     this.host = createBoardHost(ctx)
+    const { cache } = this.host
     const { deviceLocal, synchronized } = this.host.privateStorage
     this.files = new BoardFiles(this.host, report)
     this.documents = new BoardDocuments(this.host, report)
     this.annotations = new AnnotationStores(this.host, report)
-    this.remoteImages = new RemoteImages(deviceLocal, this.host.network, report)
+    this.remoteImages = new RemoteImages(this.host, report)
     this.readerPanel = new ReaderPanelPrefs(deviceLocal, report)
     this.minimap = new MinimapPrefs(deviceLocal, report)
     this.cameras = new BoardCameras(deviceLocal, report)
     this.annotationPrefs = new AnnotationPrefs(synchronized, report)
-    const store = (folder: string, label: string) => new PictureStore(deviceLocal, folder, label, report)
     this.pictures = {
-      pdf: store('pdf-thumbnails', 'pdf thumbnail'),
-      image: store('image-thumbnails', 'image thumbnail'),
-      page: store('page-thumbnails', 'page thumbnail'),
-      typeset: store('card-typesets', 'card typeset'),
+      pdf: new PictureStore(cache, 'pdf', report),
+      image: new PictureStore(cache, 'image', report),
+      page: new PictureStore(cache, 'page', report),
+      typeset: new PictureStore(cache, 'typeset', report),
     }
   }
 
@@ -125,6 +125,5 @@ export class Whiteboard extends Service {
     this.documents.dispose()
     this.annotations.dispose()
     this.remoteImages.dispose()
-    for (const store of Object.values(this.pictures)) store.dispose()
   }
 }

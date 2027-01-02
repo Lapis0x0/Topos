@@ -98,6 +98,7 @@ function catalog(root: Context): OptionalPlugin[] {
       description: t('whiteboardDescription'),
       icon: 'board',
       load: async () => (await import('./plugins/whiteboard.ts')).default,
+      settings: 'whiteboard',
       shows: { files: [{ extensions: ['yoloboard'], icon: 'board', hideExtension: true }] },
     },
     {

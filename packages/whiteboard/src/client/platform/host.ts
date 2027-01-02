@@ -2,19 +2,23 @@ import type { Context } from '@topos/cordis'
 import { ADDRESSES_MIME, parseAddress } from '@topos/core/client'
 import type { MenuEntry } from '@topos/ui'
 import type { BoardHost, VaultEntry } from '../../platform/types.ts'
-import type { WhiteboardRemoteApi } from '../../shared/remote.ts'
+import type { BoardCacheApi, BoardCacheEvents } from '../../shared/cache.ts'
+import { createPrivateScope } from '../../shared/storage.ts'
 import { menuIcon } from './icons.ts'
 import { createCardEditor, createContentView, createRenderer } from './markdown.ts'
 import { createPdfHost } from './pdf.ts'
 import { saveFile } from './save.ts'
-import { createPrivateScope } from './storage.ts'
 import { createVaultHost } from './vault.ts'
 import { createWriter } from './writer.ts'
 import { createMathEngine, createTypesetWorker, typesetVersion } from './worker.ts'
 
 declare module '@topos/core/client' {
   interface RemoteServices {
-    whiteboard: WhiteboardRemoteApi
+    whiteboard: BoardCacheApi
+  }
+  interface RemoteEvents {
+    'whiteboard/cache': BoardCacheEvents['whiteboard/cache']
+    'whiteboard/web-images': BoardCacheEvents['whiteboard/web-images']
   }
 }
 
@@ -87,12 +91,8 @@ export function createBoardHost(ctx: Context): BoardHost {
     pdf: createPdfHost(ctx),
     writer: createWriter(ctx),
     math: { layout: math.layout },
-    network: {
-      requestBinary: async (url) => {
-        const { contentType, body } = await ctx.remote.service('whiteboard').webImage(url)
-        return { contentType, body: body.slice().buffer }
-      },
-    },
+    cache: ctx.remote.service('whiteboard'),
+    onWebImages: (listener) => ctx.remote.subscribe('whiteboard/web-images', listener),
     background: { upsert: () => {}, remove: () => {} },
     paths: { runExclusive: exclusive() },
     privateStorage: {

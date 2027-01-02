@@ -2,6 +2,23 @@ export const zh = {
   module: {
     name: '白板',
   },
+  settings: {
+    title: '白板',
+    cache: {
+      title: '缓存空间',
+      about: '白板把生成好的卡片画面、PDF 页和图片存在这台设备上，再次打开时不用重新生成。',
+      used: '已用空间',
+      usedAbout: '这个笔记库的白板缓存现在占用的磁盘空间。',
+      parts: { cards: '卡片画面', pdf: 'PDF 页', images: '图片', web: '网络图片' },
+      limit: '空间上限',
+      limitAbout: '超出后先清理最久没用的内容。只对这台设备生效。',
+      unlimited: '不限',
+      clear: '清除缓存',
+      clearAbout: '不会丢失笔记、白板和视角。下次打开白板时重新生成，第一次会慢一点。',
+      clearNow: '清除',
+      failed: '没能完成：{message}',
+    },
+  },
   command: {
     newWhiteboard: '新建白板',
     importAllCanvas: '把全部 Canvas 导入为白板',

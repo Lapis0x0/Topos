@@ -43,3 +43,4 @@
 @import './canvas/typeset-sample.css' layer(views);
 @import './canvas/gpu-scene.css' layer(views);
 @import './canvas/export.css' layer(views);
+@import './settings.css' layer(views);

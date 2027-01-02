@@ -26,6 +26,7 @@ interface Window {
         service(name: 'models'): {
           setSecrets(providerId: string, change: { baseUrl: string; key: string; headers: [] }): Promise<void>
         }
+        service(name: 'whiteboard'): { setCacheLimit(limit: number | null): Promise<unknown> }
         service(name: 'agent'): { tools(): Promise<readonly { name: string }[]> }
       }
       agent: {

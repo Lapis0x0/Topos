@@ -1,13 +1,13 @@
 import type { Context } from '@topos/cordis'
-import { dirname, isToposError } from '@topos/core/client'
-import type { PrivateScope } from '../../platform/types.ts'
+import { dirname, isToposError } from '@topos/core/shared'
+import type { PrivateScope } from '../platform/types.ts'
 
 /**
  * Files of the whiteboard's own, in a hidden folder of the vault, on the
  * host's disk. Not in the browser's storage: the desktop app serves the client
  * from another port, so another origin, each time it starts.
  */
-export function createPrivateScope(ctx: Context, folder: string): PrivateScope {
+export function createPrivateScope(ctx: Pick<Context, 'fs'>, folder: string): PrivateScope {
   const path = (key: string) => (key === '' ? folder : `${folder}/${key}`)
   const key = (at: string) => at.slice(folder.length + 1)
   const read = async (name: string): Promise<Uint8Array | null> => {

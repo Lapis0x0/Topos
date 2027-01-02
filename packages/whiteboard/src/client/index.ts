@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import type { Context } from '@topos/cordis'
 import { dirname, parseAddress } from '@topos/core/client'
 import { whiteboardMessages } from '../i18n/index.ts'
@@ -7,6 +8,9 @@ import { importAllCanvasFiles, importCanvasFileAndOpen } from '../stores/importC
 import { BoardPage } from './BoardPage.tsx'
 import { menuIcon } from './platform/icons.ts'
 import { Whiteboard } from './service.ts'
+import { cacheItems } from './settings-items.ts'
+
+const CacheSettings = lazy(async () => ({ default: (await import('./CacheSettings.tsx')).CacheSettings }))
 
 export { Whiteboard } from './service.ts'
 
@@ -80,9 +84,23 @@ export function whiteboardView(ctx: Context) {
 }
 whiteboardView.inject = ['actions', 'addresses', 'i18n', 'views', 'whiteboard', 'workspace', 'vault', 'fs', 'remote']
 
+/** The whiteboard's page of the settings. */
+export function whiteboardSettings(ctx: Context) {
+  ctx.settings.register({
+    id: 'whiteboard',
+    title: (t) => (t ?? ((key) => ctx.i18n.t(key)))('whiteboard.settings.title'),
+    icon: 'board',
+    component: CacheSettings,
+    items: cacheItems,
+    order: 60,
+  })
+}
+whiteboardSettings.inject = ['i18n', 'notifications', 'remote', 'settings']
+
 /** The whiteboard package's client side: the `ctx.whiteboard` service, the board page and its actions. */
 export function whiteboardClient(ctx: Context) {
   ctx.inject(['i18n'], (inner) => void inner.i18n.define(whiteboardMessages))
   ctx.use(Whiteboard)
   ctx.use(whiteboardView)
+  ctx.use(whiteboardSettings)
 }

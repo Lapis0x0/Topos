@@ -2,6 +2,23 @@ export const en = {
   module: {
     name: 'Topos whiteboard',
   },
+  settings: {
+    title: 'Whiteboard',
+    cache: {
+      title: 'Cache',
+      about: 'Cards, PDF pages and images made ready for boards are kept on this device, so that they need not be made again.',
+      used: 'Space used',
+      usedAbout: 'What the boards of this vault take on the disk now.',
+      parts: { cards: 'Cards', pdf: 'PDF pages', images: 'Images', web: 'Web images' },
+      limit: 'Space limit',
+      limitAbout: 'Past it, what was used longest ago goes first. For this device only.',
+      unlimited: 'No limit',
+      clear: 'Clear the cache',
+      clearAbout: 'Loses no note, board or view. Boards make it again when opened, which takes a little longer the first time.',
+      clearNow: 'Clear',
+      failed: 'That did not work: {message}',
+    },
+  },
   command: {
     newWhiteboard: 'New whiteboard',
     importAllCanvas: 'Import every Canvas as a whiteboard',

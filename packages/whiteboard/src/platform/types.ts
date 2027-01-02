@@ -1,3 +1,5 @@
+import type { BoardCacheEvents, RemoteBoardCache } from '../shared/cache.ts'
+
 /**
  * What a board asks of the application around it: files, Markdown, PDFs,
  * menus and the rest, and nothing else. The board's own code (`ui/`,
@@ -495,10 +497,10 @@ export interface BoardHost {
     /** Each formula laid out as shapes, in order; null for one that cannot be. */
     layout(requests: readonly MathRequest[]): Promise<readonly (MathLayout | null)[]>
   }
-  readonly network: {
-    /** GET a web address the browser itself may not read (another site's image). */
-    requestBinary(url: string): Promise<{ readonly contentType: string | null; readonly body: ArrayBuffer }>
-  }
+  /** What is kept on this device of what was made for boards. */
+  readonly cache: RemoteBoardCache
+  /** Hear of images on the web whose size or bytes another card or window brought, or that were let go of. */
+  onWebImages(listener: (change: BoardCacheEvents['whiteboard/web-images']) => void): () => void
   readonly background: {
     upsert(activity: BackgroundActivity): void
     remove(id: string): void

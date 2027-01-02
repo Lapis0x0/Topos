@@ -1,0 +1,23 @@
+.topos-whiteboard-cache-total {
+  color: var(--topos-text);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.topos-whiteboard-cache-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--topos-space-2) var(--topos-space-4);
+  width: 100%;
+  margin: 0;
+  font-size: var(--topos-text-sm);
+}
+
+.topos-whiteboard-cache-parts dt {
+  color: var(--topos-text-faint);
+}
+
+.topos-whiteboard-cache-parts dd {
+  margin: 2px 0 0;
+  font-variant-numeric: tabular-nums;
+}

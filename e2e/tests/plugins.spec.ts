@@ -79,7 +79,14 @@ test('both on: a board writes with the model, and agents work on boards', async 
   expect(await agentTools(page)).toEqual(expect.arrayContaining(['read_board', 'edit_board']))
   const settings = await app.settings('ai/models')
   await expect(settings.locator('.topos-settings-group')).toHaveText(['Options', 'Plugins'])
-  await expect(settings.locator('.topos-settings-nav [data-section]')).toHaveText(['General', 'Appearance', 'Hotkeys', 'Plugins', 'YOLO'])
+  await expect(settings.locator('.topos-settings-nav [data-section]')).toHaveText([
+    'General',
+    'Appearance',
+    'Hotkeys',
+    'Plugins',
+    'YOLO',
+    'Whiteboard',
+  ])
 })
 
 test('only the whiteboard: boards open without a word of AI, and the rest of YOLO is gone', async ({ app, models }) => {
@@ -101,7 +108,8 @@ test('only the whiteboard: boards open without a word of AI, and the rest of YOL
   expect(Object.values(now).flat().filter(ofYolo)).toEqual([])
   expect(now.actions.filter(ofBoards).length).toBeGreaterThan(0)
   const settings = await app.settings()
-  await expect(settings.locator('.topos-settings-group')).toHaveText(['Options'])
+  await expect(settings.locator('.topos-settings-nav [data-section="whiteboard"]')).toBeVisible()
+  await expect(settings.locator('.topos-settings-nav [data-section="ai"]')).toHaveCount(0)
   await app.closeSettings()
   // nobody asks a model any more
   const asked = models.requests.length
