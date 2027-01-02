@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { loadAndUnload } from '@topos/core/testing'
 import { writingClient } from './index.ts'
-import { app, closeEditors, editor, settle } from './testing.ts'
+import { app, closeEditors, editor, settle } from './testing/index.ts'
 
 afterEach(() => {
   closeEditors()

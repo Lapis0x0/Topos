@@ -14,8 +14,8 @@ import {
 } from '@topos/core/client'
 import { MemoryFileSystem } from '@topos/core/testing'
 import { createTextEditor, MarkdownFiles, MarkdownService } from '@topos/markdown/client'
-import { updateConfig, type WritingConfig } from './config.ts'
-import { writingClient } from './index.ts'
+import { updateConfig, type WritingConfig } from '../config.ts'
+import { writingClient } from '../index.ts'
 import { Models, type ModelRef, type TextRequest } from '@topos/models/client'
 
 /** A model whose answers the test writes, piece by piece. */

@@ -103,7 +103,7 @@ export class Completion {
     this.timer = setTimeout(
       () => {
         const { main } = view.state.selection
-        if (!view.hasFocus || view.composing || !main.empty || main.head !== head) return
+        if (!view.hasFocus || view.composing || completionStatus(view.state) === 'active' || !main.empty || main.head !== head) return
         if (!match) this.lastIdle = Date.now()
         void this.run(view, { asked: false, replaceLength: match?.replaceLength })
       },

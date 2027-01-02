@@ -245,3 +245,21 @@ test('works in a note shown in a dialog, over the dialog', async ({ app, models 
   await expect(dialog).toBeVisible()
   await expect(line).toBeVisible()
 })
+
+test('Quick Ask stays with its line while the note scrolls', async ({ app, models }) => {
+  const { page } = app
+  expect(models.requests).toEqual([])
+  await app.write('Long.md', Array.from({ length: 60 }, (_, i) => `Line ${i}.\n`).join('\n'))
+  await app.open('Long.md')
+  await (await actionsOn(app, 'Line 6.'))('custom-ask').click()
+  const gap = async () => {
+    const line = (await stagePane(page).locator('.cm-line', { hasText: 'Line 6.' }).boundingBox())!
+    return Math.round((await panel(app).boundingBox())!.y - line.y)
+  }
+  await expect.poll(gap).toBeGreaterThan(0)
+  const before = await gap()
+  const scroller = stagePane(page).locator('.cm-scroller').first()
+  await scroller.evaluate((element) => (element.scrollTop += 80))
+  await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(80)
+  await expect.poll(gap).toBe(before)
+})

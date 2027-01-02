@@ -10,7 +10,7 @@ import {
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
 import { mountRendered } from '@topos/markdown/client'
-import { Button, Icon, type IconSource } from '@topos/ui'
+import { Button, Icon, Tooltip, type IconSource } from '@topos/ui'
 import { reasonOf } from '../notices.ts'
 import { PRESET_ICONS, presets } from './presets.ts'
 
@@ -132,16 +132,11 @@ export function Panel({ host }: { host: PanelHost }) {
   return (
     <section className="topos-writing-panel" aria-label={t('writing.quickAsk')} data-filled={messages.length > 0 || undefined}>
       <div className="topos-writing-panel-grip" onPointerDown={host.move.start} />
-      <button
-        type="button"
-        className="topos-writing-panel-button"
-        data-do="close"
-        title={t('writing.close')}
-        aria-label={t('writing.close')}
-        onClick={host.close}
-      >
-        <Icon icon="close" size={14} />
-      </button>
+      <Tooltip label={t('writing.close')}>
+        <button type="button" className="topos-writing-panel-button" data-do="close" aria-label={t('writing.close')} onClick={host.close}>
+          <Icon icon="close" size={14} />
+        </button>
+      </Tooltip>
 
       {messages.length > 0 && (
         <div ref={list} className="topos-writing-messages" tabIndex={-1}>
@@ -173,15 +168,16 @@ export function Panel({ host }: { host: PanelHost }) {
             <span className="topos-writing-about-text">{about.text}</span>
             <span className="topos-writing-about-lines">{about.lines}</span>
             {mode === 'ask' && (
-              <button
-                type="button"
-                className="topos-writing-panel-button"
-                title={t('writing.about.remove')}
-                aria-label={t('writing.about.remove')}
-                onClick={() => setAbout(undefined)}
-              >
-                <Icon icon="close" size={12} />
-              </button>
+              <Tooltip label={t('writing.about.remove')}>
+                <button
+                  type="button"
+                  className="topos-writing-panel-button"
+                  aria-label={t('writing.about.remove')}
+                  onClick={() => setAbout(undefined)}
+                >
+                  <Icon icon="close" size={12} />
+                </button>
+              </Tooltip>
             )}
           </div>
         )}
@@ -216,16 +212,17 @@ export function Panel({ host }: { host: PanelHost }) {
           />
           <span className="topos-writing-toolbar-space" />
           {host.openInChat && messages.length > 0 && !answering && (
-            <button
-              type="button"
-              className="topos-writing-panel-button"
-              data-do="chat"
-              title={t('writing.openInChat')}
-              aria-label={t('writing.openInChat')}
-              onClick={() => host.openInChat!(messages)}
-            >
-              <Icon icon="sidebarRight" size={15} />
-            </button>
+            <Tooltip label={t('writing.openInChat')}>
+              <button
+                type="button"
+                className="topos-writing-panel-button"
+                data-do="chat"
+                aria-label={t('writing.openInChat')}
+                onClick={() => host.openInChat!(messages)}
+              >
+                <Icon icon="sidebarRight" size={15} />
+              </button>
+            </Tooltip>
           )}
           <SendButton
             answering={answering}
@@ -281,17 +278,18 @@ function SendButton({
   stop(): void
 }) {
   return (
-    <button
-      type="button"
-      className="topos-writing-send"
-      data-do={answering ? 'stop' : 'send'}
-      title={label}
-      aria-label={label}
-      disabled={!answering && disabled}
-      onClick={answering ? stop : send}
-    >
-      <Icon icon={answering ? STOP : 'send'} size={14} />
-    </button>
+    <Tooltip label={label}>
+      <button
+        type="button"
+        className="topos-writing-send"
+        data-do={answering ? 'stop' : 'send'}
+        aria-label={label}
+        disabled={!answering && disabled}
+        onClick={answering ? stop : send}
+      >
+        <Icon icon={answering ? STOP : 'send'} size={14} />
+      </button>
+    </Tooltip>
   )
 }
 
@@ -333,27 +331,23 @@ function AnswerActions({ host, text }: { host: PanelHost; text: string }) {
   }
   return (
     <div className="topos-writing-answer-actions">
-      <button
-        type="button"
-        className="topos-writing-panel-button"
-        data-do="copy"
-        title={t('writing.copy')}
-        aria-label={t('writing.copy')}
-        onClick={copy}
-      >
-        <Icon icon={copied ? 'check' : COPY} size={14} />
-      </button>
-      {host.insert && (
-        <button
-          type="button"
-          className="topos-writing-panel-button"
-          data-do="insert"
-          title={t('writing.insert')}
-          aria-label={t('writing.insert')}
-          onClick={() => host.insert!(text)}
-        >
-          <Icon icon={INSERT} size={14} />
+      <Tooltip label={t('writing.copy')}>
+        <button type="button" className="topos-writing-panel-button" data-do="copy" aria-label={t('writing.copy')} onClick={copy}>
+          <Icon icon={copied ? 'check' : COPY} size={14} />
         </button>
+      </Tooltip>
+      {host.insert && (
+        <Tooltip label={t('writing.insert')}>
+          <button
+            type="button"
+            className="topos-writing-panel-button"
+            data-do="insert"
+            aria-label={t('writing.insert')}
+            onClick={() => host.insert!(text)}
+          >
+            <Icon icon={INSERT} size={14} />
+          </button>
+        </Tooltip>
       )}
     </div>
   )

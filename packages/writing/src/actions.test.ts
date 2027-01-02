@@ -2,7 +2,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { Service, type Context } from '@topos/cordis'
 import { updateConfig, WRITING_CONFIG } from './config.ts'
-import { closeEditors, editor, settle } from './testing.ts'
+import { closeEditors, editor, settle } from './testing/index.ts'
 
 afterEach(closeEditors)
 

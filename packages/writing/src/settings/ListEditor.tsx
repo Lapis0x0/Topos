@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities'
 import { useState, type ReactNode } from 'react'
 import type { Context } from '@topos/cordis'
 import { useT } from '@topos/core/client'
-import { Button, Dialog, Icon, type IconSource } from '@topos/ui'
+import { Button, Dialog, Icon, Tooltip, type IconSource } from '@topos/ui'
 
 const GRIP: IconSource = { path: 'M9 5h.01M9 12h.01M9 19h.01M15 5h.01M15 12h.01M15 19h.01' }
 const COPY: IconSource = {
@@ -199,8 +199,10 @@ function Row({ item, sortable, dragLabel, children }: { item: ListItem; sortable
 
 function ItemButton({ icon, label, onClick }: { icon: IconSource; label: string; onClick(): void }) {
   return (
-    <button type="button" className="topos-writing-panel-button" title={label} aria-label={label} onClick={onClick}>
-      <Icon icon={icon} size={14} />
-    </button>
+    <Tooltip label={label}>
+      <button type="button" className="topos-writing-panel-button" aria-label={label} onClick={onClick}>
+        <Icon icon={icon} size={14} />
+      </button>
+    </Tooltip>
   )
 }

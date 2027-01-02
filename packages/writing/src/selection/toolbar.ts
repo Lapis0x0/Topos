@@ -37,9 +37,6 @@ class SelectionToolbar implements PluginValue {
     this.doc.addEventListener('selectionchange', this.changed)
     this.doc.addEventListener('pointerdown', this.pressed, true)
     this.doc.addEventListener('keydown', this.key, true)
-    // of anything the editor is in: a pane, a board
-    this.doc.addEventListener('scroll', this.moved, { capture: true, passive: true })
-    this.doc.defaultView?.addEventListener('resize', this.moved)
   }
 
   update(update: ViewUpdate): void {
@@ -52,8 +49,6 @@ class SelectionToolbar implements PluginValue {
     this.doc.removeEventListener('selectionchange', this.changed)
     this.doc.removeEventListener('pointerdown', this.pressed, true)
     this.doc.removeEventListener('keydown', this.key, true)
-    this.doc.removeEventListener('scroll', this.moved, true)
-    this.doc.defaultView?.removeEventListener('resize', this.moved)
     this.hide()
   }
 
@@ -92,7 +87,7 @@ class SelectionToolbar implements PluginValue {
     const before = this.shown?.picked
     if (before && before.from === picked.from && before.to === picked.to && before.content === picked.content) return
     this.hide()
-    const layer = openLayer(this.view, 'selection')
+    const layer = openLayer(this.view, 'selection', () => this.render())
     this.shown = { picked, layer, root: createRoot(layer.element) }
     this.render()
   }

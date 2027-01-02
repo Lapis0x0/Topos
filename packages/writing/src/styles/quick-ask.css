@@ -75,7 +75,7 @@
     color: var(--topos-text);
   }
 
-  .topos-writing-panel > [data-do='close'] {
+  .topos-writing-panel > .topos-tooltip-anchor {
     position: absolute;
     top: 8px;
     right: 8px;
@@ -189,7 +189,7 @@
     color: var(--topos-text-faint);
   }
 
-  .topos-writing-about > .topos-writing-panel-button {
+  .topos-writing-about .topos-writing-panel-button {
     width: 18px;
     height: 18px;
   }

@@ -72,11 +72,14 @@ export class QuickAsk {
     const { ctx } = this
     const config = readConfig(ctx)
     const at = picked?.to ?? view.state.selection.main.head
-    const anchor = picked ? endOf(picked) : view.coordsAtPos(at)
+    const first = picked ? endOf(picked) : view.coordsAtPos(at)
+    // what is picked in a table or a rendered block is known by the browser's selection, which the window's field takes
+    const anchor = () =>
+      picked && picked.to === picked.from ? first : view.coordsAtPos(Math.min(at, view.state.doc.length), picked ? -1 : 1)
     const readOnly = view.state.readOnly || (picked !== undefined && !picked.editable)
     const modes: Mode[] = [...(mode === 'rewrite' ? (['rewrite'] as const) : []), 'ask', ...(readOnly ? [] : (['continue'] as const))]
 
-    const layer = openLayer(view, 'quick-ask')
+    const layer = openLayer(view, 'quick-ask', () => this.follow(open, anchor()))
     const frame = layer.element.appendChild(document.createElement('div'))
     frame.className = 'topos-writing-panel-frame'
     const open: Open = { view, layer, root: createRoot(frame), frame, moved: false, stop: null, dispose: this.listen(view) }
@@ -126,10 +129,10 @@ export class QuickAsk {
         resize: (edge, event) => this.resize(open, edge, event),
       },
     }
-    this.place(open, anchor)
+    this.place(open, first)
     open.root.render(createElement(Panel, { host }))
     // its height is known once it is drawn: then it may have to go above
-    requestAnimationFrame(() => this.open === open && !open.moved && frame.dataset.docked === undefined && this.place(open, anchor))
+    requestAnimationFrame(() => this.open === open && this.follow(open, anchor()))
   }
 
   /** Close it, and go back to the text. What was being answered stops. */
@@ -207,6 +210,13 @@ export class QuickAsk {
   private transcript(messages: readonly Message[]): string {
     const t = (key: string) => this.ctx.i18n.t(`writing.transcript.${key}`)
     return [t('intro'), ...messages.map(({ role, content }) => `${t(role)}\n${content}`), ''].join('\n\n')
+  }
+
+  /** The text is elsewhere on screen: stay with it, unless the person put the window where it is. */
+  private follow(open: Open, anchor: { top: number; bottom: number } | null): void {
+    if (open.moved) this.keepInside(open)
+    else if (open.frame.dataset.docked !== undefined) this.dock(open)
+    else if (anchor) this.place(open, anchor)
   }
 
   /** Under the line of `anchor`, or above it when there is no room, at the start of the text column. */
