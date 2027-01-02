@@ -295,6 +295,24 @@ test('sets up assistants, MCP servers, web search and skills, and keeps secrets 
   }
 })
 
+test('the list of models stays inside the window, also while it is searched', async ({ app }) => {
+  const { page } = app
+  await openChat(app)
+  await chat(page).model.click()
+  const list = page.locator('.topos-agent-model-select-popover')
+  const sides = () =>
+    list.evaluate((element) => {
+      const { left, right, bottom } = element.getBoundingClientRect()
+      return { left: left >= 0, right: right <= innerWidth, bottom: Math.round(bottom) }
+    })
+  await expect(list).toBeVisible()
+  await expect.poll(sides).toMatchObject({ left: true, right: true })
+  const { bottom } = await sides()
+  await page.keyboard.type('nothing like it')
+  await expect(list.getByRole('menuitemradio')).toHaveCount(0)
+  expect(await sides()).toEqual({ left: true, right: true, bottom })
+})
+
 for (const mode of ['inline', 'badge'] as const) {
   test(`takes a passage another plugin hands over, shown ${mode === 'inline' ? 'in the text' : 'above it'}`, async ({ app }) => {
     const { page } = app
