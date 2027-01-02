@@ -1,0 +1,22 @@
+{
+  "name": "@topos/knowledge",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./client/styles.css": "./src/client/styles.css",
+    "./host": "./src/host/index.ts"
+  },
+  "dependencies": {
+    "@topos/cordis": "workspace:*",
+    "@topos/core": "workspace:*",
+    "@topos/ui": "workspace:*",
+    "pdfjs-dist": "5.4.624",
+    "react": "^19.3.1"
+  },
+  "devDependencies": {
+    "@topos/markdown": "workspace:*",
+    "react-dom": "^19.3.1"
+  }
+}
