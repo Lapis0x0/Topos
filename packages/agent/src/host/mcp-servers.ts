@@ -92,9 +92,11 @@ export class McpServers {
 
   async dispose(): Promise<void> {
     this.disposed = true
-    const clients = [...this.links.values()].map(({ client }) => client)
+    const links = [...this.links.values()]
     this.links.clear()
-    await Promise.all(clients.map((client) => client?.close().catch(() => {})))
+    await Promise.all(links.map(({ client }) => client?.close().catch(() => {})))
+    // one that was only about to start sees that it is not wanted
+    await Promise.all(links.map(({ ready }) => ready))
   }
 
   /** Make the links those of the servers that are on. One that was lost is made again; one that failed waits for the person. */
@@ -134,10 +136,12 @@ export class McpServers {
     const client = new Client({ name: 'Topos', version: '1.0.0' })
     link.client = client
     const { transport, said } = await openTransport(server.connection, this.vault, this.fetch)
+    // changed or taken away meanwhile: closing the client would not have stopped a program it does not know of yet
+    const unwanted = () => this.links.get(server.name) !== link
+    if (unwanted()) return
     try {
       await client.connect(transport, { timeout: CONNECT_TIMEOUT })
-      // changed or taken away meanwhile
-      if (this.links.get(server.name) !== link) return void (await client.close())
+      if (unwanted()) return void (await client.close())
       client.onclose = () => {
         if (this.links.get(server.name) !== link || link.status !== 'connected') return
         Object.assign(link, { status: 'idle', tools: [] })
