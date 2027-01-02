@@ -32,6 +32,11 @@
     color: inherit;
   }
 
+  /* it covers the window, unseen, and on a Mac the title bar under it no longer moves the window */
+  [popover]::backdrop {
+    display: none;
+  }
+
   button,
   input,
   select,
