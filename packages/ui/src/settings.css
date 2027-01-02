@@ -86,6 +86,7 @@
 
   .topos-setting > .topos-icon {
     flex: none;
+    margin-right: calc(var(--topos-space-3) - var(--topos-space-5));
     color: var(--topos-text-soft);
   }
 
