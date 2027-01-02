@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { agentHost } from '@topos/agent/host'
 import { Context } from '@topos/cordis'
 import { coreHost } from '@topos/core/host'
+import { knowledgeHost } from '@topos/knowledge/host'
 import { markdownHost } from '@topos/markdown/host'
 import { obsidianSyntaxHost } from '@topos/markdown-obsidian/host'
 import { whiteboardHost } from '@topos/whiteboard/host'
@@ -51,6 +52,7 @@ export async function startHost(options: HostOptions): Promise<RunningHost> {
     ctx.use(obsidianSyntaxHost)
     ctx.use(whiteboardHost)
     ctx.use(agentHost, { vault: resolve(options.vault) })
+    ctx.use(knowledgeHost)
   })
   await fiber
   const server = await new Promise<Context['server']>((done, fail) => {

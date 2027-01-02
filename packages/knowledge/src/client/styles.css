@@ -1,0 +1,473 @@
+@layer views {
+  .topos-knowledge-settings {
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-4);
+  }
+
+  .topos-knowledge-hint {
+    margin: 0;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-error {
+    color: var(--topos-danger-text);
+    overflow-wrap: anywhere;
+  }
+
+  .topos-knowledge-status {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--topos-space-3);
+    padding: var(--topos-space-3) var(--topos-space-4);
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-lg);
+  }
+
+  .topos-knowledge-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--topos-success);
+  }
+
+  .topos-knowledge-status[data-busy] .topos-knowledge-dot {
+    background: var(--topos-dot-blue);
+  }
+
+  .topos-knowledge-status[data-off] .topos-knowledge-dot {
+    background: var(--topos-dot-gray);
+  }
+
+  .topos-knowledge-status-text {
+    flex: 1 1 220px;
+    min-width: 0;
+  }
+
+  .topos-knowledge-status-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--topos-space-2);
+    font-weight: 500;
+  }
+
+  .topos-knowledge-status-sub {
+    overflow: hidden;
+    color: var(--topos-text-faint);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topos-knowledge-status-actions,
+  .topos-knowledge-auto {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+  }
+
+  .topos-knowledge-dimmed {
+    opacity: 0.6;
+  }
+
+  .topos-knowledge-divider {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--topos-space-2);
+    margin: var(--topos-space-2) 0;
+    font-weight: 500;
+  }
+
+  .topos-knowledge-divider small {
+    flex: 1;
+    color: var(--topos-text-faint);
+    font-weight: 400;
+  }
+
+  .topos-knowledge-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    gap: var(--topos-space-3);
+  }
+
+  .topos-knowledge-base,
+  .topos-knowledge-create {
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-2);
+    padding: var(--topos-space-3);
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-lg);
+    background: var(--topos-bg);
+  }
+
+  button.topos-knowledge-create {
+    align-items: center;
+    justify-content: center;
+    min-height: 120px;
+    border-style: dashed;
+    color: var(--topos-text-faint);
+    cursor: pointer;
+  }
+
+  button.topos-knowledge-create:hover {
+    background: var(--topos-hover);
+    color: var(--topos-text);
+  }
+
+  .topos-knowledge-base-head {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+  }
+
+  button.topos-knowledge-base-name {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--topos-text);
+    font-weight: 500;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .topos-knowledge-base-desc,
+  .topos-knowledge-base-meta {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-base-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--topos-space-1) var(--topos-space-3);
+  }
+
+  .topos-knowledge-numbers {
+    display: flex;
+    gap: var(--topos-space-5);
+    margin-top: auto;
+  }
+
+  .topos-knowledge-numbers > div {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .topos-knowledge-numbers strong {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topos-knowledge-numbers span {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-models {
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-lg);
+  }
+
+  .topos-knowledge-model,
+  .topos-knowledge-shelf-group,
+  .topos-knowledge-endpoint {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--topos-space-3);
+    padding: var(--topos-space-3);
+    border-top: 1px solid var(--topos-line-soft);
+  }
+
+  .topos-knowledge-model:first-child {
+    border-top: 0;
+  }
+
+  .topos-knowledge-model[data-current] {
+    background: var(--topos-selected);
+  }
+
+  .topos-knowledge-model-main {
+    flex: 1 1 260px;
+    min-width: 0;
+  }
+
+  .topos-knowledge-model-name,
+  .topos-knowledge-model-meta,
+  .topos-knowledge-model-side,
+  .topos-knowledge-endpoint label {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--topos-space-2);
+  }
+
+  .topos-knowledge-model-meta {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-shelf-group span {
+    flex: 1 1 200px;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-progress {
+    width: 120px;
+  }
+
+  button.topos-knowledge-link {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--topos-text-soft);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .topos-knowledge-source {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: var(--topos-space-1) var(--topos-space-3);
+    margin: var(--topos-space-2) 0 0;
+    font-family: var(--topos-font-mono);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+
+  .topos-knowledge-source dd {
+    margin: 0;
+    min-width: 0;
+  }
+
+  button.topos-knowledge-advanced-toggle {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--topos-text);
+    cursor: pointer;
+  }
+
+  .topos-knowledge-number {
+    width: 90px;
+  }
+
+  .topos-knowledge-textarea {
+    height: 72px;
+    padding: var(--topos-space-2) 10px;
+    resize: vertical;
+  }
+
+  .topos-knowledge-scope-status,
+  .topos-knowledge-scope-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-2);
+  }
+
+  .topos-knowledge-scope-tools > .topos-field {
+    flex: 1;
+  }
+
+  .topos-knowledge-scope-tree {
+    height: min(360px, 40vh);
+    overflow: auto;
+  }
+
+  .topos-knowledge-scope-row {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-1);
+    min-height: 30px;
+  }
+
+  .topos-knowledge-scope-row[data-state='exclude'] .topos-knowledge-scope-name {
+    color: var(--topos-text-faint);
+    text-decoration: line-through;
+  }
+
+  button.topos-knowledge-scope-folder {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: var(--topos-space-2);
+    min-width: 0;
+    padding: var(--topos-space-1);
+    border: 0;
+    background: none;
+    color: var(--topos-text);
+    text-align: start;
+  }
+
+  .topos-knowledge-scope-blank {
+    visibility: hidden;
+  }
+
+  .topos-knowledge-scope-count,
+  .topos-knowledge-scope-estimate {
+    color: var(--topos-text-faint);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .topos-knowledge-scope-estimate {
+    margin-inline-end: auto;
+  }
+
+  button.topos-knowledge-mark {
+    padding: 2px var(--topos-space-2);
+    border: 1px solid var(--topos-line-strong);
+    border-radius: var(--topos-radius-sm);
+    background: none;
+    color: var(--topos-text-soft);
+    cursor: pointer;
+  }
+
+  button.topos-knowledge-mark:disabled {
+    cursor: default;
+    opacity: 0.4;
+  }
+
+  button.topos-knowledge-mark[aria-pressed='true'][data-kind='include'] {
+    background: var(--topos-tint-green);
+  }
+
+  button.topos-knowledge-mark[aria-pressed='true'][data-kind='exclude'] {
+    background: var(--topos-tint-red);
+  }
+
+  .topos-knowledge-similar {
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-2);
+    padding: var(--topos-space-3);
+  }
+
+  .topos-knowledge-similar-scope {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-similar-source {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--topos-space-2);
+    padding: var(--topos-space-5) var(--topos-space-3);
+    text-align: center;
+  }
+
+  .topos-knowledge-empty p {
+    margin: 0;
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-similar-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--topos-space-2);
+  }
+
+  .topos-knowledge-card {
+    display: flex;
+    gap: var(--topos-space-2);
+    padding: var(--topos-space-2);
+    border: 1px solid var(--topos-line);
+    border-radius: var(--topos-radius-md);
+    cursor: pointer;
+  }
+
+  .topos-knowledge-card:hover {
+    background: var(--topos-hover);
+  }
+
+  .topos-knowledge-card-strength {
+    width: 3px;
+    border-radius: var(--topos-radius-xs);
+    background: var(--topos-dot-blue);
+  }
+
+  .topos-knowledge-card-body {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .topos-knowledge-card-head {
+    display: flex;
+    align-items: center;
+    gap: var(--topos-space-1);
+  }
+
+  button.topos-knowledge-card-title {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    background: none;
+    color: var(--topos-text);
+    font-weight: 500;
+    text-align: start;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .topos-knowledge-card-path {
+    color: var(--topos-text-faint);
+  }
+
+  .topos-knowledge-card-preview,
+  .topos-knowledge-snippet-text {
+    overflow: hidden;
+    color: var(--topos-text-soft);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+
+  .topos-knowledge-card-preview {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .topos-knowledge-card[data-expanded] .topos-knowledge-snippet-text {
+    user-select: text;
+  }
+
+  .topos-knowledge-snippet {
+    display: flex;
+    gap: var(--topos-space-2);
+    margin-top: var(--topos-space-2);
+  }
+
+  .topos-knowledge-ticks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 4px;
+  }
+
+  .topos-knowledge-ticks span {
+    width: 3px;
+    height: 5px;
+    border-radius: 1px;
+    background: var(--topos-line-strong);
+  }
+
+  .topos-knowledge-ticks span[data-filled] {
+    background: var(--topos-dot-blue);
+  }
+}

@@ -9,8 +9,6 @@ export const KNOWLEDGE_CONFIG_PATH = '.topos/config/knowledge.json'
 export interface EmbeddingChoice {
   provider: string
   model: string
-  /** For a provider's model that can shorten its vectors. */
-  dimensions?: number
 }
 
 export interface KnowledgeSettingsValues {
@@ -77,11 +75,7 @@ export function readSettings(stored: unknown): KnowledgeSettingsValues {
     knowledgeBases,
     embedding:
       embedding && typeof embedding.provider === 'string' && typeof embedding.model === 'string' && embedding.model
-        ? {
-            provider: embedding.provider,
-            model: embedding.model,
-            ...(typeof embedding.dimensions === 'number' && embedding.dimensions > 0 ? { dimensions: embedding.dimensions } : {}),
-          }
+        ? { provider: embedding.provider, model: embedding.model }
         : null,
     chunkSize: Math.max(100, pick('chunkSize')),
     minSimilarity: pick('minSimilarity'),
@@ -100,8 +94,8 @@ export function readSettings(stored: unknown): KnowledgeSettingsValues {
 export const isLocalEmbedding = (choice: EmbeddingChoice | null) => choice?.provider === LOCAL_EMBEDDING_PROVIDER
 
 /** Names the index a choice of model makes: vectors of different models never share one. */
-export function embeddingKey({ provider, model, dimensions }: EmbeddingChoice): string {
-  return `${provider}_${model}${dimensions ? `_${dimensions}` : ''}`.replace(/[^\w.-]+/g, '-')
+export function embeddingKey({ provider, model }: EmbeddingChoice): string {
+  return `${provider}_${model}`.replace(/[^\w.-]+/g, '-')
 }
 
 export const isEmbeddingReady = ({ embedding }: KnowledgeSettingsValues) => embedding !== null

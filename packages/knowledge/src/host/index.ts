@@ -227,15 +227,6 @@ export function knowledgeHost(ctx: Context, config: KnowledgeHostConfig = {}) {
       await chain
       return engine.indexedCount(kbIds)
     },
-    testEmbedding: async (choice) => {
-      await ready
-      const probe = createEmbedder(choice)
-      try {
-        return (await probe.embed('test', 'query')).length
-      } finally {
-        await probe.dispose?.()
-      }
-    },
     download: async (modelId) => {
       await ready
       // answers at once; how it goes is in the state

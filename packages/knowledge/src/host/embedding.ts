@@ -36,7 +36,7 @@ export function apiEmbedder(endpoints: () => EmbeddingEndpoints | undefined, cho
           ...(endpoint.apiKey ? { authorization: `Bearer ${endpoint.apiKey}` } : {}),
           ...endpoint.headers,
         },
-        body: JSON.stringify({ model: choice.model, input: text, ...(choice.dimensions ? { dimensions: choice.dimensions } : {}) }),
+        body: JSON.stringify({ model: choice.model, input: text }),
       })
       if (!response.ok) {
         const detail = (await response.text().catch(() => '')).slice(0, 300)
