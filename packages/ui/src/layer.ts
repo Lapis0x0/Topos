@@ -1,5 +1,5 @@
 import { autoUpdate, computePosition, flip, offset, shift, size, type OffsetOptions, type Placement } from '@floating-ui/dom'
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent, type RefObject, type SyntheticEvent } from 'react'
+import { useLayoutEffect, useRef, useSyncExternalStore, type MouseEvent, type RefObject, type SyntheticEvent } from 'react'
 
 /**
  * Where things that open over the page go, and how they stay with what opened
@@ -130,7 +130,8 @@ const holdsLayer = (dialog: HTMLElement) =>
  */
 export function useModal(ref: RefObject<HTMLDialogElement | null>, onClose: () => void) {
   const pressed = useRef(false)
-  useEffect(() => {
+  // a layout effect: closing gives the focus back to where it was only while the dialog is still on the page
+  useLayoutEffect(() => {
     const dialog = ref.current!
     // eslint-disable-next-line no-restricted-syntax -- the one place that opens them
     if (!dialog.open) dialog.showModal()
