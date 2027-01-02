@@ -19,6 +19,8 @@ function chat(page: Page) {
     input: view.locator('.topos-agent-chat-footer [contenteditable="true"]'),
     questions: view.locator('.topos-agent-chat-messages-user .topos-agent-user-message-card-content'),
     answers: view.locator('.topos-agent-assistant-answer-item'),
+    /** Once an answer is over, the text as it streamed in stays in the page beside it, out of sight. */
+    tables: view.locator('.topos-agent-assistant-answer-item table').filter({ visible: true }),
     stop: view.locator('.topos-agent-chat-user-input-submit-button-circle.topos-agent-is-stop'),
     async say(text: string) {
       await this.input.click()
@@ -30,10 +32,10 @@ function chat(page: Page) {
 
 test('talks with a CLI, asks before what it may not do alone, and goes on after a restart @smoke', async ({ app }) => {
   await openChat(app)
-  const { questions, answers, stop, view } = chat(app.page)
+  const { questions, answers, stop, tables, view } = chat(app.page)
   await chat(app.page).say('list the files')
   await expect(questions).toHaveText(['list the files'])
-  await expect(answers.locator('table')).toContainText('bg-test', { timeout: 15_000 })
+  await expect(tables).toContainText('bg-test', { timeout: 15_000 })
   await expect(stop).toHaveCount(0)
 
   await chat(app.page).say('make a file')
@@ -52,7 +54,7 @@ test('talks with a CLI, asks before what it may not do alone, and goes on after 
   await expect(again.questions).toHaveText(['list the files', 'make a file'], { timeout: 15_000 })
   await expect(again.answers.last()).toContainText('好了')
   await again.say('list them again')
-  await expect(again.answers.locator('table')).toHaveCount(2)
+  await expect(again.tables).toHaveCount(2)
 })
 
 test('stops an answer', async ({ app }) => {
@@ -67,11 +69,11 @@ test('stops an answer', async ({ app }) => {
 
 test('lists what is at work on top, and marks the ribbon while it waits', async ({ app }) => {
   await openChat(app)
-  const { view, answers, stop } = chat(app.page)
+  const { view, answers, stop, tables } = chat(app.page)
   const waiting = app.page.locator('[data-action="agent.open"] .topos-dot')
   const top = view.locator('.topos-agent-chat-history').first()
   await chat(app.page).say('list the files')
-  await expect(answers.locator('table')).toHaveCount(1, { timeout: 15_000 })
+  await expect(tables).toHaveCount(1, { timeout: 15_000 })
   await expect(stop).toHaveCount(0)
   await expect(waiting).toHaveCount(0)
   await expect(top.locator('[data-conversation-id]')).toHaveCount(1)
@@ -161,11 +163,11 @@ test('opens the settings over the chat, and goes from tab to tab and into a form
 
 test('quotes a part of an answer with a remark', async ({ app }) => {
   await openChat(app)
-  const { view, input, answers, stop } = chat(app.page)
+  const { view, input, stop, tables } = chat(app.page)
   await chat(app.page).say('list the files')
-  await expect(answers.locator('table')).toHaveCount(1, { timeout: 15_000 })
+  await expect(tables).toHaveCount(1, { timeout: 15_000 })
   await expect(stop).toHaveCount(0)
-  await answers.locator('td code').first().dblclick()
+  await tables.locator('td code').first().dblclick()
   await view.locator('.topos-agent-assistant-message-selectable > button').click()
   await app.page.keyboard.type('why this one')
   await app.page.keyboard.press('Enter')
