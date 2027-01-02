@@ -43,6 +43,7 @@ When you catch yourself writing a rule down, or a mistake happens twice, first t
 
 ## Rules tools do not catch
 
+- The host asks the internet through `ctx.net.fetch`, which goes by the person's proxy; Node's own `fetch` does not.
 - User-visible text goes through `ctx.i18n`, in English and Chinese, resolved when shown.
 - Direct manipulation has no transition, and keyboard-driven or very frequent surfaces do not animate. Everything else uses the motion tokens and `motion.ts`.
 - A whiteboard is drawn by three layers (overview canvas, GPU, DOM) that hand things to each other. Define a size, color or timing once and read it in all three; check a visual change at each zoom level, in motion and at rest.

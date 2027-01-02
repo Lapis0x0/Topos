@@ -21,6 +21,17 @@
     -webkit-font-smoothing: antialiased;
   }
 
+  /* a layer (layer.ts) brings its own look and place; the browser would frame it in the middle of the window */
+  [popover] {
+    inset: auto;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    overflow: visible;
+    background: none;
+    color: inherit;
+  }
+
   button,
   input,
   select,

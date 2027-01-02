@@ -1,11 +1,12 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
+import { enterTopLayer, layerRoot } from '@topos/ui'
 import { ArrowDown, ArrowUp, Clock, Zap } from '../../platform/icons.tsx'
 import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 
 import { useLanguage } from '../../contexts/language-context.tsx'
 import { type AssistantToolMessageGroup } from '../../types/chat.ts'
 import { type ResponseUsage } from '../../types/llm/response.ts'
-import { getNodeBody, getNodeWindow } from '../../utils/dom/window-context.ts'
+import { getNodeWindow } from '../../utils/dom/window-context.ts'
 
 import { type LLMRequestEntry, useLLMResponseInfo } from './useLLMResponseInfo.ts'
 
@@ -234,8 +235,7 @@ export default function LLMResponseInlineInfo({ messages }: { messages: Assistan
   // The content node lives in state, not a ref: the tooltip's open state is
   // Radix-internal, so hovering never re-renders this component. A ref read
   // during render would still be `null` from the first render and the Portal
-  // would fall back to the global (main-window) `document.body`, putting the
-  // tooltip in the wrong window whenever the chat is in a popout.
+  // would fall back to `document.body`, behind a dialog the answer is shown in.
   const [container, setContainer] = useState<HTMLDivElement | null>(null)
   const ghostRefs = useRef<Array<HTMLDivElement | null>>([])
   const [levelIndex, setLevelIndex] = useState(0)
@@ -306,60 +306,62 @@ export default function LLMResponseInlineInfo({ messages }: { messages: Assistan
             </div>
           </div>
         </Tooltip.Trigger>
-        <Tooltip.Portal container={container ? getNodeBody(container) : undefined}>
-          <Tooltip.Content
-            className="topos-agent-tooltip-content topos-agent-llm-inline-info-tooltip-content"
-            side="top"
-            sideOffset={6}
-            align="start"
-          >
-            <div className="topos-agent-llm-inline-info-tooltip">
-              {hasMultipleRequests && totalUsage ? (
-                <>
-                  <div className="topos-agent-llm-inline-info-tooltip-title">
-                    <span>{t('chat.inlineInfo.callsTitle', '{{count}} calls this turn').replace('{{count}}', String(requestCount))}</span>
-                    <span className="topos-agent-llm-inline-info-tooltip-title-summary">
-                      <span className="topos-agent-llm-inline-info-breakdown-cell">
-                        <ArrowUp className="topos-agent-llm-inline-info-icon topos-agent-llm-inline-info-icon--input" />
-                        <span>
-                          {formatTokenCount(totalUsage.prompt_tokens)}
-                          {(() => {
-                            const totalCached = getCachedTokens(totalUsage)
-                            return totalCached !== null && totalUsage.prompt_tokens > 0
-                              ? ` (${((totalCached / totalUsage.prompt_tokens) * 100).toFixed(1)}%)`
-                              : null
-                          })()}
+        <Tooltip.Portal container={container ? layerRoot(container) : undefined}>
+          <div ref={enterTopLayer}>
+            <Tooltip.Content
+              className="topos-agent-tooltip-content topos-agent-llm-inline-info-tooltip-content"
+              side="top"
+              sideOffset={6}
+              align="start"
+            >
+              <div className="topos-agent-llm-inline-info-tooltip">
+                {hasMultipleRequests && totalUsage ? (
+                  <>
+                    <div className="topos-agent-llm-inline-info-tooltip-title">
+                      <span>{t('chat.inlineInfo.callsTitle', '{{count}} calls this turn').replace('{{count}}', String(requestCount))}</span>
+                      <span className="topos-agent-llm-inline-info-tooltip-title-summary">
+                        <span className="topos-agent-llm-inline-info-breakdown-cell">
+                          <ArrowUp className="topos-agent-llm-inline-info-icon topos-agent-llm-inline-info-icon--input" />
+                          <span>
+                            {formatTokenCount(totalUsage.prompt_tokens)}
+                            {(() => {
+                              const totalCached = getCachedTokens(totalUsage)
+                              return totalCached !== null && totalUsage.prompt_tokens > 0
+                                ? ` (${((totalCached / totalUsage.prompt_tokens) * 100).toFixed(1)}%)`
+                                : null
+                            })()}
+                          </span>
+                        </span>
+                        <span className="topos-agent-llm-inline-info-breakdown-cell">
+                          <ArrowDown className="topos-agent-llm-inline-info-icon topos-agent-llm-inline-info-icon--output" />
+                          <span>{formatTokenCount(totalUsage.completion_tokens)}</span>
                         </span>
                       </span>
-                      <span className="topos-agent-llm-inline-info-breakdown-cell">
-                        <ArrowDown className="topos-agent-llm-inline-info-icon topos-agent-llm-inline-info-icon--output" />
-                        <span>{formatTokenCount(totalUsage.completion_tokens)}</span>
-                      </span>
-                    </span>
-                  </div>
-                  <div className="topos-agent-llm-inline-info-tooltip-divider" />
-                  <div className="topos-agent-llm-inline-info-breakdown-list">{requests.map(renderBreakdownRow)}</div>
-                </>
-              ) : (
-                renderTooltipBlock(lastInputs)
-              )}
-              {nextTurnTokens !== null && (
-                <>
-                  <div className="topos-agent-llm-inline-info-tooltip-divider" />
-                  <div className="topos-agent-llm-inline-info-tooltip-footer">
-                    {nextTurnCachedTokens !== null
-                      ? t('chat.inlineInfo.nextTurnContextCached', 'Context used: ~{{tokens}} tokens ({{cached}} cached)')
-                          .replace('{{tokens}}', formatTokenCount(nextTurnTokens))
-                          .replace('{{cached}}', formatTokenCount(nextTurnCachedTokens))
-                      : t('chat.inlineInfo.nextTurnContext', 'Context used: ~{{tokens}} tokens').replace(
-                          '{{tokens}}',
-                          formatTokenCount(nextTurnTokens),
-                        )}
-                  </div>
-                </>
-              )}
-            </div>
-          </Tooltip.Content>
+                    </div>
+                    <div className="topos-agent-llm-inline-info-tooltip-divider" />
+                    <div className="topos-agent-llm-inline-info-breakdown-list">{requests.map(renderBreakdownRow)}</div>
+                  </>
+                ) : (
+                  renderTooltipBlock(lastInputs)
+                )}
+                {nextTurnTokens !== null && (
+                  <>
+                    <div className="topos-agent-llm-inline-info-tooltip-divider" />
+                    <div className="topos-agent-llm-inline-info-tooltip-footer">
+                      {nextTurnCachedTokens !== null
+                        ? t('chat.inlineInfo.nextTurnContextCached', 'Context used: ~{{tokens}} tokens ({{cached}} cached)')
+                            .replace('{{tokens}}', formatTokenCount(nextTurnTokens))
+                            .replace('{{cached}}', formatTokenCount(nextTurnCachedTokens))
+                        : t('chat.inlineInfo.nextTurnContext', 'Context used: ~{{tokens}} tokens').replace(
+                            '{{tokens}}',
+                            formatTokenCount(nextTurnTokens),
+                          )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </Tooltip.Content>
+          </div>
         </Tooltip.Portal>
       </Tooltip.Root>
     </Tooltip.Provider>

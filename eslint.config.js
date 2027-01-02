@@ -13,6 +13,27 @@ const app = {
   message: 'The board reaches Topos only through BoardHost (platform/types.ts).',
 }
 const outer = { group: ['**/ui/**', '**/stores/**', '**/platform/**'], message: 'domain/ is pure logic and depends on nothing outside it.' }
+
+/** What opens over the page goes to the browser's top layer, never onto the body by hand. */
+const USE_LAYER =
+  'Mount it in layerRoot(anchor) and show it with useLayer (or enterTopLayer, for what places itself) from @topos/ui: on the body it is inert and hidden while a dialog is open.'
+const layers = [
+  {
+    selector:
+      'CallExpression[callee.property.name=/^(append|appendChild|prepend|insertBefore)$/] > MemberExpression.callee[object.property.name="body"]',
+    message: USE_LAYER,
+  },
+  { selector: 'CallExpression[callee.name="createPortal"][arguments.1.property.name="body"]', message: USE_LAYER },
+  { selector: 'JSXAttribute[name.name="container"] MemberExpression[property.name="body"]', message: USE_LAYER },
+  {
+    selector: 'JSXOpeningElement[name.property.name="Portal"]:not(:has(JSXAttribute[name.name="container"]))',
+    message: `Without a container Radix mounts it on the body. ${USE_LAYER}`,
+  },
+  {
+    selector: 'CallExpression[callee.property.name="showModal"]',
+    message: 'Use useModal from @topos/ui: it keeps notices usable and closes one layer at a time.',
+  },
+]
 const restrict = (...patterns) => ({ 'no-restricted-imports': ['error', { patterns }] })
 
 export default tseslint.config(
@@ -38,7 +59,7 @@ export default tseslint.config(
   {
     files: ['apps/client/src/**', 'packages/*/src/**'],
     ignores: ['**/src/host/**', '**/src/testing/**', '**/*.test.*'],
-    rules: restrict(node),
+    rules: { ...restrict(node), 'no-restricted-syntax': ['error', ...layers] },
   },
   {
     files: ['packages/whiteboard/src/{typeset,ui,stores,pdf,math}/**'],

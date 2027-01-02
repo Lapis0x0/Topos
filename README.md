@@ -25,6 +25,8 @@ For development, `pnpm dev` starts the host and Vite, then open `http://localhos
 
 The keys of model providers stay on the server, in files only its user may read: under `~/.config/topos` on Linux, or in the folder given with `--data` or `TOPOS_DATA`. In a container, mount that folder too, apart from the vault.
 
+Requests to model providers go by the system's proxy in the desktop app. On a server they go by the one in `HTTPS_PROXY`, `HTTP_PROXY` or `ALL_PROXY`, except to what `NO_PROXY` lists. This computer and the local network are always reached directly.
+
 ## How it is built
 
 - **Host and client.** A Node host owns the files; the browser client owns the UI and talks to the host over one WebSocket. The desktop app is the same host running locally with an Electron window on top.
